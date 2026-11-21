@@ -2,6 +2,7 @@
  *  使用时机：`Router.dispatch()` 返回 false（不是契约表里的路径）后由 `server.ts` 调用。
  *  限制：只允许 `<出码目录>` 内的路径出去（越界＝404）；不解释前端路由（多页壳·跳转由页面自己做）。 */
 import type { ServerContext } from '@server/context';
+import { compressedBody, wantsGzip } from '@server/http/gzipBody';
 import { createReadStream, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
@@ -46,13 +47,13 @@ function statOfFile(abs: string): { size: number; mtimeMs: number } | null {
     }
 }
 
-export function serveStatic(
+export async function serveStatic(
     htmlDirAbs: string,
     pathname: string,
     req: IncomingMessage,
     res: ServerResponse,
     ctx: ServerContext
-): void {
+): Promise<void> {
     const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     let abs = path.resolve(htmlDirAbs, rel);
     if (!inside(abs, htmlDirAbs)) {
@@ -85,6 +86,21 @@ export function serveStatic(
     res.setHeader('cache-control', isPage ? 'no-store' : 'no-cache');
     res.setHeader('content-security-policy', `frame-ancestors ${ctx.frameAncestors}`);
     res.setHeader('x-content-type-options', 'nosniff');
+    // 文本类静态件（契约包／样式／页面）gzip 后再送：有界缓存·换 bundle 即换键（§十七 5）。
+    if (wantsGzip(req.headers['accept-encoding'], ext, size)) {
+        try {
+            const packed = await compressedBody(abs, size, mtimeMs);
+            if (packed !== null) {
+                res.setHeader('content-encoding', 'gzip');
+                res.setHeader('vary', 'accept-encoding');
+                res.setHeader('content-length', packed.length);
+                res.end(req.method === 'HEAD' ? undefined : packed);
+                return;
+            }
+        } catch {
+            // 压不了就退回原样送（不拿压缩失败报错）。
+        }
+    }
     res.setHeader('content-length', size);
     if (req.method === 'HEAD') {
         res.end();

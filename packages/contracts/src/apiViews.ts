@@ -39,6 +39,15 @@ export const healthSliceSchema = z.object({
     uptimeMs: z.number().int().nonnegative(),
     /** 常驻内存读数＝§十七 5 的现场证据入口（只呈读数·不作结论）。 */
     rssBytes: z.number().int().nonnegative(),
+    /** 静态件 gzip 缓存读数（有界缓存·§十七 5）：几份、占多少、命中多少。 */
+    staticGzip: z.object({
+        entries: z.number().int().nonnegative(),
+        bytes: z.number().int().nonnegative(),
+        hits: z.number().int().nonnegative(),
+        misses: z.number().int().nonnegative(),
+        evictions: z.number().int().nonnegative(),
+        maxEntries: z.number().int().nonnegative(),
+    }),
 });
 export type HealthSlice = z.infer<typeof healthSliceSchema>;
 

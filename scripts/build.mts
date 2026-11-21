@@ -10,6 +10,13 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
 
+/** 出码两种模式：默认＝开发（不压缩、带 sourcemap·改动即刷新）；`--production`＝交付（页面侧两份压缩、不带 sourcemap）。
+ *  服务端件不压——留痕与报错里的行号要能对上（§十四）；`charset: 'utf8'` 让中文串不被打成 `\u` 转义。 */
+const production = process.argv.includes('--production');
+const pageOptimize = production
+    ? { minify: true, charset: 'utf8' as const, sourcemap: false as const }
+    : { charset: 'utf8' as const, sourcemap: true as const };
+
 /** 工作区别名 → 源码目录与具名入口（tsconfig 的 `paths` 同一张表·§7.1·§7.4）。 */
 const aliasRows: readonly { find: string; dir: string; entry: string }[] = [
     { find: '@contracts', dir: 'packages/contracts/src', entry: 'contracts.ts' },
@@ -107,8 +114,8 @@ const vendorOptions = {
     bundle: true,
     format: 'esm' as const,
     platform: 'browser' as const,
-    sourcemap: true,
     logLevel: 'warning' as const,
+    ...pageOptimize,
 };
 
 const uiOptions = {
@@ -120,8 +127,8 @@ const uiOptions = {
     format: 'esm' as const,
     platform: 'browser' as const,
     external: ['@contracts'],
-    sourcemap: true,
     logLevel: 'warning' as const,
+    ...pageOptimize,
     plugins: [aliasPlugin(['@contracts']), staticCopyPlugin()],
     entryNames: '[name]',
     chunkNames: 'chunks/[name]',
@@ -153,6 +160,7 @@ function summarize(label: string, metafile: Metafile | undefined): void {
 }
 
 async function oneShot(): Promise<void> {
+    console.log(production ? '出码＝交付模式（页面侧压缩·无 sourcemap）' : '出码＝开发模式（不压缩·带 sourcemap）');
     await rm(distDir, { recursive: true, force: true });
     const vendor = await build({ ...vendorOptions, metafile: true });
     const ui = await build({ ...uiOptions, metafile: true });

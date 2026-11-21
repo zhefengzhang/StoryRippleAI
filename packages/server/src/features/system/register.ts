@@ -6,6 +6,7 @@ import { apiRowsByRoute, sliceRouteRows } from '@contracts';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { ServerContext } from '@server/context';
+import { gzipCacheStats } from '@server/http/gzipBody';
 import type { Router } from '@server/http/router';
 
 /** 进程读数：版本、Node 版本、启动时刻、运行时长、常驻内存。 */
@@ -17,6 +18,7 @@ export function systemHealth(ctx: ServerContext): HealthSlice {
         startedAt: ctx.startedAt,
         uptimeMs: Math.round(process.uptime() * 1000),
         rssBytes: process.memoryUsage.rss(),
+        staticGzip: gzipCacheStats(),
     };
 }
 

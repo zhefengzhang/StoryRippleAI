@@ -20,6 +20,7 @@
     "ci": "npm run ci:eslint && npm run ci:fmt && npm run ci:tsc && npm run ci:arch && npm run ci:schemas",
     "schemas": "node scripts/ci-schemas.mts --write",
     "build": "node scripts/build.mts",
+    "build:prod": "node scripts/build.mts --production",
     "dev": "node scripts/build.mts --watch",
     "start": "node dist/server.mjs",
     "init-project": "node scripts/init-project.mts",

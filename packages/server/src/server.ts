@@ -99,7 +99,7 @@ async function handleRequest(
         sendJson(res, 405, errorEnvelope(405, `静态路径不接受 ${req.method ?? '未知方法'}`));
         return;
     }
-    serveStatic(uiDistDirAbs, pathname, req, res, ctx);
+    void serveStatic(uiDistDirAbs, pathname, req, res, ctx);
 }
 
 /** 起服务：挂功能域 → 核对契约表完整 → 监听端口。任一步失败＝抛出（启动失败必须显性·禁静默）。 */
