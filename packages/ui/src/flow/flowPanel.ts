@@ -10,6 +10,29 @@ import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
+/** 证据行归一：流程件里的 `evidence` 有一类是机器写的计数（如 `{"☑ 验收":28, "☐ 待处理":1}`），
+ *  原样摊在页面上读不下去。这里只改呈现、不改数据：把内嵌的 JSON 排成「键 值」一行，读不出形状就原样呈
+ *  （原文仍在悬停里给全）。 */
+const embeddedJsonRe = /\{[^{}]*\}/g;
+
+function evidenceLabel(evidence: string): string {
+    if (evidence === '') {
+        return '';
+    }
+    const shown = evidence.replace(embeddedJsonRe, (whole) => {
+        try {
+            const parsed = JSON.parse(whole) as Record<string, unknown>;
+            const parts = Object.entries(parsed).map(([key, value]) => {
+                return `${key} ${typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)}`;
+            });
+            return parts.length === 0 ? whole : `${parts.join(' · ')} `;
+        } catch {
+            return whole;
+        }
+    });
+    return shown.trim();
+}
+
 const stateLabels: Record<FlowState, string> = {
     done: '☑ 已做',
     partial: '◇ 部分',
@@ -67,13 +90,14 @@ function renderTasks(
         row.dataset.tid = task.tid;
         const main = el('div', 'flow-task-main');
         main.append(el('div', 'flow-task-title', task.title || task.tid));
+        const shown = evidenceLabel(task.evidence);
         const evidence = el(
             'div',
             task.evidence ? 'flow-task-evidence' : 'flow-task-evidence empty',
-            task.evidence || '（无证据）'
+            shown === '' ? '（无证据）' : shown
         );
         evidence.title = task.evidence
-            ? `证据（流程件里的 evidence）：${task.evidence}`
+            ? `证据（流程件里的 evidence 原样）：${task.evidence}`
             : '流程件里这一条没有 evidence';
         main.append(evidence);
         const meta = el('div', 'flow-task-meta');
