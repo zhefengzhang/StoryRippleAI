@@ -75,6 +75,8 @@ export interface NoteRowHandlers {
     onEdit(row: NoteRowView, host: HTMLElement): void;
     /** 删这一条（两下才落盘·由面板管上膁）。 */
     onRemove(row: NoteRowView): void;
+    /** 归到绑定会话／解除绑定（写的是批注件里的 `sid/stit/srole`）。 */
+    onBind(row: NoteRowView): void;
 }
 
 /** 画一行批注（行可聚焦·Space 收口／退回、E 改正文——与面板登记的键位一致）。 */
@@ -132,6 +134,14 @@ export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: Not
     del.title = '从件里摘掉这一条（写前备份·可从 `tmp/备份` 拿回）·两下才落盘';
     del.addEventListener('click', () => handlers.onRemove(row));
     acts.append(del);
+    const bindBtn = el('button', 'act-btn', row.sid === '' ? '归到绑定会话' : '解除绑定');
+    bindBtn.setAttribute('type', 'button');
+    bindBtn.title =
+        row.sid === ''
+            ? '把这一条交给平台当前绑定的那个 AI 会话分区（先在「会话」那屏绑一个）'
+            : `这一条现在在「${row.stit === '' ? row.sid : row.stit}」的分区里·点一下退回未绑定`;
+    bindBtn.addEventListener('click', () => handlers.onBind(row));
+    acts.append(bindBtn);
     line.append(acts);
     line.addEventListener('keydown', (event) => {
         if (event.key === ' ' || event.key === 'Spacebar') {

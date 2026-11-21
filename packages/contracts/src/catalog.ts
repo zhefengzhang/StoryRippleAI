@@ -19,7 +19,7 @@ import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './
 import { chapterReviewFileSchema, reviewEntrySchema, reviewResolutionSchema } from './review';
 import { chapterSkeletonFileSchema, skeletonOptionViewSchema, skeletonSliceSchema } from './skeletonFile';
 import { sessReqFileSchema } from './sessreqFile';
-import { sessionPartitionFileSchema } from './sessionsFile';
+import { sessionPartitionFileSchema, sessionRowViewSchema, sessionsSliceSchema } from './sessionsFile';
 import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
 
 /** 名单的一行：分组（决定 `schemas/` 里的目录前缀）＋人类可读名＋形状。 */
@@ -64,6 +64,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '项目切片', schema: projectSliceSchema },
     { group: '投影', name: '骨架切片', schema: skeletonSliceSchema },
     { group: '投影', name: '骨架候选行', schema: skeletonOptionViewSchema },
+    { group: '投影', name: '会话行', schema: sessionRowViewSchema },
+    { group: '投影', name: '会话分区切片', schema: sessionsSliceSchema },
     { group: '事件', name: '变更', schema: changeEventSchema },
     { group: '事件', name: '补流', schema: changeFeedSchema },
 ];

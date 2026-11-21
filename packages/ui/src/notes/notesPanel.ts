@@ -4,12 +4,13 @@
  *        （AI 会话在该条的 `replies` 里回方案并署角色名·这里只呈出往来）；
  *        写回带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面），
  *        409 后给「已提醒过·仍要写入」那一道钮（强写也在留痕里记一笔）；
- *        改会话绑定不在这一屏（要先读会话分区那一屏·新链未迁·不摆假钮）。 */
-import type { NoteRowView, NoteStatus } from '@contracts';
+ *        改会话绑定在这一屏做（归到绑定会话／退回未绑定·绑定本身在「会话」那屏）。 */
+import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import { renderNoteRow, targetKind } from './noteRows';
 import { createConflictBar } from '@ui/common/conflictBar';
+import { createFetchFailure } from '@ui/common/fetchFailure';
 import { el } from '@ui/common/cells';
 import { ApiError, requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -30,7 +31,13 @@ const panel: PanelModule = {
     id: 'notes',
     title: '批注',
     slices: [],
-    writes: ['POST /api/note/status', 'POST /api/note/edit', 'POST /api/note', 'POST /api/note/delete'],
+    writes: [
+        'POST /api/note/status',
+        'POST /api/note/edit',
+        'POST /api/note',
+        'POST /api/note/delete',
+        'POST /api/note/bind',
+    ],
     keymap: [
         { keys: 'Space', action: '收口／退回这一条（已收口的打回待处理）' },
         { keys: 'E', action: '就地改这一条的正文' },
@@ -45,6 +52,8 @@ const panel: PanelModule = {
         addBtn.setAttribute('type', 'button');
         addBtn.title = '手写一条批注（落点可指到段／拍／批／整章／资产档·只页面同源·id＝本章最大值＋1）';
         bar.append(addBtn);
+        const failure = createFetchFailure('取不到本章批注', () => void loadNotes());
+        bar.append(failure.node);
         const statusBox = el('div', 'filter-group');
         const targetBox = el('div', 'filter-group');
         const summary = el('span', 'panel-summary', '加载中…');
@@ -112,6 +121,7 @@ const panel: PanelModule = {
                         onFlip: (target, status) => void flip(target, status, false),
                         onEdit: (target, line) => startEdit(target, line),
                         onRemove: (target) => void removeNote(target, false),
+                        onBind: (target) => void bindRow(target),
                     });
                 }
             }
@@ -120,12 +130,16 @@ const panel: PanelModule = {
         };
 
         async function loadNotes(): Promise<void> {
+            summary.textContent = `${chapter} · 取批注中…`;
             try {
                 const slice = await requestApi('GET /api/notes', { chapter });
                 rows = slice.rows;
+                failure.clear();
                 paint();
             } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                const message = error instanceof Error ? error.message : String(error);
+                failure.show(message);
+                ctx.notify(message, 'error');
             }
         }
 
@@ -228,6 +242,54 @@ const panel: PanelModule = {
                     handleWriteError(error, row, () => removeNote(row, true));
                     return;
                 }
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            }
+        }
+
+        /** 平台当前绑定的会话（按需取会话分区切片·绑定本身在「会话」那屏做）。 */
+        async function boundSession(): Promise<{ sid: string; stit: string; srole: string }> {
+            const loaded = (await ctx.store.load('sessions')) as SessionsSlice;
+            if (loaded.bound === '') {
+                return { sid: '', stit: '', srole: '' };
+            }
+            for (const row of loaded.rows) {
+                if (row.sid === loaded.bound) {
+                    return { sid: row.sid, stit: row.title === '' ? row.sid : row.title, srole: row.role };
+                }
+            }
+            return { sid: loaded.bound, stit: loaded.bound, srole: '' };
+        }
+
+        /** 归到绑定会话／退回未绑定（只页面同源·写的是批注件里的 `sid/stit/srole`）。 */
+        async function bindRow(row: NoteRowView): Promise<void> {
+            let bound: { sid: string; stit: string; srole: string };
+            try {
+                bound = await boundSession();
+            } catch (error) {
+                ctx.notify(`取不到会话分区：${error instanceof Error ? error.message : String(error)}`, 'error');
+                return;
+            }
+            if (row.sid === '' && bound.sid === '') {
+                ctx.notify('没有可归的会话——先去「会话」那屏把一个会话绑成当前会话', 'warn');
+                return;
+            }
+            const target = row.sid === '' ? bound : { sid: '', stit: '', srole: '' };
+            try {
+                const result = await requestApi('POST /api/note/bind', {
+                    chapter,
+                    ids: [row.id],
+                    sid: target.sid,
+                    stit: target.stit,
+                    srole: target.srole,
+                });
+                ctx.notify(
+                    row.sid === ''
+                        ? `批注 #${row.id} 已归到「${target.stit}」的分区（写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+                        : `批注 #${row.id} 已退回未绑定（写前已备份）`
+                );
+                ctx.store.invalidate(['sessions']);
+                await loadNotes();
+            } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             }
         }

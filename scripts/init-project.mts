@@ -65,8 +65,8 @@ const dataFileRows: readonly DataFileRow[] = [
         role: '真源',
         owner: '负责人（页面）与插件划选',
         writeApi: 'POST /api/note/status',
-        // 翻状态与改正文两条已在平台上；新建（划选）、删除与改绑仍在旧基线。
-        note: '翻状态＝POST /api/note/status·改正文＝POST /api/note/edit·新建＝POST /api/note·删除＝POST /api/note/delete；改会话绑定未迁',
+        // 五条写回口都在新平台上（翻状态／改正文／新建／删除／改绑）·会话上报那条仍在旧基线。
+        note: '翻状态＝POST /api/note/status·改正文＝POST /api/note/edit·新建＝POST /api/note·删除＝POST /api/note/delete·改绑＝POST /api/note/bind',
     },
     {
         kind: 'review',
@@ -94,8 +94,9 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '插件上报＋页面写分工标签',
-        // 写回口尚未迁到新平台（旧平台＝`POST /api/sessions`）。
-        note: '旧 REGISTRY 名＝note-session；旧平台写回口＝POST /api/sessions（未迁）',
+        writeApi: 'POST /api/sessions/bind',
+        // 插件上报口（旧 `POST /api/sessions` 全量替清单）要到 P5 插件 TS 化时迁；页面这一侧只写绑定与批注改绑。
+        note: '旧 REGISTRY 名＝note-session；页面写绑定＝POST /api/sessions/bind·批注改绑＝POST /api/note/bind（在批注件里）',
     },
     {
         kind: 'books',

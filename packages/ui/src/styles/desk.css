@@ -1030,3 +1030,127 @@ table.grid.table-mech {
 .sk-batch-loc {
     color: var(--ink-soft);
 }
+
+/* 会话分区屏（哪条批注交给哪个会话处理·平台现在绑着谁） */
+.sess-bound {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.sess-bound-text {
+    font-size: 14px;
+}
+
+.sess-row {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sess-row.unbound {
+    border-style: dashed;
+}
+
+.sess-row.archived {
+    opacity: 0.62;
+}
+
+.sess-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.sess-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.sess-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.sess-run {
+    color: var(--ok);
+}
+
+.sess-count,
+.sess-time,
+.sess-meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.sess-meta {
+    word-break: break-all;
+}
+
+.sess-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.sess-flag {
+    color: var(--ok);
+    font-size: 12px;
+}
+
+.sess-search {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 240px;
+    background: var(--surface);
+}
+
+.sess-search:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.sess-quiet {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* 取数失败的屏内提示条（错误不只进底部状态条·§11.5） */
+.fetch-fail {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--error);
+    border-radius: 8px;
+    background: #fdecea;
+    color: var(--error);
+    font-size: 13px;
+}
+
+.fetch-fail[hidden] {
+    display: none;
+}

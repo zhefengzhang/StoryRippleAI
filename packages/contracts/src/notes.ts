@@ -172,3 +172,25 @@ export const noteWriteResultSchema = z.object({
     forced: z.boolean().default(false),
 });
 export type NoteWriteResult = z.infer<typeof noteWriteResultSchema>;
+
+/** 批量改绑会话分区请求（只页面同源·旧基线 `_post_api_notes_bind` 同口径：`sid` 空＝清掉 `sid/stit/srole`）。 */
+export const noteBindRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    ids: z.array(z.number().int().positive()).min(1),
+    sid: z.string().default(''),
+    stit: z.string().default(''),
+    srole: z.string().default(''),
+});
+export type NoteBindRequest = z.infer<typeof noteBindRequestSchema>;
+
+/** 改绑结果（回改了哪几条、这批落在哪个分区·没改到的 id 显式列出）。 */
+export const noteBindResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    bound: z.array(z.number().int()),
+    missing: z.array(z.number().int()),
+    sid: z.string(),
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+});
+export type NoteBindResult = z.infer<typeof noteBindResultSchema>;

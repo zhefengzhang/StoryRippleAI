@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bound": {
+      "type": "string"
+    },
+    "ws": {
+      "type": "string"
+    },
+    "file": {
+      "type": "string"
+    },
+    "unbound": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "closed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "total",
+        "open",
+        "closed"
+      ],
+      "additionalProperties": false
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "lastSeen": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "open": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "closed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "total",
+              "open",
+              "closed"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sid",
+          "title",
+          "role",
+          "cwd",
+          "created",
+          "lastSeen",
+          "running",
+          "archived",
+          "counts"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "bound",
+    "ws",
+    "file",
+    "unbound",
+    "rows"
+  ],
+  "additionalProperties": false
+}

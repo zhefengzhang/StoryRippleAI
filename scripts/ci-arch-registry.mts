@@ -3,8 +3,17 @@
  *  契约里的写回口也必须被某个面板登记（写了没人用＝界面缺入口）（§十七 2：调用链从登记表可读）。
  *  使用时机：`ci-arch.mts` 在扫完依赖与行数后调这里；结论并进同一份 findings。
  *  限制：正则取声明（零依赖·不做 AST）——这里只判「登记得对不对」，不判语义。 */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+/** 契约表的表体文件（`api.ts` 只拼表·行按域分两份登记）——闸门扫这一组，不写死文件名。 */
+function tableFiles(): readonly string[] {
+    const dir = path.join(repoRoot, 'packages/contracts/src');
+    return readdirSync(dir)
+        .filter((name) => name === 'api.ts' || /^api[A-Z]\w*Rows\.ts$/.test(name))
+        .map((name) => path.join(dir, name))
+        .sort();
+}
 
 /** 与 `ci-arch.mts` 同形的一条结论（结构化兼容·两边共用一份形状·§十七 6）。 */
 export interface RegistryFinding {
@@ -18,10 +27,13 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 
 /** 契约表里登记的处理器必须真在（调用链从表里读·§十七 2）。 */
 export function checkContractHandlers(findings: RegistryFinding[]): void {
-    const tableFile = path.join(repoRoot, 'packages/contracts/src/api.ts');
-    if (!existsSync(tableFile)) {
-        return;
+    for (const tableFile of tableFiles()) {
+        checkOneTable(tableFile, findings);
     }
+}
+
+/** 一份表体文件的处理器与用例名核对。 */
+function checkOneTable(tableFile: string, findings: RegistryFinding[]): void {
     const text = readFileSync(tableFile, 'utf8');
     for (const match of text.matchAll(/handler:\s*['"]([^'"]+)['"]/g)) {
         const declared = match[1]!;
@@ -41,19 +53,21 @@ export function checkContractHandlers(findings: RegistryFinding[]): void {
 
 /** 面板登记与契约表互为对账：谁读哪片、谁写哪个口。 */
 export function checkPanelRegistrations(files: string[], findings: RegistryFinding[]): void {
-    const tableFile = path.join(repoRoot, 'packages/contracts/src/api.ts');
+    const tableList = tableFiles();
     const slicesFile = path.join(repoRoot, 'packages/contracts/src/slices.ts');
-    if (!existsSync(tableFile) || !existsSync(slicesFile)) {
+    if (tableList.length === 0 || !existsSync(slicesFile)) {
         return;
     }
-    const apiText = readFileSync(tableFile, 'utf8');
     const methodByKey = new Map<string, string>();
     let currentKey = '';
-    for (const match of apiText.matchAll(/(key|method):\s*'([^']+)'/g)) {
-        if (match[1] === 'key') {
-            currentKey = match[2]!;
-        } else if (currentKey !== '') {
-            methodByKey.set(currentKey, match[2]!);
+    for (const tableFile of tableList) {
+        const apiText = readFileSync(tableFile, 'utf8');
+        for (const match of apiText.matchAll(/(key|method):\s*'([^']+)'/g)) {
+            if (match[1] === 'key') {
+                currentKey = match[2]!;
+            } else if (currentKey !== '') {
+                methodByKey.set(currentKey, match[2]!);
+            }
         }
     }
     const sliceText = readFileSync(slicesFile, 'utf8');
