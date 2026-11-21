@@ -58,7 +58,8 @@ export async function writeSkeletonChoice(
         throw new ClientRequestError(404, `这一章还没有骨架件：${relPath}`);
     }
     // 改写这份件时读的是件里原物（不套契约默认值）：不然一次选型就给 4 份候选的 22 拍各添上默认字段。
-    const current: ChapterSkeletonFile = (await ctx.store.readKindRaw('skeleton', request.chapter)).value;
+    const rawSkeleton = await ctx.store.readKindRaw('skeleton', request.chapter);
+    const current: ChapterSkeletonFile = rawSkeleton.value;
     const nowHash = digest(current);
     let forced = false;
     if (request.rev !== '' && request.rev !== nowHash) {
@@ -73,7 +74,7 @@ export async function writeSkeletonChoice(
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
+    const written = await atomicWriteLf(absPath, renderJson(plan.file, rawSkeleton.style), {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: relPath,
     });

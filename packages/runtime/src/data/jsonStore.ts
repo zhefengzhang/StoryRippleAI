@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { hasDataFileSchema, schemaOfDataFile, type DataFileValue, type JsonDataFileKind } from '@contracts';
 import { createLogger, type Logger } from '@runtime/core';
-import type { ProjectHandle } from '@runtime/infra';
+import { detectJsonStyle, type JsonStyle, type ProjectHandle } from '@runtime/infra';
 
 /** 数据件不合契约时报的错：带项目内相对路径与 schema 问题清单（界面显性报错·禁静默）。 */
 export class DataContractError extends Error {
@@ -49,12 +49,7 @@ export class JsonDataStore {
     }
 
     public async readJson(absPath: string): Promise<unknown> {
-        const relPath = this._handle.relOf(absPath);
-        if (!existsSync(absPath)) {
-            this._logger.warn('数据件不存在', { path: relPath });
-            throw new DataFileMissingError(relPath);
-        }
-        const text = await readFile(absPath, 'utf8');
+        const text = await this._readText(absPath);
         try {
             const parsed: unknown = JSON.parse(text);
             return parsed;
@@ -62,6 +57,15 @@ export class JsonDataStore {
             this._logger.error('JSON 解析失败', { path: this._handle.relOf(absPath) });
             throw new DataContractError(this._handle.relOf(absPath), `JSON 解析失败：${String(error)}`);
         }
+    }
+
+    /** 读盘（缺件＝`DataFileMissingError`）：回件里文本（排版样式与解析都交给调用侧）。 */
+    private async _readText(absPath: string): Promise<string> {
+        if (!existsSync(absPath)) {
+            this._logger.warn('数据件不存在', { path: this._handle.relOf(absPath) });
+            throw new DataFileMissingError(this._handle.relOf(absPath));
+        }
+        return await readFile(absPath, 'utf8');
     }
 
     /** 按种类读并过契约：返回值带类型（`DataFileValue<K>`），调用方不再 `as`。 */
@@ -79,22 +83,29 @@ export class JsonDataStore {
     public async readKindRaw<K extends JsonDataFileKind>(
         kind: K,
         chapter?: string
-    ): Promise<{ absPath: string; relPath: string; value: DataFileValue<K> }> {
+    ): Promise<{ absPath: string; relPath: string; value: DataFileValue<K>; style: JsonStyle }> {
         const read = await this._readChecked(kind, chapter);
-        return { absPath: read.absPath, relPath: read.relPath, value: read.raw as DataFileValue<K> };
+        return { absPath: read.absPath, relPath: read.relPath, value: read.raw as DataFileValue<K>, style: read.style };
     }
 
     /** 读盘＋过契约（两个读法共用的那一段）。 */
     private async _readChecked<K extends JsonDataFileKind>(
         kind: K,
         chapter?: string
-    ): Promise<{ absPath: string; relPath: string; raw: unknown; parsed: unknown }> {
+    ): Promise<{ absPath: string; relPath: string; raw: unknown; parsed: unknown; style: JsonStyle }> {
         if (!hasDataFileSchema(kind)) {
             throw new DataContractError(String(kind), '这一类数据件本期没有 JSON 契约（md 载体走只读文本）');
         }
         const absPath = this._handle.dataFileOf(kind, chapter);
         const relPath = this._handle.relOf(absPath);
-        const raw = await this.readJson(absPath);
+        const text = await this._readText(absPath);
+        let raw: unknown;
+        try {
+            raw = JSON.parse(text);
+        } catch (error) {
+            this._logger.error('JSON 解析失败', { path: relPath });
+            throw new DataContractError(relPath, `JSON 解析失败：${String(error)}`);
+        }
         const parsed = schemaOfDataFile(kind).safeParse(raw);
         if (!parsed.success) {
             const issues = parsed.error.issues
@@ -104,6 +115,6 @@ export class JsonDataStore {
             this._logger.error('契约校验失败', { path: relPath, issues });
             throw new DataContractError(relPath, issues);
         }
-        return { absPath, relPath, raw, parsed: parsed.data };
+        return { absPath, relPath, raw, parsed: parsed.data, style: detectJsonStyle(text) };
     }
 }

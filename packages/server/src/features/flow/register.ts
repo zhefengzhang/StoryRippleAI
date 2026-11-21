@@ -6,7 +6,15 @@
  *        写盘走原子写 LF＋写前备份，成败都落 `写回.jsonl`；写完按登记发事件（带被改的事务 id）。 */
 import type { ChapterFlowFile, FlowSlice, FlowWriteRequest, FlowWriteResult } from '@contracts';
 import { flowWriteRequestSchema, slicesOfDataFile } from '@contracts';
-import { assembleFlowSlice, atomicWriteLf, flowTaskHash, nowStamp, planFlowWrite, renderJson } from '@runtime';
+import {
+    assembleFlowSlice,
+    atomicWriteLf,
+    defaultJsonStyle,
+    flowTaskHash,
+    nowStamp,
+    planFlowWrite,
+    renderJson,
+} from '@runtime';
 import { toChapterRef } from '@contracts';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
@@ -26,9 +34,9 @@ export async function flowSlice(ctx: ServerContext, chapterRaw: string): Promise
 export async function writeFlowStep(ctx: ServerContext, request: FlowWriteRequest): Promise<FlowWriteResult> {
     const absPath = ctx.handle.dataFileOf('flow', request.chapter);
     const relPath = ctx.handle.relOf(absPath);
-    const current: ChapterFlowFile | null = ctx.store.exists('flow', request.chapter)
-        ? (await ctx.store.readKindRaw('flow', request.chapter)).value
-        : null;
+    const raw = ctx.store.exists('flow', request.chapter) ? await ctx.store.readKindRaw('flow', request.chapter) : null;
+    const current: ChapterFlowFile | null = raw === null ? null : raw.value;
+    const style = raw === null ? defaultJsonStyle : raw.style;
 
     // 实体级乐观锁：页面带来的 `rev` 与现值不符＝409（没带＝不校·兼容只读调用方）。
     let forced = false;
@@ -60,7 +68,7 @@ export async function writeFlowStep(ctx: ServerContext, request: FlowWriteReques
     if (plan.ok === false) {
         throw new ClientRequestError(400, plan.reason);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
+    const written = await atomicWriteLf(absPath, renderJson(plan.file, style), {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: relPath,
     });

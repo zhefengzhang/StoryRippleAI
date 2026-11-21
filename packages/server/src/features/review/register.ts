@@ -11,7 +11,15 @@ import type {
     ReviewWriteResult,
 } from '@contracts';
 import { reviewWriteRequestSchema, slicesOfDataFile } from '@contracts';
-import { atomicWriteLf, beatReviewHash, digest, nowStamp, planReviewWrite, renderJson } from '@runtime';
+import {
+    atomicWriteLf,
+    beatReviewHash,
+    defaultJsonStyle,
+    digest,
+    nowStamp,
+    planReviewWrite,
+    renderJson,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
@@ -44,9 +52,10 @@ async function entityHashOf(ctx: ServerContext, request: ReviewWriteRequest): Pr
 /** 写入一条判定（`state` 空＝撤销删键）·返回写入读数（页面据此就地刷新那一格）。 */
 export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteRequest): Promise<ReviewWriteResult> {
     const entityHash = await entityHashOf(ctx, request);
-    const current = ctx.store.exists('review', request.chapter)
-        ? (await ctx.store.readKind('review', request.chapter)).value
+    const rawReview = ctx.store.exists('review', request.chapter)
+        ? await ctx.store.readKindRaw('review', request.chapter)
         : null;
+    const current = rawReview === null ? null : rawReview.value;
     const plan = planReviewWrite({
         kind: request.kind,
         ident: request.ident,
@@ -60,10 +69,14 @@ export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteR
     }
     const absPath = ctx.handle.dataFileOf('review', request.chapter);
     const relPath = ctx.handle.relOf(absPath);
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: relPath,
-    });
+    const written = await atomicWriteLf(
+        absPath,
+        renderJson(plan.file, rawReview === null ? defaultJsonStyle : rawReview.style),
+        {
+            backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+            relForBackup: relPath,
+        }
+    );
     void ctx.journal.append({
         at: new Date().toISOString(),
         route: 'POST /api/review',

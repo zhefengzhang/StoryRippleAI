@@ -29,9 +29,37 @@ export function toLf(text: string): string {
     return text.replace(/\r\n?/g, '\n');
 }
 
-/** 数据件的 JSON 写法（两空格缩进＋末尾 LF·与旧 Python 基线 `json.dumps(indent=2)` 同形）。 */
-export function renderJson(value: unknown): string {
-    return JSON.stringify(value, null, 2) + '\n';
+/** 数据件的排版样式（缩进单位与末尾换行）。
+ *  写回要照件里原有的样式，不套一个固定值：本书章件在盘上是 1 空格缩进（Python `json.dumps(indent=1)`），
+ *  会话请求与偏好是 2 空格——统一按 2 空格写回去会把整份文件重排·版本库 diff 成倍爆量
+ *  （与「落盘不得给旧条目添默认字段」同一条口径·计划 §九）。 */
+export interface JsonStyle {
+    indent: number;
+    trailingNewline: boolean;
+}
+
+/** 没得参照时的样式（旧 Python 基线 `json.dumps(indent=2)` 的写法）。 */
+export const defaultJsonStyle: JsonStyle = { indent: 2, trailingNewline: true };
+
+/** 从件里现有文本读样式（读不出来按旧 Python 基线的写法：2 空格＋末尾换行）。 */
+export function detectJsonStyle(text: string): JsonStyle {
+    const lines = text.split('\n');
+    let indent = 0;
+    for (let i = 1; i < lines.length; i += 1) {
+        const line = lines[i] ?? '';
+        const spaces = line.length - line.trimStart().length;
+        if (line.trim() !== '' && spaces > 0) {
+            indent = spaces;
+            break;
+        }
+    }
+    return { indent: indent > 0 && indent <= 8 ? indent : 2, trailingNewline: text.endsWith('\n') };
+}
+
+/** 数据件的 JSON 写法（按样式缩进＋末尾 LF）。 */
+export function renderJson(value: unknown, style: JsonStyle = defaultJsonStyle): string {
+    const text = JSON.stringify(value, null, style.indent);
+    return style.trailingNewline ? `${text}\n` : text;
 }
 
 function sleep(ms: number): Promise<void> {

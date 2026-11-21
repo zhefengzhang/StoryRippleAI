@@ -18,6 +18,7 @@ import {
 } from '@contracts';
 import {
     atomicWriteLf,
+    defaultJsonStyle,
     nowStamp,
     noteHash,
     planNoteCreate,
@@ -25,6 +26,7 @@ import {
     planNoteReply,
     planNoteWrite,
     renderJson,
+    type JsonStyle,
 } from '@runtime';
 import type {
     ChapterNotesFile,
@@ -88,9 +90,10 @@ async function commitNoteFile(
     relPath: string,
     file: readonly NoteRow[],
     noteId: number,
-    inputs: Record<string, string | number | boolean | null>
+    inputs: Record<string, string | number | boolean | null>,
+    style: JsonStyle
 ): Promise<{ attempts: number; backupRel: string }> {
-    const written = await atomicWriteLf(absPath, renderJson(file), {
+    const written = await atomicWriteLf(absPath, renderJson(file, style), {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: relPath,
     });
@@ -126,7 +129,8 @@ async function applyNoteWrite(
         throw new ClientRequestError(404, `这一章还没有批注件：${relPath}`);
     }
     // 改写这份件时读的是件里原物（不套契约默认值）：不然第一次写就给每条批注添上默认字段·版本库 diff 成倍爆量。
-    const current: ChapterNotesFile = (await ctx.store.readKindRaw('note', chapter)).value;
+    const rawNotes = await ctx.store.readKindRaw('note', chapter);
+    const current: ChapterNotesFile = rawNotes.value;
     const plan = planNoteWrite({ current, id, ...patch, rev, at: nowStamp() });
     if (plan.conflict && !force) {
         throw new ClientRequestError(409, `批注 #${id} 在载入后又被别处改过——先重取再改，不盖别人的改动`, {
@@ -136,13 +140,22 @@ async function applyNoteWrite(
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await commitNoteFile(ctx, route, absPath, relPath, plan.file, id, {
-        chapter,
+    const written = await commitNoteFile(
+        ctx,
+        route,
+        absPath,
+        relPath,
+        plan.file,
         id,
-        ...(patch.status === undefined ? {} : { status: patch.status }),
-        ...(patch.text === undefined ? {} : { textChars: patch.text.trim().length }),
-        ...(force && plan.conflict ? { force: 'rev-mismatch' } : {}),
-    });
+        {
+            chapter,
+            id,
+            ...(patch.status === undefined ? {} : { status: patch.status }),
+            ...(patch.text === undefined ? {} : { textChars: patch.text.trim().length }),
+            ...(force && plan.conflict ? { force: 'rev-mismatch' } : {}),
+        },
+        rawNotes.style
+    );
     const note = plan.note as NoteRow;
     return {
         ok: true,
@@ -202,9 +215,10 @@ function fileInProject(ctx: ServerContext, rel: string): boolean {
 export async function createNote(ctx: ServerContext, request: NoteCreateRequest): Promise<NoteCreateResult> {
     const absPath = ctx.handle.dataFileOf('note', request.chapter);
     const relPath = ctx.handle.relOf(absPath);
-    const current: ChapterNotesFile = ctx.store.exists('note', request.chapter)
-        ? (await ctx.store.readKindRaw('note', request.chapter)).value
-        : [];
+    const rawCreate = ctx.store.exists('note', request.chapter)
+        ? await ctx.store.readKindRaw('note', request.chapter)
+        : null;
+    const current: ChapterNotesFile = rawCreate === null ? [] : rawCreate.value;
     const paras = request.target === 'para' ? await parasOf(ctx, request.chapter) : [];
     const assetExists = request.target === 'asset' ? fileInProject(ctx, request.path) : false;
     const plan = planNoteCreate({ current, paras, assetExists, input: request, at: nowStamp() });
@@ -212,11 +226,20 @@ export async function createNote(ctx: ServerContext, request: NoteCreateRequest)
         throw new ClientRequestError(400, plan.error);
     }
     const note = plan.note as NoteRow;
-    const written = await commitNoteFile(ctx, 'POST /api/note', absPath, relPath, plan.file, note.id, {
-        chapter: request.chapter,
-        target: request.target,
-        id: note.id,
-    });
+    const written = await commitNoteFile(
+        ctx,
+        'POST /api/note',
+        absPath,
+        relPath,
+        plan.file,
+        note.id,
+        {
+            chapter: request.chapter,
+            target: request.target,
+            id: note.id,
+        },
+        rawCreate === null ? defaultJsonStyle : rawCreate.style
+    );
     return {
         ok: true,
         chapter: request.chapter,
@@ -233,7 +256,8 @@ export async function deleteNote(ctx: ServerContext, request: NoteDeleteRequest)
     if (!ctx.store.exists('note', request.chapter)) {
         throw new ClientRequestError(404, `这一章还没有批注件：${relPath}`);
     }
-    const current: ChapterNotesFile = (await ctx.store.readKindRaw('note', request.chapter)).value;
+    const rawDelete = await ctx.store.readKindRaw('note', request.chapter);
+    const current: ChapterNotesFile = rawDelete.value;
     const hit = current.find((row) => row.id === request.id);
     if (hit === undefined) {
         throw new ClientRequestError(404, `批注 #${request.id} 不在本章批注件里`);
@@ -252,12 +276,21 @@ export async function deleteNote(ctx: ServerContext, request: NoteDeleteRequest)
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await commitNoteFile(ctx, 'POST /api/note/delete', absPath, relPath, plan.file, request.id, {
-        chapter: request.chapter,
-        id: request.id,
-        left: plan.left,
-        ...(forced ? { force: 'rev-mismatch' } : {}),
-    });
+    const written = await commitNoteFile(
+        ctx,
+        'POST /api/note/delete',
+        absPath,
+        relPath,
+        plan.file,
+        request.id,
+        {
+            chapter: request.chapter,
+            id: request.id,
+            left: plan.left,
+            ...(forced ? { force: 'rev-mismatch' } : {}),
+        },
+        rawDelete.style
+    );
     return {
         ok: true,
         chapter: request.chapter,
@@ -294,7 +327,8 @@ export async function replyNote(
         });
         throw new ClientRequestError(403, '署名「负责人」只能由本机页面提交（AI 会话请署自己的角色名）');
     }
-    const current: ChapterNotesFile = (await ctx.store.readKindRaw('note', request.chapter)).value;
+    const rawReply = await ctx.store.readKindRaw('note', request.chapter);
+    const current: ChapterNotesFile = rawReply.value;
     const plan = planNoteReply({
         current,
         id: request.noteId,
@@ -311,13 +345,22 @@ export async function replyNote(
     if (touched === null || reply === null) {
         throw new ClientRequestError(500, '回复排错：条目在排写后消失');
     }
-    const written = await commitNoteFile(ctx, 'POST /api/note/reply', absPath, relPath, plan.file, request.noteId, {
-        chapter: request.chapter,
-        id: request.noteId,
-        rid: reply.rid,
-        by: request.by,
-        chars: reply.text.length,
-    });
+    const written = await commitNoteFile(
+        ctx,
+        'POST /api/note/reply',
+        absPath,
+        relPath,
+        plan.file,
+        request.noteId,
+        {
+            chapter: request.chapter,
+            id: request.noteId,
+            rid: reply.rid,
+            by: request.by,
+            chars: reply.text.length,
+        },
+        rawReply.style
+    );
     return {
         ok: true,
         chapter: request.chapter,

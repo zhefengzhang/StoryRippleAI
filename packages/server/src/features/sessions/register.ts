@@ -16,7 +16,15 @@ import type {
     SliceKey,
 } from '@contracts';
 import { isOpenNote, noteBindRequestSchema, sessionBindRequestSchema, slicesOfDataFile } from '@contracts';
-import { assembleSessionsSlice, atomicWriteLf, nowStamp, planNoteBind, planSessionBind, renderJson } from '@runtime';
+import {
+    assembleSessionsSlice,
+    atomicWriteLf,
+    defaultJsonStyle,
+    nowStamp,
+    planNoteBind,
+    planSessionBind,
+    renderJson,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
@@ -80,14 +88,14 @@ function journalAndPublish(
 export async function bindSession(ctx: ServerContext, request: SessionBindRequest): Promise<SessionBindResult> {
     const absPath = ctx.handle.dataFileOf('noteSession');
     const relPath = ctx.handle.relOf(absPath);
-    const current: SessionPartitionFile = ctx.store.exists('noteSession')
-        ? (await ctx.store.readKindRaw('noteSession')).value
-        : emptyPartition();
+    const rawSession = ctx.store.exists('noteSession') ? await ctx.store.readKindRaw('noteSession') : null;
+    const current: SessionPartitionFile = rawSession === null ? emptyPartition() : rawSession.value;
+    const style = rawSession === null ? defaultJsonStyle : rawSession.style;
     const plan = planSessionBind({ current, sid: request.sid, title: request.title, at: nowStamp() });
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.next), {
+    const written = await atomicWriteLf(absPath, renderJson(plan.next, style), {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: relPath,
     });
@@ -120,7 +128,8 @@ export async function bindNotes(ctx: ServerContext, request: NoteBindRequest): P
     if (!ctx.store.exists('note', request.chapter)) {
         throw new ClientRequestError(404, `这一章还没有批注件：${relPath}`);
     }
-    const current: ChapterNotesFile = (await ctx.store.readKindRaw('note', request.chapter)).value;
+    const rawNotes = await ctx.store.readKindRaw('note', request.chapter);
+    const current: ChapterNotesFile = rawNotes.value;
     const plan = planNoteBind({
         current,
         ids: request.ids,
@@ -132,7 +141,7 @@ export async function bindNotes(ctx: ServerContext, request: NoteBindRequest): P
     if (plan.error !== '') {
         throw new ClientRequestError(404, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.next), {
+    const written = await atomicWriteLf(absPath, renderJson(plan.next, rawNotes.style), {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: relPath,
     });
