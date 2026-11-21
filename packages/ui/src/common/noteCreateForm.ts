@@ -1,7 +1,8 @@
-/** 批注录入表单＝在页面上手写一条批注的落点与正文（划选带引文是下一步·这里先把「写得出」做通）。
- *  使用时机：批注面板点「加批注」时挂在列表上方；提交走 `POST /api/note`（只页面同源）。
+/** 批注录入表单＝页面上写一条批注的共用控件（落点＋引文＋正文·批注面与正文面的划选共用一份）。
+ *  使用时机：批注面点「加批注」时挂在列表上方；正文面划选一段文字时由划选填好引文与落点再打开。
  *  限制：落点按旧基线那几类（段／拍／批／整章／资产档）·段类可给 `pid`（如 `p3`）或 ¶ 序数；
- *        引文可留空由划选补（手写时给一句就够）；表单只组请求，不校跨字段——跨字段条件在服务端用例里校（一处实现）。 */
+ *        这里只组请求不校跨字段——跨字段条件在服务端用例里校（一处实现·§十七 3）；
+ *        引文必填（旧基线同口径：批注要指到原文里的一句话）。 */
 import type { NoteTarget } from '@contracts';
 import { el } from '@ui/common/cells';
 
@@ -20,8 +21,10 @@ export interface NoteDraft {
 
 export interface NoteFormHandle {
     readonly node: HTMLElement;
-    /** 划选带进来的引文与上下文（下一步接正文面划选用）。 */
+    /** 划选带进来的引文与上下文。 */
     setQuote(quote: string, prefix: string, suffix: string): void;
+    /** 预置落点（正文面划选＝指到那一段的 `pid`）。 */
+    setTarget(target: NoteTarget, where: string): void;
     focus(): void;
     clear(): void;
 }
@@ -34,7 +37,7 @@ const targetRows: readonly { value: NoteTarget; label: string; hint: string }[] 
     { value: 'asset', label: '资产档', hint: '给档的相对路径（如 `资产库/角色库/已入文/张铁素弦.md`）' },
 ];
 
-/** 建一个录入表单（`onSubmit` 回是否写成·写成才收表单）。 */
+/** 建一个录入表单（`onSubmit` 回是否写成·写成才清空表单）。 */
 export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>): NoteFormHandle {
     const box = el('div', 'note-form');
     const targetSelect = document.createElement('select');
@@ -52,14 +55,20 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
     const quoteArea = document.createElement('textarea');
     quoteArea.className = 'note-form-quote';
     quoteArea.rows = 2;
-    quoteArea.placeholder = '引文（划选带进来·这里也可手写）';
+    quoteArea.placeholder = '引文（必填·划选带进来或手写一句原话）';
     const commentArea = document.createElement('textarea');
     commentArea.className = 'note-form-comment';
     commentArea.rows = 3;
-    commentArea.placeholder = '写批注…（这一条要改什么·交给哪个会话处理由分区那一屏管）';
+    commentArea.placeholder = '写批注…（这一处要改什么·交给哪个会话处理由分区那一屏管）';
 
     let prefix: string = '';
     let suffix: string = '';
+
+    function syncHint(): void {
+        const row = targetRows.find((candidate) => candidate.value === targetSelect.value);
+        hint.textContent = row?.hint ?? '';
+        where.placeholder = row?.hint ?? '';
+    }
 
     const row1 = el('div', 'note-form-row');
     row1.append(el('span', 'panel-label', '落在'), targetSelect, where, hint);
@@ -67,16 +76,15 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
     submit.setAttribute('type', 'button');
     const cancel = el('button', 'act-btn act-clear', '取消');
     cancel.setAttribute('type', 'button');
+    cancel.addEventListener('click', () => {
+        box.remove();
+    });
     const row2 = el('div', 'note-form-row');
     row2.append(submit, cancel, el('span', 'note-form-keys', 'Ctrl+Enter 提交 · Esc 取消'));
     box.append(row1, quoteArea, commentArea, row2);
 
-    targetSelect.addEventListener('change', () => {
-        const row = targetRows.find((candidate) => candidate.value === targetSelect.value);
-        hint.textContent = row?.hint ?? '';
-        where.placeholder = row?.hint ?? '';
-    });
-    where.placeholder = targetRows[0]?.hint ?? '';
+    targetSelect.addEventListener('change', syncHint);
+    syncHint();
 
     async function commit(): Promise<void> {
         const target = (targetSelect.value as NoteTarget) ?? 'para';
@@ -123,6 +131,11 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
             quoteArea.value = quote;
             prefix = before;
             suffix = after;
+        },
+        setTarget(target: NoteTarget, whereValue: string): void {
+            targetSelect.value = target;
+            where.value = whereValue;
+            syncHint();
         },
         focus(): void {
             commentArea.focus();

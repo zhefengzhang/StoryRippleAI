@@ -229,48 +229,49 @@ table.grid th {
 }
 
 /* 正文面的列宽（指纹与验收两列不能粘连·开头列固定宽并截断） */
-.panel-prose .panel-body {
-    overflow-x: auto;
+/* 正文面＝逐段审查：一段一行、全文摊开可读可划选（早先按九列表格截到 28 字·读一段要拉两屏·审查用不了）。 */
+.prose-row {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 8px 12px 10px;
+    margin-bottom: 8px;
 }
 
-.panel-prose table.grid {
-    min-width: 1180px;
+.prose-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
 }
 
-.panel-prose table.grid th:nth-child(1) {
-    width: 40px;
+.prose-no {
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--ink);
 }
 
-.panel-prose table.grid th:nth-child(2) {
-    width: 56px;
+.prose-acts {
+    margin-left: auto;
 }
 
-.panel-prose table.grid th:nth-child(3) {
-    width: 56px;
+.prose-text {
+    white-space: pre-wrap;
+    line-height: 1.8;
+    font-size: 15px;
+    /* 一行别拉太长：按字数限宽·划选也好点中 */
+    max-width: 46em;
 }
 
-.panel-prose table.grid th:nth-child(4) {
-    width: 190px;
-}
-
-.panel-prose table.grid th:nth-child(5) {
-    width: 132px;
-}
-
-.panel-prose table.grid th:nth-child(6) {
-    width: 118px;
-}
-
-.panel-prose table.grid th:nth-child(7) {
-    width: 56px;
-}
-
-.panel-prose table.grid th:nth-child(8) {
-    width: 84px;
-}
-
-.panel-prose table.grid th:nth-child(9) {
-    width: 420px;
+.prose-hint {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin: -6px 0 10px;
 }
 
 /* 剧情面的列宽（十一列·窄屏横向滚动） */
@@ -338,7 +339,6 @@ table.grid th {
     color: var(--ink-soft);
 }
 
-.panel-prose table.grid tr:focus-visible,
 .panel-beats table.grid tr:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
@@ -366,22 +366,6 @@ table.grid th {
 }
 
 .act-clear {
-    color: var(--ink-soft);
-}
-
-.panel-prose table.grid td {
-    padding-right: 20px;
-    white-space: nowrap;
-}
-
-.panel-prose .cell-text {
-    display: inline-block;
-    max-width: 420px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    vertical-align: bottom;
-    font-family: var(--font);
     color: var(--ink-soft);
 }
 

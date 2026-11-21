@@ -7,7 +7,7 @@
  *        改会话绑定不在这一屏（要先读会话分区那一屏·新链未迁·不摆假钮）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
-import { createNoteForm } from './noteCreateForm';
+import { createNoteForm } from '@ui/common/noteCreateForm';
 import { renderNoteRow, targetKind } from './noteRows';
 import { createConflictBar } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
