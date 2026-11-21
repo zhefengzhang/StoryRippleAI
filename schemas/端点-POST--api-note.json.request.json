@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "beat",
+        "scene",
+        "chapter",
+        "asset",
+        "para"
+      ]
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1
+    },
+    "comment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prefix": {
+      "default": "",
+      "type": "string"
+    },
+    "suffix": {
+      "default": "",
+      "type": "string"
+    },
+    "beatId": {
+      "default": "",
+      "type": "string"
+    },
+    "sceneId": {
+      "default": "",
+      "type": "string"
+    },
+    "path": {
+      "default": "",
+      "type": "string"
+    },
+    "pid": {
+      "default": "",
+      "type": "string"
+    },
+    "paraId": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "field": {
+      "default": "",
+      "type": "string"
+    },
+    "did": {
+      "default": "",
+      "type": "string"
+    },
+    "sid": {
+      "default": "",
+      "type": "string"
+    },
+    "stit": {
+      "default": "",
+      "type": "string"
+    },
+    "srole": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "chapter",
+    "target",
+    "quote",
+    "comment",
+    "prefix",
+    "suffix",
+    "beatId",
+    "sceneId",
+    "path",
+    "pid",
+    "field",
+    "did",
+    "sid",
+    "stit",
+    "srole"
+  ],
+  "additionalProperties": false
+}

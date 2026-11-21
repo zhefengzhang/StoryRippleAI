@@ -23,6 +23,10 @@ import { skeletonChoiceWriteRequestSchema, skeletonChoiceWriteResultSchema, skel
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
 import {
+    noteCreateRequestSchema,
+    noteCreateResultSchema,
+    noteDeleteRequestSchema,
+    noteDeleteResultSchema,
     noteEditWriteRequestSchema,
     notesSliceSchema,
     noteStatusWriteRequestSchema,
@@ -135,6 +139,32 @@ const apiRows = [
         handler: 'packages/server/src/features/notes/register.ts',
         usecase: 'writeNoteText',
         note: '批注正文只由负责人在页面上改（AI 会话只在该条下回方案）·正文不得清空（旧基线 `/api/notes/edit`）',
+    },
+    {
+        key: 'POST /api/note',
+        route: '/api/note',
+        method: 'POST',
+        guard: 'pageOrigin',
+        req: noteCreateRequestSchema,
+        res: noteCreateResultSchema,
+        writes: ['note'],
+        slices: ['notes', 'prose', 'beats', 'check'],
+        handler: 'packages/server/src/features/notes/register.ts',
+        usecase: 'createNote',
+        note: '新建批注只由负责人在页面上做（旧基线 `/api/notes` 同口径·id＝本章最大值＋1·段类落点要能在正文件里指到）',
+    },
+    {
+        key: 'POST /api/note/delete',
+        route: '/api/note/delete',
+        method: 'POST',
+        guard: 'rev',
+        req: noteDeleteRequestSchema,
+        res: noteDeleteResultSchema,
+        writes: ['note'],
+        slices: ['notes', 'prose', 'beats', 'check'],
+        handler: 'packages/server/src/features/notes/register.ts',
+        usecase: 'deleteNote',
+        note: '删一条批注（写前备份·旧基线 `/api/notes/delete` 同口径）',
     },
     {
         key: 'POST /api/review',

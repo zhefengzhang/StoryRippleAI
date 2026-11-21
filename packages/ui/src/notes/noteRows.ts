@@ -1,0 +1,146 @@
+/** 批注行＝一行批注的界面形状（状态配色、落点文案、引文与回复往来）。
+ *  使用时机：批注面板画每一行时调 `renderNoteRow`；筛选片要按落点分类也读 `targetKind`。
+ *  限制：这里只画不取数、不写回——三个动作（翻状态／改正文／删除）由面板给回调，状态机只有一处；
+ *        中文状态串就是数据件里存的值（界面照呈·不另造一套标签）。 */
+import type { NoteRowView, NoteStatus } from '@contracts';
+import { el } from '@ui/common/cells';
+
+/** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
+const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
+    { status: '☐ 待处理', className: 'cell-warn' },
+    { status: '◐ 处理中', className: 'cell-note' },
+    { status: '◇ 已改待复核', className: 'cell-warn' },
+    { status: '☑ 验收', className: 'cell-ok' },
+    { status: '✗ 驳回', className: 'cell-warn' },
+];
+
+export function statusChipClass(status: NoteStatus): string {
+    return statusChipRows.find((row) => row.status === status)?.className ?? 'cell-note';
+}
+
+/** 这一条落在哪儿（旧基线里段落批注可以不带 `target`·只带 pid／¶ 序数）。 */
+export function targetKind(row: NoteRowView): string {
+    return row.target ?? 'para';
+}
+
+function targetLabel(row: NoteRowView): string {
+    const kind = targetKind(row);
+    if (kind === 'beat') {
+        return `拍 ${row.beatId ?? '?'}`;
+    }
+    if (kind === 'scene') {
+        return `批 ${row.sceneId ?? '?'}`;
+    }
+    if (kind === 'chapter') {
+        return '整章';
+    }
+    if (kind === 'asset') {
+        const path = row.path ?? '';
+        return `资产 ${path.split('/').pop() ?? '?'}`;
+    }
+    return row.pid !== undefined ? `¶ ${row.pid}` : `¶${row.paraId ?? '?'}`;
+}
+
+/** 已收口（☑ 验收／✗ 驳回）——收口与退回的钮按这一判定换。 */
+export function isSettledRow(row: NoteRowView): boolean {
+    return row.status === '☑ 验收' || row.status === '✗ 驳回';
+}
+
+/** 引文一格：把划选时的前后文也带上（旧基线 `prefix/suffix` 同口径·只在悬停里给全文）。 */
+function quoteCell(row: NoteRowView): HTMLElement {
+    const node = el('div', 'note-quote', `「${row.quote}」`);
+    if (row.prefix !== '' || row.suffix !== '') {
+        node.title = `划选处上下文：…${row.prefix}【${row.quote}】${row.suffix}…`;
+    }
+    return node;
+}
+
+function renderReplies(host: HTMLElement, row: NoteRowView): void {
+    for (const reply of row.replies) {
+        const line = el('div', 'note-reply');
+        const verdict = reply.verdict === undefined || reply.verdict === '' ? '' : ` · 裁定 ${reply.verdict}`;
+        line.append(
+            el('span', 'note-reply-by', reply.by),
+            el('span', 'note-reply-text', reply.text),
+            el('span', 'note-reply-at', `${reply.created}${verdict}`)
+        );
+        host.append(line);
+    }
+}
+
+export interface NoteRowHandlers {
+    /** 翻状态（☐→◐→◇→☑／✗·只负责人翻）。 */
+    onFlip(row: NoteRowView, status: NoteStatus): void;
+    /** 就地改正文。 */
+    onEdit(row: NoteRowView, host: HTMLElement): void;
+    /** 删这一条（两下才落盘·由面板管上膁）。 */
+    onRemove(row: NoteRowView): void;
+}
+
+/** 画一行批注（行可聚焦·Space 收口／退回、E 改正文——与面板登记的键位一致）。 */
+export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: NoteRowHandlers): void {
+    const line = el('div', 'note-row');
+    line.tabIndex = 0;
+    line.dataset.nid = String(row.id);
+    const head = el('div', 'note-head');
+    head.append(
+        el('span', 'note-id', `#${row.id}`),
+        el('span', 'note-target', targetLabel(row)),
+        el('span', statusChipClass(row.status), row.status),
+        el('span', 'note-sess', row.stit === '' ? '未绑定会话' : row.stit),
+        el('span', 'note-time', row.updated === '' ? row.created : row.updated)
+    );
+    line.append(head);
+    if (row.quote !== '') {
+        line.append(quoteCell(row));
+    }
+    line.append(el('div', 'note-comment', row.comment));
+    if (row.replies.length > 0) {
+        const box = el('div', 'note-replies');
+        renderReplies(box, row);
+        line.append(box);
+    }
+    const acts = el('div', 'note-acts');
+    if (!isSettledRow(row)) {
+        const pass = el('button', 'act-btn act-pri', '通过验收');
+        pass.setAttribute('type', 'button');
+        pass.title = '这一条按已处理完收口（段与拍的生效态里「已收口批注」那一级由它派生）';
+        pass.addEventListener('click', () => handlers.onFlip(row, '☑ 验收'));
+        acts.append(pass);
+    }
+    if (row.status !== '◇ 已改待复核' && !isSettledRow(row)) {
+        const revised = el('button', 'act-btn', '已改待复核');
+        revised.setAttribute('type', 'button');
+        revised.title = 'AI 已按这条改过、等你复查';
+        revised.addEventListener('click', () => handlers.onFlip(row, '◇ 已改待复核'));
+        acts.append(revised);
+    }
+    if (isSettledRow(row)) {
+        const back = el('button', 'act-btn act-reject', '退回待处理');
+        back.setAttribute('type', 'button');
+        back.title = '把已收口的这条打回待处理（旧基线同口径·驳回不是终态）';
+        back.addEventListener('click', () => handlers.onFlip(row, '☐ 待处理'));
+        acts.append(back);
+    }
+    const edit = el('button', 'act-btn', '改正文');
+    edit.setAttribute('type', 'button');
+    edit.title = '就地改这条的正文（正文不得清空·要移除走删除·旧基线只页面同源可改）';
+    edit.addEventListener('click', () => handlers.onEdit(row, line));
+    acts.append(edit);
+    const del = el('button', 'act-btn act-reject', '删除');
+    del.setAttribute('type', 'button');
+    del.title = '从件里摘掉这一条（写前备份·可从 `tmp/备份` 拿回）·两下才落盘';
+    del.addEventListener('click', () => handlers.onRemove(row));
+    acts.append(del);
+    line.append(acts);
+    line.addEventListener('keydown', (event) => {
+        if (event.key === ' ' || event.key === 'Spacebar') {
+            event.preventDefault();
+            handlers.onFlip(row, isSettledRow(row) ? '☐ 待处理' : '☑ 验收');
+        } else if (event.key === 'e' || event.key === 'E') {
+            event.preventDefault();
+            handlers.onEdit(row, line);
+        }
+    });
+    host.append(line);
+}

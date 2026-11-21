@@ -7,6 +7,7 @@ export * from './flow/flowTaskHash';
 export * from './flow/planFlowWrite';
 export * from './notes/noteHash';
 export * from './notes/noteHitsPara';
+export * from './notes/planNoteCreate';
 export * from './notes/planNoteWrite';
 export * from './review/beatReviewHash';
 export * from './review/planReviewWrite';

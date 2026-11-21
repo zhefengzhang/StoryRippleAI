@@ -57,7 +57,8 @@ export async function writeSkeletonChoice(
     if (!ctx.store.exists('skeleton', request.chapter)) {
         throw new ClientRequestError(404, `这一章还没有骨架件：${relPath}`);
     }
-    const current: ChapterSkeletonFile = (await ctx.store.readKind('skeleton', request.chapter)).value;
+    // 改写这份件时读的是件里原物（不套契约默认值）：不然一次选型就给 4 份候选的 22 拍各添上默认字段。
+    const current: ChapterSkeletonFile = (await ctx.store.readKindRaw('skeleton', request.chapter)).value;
     const nowHash = digest(current);
     let forced = false;
     if (request.rev !== '' && request.rev !== nowHash) {

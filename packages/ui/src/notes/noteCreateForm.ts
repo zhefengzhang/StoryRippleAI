@@ -1,0 +1,138 @@
+/** 批注录入表单＝在页面上手写一条批注的落点与正文（划选带引文是下一步·这里先把「写得出」做通）。
+ *  使用时机：批注面板点「加批注」时挂在列表上方；提交走 `POST /api/note`（只页面同源）。
+ *  限制：落点按旧基线那几类（段／拍／批／整章／资产档）·段类可给 `pid`（如 `p3`）或 ¶ 序数；
+ *        引文可留空由划选补（手写时给一句就够）；表单只组请求，不校跨字段——跨字段条件在服务端用例里校（一处实现）。 */
+import type { NoteTarget } from '@contracts';
+import { el } from '@ui/common/cells';
+
+export interface NoteDraft {
+    target: NoteTarget;
+    beatId: string;
+    sceneId: string;
+    path: string;
+    pid: string;
+    paraId?: number | undefined;
+    quote: string;
+    comment: string;
+    prefix: string;
+    suffix: string;
+}
+
+export interface NoteFormHandle {
+    readonly node: HTMLElement;
+    /** 划选带进来的引文与上下文（下一步接正文面划选用）。 */
+    setQuote(quote: string, prefix: string, suffix: string): void;
+    focus(): void;
+    clear(): void;
+}
+
+const targetRows: readonly { value: NoteTarget; label: string; hint: string }[] = [
+    { value: 'para', label: '¶ 段落', hint: '给段的稳定身份（如 `p3`）或 ¶ 序数（如 3）' },
+    { value: 'beat', label: '拍', hint: '给拍号（如 `2.1`）·可再指到梗概或某句台词' },
+    { value: 'scene', label: '批', hint: '给场景号（剧情件里的 `id`）' },
+    { value: 'chapter', label: '整章', hint: '不指到具体位置·这一章通用的意见' },
+    { value: 'asset', label: '资产档', hint: '给档的相对路径（如 `资产库/角色库/已入文/张铁素弦.md`）' },
+];
+
+/** 建一个录入表单（`onSubmit` 回是否写成·写成才收表单）。 */
+export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>): NoteFormHandle {
+    const box = el('div', 'note-form');
+    const targetSelect = document.createElement('select');
+    targetSelect.className = 'note-form-target';
+    for (const row of targetRows) {
+        const option = document.createElement('option');
+        option.value = row.value;
+        option.textContent = row.label;
+        targetSelect.append(option);
+    }
+    const where = document.createElement('input');
+    where.className = 'note-form-where';
+    where.type = 'text';
+    const hint = el('span', 'note-form-hint', targetRows[0]?.hint ?? '');
+    const quoteArea = document.createElement('textarea');
+    quoteArea.className = 'note-form-quote';
+    quoteArea.rows = 2;
+    quoteArea.placeholder = '引文（划选带进来·这里也可手写）';
+    const commentArea = document.createElement('textarea');
+    commentArea.className = 'note-form-comment';
+    commentArea.rows = 3;
+    commentArea.placeholder = '写批注…（这一条要改什么·交给哪个会话处理由分区那一屏管）';
+
+    let prefix: string = '';
+    let suffix: string = '';
+
+    const row1 = el('div', 'note-form-row');
+    row1.append(el('span', 'panel-label', '落在'), targetSelect, where, hint);
+    const submit = el('button', 'act-btn act-pri', '提交批注');
+    submit.setAttribute('type', 'button');
+    const cancel = el('button', 'act-btn act-clear', '取消');
+    cancel.setAttribute('type', 'button');
+    const row2 = el('div', 'note-form-row');
+    row2.append(submit, cancel, el('span', 'note-form-keys', 'Ctrl+Enter 提交 · Esc 取消'));
+    box.append(row1, quoteArea, commentArea, row2);
+
+    targetSelect.addEventListener('change', () => {
+        const row = targetRows.find((candidate) => candidate.value === targetSelect.value);
+        hint.textContent = row?.hint ?? '';
+        where.placeholder = row?.hint ?? '';
+    });
+    where.placeholder = targetRows[0]?.hint ?? '';
+
+    async function commit(): Promise<void> {
+        const target = (targetSelect.value as NoteTarget) ?? 'para';
+        const whereValue = where.value.trim();
+        const asNumber = Number(whereValue);
+        const isOrdinal = whereValue !== '' && Number.isInteger(asNumber) && asNumber >= 1;
+        const draft: NoteDraft = {
+            target,
+            beatId: target === 'beat' ? whereValue : '',
+            sceneId: target === 'scene' ? whereValue : '',
+            path: target === 'asset' ? whereValue : '',
+            pid: target === 'para' && !isOrdinal ? whereValue : '',
+            ...(target === 'para' && isOrdinal ? { paraId: asNumber } : {}),
+            quote: quoteArea.value.trim(),
+            comment: commentArea.value.trim(),
+            prefix,
+            suffix,
+        };
+        if (await onSubmit(draft)) {
+            quoteArea.value = '';
+            commentArea.value = '';
+            where.value = '';
+            prefix = '';
+            suffix = '';
+        }
+    }
+
+    submit.addEventListener('click', () => {
+        void commit();
+    });
+    commentArea.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            void commit();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            box.remove();
+        }
+    });
+
+    return {
+        node: box,
+        setQuote(quote: string, before: string, after: string): void {
+            quoteArea.value = quote;
+            prefix = before;
+            suffix = after;
+        },
+        focus(): void {
+            commentArea.focus();
+        },
+        clear(): void {
+            quoteArea.value = '';
+            commentArea.value = '';
+            where.value = '';
+            prefix = '';
+            suffix = '';
+        },
+    };
+}

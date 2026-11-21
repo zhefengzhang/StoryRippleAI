@@ -795,6 +795,54 @@ table.grid.table-mech {
     color: var(--ink-soft);
 }
 
+/* 批注录入表单（页面上手写一条批注·划选带引文是下一步）。 */
+.note-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+
+.note-form-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.note-form-target,
+.note-form-where {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font: inherit;
+    background: #ffffff;
+    color: var(--ink);
+}
+
+.note-form-where {
+    flex: 1 1 260px;
+}
+
+.note-form-hint,
+.note-form-keys {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.note-form-quote,
+.note-form-comment {
+    width: 100%;
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
 .note-acts {
     display: flex;
     flex-wrap: wrap;

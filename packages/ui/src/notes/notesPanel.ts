@@ -4,9 +4,11 @@
  *        （AI 会话在该条的 `replies` 里回方案并署角色名·这里只呈出往来）；
  *        写回带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面），
  *        409 后给「已提醒过·仍要写入」那一道钮（强写也在留痕里记一笔）；
- *        删除与改绑不在这一屏（旧基线有·新链未迁·不摆假钮）。 */
+ *        改会话绑定不在这一屏（要先读会话分区那一屏·新链未迁·不摆假钮）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
+import { createNoteForm } from './noteCreateForm';
+import { renderNoteRow, targetKind } from './noteRows';
 import { createConflictBar } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
 import { ApiError, requestApi } from '@ui/common/requestApi';
@@ -14,19 +16,6 @@ import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 /** 五态的中文就是枚举值本身（数据件里存的是带符号的中文·界面照呈）。 */
 const statusFilters: readonly (NoteStatus | '')[] = ['', '☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回'];
-
-/** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
-const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
-    { status: '☐ 待处理', className: 'cell-warn' },
-    { status: '◐ 处理中', className: 'cell-note' },
-    { status: '◇ 已改待复核', className: 'cell-warn' },
-    { status: '☑ 验收', className: 'cell-ok' },
-    { status: '✗ 驳回', className: 'cell-warn' },
-];
-
-function statusChipClass(status: NoteStatus): string {
-    return statusChipRows.find((row) => row.status === status)?.className ?? 'cell-note';
-}
 
 const targetFilters: readonly (readonly [string, string])[] = [
     ['', '全部落点'],
@@ -37,137 +26,25 @@ const targetFilters: readonly (readonly [string, string])[] = [
     ['asset', '资产档'],
 ];
 
-/** 这一条落在哪儿（旧基线里段落批注可以不带 `target`·只带 pid／¶ 序数）。 */
-function targetKind(row: NoteRowView): string {
-    return row.target ?? 'para';
-}
-
-function targetLabel(row: NoteRowView): string {
-    const kind = targetKind(row);
-    if (kind === 'beat') {
-        return `拍 ${row.beatId ?? '?'}`;
-    }
-    if (kind === 'scene') {
-        return `批 ${row.sceneId ?? '?'}`;
-    }
-    if (kind === 'chapter') {
-        return '整章';
-    }
-    if (kind === 'asset') {
-        const path = row.path ?? '';
-        return `资产 ${path.split('/').pop() ?? '?'}`;
-    }
-    return row.pid !== undefined ? `¶ ${row.pid}` : `¶${row.paraId ?? '?'}`;
-}
-
-function isSettled(row: NoteRowView): boolean {
-    return row.status === '☑ 验收' || row.status === '✗ 驳回';
-}
-
-/** 引文一格：把划选时的前后文也带上（旧基线 `prefix/suffix` 同口径·只在悬停里给全文）。 */
-function quoteCell(row: NoteRowView): HTMLElement {
-    const node = el('div', 'note-quote', `「${row.quote}」`);
-    if (row.prefix !== '' || row.suffix !== '') {
-        node.title = `划选处上下文：…${row.prefix}【${row.quote}】${row.suffix}…`;
-    }
-    return node;
-}
-
-function renderReplies(host: HTMLElement, row: NoteRowView): void {
-    for (const reply of row.replies) {
-        const line = el('div', 'note-reply');
-        const verdict = reply.verdict === undefined || reply.verdict === '' ? '' : ` · 裁定 ${reply.verdict}`;
-        line.append(
-            el('span', 'note-reply-by', reply.by),
-            el('span', 'note-reply-text', reply.text),
-            el('span', 'note-reply-at', `${reply.created}${verdict}`)
-        );
-        host.append(line);
-    }
-}
-
-function renderRow(
-    host: HTMLElement,
-    row: NoteRowView,
-    onFlip: (row: NoteRowView, status: NoteStatus) => void,
-    onEdit: (row: NoteRowView, host: HTMLElement) => void
-): void {
-    const line = el('div', 'note-row');
-    line.tabIndex = 0;
-    line.dataset.nid = String(row.id);
-    const head = el('div', 'note-head');
-    head.append(
-        el('span', 'note-id', `#${row.id}`),
-        el('span', 'note-target', targetLabel(row)),
-        el('span', statusChipClass(row.status), row.status),
-        el('span', 'note-sess', row.stit === '' ? '未绑定会话' : row.stit),
-        el('span', 'note-time', row.updated === '' ? row.created : row.updated)
-    );
-    line.append(head);
-    if (row.quote !== '') {
-        line.append(quoteCell(row));
-    }
-    const comment = el('div', 'note-comment', row.comment);
-    line.append(comment);
-    if (row.replies.length > 0) {
-        const box = el('div', 'note-replies');
-        renderReplies(box, row);
-        line.append(box);
-    }
-    const acts = el('div', 'note-acts');
-    if (!isSettled(row)) {
-        const pass = el('button', 'act-btn act-pri', '通过验收');
-        pass.setAttribute('type', 'button');
-        pass.title = '这一条按已处理完收口（段与拍的生效态里「已收口批注」那一级由它派生）';
-        pass.addEventListener('click', () => onFlip(row, '☑ 验收'));
-        acts.append(pass);
-    }
-    if (row.status !== '◇ 已改待复核' && !isSettled(row)) {
-        const revised = el('button', 'act-btn', '已改待复核');
-        revised.setAttribute('type', 'button');
-        revised.title = 'AI 已按这条改过、等你复查';
-        revised.addEventListener('click', () => onFlip(row, '◇ 已改待复核'));
-        acts.append(revised);
-    }
-    if (isSettled(row)) {
-        const back = el('button', 'act-btn act-reject', '退回待处理');
-        back.setAttribute('type', 'button');
-        back.title = '把已收口的这条打回待处理（旧基线同口径·驳回不是终态）';
-        back.addEventListener('click', () => onFlip(row, '☐ 待处理'));
-        acts.append(back);
-    }
-    const edit = el('button', 'act-btn', '改正文');
-    edit.setAttribute('type', 'button');
-    edit.title = '就地改这条的正文（正文不得清空·要移除走删除·旧基线只页面同源可改）';
-    edit.addEventListener('click', () => onEdit(row, line));
-    acts.append(edit);
-    line.append(acts);
-    line.addEventListener('keydown', (event) => {
-        if (event.key === ' ' || event.key === 'Spacebar') {
-            event.preventDefault();
-            onFlip(row, isSettled(row) ? '☐ 待处理' : '☑ 验收');
-        } else if (event.key === 'e' || event.key === 'E') {
-            event.preventDefault();
-            onEdit(row, line);
-        }
-    });
-    host.append(line);
-}
-
 const panel: PanelModule = {
     id: 'notes',
     title: '批注',
     slices: [],
-    writes: ['POST /api/note/status', 'POST /api/note/edit'],
+    writes: ['POST /api/note/status', 'POST /api/note/edit', 'POST /api/note', 'POST /api/note/delete'],
     keymap: [
         { keys: 'Space', action: '收口／退回这一条（已收口的打回待处理）' },
         { keys: 'E', action: '就地改这一条的正文' },
+        { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
         const picker = createChapterPicker('note', ctx.chapter);
         const wrap = el('div', 'panel-notes');
         const bar = el('div', 'panel-bar');
         bar.append(el('span', 'panel-label', '章'), picker.node);
+        const addBtn = el('button', 'act-btn', '＋加批注');
+        addBtn.setAttribute('type', 'button');
+        addBtn.title = '手写一条批注（落点可指到段／拍／批／整章／资产档·只页面同源·id＝本章最大值＋1）';
+        bar.append(addBtn);
         const statusBox = el('div', 'filter-group');
         const targetBox = el('div', 'filter-group');
         const summary = el('span', 'panel-summary', '加载中…');
@@ -231,12 +108,11 @@ const panel: PanelModule = {
                 );
             } else {
                 for (const row of shown) {
-                    renderRow(
-                        body,
-                        row,
-                        (target, status) => void flip(target, status, false),
-                        (target, line) => startEdit(target, line)
-                    );
+                    renderNoteRow(body, row, {
+                        onFlip: (target, status) => void flip(target, status, false),
+                        onEdit: (target, line) => startEdit(target, line),
+                        onRemove: (target) => void removeNote(target, false),
+                    });
                 }
             }
             const open = rows.filter((row) => row.open).length;
@@ -289,6 +165,70 @@ const panel: PanelModule = {
             } catch (error) {
                 handleWriteError(error, row, () => submitEdit(row, text, true));
                 return false;
+            }
+        }
+
+        /** 开／关录入表单（同一个表单实例·收起来不丢已写的字）。 */
+        const form = createNoteForm(async (draft) => {
+            if (draft.quote === '') {
+                ctx.notify('引文不能为空——批注要指到原文里的一句话（划选带进来最快）', 'warn');
+                return false;
+            }
+            try {
+                const result = await requestApi('POST /api/note', {
+                    chapter,
+                    target: draft.target,
+                    quote: draft.quote,
+                    comment: draft.comment,
+                    prefix: draft.prefix,
+                    suffix: draft.suffix,
+                    beatId: draft.beatId,
+                    sceneId: draft.sceneId,
+                    path: draft.path,
+                    pid: draft.pid,
+                    ...(draft.paraId === undefined ? {} : { paraId: draft.paraId }),
+                });
+                ctx.notify(`批注 #${result.note.id} 已落盘（新建只页面同源·id＝本章最大值＋1）`);
+                await loadNotes();
+                return true;
+            } catch (error) {
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                return false;
+            }
+        });
+        let armedRemove: string = '';
+        addBtn.addEventListener('click', () => {
+            if (form.node.parentElement !== null) {
+                form.node.remove();
+                return;
+            }
+            wrap.insertBefore(form.node, body);
+            form.focus();
+        });
+
+        /** 删一条（两下才落盘·409 走同一道冲突条）。 */
+        async function removeNote(row: NoteRowView, force: boolean): Promise<void> {
+            if (!force && armedRemove !== String(row.id)) {
+                armedRemove = String(row.id);
+                ctx.notify(`再点一次「删除」才真的摘掉批注 #${row.id}（写前会备份）`, 'warn');
+                return;
+            }
+            armedRemove = '';
+            try {
+                const result = await requestApi('POST /api/note/delete', {
+                    chapter,
+                    id: row.id,
+                    rev: row.h,
+                    ...(force ? { force: true } : {}),
+                });
+                ctx.notify(`批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）`);
+                await loadNotes();
+            } catch (error) {
+                if (error instanceof ApiError && error.status === 409) {
+                    handleWriteError(error, row, () => removeNote(row, true));
+                    return;
+                }
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             }
         }
 

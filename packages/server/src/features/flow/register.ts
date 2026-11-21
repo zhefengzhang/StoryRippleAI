@@ -27,7 +27,7 @@ export async function writeFlowStep(ctx: ServerContext, request: FlowWriteReques
     const absPath = ctx.handle.dataFileOf('flow', request.chapter);
     const relPath = ctx.handle.relOf(absPath);
     const current: ChapterFlowFile | null = ctx.store.exists('flow', request.chapter)
-        ? (await ctx.store.readKind('flow', request.chapter)).value
+        ? (await ctx.store.readKindRaw('flow', request.chapter)).value
         : null;
 
     // 实体级乐观锁：页面带来的 `rev` 与现值不符＝409（没带＝不校·兼容只读调用方）。

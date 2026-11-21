@@ -45,6 +45,8 @@ export const noteSchema = z.looseObject({
     pid: paraIdSchema.optional(),
     /** ¶ 序数（早期插件写法·只作兜底匹配）。 */
     paraId: z.number().int().optional(),
+    /** 段落当时内容指纹（旧基线新建段类批注时存下·用来判引文是不是旧快照）。 */
+    anchorH: z.string().optional(),
     path: z.string().optional(),
     sid: z.string().default(''),
     stit: z.string().default(''),
@@ -105,6 +107,60 @@ export const noteEditWriteRequestSchema = z.object({
     force: z.boolean().default(false),
 });
 export type NoteEditWriteRequest = z.infer<typeof noteEditWriteRequestSchema>;
+
+/** 新建批注请求（只页面同源·旧基线 `_post_api_notes` 同口径：`by` 固定＝负责人，AI 会话的处理结果在会话里说）。
+ *  跨字段条件（拍类要 `beatId`、段类要 `pid` 或 ¶ 序数、`field`/`did` 只对拍类有效）在 `runtime/domain` 里校——
+ *  形状 schema 不内嵌 custom，否则 `z.toJSONSchema()` 报不可表示类型（§8.3）。 */
+export const noteCreateRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    target: noteTargetSchema,
+    quote: z.string().min(1),
+    comment: z.string().min(1),
+    prefix: z.string().default(''),
+    suffix: z.string().default(''),
+    beatId: z.string().default(''),
+    sceneId: z.string().default(''),
+    /** 资产档路径（`target: 'asset'` 时用·相对项目根）。 */
+    path: z.string().default(''),
+    pid: z.string().default(''),
+    paraId: z.number().int().optional(),
+    field: z.string().default(''),
+    did: z.string().default(''),
+    sid: z.string().default(''),
+    stit: z.string().default(''),
+    srole: z.string().default(''),
+});
+export type NoteCreateRequest = z.infer<typeof noteCreateRequestSchema>;
+
+/** 新建结果：回整条新批注（页面就地追加·不整片重取）。 */
+export const noteCreateResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    note: noteRowViewSchema,
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+});
+export type NoteCreateResult = z.infer<typeof noteCreateResultSchema>;
+
+/** 删除批注请求（只页面同源·带条目指纹·旧基线 `/api/notes/delete` 同口径：写前备份·原件可从备份拿回）。 */
+export const noteDeleteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    id: z.number().int().positive(),
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type NoteDeleteRequest = z.infer<typeof noteDeleteRequestSchema>;
+
+/** 删除结果（回删的是哪条、这一章还剩几条）。 */
+export const noteDeleteResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    removed: z.number().int().positive(),
+    left: z.number().int().nonnegative(),
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+});
+export type NoteDeleteResult = z.infer<typeof noteDeleteResultSchema>;
 
 /** 写回结果：回这一条的新形状（页面就地更新这一行·不整片重取）。 */
 export const noteWriteResultSchema = z.object({

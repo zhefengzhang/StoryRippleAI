@@ -69,6 +69,26 @@ export class JsonDataStore {
         kind: K,
         chapter?: string
     ): Promise<{ absPath: string; relPath: string; value: DataFileValue<K> }> {
+        const read = await this._readChecked(kind, chapter);
+        return { absPath: read.absPath, relPath: read.relPath, value: read.parsed as DataFileValue<K> };
+    }
+
+    /** 按种类读并过契约，但返回**件里原物**（不套 schema 默认值）。
+     *  使用时机：写回口要改写这份件时用这一条——契约只校不改，落盘才不会往旧件里添键
+     *  （否则第一次写就给 60 条批注各添上默认字段·版本库 diff 成倍爆量·§8.5）。投影与用例仍走 `readKind`。 */
+    public async readKindRaw<K extends JsonDataFileKind>(
+        kind: K,
+        chapter?: string
+    ): Promise<{ absPath: string; relPath: string; value: DataFileValue<K> }> {
+        const read = await this._readChecked(kind, chapter);
+        return { absPath: read.absPath, relPath: read.relPath, value: read.raw as DataFileValue<K> };
+    }
+
+    /** 读盘＋过契约（两个读法共用的那一段）。 */
+    private async _readChecked<K extends JsonDataFileKind>(
+        kind: K,
+        chapter?: string
+    ): Promise<{ absPath: string; relPath: string; raw: unknown; parsed: unknown }> {
         if (!hasDataFileSchema(kind)) {
             throw new DataContractError(String(kind), '这一类数据件本期没有 JSON 契约（md 载体走只读文本）');
         }
@@ -84,6 +104,6 @@ export class JsonDataStore {
             this._logger.error('契约校验失败', { path: relPath, issues });
             throw new DataContractError(relPath, issues);
         }
-        return { absPath, relPath, value: parsed.data as DataFileValue<K> };
+        return { absPath, relPath, raw, parsed: parsed.data };
     }
 }

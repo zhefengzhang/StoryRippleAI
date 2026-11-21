@@ -66,7 +66,7 @@ const dataFileRows: readonly DataFileRow[] = [
         owner: '负责人（页面）与插件划选',
         writeApi: 'POST /api/note/status',
         // 翻状态与改正文两条已在平台上；新建（划选）、删除与改绑仍在旧基线。
-        note: '改正文＝POST /api/note/edit；旧基线写回口＝POST /api/note（新建）、/api/notes/delete、/api/notes/bind（未迁）',
+        note: '翻状态＝POST /api/note/status·改正文＝POST /api/note/edit·新建＝POST /api/note·删除＝POST /api/note/delete；改会话绑定未迁',
     },
     {
         kind: 'review',
