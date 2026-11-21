@@ -101,6 +101,21 @@ function actionCell(row: ProseRowView, onJudge: (row: ProseRowView) => void): HT
     return button;
 }
 
+/** 一行的「批注」列：这一段身上的批注计数（未收口派生「处理中」·全收口派生「已收口批注→通过」）。 */
+function noteCell(row: ProseRowView): HTMLElement {
+    if (row.openNoteCount > 0) {
+        const node = el('span', 'cell-warn', `${row.openNoteCount} 未收口`);
+        node.title = `这一段身上的批注：未收口 ${row.openNoteCount}·已收口 ${row.closedNoteCount}·生效态里的「处理中」由它派生`;
+        return node;
+    }
+    if (row.closedNoteCount > 0) {
+        const node = el('span', 'cell-ok', `${row.closedNoteCount} 已收口`);
+        node.title = '这一段身上的批注都已收口';
+        return node;
+    }
+    return el('span', 'cell-note', '—');
+}
+
 function renderRows(host: HTMLElement, slice: ProseSlice, onJudge: (row: ProseRowView) => void): void {
     const table = el('table', 'grid');
     const head = el('tr');
@@ -111,6 +126,7 @@ function renderRows(host: HTMLElement, slice: ProseSlice, onJudge: (row: ProseRo
         el('th', null, '指纹（现算对件里 h）'),
         el('th', null, '验收态·来源'),
         el('th', null, '这一段判定'),
+        el('th', null, '批注'),
         el('th', null, '拍'),
         el('th', null, '开头')
     );
@@ -124,6 +140,8 @@ function renderRows(host: HTMLElement, slice: ProseSlice, onJudge: (row: ProseRo
         reviewCellNode.append(reviewCell(row));
         const actCellNode = el('td');
         actCellNode.append(actionCell(row, onJudge));
+        const noteCellNode = el('td');
+        noteCellNode.append(noteCell(row));
         tr.append(
             el('td', null, String(row.paraIndex)),
             el('td', null, row.paraId),
@@ -131,6 +149,7 @@ function renderRows(host: HTMLElement, slice: ProseSlice, onJudge: (row: ProseRo
             hashCellNode,
             reviewCellNode,
             actCellNode,
+            noteCellNode,
             el('td', null, row.beatId ?? '—'),
             el('td', 'cell-text', row.text.slice(0, 28))
         );

@@ -29,6 +29,7 @@ export interface ProseRowContext {
     beatHash?: ContentHash;
     beatArchived: boolean;
     openNoteCount: number;
+    closedNoteCount: number;
     dialogues: DialogueScan[];
 }
 
@@ -48,6 +49,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         ...(context.beatHash !== undefined ? { beatHash: context.beatHash } : {}),
         beatArchived: context.beatArchived,
         openNoteCount: context.openNoteCount,
+        closedNoteCount: context.closedNoteCount,
     });
     return {
         paraIndex: context.paraIndex,
@@ -65,6 +67,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         storedHash,
         hashDrift: storedHash !== null && storedHash !== currentHash,
         openNoteCount: context.openNoteCount,
+        closedNoteCount: context.closedNoteCount,
         dialogues: context.dialogues,
     };
 }

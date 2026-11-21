@@ -18,7 +18,8 @@ export async function proseSlice(ctx: ServerContext, chapterRaw: string): Promis
     const prose = await ctx.store.readKind('body', chapter);
     const design = ctx.store.exists('design', chapter) ? (await ctx.store.readKind('design', chapter)).value : null;
     const review = ctx.store.exists('review', chapter) ? (await ctx.store.readKind('review', chapter)).value : null;
-    return assembleProseSlice({ chapter, prose: prose.value, design, review });
+    const notes = ctx.store.exists('note', chapter) ? (await ctx.store.readKind('note', chapter)).value : [];
+    return assembleProseSlice({ chapter, prose: prose.value, design, review, notes });
 }
 
 export function register(router: Router, ctx: ServerContext): void {

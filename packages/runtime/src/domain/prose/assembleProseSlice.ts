@@ -14,12 +14,14 @@ import {
     type ChapterProseFile,
     type ChapterReviewFile,
     type ContentHash,
+    type NoteRow,
     type ParaId,
     type ProseRowView,
     type ProseSlice,
     type ReviewEntry,
 } from '@contracts';
 import { digest } from '@runtime/core';
+import { countParaNotes } from '@runtime/domain/notes/noteHitsPara';
 import { beatReviewHash } from '@runtime/domain/review/beatReviewHash';
 import { projectProseRow } from './projectProseRow';
 
@@ -38,8 +40,8 @@ export interface ProseSliceSources {
     readonly prose: ChapterProseFile;
     readonly design: ChapterDesignFile | null;
     readonly review: ChapterReviewFile | null;
-    /** 未闭合批注计数（按 pid·本期不传＝0）。 */
-    readonly openNoteCounts?: ReadonlyMap<ParaId, number>;
+    /** 本章批注（负作批注派生那一级·没传＝计数 0）。 */
+    readonly notes?: readonly NoteRow[];
 }
 
 /** 拍→段锚表：`scenes[].beats[].paraIds` 的值就是 pid（§7.4）。 */
@@ -78,6 +80,7 @@ function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFi
 /** 组装正文切片（`rows` 按文档序·`rev`＝整片正文件的规范指纹·写回守卫用它）。 */
 export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
     const anchors = anchorsByPara(sources.design, sources.review);
+    const notes = sources.notes ?? [];
     const paraEntries = sources.review?.para ?? {};
     const rows: ProseRowView[] = [];
     let chars = 0;
@@ -86,6 +89,8 @@ export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
         index += 1;
         const anchor = anchors.get(toParaId(para.pid) ?? ('' as ParaId));
         const paraEntry = paraEntries[para.pid];
+        const pidForCounts = toParaId(para.pid) ?? ('' as ParaId);
+        const noteCounts = countParaNotes(notes, pidForCounts, index);
         const row = projectProseRow(para, {
             paraIndex: index,
             beatId: anchor?.beatId ?? null,
@@ -94,7 +99,8 @@ export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
             ...(anchor?.beatEntry === undefined ? {} : { beatEntry: anchor.beatEntry }),
             ...(anchor?.beatHash === undefined ? {} : { beatHash: anchor.beatHash }),
             beatArchived: anchor?.beatArchived ?? false,
-            openNoteCount: sources.openNoteCounts?.get(toParaId(para.pid) ?? ('' as ParaId)) ?? 0,
+            openNoteCount: noteCounts.open,
+            closedNoteCount: noteCounts.closed,
             dialogues: [],
         });
         if (row === null) {

@@ -10,6 +10,7 @@ import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJourna
 import type { ServerContext } from '@server/context';
 import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
+import { register as registerNotes } from '@server/features/notes/register';
 import { register as registerProject } from '@server/features/project/register';
 import { register as registerProse } from '@server/features/prose/register';
 import { register as registerReview } from '@server/features/review/register';
@@ -41,6 +42,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'system', register: registerSystem },
     { name: 'project', register: registerProject },
     { name: 'chapter', register: registerChapter },
+    { name: 'notes', register: registerNotes },
     { name: 'prose', register: registerProse },
     { name: 'review', register: registerReview },
     { name: 'feed', register: registerFeed },

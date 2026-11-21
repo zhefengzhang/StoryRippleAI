@@ -10,7 +10,7 @@ import { chapterDesignFileSchema, beatRowViewSchema } from './design';
 import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema } from './flow';
 import { foreshadowRowViewSchema } from './foreshadowFile';
-import { chapterNotesFileSchema, noteRowViewSchema } from './notes';
+import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
 import { prefsFileSchema } from './prefsFile';
 import { projectFileSchema, projectSliceSchema } from './project';
@@ -46,6 +46,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '正文切片', schema: proseSliceSchema },
     { group: '投影', name: '拍行', schema: beatRowViewSchema },
     { group: '投影', name: '批注行', schema: noteRowViewSchema },
+    { group: '投影', name: '批注切片', schema: notesSliceSchema },
     { group: '投影', name: '复核态解析', schema: reviewResolutionSchema },
     { group: '投影', name: '资产索引行', schema: assetIndexRowSchema },
     { group: '投影', name: '资产列表切片', schema: assetListSliceSchema },

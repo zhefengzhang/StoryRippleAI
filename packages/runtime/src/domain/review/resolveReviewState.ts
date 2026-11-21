@@ -17,12 +17,16 @@ function stateOfEntry(entry: ReviewEntry): EffectiveReviewState {
     return entry.state === 'ok' ? 'ok' : 'rejected';
 }
 
-function tailResolution(archived: boolean, openNoteCount: number): ReviewResolution {
+function tailResolution(archived: boolean, openNoteCount: number, closedNoteCount: number): ReviewResolution {
     if (archived) {
         return { state: 'legacy', source: 'legacyArchived', stale: false, voidState: null, lockedHash: null };
     }
     if (openNoteCount > 0) {
         return { state: 'processing', source: 'noteDerived', stale: false, voidState: null, lockedHash: null };
+    }
+    if (closedNoteCount > 0) {
+        // 只有已收口批注落在身上：旧基线同一级（`notes` 派生 ok）·不是显式判定。
+        return { state: 'ok', source: 'noteDerived', stale: false, voidState: null, lockedHash: null };
     }
     return pendingResolution;
 }
@@ -38,6 +42,8 @@ export interface ParaReviewInput {
     beatHash?: ContentHash;
     beatArchived: boolean;
     openNoteCount: number;
+    /** 落在这一段的已收口批注数（只这一级比未收口低·旧基线 `notes` 派生）。 */
+    closedNoteCount: number;
 }
 
 /** 段级生效态：显式→拍继承→归档→批注派生→待验收；指纹不符则作废并标 stale。 */
@@ -64,7 +70,7 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
                   voidState: null,
                   lockedHash: beatEntry.hash,
               }
-            : tailResolution(input.beatArchived, input.openNoteCount);
+            : tailResolution(input.beatArchived, input.openNoteCount, input.closedNoteCount);
     if (paraEntry === undefined) {
         return inherited;
     }
@@ -84,6 +90,8 @@ export interface BeatReviewInput {
     entry?: ReviewEntry;
     archived: boolean;
     openNoteCount: number;
+    /** 落在这一拍上的已收口批注数（与段级同一级口径）。 */
+    closedNoteCount: number;
 }
 
 /** 拍级生效态：显式→归档→批注派生→待验收；指纹不符则作废并标 stale。 */
@@ -98,7 +106,7 @@ export function resolveBeatReviewState(input: BeatReviewInput): ReviewResolution
             lockedHash: entry.hash,
         };
     }
-    const tail = tailResolution(input.archived, input.openNoteCount);
+    const tail = tailResolution(input.archived, input.openNoteCount, input.closedNoteCount);
     if (entry === undefined) {
         return tail;
     }

@@ -10,6 +10,7 @@ import { changeEventSchema } from './events';
 import { chapterNameSchema } from './ids';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
+import { notesSliceSchema } from './notes';
 import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
 import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 
@@ -128,6 +129,19 @@ const apiRows = [
         handler: 'packages/server/src/features/prose/register.ts',
         usecase: 'proseSlice',
         note: '正文面切片＝正文件 × 剧情件拍锚 × 验收切面的投影（段指纹现算与件里 `h` 不符即作废）',
+    },
+    {
+        key: 'GET /api/notes',
+        route: '/api/notes',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: notesSliceSchema,
+        writes: [],
+        slices: ['notes'],
+        handler: 'packages/server/src/features/notes/register.ts',
+        usecase: 'notesSlice',
+        note: '本章批注投影（剧情侧与正文侧合一·`side` 由 target 派生·未收口计数在此算一次）',
     },
     {
         key: 'POST /api/review',

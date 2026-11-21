@@ -185,7 +185,7 @@ table.grid th {
 }
 
 .panel-prose table.grid {
-    min-width: 1120px;
+    min-width: 1180px;
 }
 
 .panel-prose table.grid th:nth-child(1) {
@@ -217,6 +217,10 @@ table.grid th {
 }
 
 .panel-prose table.grid th:nth-child(8) {
+    width: 84px;
+}
+
+.panel-prose table.grid th:nth-child(9) {
     width: 420px;
 }
 

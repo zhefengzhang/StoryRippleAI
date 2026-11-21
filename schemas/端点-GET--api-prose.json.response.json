@@ -133,6 +133,11 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "closedNoteCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "dialogues": {
             "type": "array",
             "items": {
@@ -191,6 +196,7 @@
           "storedHash",
           "hashDrift",
           "openNoteCount",
+          "closedNoteCount",
           "dialogues"
         ],
         "additionalProperties": false

@@ -72,6 +72,7 @@ export const proseRowViewSchema = z.object({
     /** 件里 `h` 与现算指纹不符＝数据件自带的指纹过时（界面要说「件里指纹与内容不符」）。 */
     hashDrift: z.boolean(),
     openNoteCount: z.number().int().nonnegative(),
+    closedNoteCount: z.number().int().nonnegative(),
     dialogues: z.array(dialogueScanSchema),
 });
 export type ProseRowView = z.infer<typeof proseRowViewSchema>;

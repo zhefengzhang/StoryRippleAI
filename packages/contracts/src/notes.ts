@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { beatIdSchema, paraIdSchema } from './ids';
 
-export const noteStatusSchema = z.enum(['☐ 待处理', '◇ 已改待复核', '☑ 验收', '✗ 驳回']);
+export const noteStatusSchema = z.enum(['☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回']);
 export type NoteStatus = z.infer<typeof noteStatusSchema>;
 
 /** 落点类别：`para` 类不带 target 而带 pid／¶ 序数（早期插件写的只带序数）。 */
@@ -54,6 +54,7 @@ export const noteSchema = z.looseObject({
 export type NoteRow = z.infer<typeof noteSchema>;
 
 export const chapterNotesFileSchema = z.array(noteSchema);
+export type ChapterNotesFile = z.infer<typeof chapterNotesFileSchema>;
 
 /** 投影给批注面的一行：`side` 由 target 派生（剧情侧／正文侧合一档·界面按侧分组）。 */
 export const noteRowViewSchema = noteSchema.extend({
@@ -62,6 +63,15 @@ export const noteRowViewSchema = noteSchema.extend({
     open: z.boolean(),
 });
 export type NoteRowView = z.infer<typeof noteRowViewSchema>;
+
+/** 批注切片＝本章批注的投影行（`side` 由 target 派生·剧情侧与正文侧合一档）。 */
+export const notesSliceSchema = z.object({
+    chapter: z.string().min(1),
+    rows: z.array(noteRowViewSchema),
+    open: z.number().int().nonnegative(),
+    closed: z.number().int().nonnegative(),
+});
+export type NotesSlice = z.infer<typeof notesSliceSchema>;
 
 /** 未收口的批注（☐ 待处理／◇ 已改待复核）——段与拍的「处理中」由它派生。 */
 export function isOpenNote(note: NoteRow): boolean {
