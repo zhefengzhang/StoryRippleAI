@@ -1,11 +1,13 @@
 /** 契约表的「按章切片与写回」那一半（正文·剧情·骨架·流程·状态·批注·验收判定）。
  *  使用时机：`api.ts` 把这一半与 `apiSystemRows` 拼成唯一那张表；派生与推导只在那一头做。
  *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；写回口的 `guard` 语义＝
- *        `pageOrigin`＝只页面同源、`rev`＝同源之外处理器内再校实体指纹（不符 409）；只登记已实现的端点（§十七 2）。 */
+ *        `pageOrigin`＝只页面同源、`rev`＝同源之外处理器内再校实体指纹（不符 409）；只登记已实现的端点（§十七 2）；
+ *        按章的 GET 查询一律用 `chapterRefSchema`（认 `18`／`'10'`／`第18章` 三种写法·§8.5：深链与手输链接都能落）；
+ *        写回 body 仍用规范形 `chapterNameSchema`（页面发的就是规范形·不给脚本留模糊写法）。 */
 import { z } from 'zod';
 import { beatsSliceSchema } from './design';
 import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from './flow';
-import { chapterNameSchema } from './ids';
+import { chapterRefSchema } from './ids';
 import {
     noteCreateRequestSchema,
     noteCreateResultSchema,
@@ -28,7 +30,7 @@ export const apiChapterRows = [
         route: '/api/prose',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: proseSliceSchema,
         writes: [],
         slices: ['prose'],
@@ -41,7 +43,7 @@ export const apiChapterRows = [
         route: '/api/beats',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: beatsSliceSchema,
         writes: [],
         slices: ['beats'],
@@ -54,7 +56,7 @@ export const apiChapterRows = [
         route: '/api/skeleton',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: skeletonSliceSchema,
         writes: [],
         slices: ['skeleton'],
@@ -80,7 +82,7 @@ export const apiChapterRows = [
         route: '/api/flow',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: flowSliceSchema,
         writes: [],
         slices: ['flow'],
@@ -106,7 +108,7 @@ export const apiChapterRows = [
         route: '/api/state',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: stateSliceSchema,
         writes: [],
         slices: ['state'],
@@ -119,7 +121,7 @@ export const apiChapterRows = [
         route: '/api/notes',
         method: 'GET',
         guard: 'none',
-        req: z.object({ chapter: chapterNameSchema }),
+        req: z.object({ chapter: chapterRefSchema }),
         res: notesSliceSchema,
         writes: [],
         slices: ['notes'],

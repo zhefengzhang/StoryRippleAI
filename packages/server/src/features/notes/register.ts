@@ -26,7 +26,7 @@ import {
     noteEditWriteRequestSchema,
     noteStatusWriteRequestSchema,
     slicesOfDataFile,
-    toChapterName,
+    toChapterRef,
 } from '@contracts';
 import { atomicWriteLf, nowStamp, noteHash, planNoteCreate, planNoteDelete, planNoteWrite, renderJson } from '@runtime';
 import type { ServerContext } from '@server/context';
@@ -45,7 +45,7 @@ function toView(note: NoteRow, chapter: string): NoteRowView {
 
 /** 本章批注切片（缺件＝空表·不报错）。 */
 export async function notesSlice(ctx: ServerContext, chapterRaw: string): Promise<NotesSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }

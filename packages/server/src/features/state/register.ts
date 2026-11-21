@@ -3,14 +3,14 @@
  *  限制：状态件是创作侧落档的产物，本期只读不写（写回口不登记）；缺件＝404（派发层折）；
  *        汇总数字不在这里重算（只引用状态件 `token`·§0.8）。 */
 import type { StateSlice } from '@contracts';
-import { toChapterName } from '@contracts';
+import { toChapterRef } from '@contracts';
 import { assembleStateSlice } from '@runtime';
 import type { ServerContext } from '@server/context';
 import type { Router } from '@server/http/router';
 
 /** 本章状态切片。 */
 export async function stateSlice(ctx: ServerContext, chapterRaw: string): Promise<StateSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }

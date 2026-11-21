@@ -3,14 +3,14 @@
  *  限制：路径只从登记件读（`ctx.store.readKind(kind, 章名)`·§8.5），这里不拼路径；
  *        缺验收件／缺骨架件＝按空算（不报错）；缺剧情件＝抛错→404（这一章还没设计·界面显性报错）。 */
 import type { BeatsSlice } from '@contracts';
-import { toChapterName } from '@contracts';
+import { toChapterRef } from '@contracts';
 import { assembleBeatsSlice } from '@runtime';
 import type { ServerContext } from '@server/context';
 import type { Router } from '@server/http/router';
 
 /** 剧情切片：按登记取剧情件＋验收件＋批注件＋骨架件，交给投影器拼成一片。 */
 export async function beatsSlice(ctx: ServerContext, chapterRaw: string): Promise<BeatsSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }

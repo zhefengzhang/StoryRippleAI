@@ -7,14 +7,14 @@
 import type { ChapterFlowFile, FlowSlice, FlowWriteRequest, FlowWriteResult } from '@contracts';
 import { flowWriteRequestSchema, slicesOfDataFile } from '@contracts';
 import { assembleFlowSlice, atomicWriteLf, flowTaskHash, nowStamp, planFlowWrite, renderJson } from '@runtime';
-import { toChapterName } from '@contracts';
+import { toChapterRef } from '@contracts';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
 
 /** 本章流程切片（缺流程件＝404·由派发层折）。 */
 export async function flowSlice(ctx: ServerContext, chapterRaw: string): Promise<FlowSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }

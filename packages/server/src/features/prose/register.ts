@@ -4,14 +4,14 @@
  *        剧情件与验收件可以不存在（尚未拆拍／尚未验收）＝传 null，投影层回「待验收」，不报错；
  *        正文件不存在＝抛错，由派发层回 500 信封并留痕（界面显性报错·禁静默）。 */
 import type { ProseSlice } from '@contracts';
-import { toChapterName } from '@contracts';
+import { toChapterRef } from '@contracts';
 import { assembleProseSlice } from '@runtime';
 import type { ServerContext } from '@server/context';
 import type { Router } from '@server/http/router';
 
 /** 正文切片：按登记取正文件＋剧情件＋验收件，交给投影器拼成一片。 */
 export async function proseSlice(ctx: ServerContext, chapterRaw: string): Promise<ProseSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }

@@ -10,7 +10,7 @@ import type {
     SkeletonOptionView,
     SkeletonSlice,
 } from '@contracts';
-import { slicesOfDataFile, skeletonChoiceWriteRequestSchema, toChapterName } from '@contracts';
+import { slicesOfDataFile, skeletonChoiceWriteRequestSchema, toChapterRef } from '@contracts';
 import {
     assembleSkeletonSlice,
     atomicWriteLf,
@@ -26,7 +26,7 @@ import type { Router } from '@server/http/router';
 
 /** 本章骨架切片（缺骨架件＝404·由派发层折）。 */
 export async function skeletonSlice(ctx: ServerContext, chapterRaw: string): Promise<SkeletonSlice | null> {
-    const chapter = toChapterName(chapterRaw);
+    const chapter = toChapterRef(chapterRaw);
     if (chapter === null) {
         return null;
     }
