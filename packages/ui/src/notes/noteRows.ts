@@ -77,6 +77,8 @@ export interface NoteRowHandlers {
     onRemove(row: NoteRowView): void;
     /** 归到绑定会话／解除绑定（写的是批注件里的 `sid/stit/srole`）。 */
     onBind(row: NoteRowView): void;
+    /** 追加一条方案往来（署「负责人」默认由页面提·AI 会话可署自己角色名）。 */
+    onReply(row: NoteRowView, by: string, text: string): void;
 }
 
 /** 画一行批注（行可聚焦·Space 收口／退回、E 改正文——与面板登记的键位一致）。 */
@@ -142,6 +144,41 @@ export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: Not
             : `这一条现在在「${row.stit === '' ? row.sid : row.stit}」的分区里·点一下退回未绑定`;
     bindBtn.addEventListener('click', () => handlers.onBind(row));
     acts.append(bindBtn);
+    let replyForm: HTMLElement | null = null;
+    const replyBtn = el('button', 'act-btn', '回方案');
+    replyBtn.setAttribute('type', 'button');
+    replyBtn.title = '在这条下面追加一条往来（只追加·不盖别人的回复·旧基线 `POST /api/notes/reply` 同口径）';
+    replyBtn.addEventListener('click', () => {
+        if (replyForm !== null) {
+            replyForm.remove();
+            replyForm = null;
+            return;
+        }
+        const form = el('div', 'note-rf');
+        const by = document.createElement('input');
+        by.className = 'note-rf-by';
+        by.placeholder = '署名';
+        by.value = '负责人';
+        by.title = '署「负责人」只能从本机页面发；AI 会话在这里署自己的角色名（如「作家」「剧情总监」）';
+        const text = document.createElement('textarea');
+        text.className = 'note-rf-text';
+        text.placeholder = '这条怎么处理／你的方案是什么';
+        const send = el('button', 'act-btn act-pri', '送出去');
+        send.setAttribute('type', 'button');
+        send.addEventListener('click', () => {
+            const body = text.value.trim();
+            if (body === '') {
+                text.focus();
+                return;
+            }
+            handlers.onReply(row, by.value.trim() === '' ? '负责人' : by.value.trim(), body);
+        });
+        form.append(by, text, send);
+        line.append(form);
+        replyForm = form;
+        text.focus();
+    });
+    acts.append(replyBtn);
     line.append(acts);
     line.addEventListener('keydown', (event) => {
         if (event.key === ' ' || event.key === 'Spacebar') {
@@ -150,6 +187,9 @@ export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: Not
         } else if (event.key === 'e' || event.key === 'E') {
             event.preventDefault();
             handlers.onEdit(row, line);
+        } else if (event.key === 'r' || event.key === 'R') {
+            event.preventDefault();
+            replyBtn.click();
         }
     });
     host.append(line);

@@ -20,7 +20,8 @@
       "enum": [
         "none",
         "pageOrigin",
-        "rev"
+        "rev",
+        "ownerSign"
       ]
     },
     "writes": {

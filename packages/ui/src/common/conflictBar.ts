@@ -2,6 +2,7 @@
  *  使用时机：面板收到 409（服务端已把现值指纹回在 `detail.now`）时在出错的那一行下面插一条。
  *  限制：只呈服务端给的现值指纹，不自算；「仍要写入」才带 `force` 重发（服务端在留痕里记 `rev-mismatch`）。 */
 import { el } from '@ui/common/cells';
+import { ApiError } from '@ui/common/requestApi';
 
 export interface ConflictBarInput {
     /** 服务端给的冲突说明（含实体名）。 */
@@ -29,4 +30,44 @@ export function createConflictBar(input: ConflictBarInput): HTMLElement {
     force.addEventListener('click', () => input.onForce());
     bar.append(reload, force);
     return bar;
+}
+
+export interface WriteFailureHandlers {
+    /** 怎么呈给负责人（就是面板的 `ctx.notify`）。 */
+    notify(message: string, level: 'error' | 'warn'): void;
+    /** 带 `force` 重发这一笔（只在按下「仍要写入」后走）。 */
+    forceRetry(): void;
+    /** 丢掉这一笔·按盘上现值重取这一片。 */
+    reload(): void;
+    /** 冲突条插到哪儿（返回 null 就插到 `document.body`）。 */
+    anchor(): Element | null;
+}
+
+/** 写回失败的统一处置：409 就在出错那一行插冲突条（先重取／仍要写入两条出路），其余直接呈错。
+ *  面板里不再各写一份 409 接线（旧平台也是同一道）。返回 true＝这是指纹冲突。 */
+export function handleWriteFailure(error: unknown, handlers: WriteFailureHandlers): boolean {
+    if (!(error instanceof ApiError)) {
+        handlers.notify(error instanceof Error ? error.message : String(error), 'error');
+        return false;
+    }
+    if (error.status !== 409) {
+        handlers.notify(error.message, 'error');
+        return false;
+    }
+    const nowValue = error.detail['now'];
+    const bar = createConflictBar({
+        message: error.message,
+        nowHash: typeof nowValue === 'string' ? nowValue : '',
+        onForce: () => {
+            bar.remove();
+            handlers.forceRetry();
+        },
+        onReload: () => {
+            bar.remove();
+            handlers.reload();
+        },
+    });
+    (handlers.anchor() ?? document.body).append(bar);
+    handlers.notify(error.message, 'warn');
+    return true;
 }

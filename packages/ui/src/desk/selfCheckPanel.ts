@@ -81,6 +81,7 @@ function renderContractTable(host: HTMLElement, table: ContractTableSlice): void
         none: '无',
         pageOrigin: '只页面同源',
         rev: '同源＋实体指纹（409）',
+        ownerSign: '署负责人须页面同源（会话可署自己角色名）',
     };
     for (const row of table.rows) {
         const tr = el('tr');

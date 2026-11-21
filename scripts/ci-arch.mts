@@ -11,6 +11,10 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 
 const softLineLimit = 400;
 const hardLineLimit = 600;
+/** 样式件＝声明式清单（没有函数、没有依赖图·一条选择器一行）·同一道行数闸门按件类给两档：
+ *  `.css` 软 600／硬 900，其余（`.ts`／`.mts`）软 400／硬 600。超软上限只提醒、超硬上限拦下。 */
+const cssSoftLineLimit = 600;
+const cssHardLineLimit = 900;
 
 type PackageName = 'contracts' | 'runtime' | 'server' | 'ui' | 'app-platform' | 'app-plugin';
 type Scope = PackageName | 'scripts';
@@ -286,10 +290,13 @@ function checkDependencies(file: string, rel: string, text: string, findings: Fi
 
 function checkLineCounts(file: string, rel: string, text: string, findings: Finding[]): void {
     const lines = text.split('\n').length;
-    if (lines > hardLineLimit) {
-        findings.push({ file, line: lines, level: 'error', message: `${rel} ${lines} 行 > 硬上限 ${hardLineLimit}` });
-    } else if (lines > softLineLimit) {
-        findings.push({ file, line: lines, level: 'warn', message: `${rel} ${lines} 行 > 软上限 ${softLineLimit}` });
+    const isCss = rel.endsWith('.css');
+    const soft = isCss ? cssSoftLineLimit : softLineLimit;
+    const hard = isCss ? cssHardLineLimit : hardLineLimit;
+    if (lines > hard) {
+        findings.push({ file, line: lines, level: 'error', message: `${rel} ${lines} 行 > 硬上限 ${hard}` });
+    } else if (lines > soft) {
+        findings.push({ file, line: lines, level: 'warn', message: `${rel} ${lines} 行 > 软上限 ${soft}` });
     }
 }
 

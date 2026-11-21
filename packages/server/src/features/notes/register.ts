@@ -1,10 +1,31 @@
-/** 批注功能域＝本章批注切片＋翻状态与改正文两条写回（`GET /api/notes`、`POST /api/note/status`、`POST /api/note/edit`）。
+/** 批注功能域＝本章批注切片＋六道写回（`GET /api/notes`、`POST /api/note`、`POST /api/note/status`、`POST /api/note/edit`、
+ *  `POST /api/note/delete`、`POST /api/note/reply`）。改会话绑定那道在 `features/sessions/register.ts`（它同时要算批注计数）。
  *  插槽＝`register(router, ctx)`。
  *  限制：批注件是一个数组（旧基线同形）·缺件读回空表、写回报 404；`side` 由 `target` 派生（剧情侧／正文侧合一档）；
  *        未收口与已收口的计数只在这里算一次，正文面与剧情面的「批注派生」那一级读的是同一份规则（不再分叉）；
- *        两条写回都只页面同源＋带条目指纹（`h`）做 409（状态只由负责人翻·正文只由负责人改），
- *        写盘走原子写 LF＋写前备份，成败都落 `写回.jsonl`，写完按登记发事件（带被改的批注 id）。 */
+ *        写回只页面同源（回复那道按署名判：署「负责人」须页面同源·AI 会话可署自己角色名）·改正文与删除带条目指纹（`h`）做 409；
+ *        落盘、写前备份、留痕与发事件的口径在 `commitNoteFile` 一处。 */
 import { existsSync, statSync } from 'node:fs';
+import {
+    isOpenNote,
+    noteCreateRequestSchema,
+    noteDeleteRequestSchema,
+    noteEditWriteRequestSchema,
+    noteReplyRequestSchema,
+    noteStatusWriteRequestSchema,
+    slicesOfDataFile,
+    toChapterRef,
+} from '@contracts';
+import {
+    atomicWriteLf,
+    nowStamp,
+    noteHash,
+    planNoteCreate,
+    planNoteDelete,
+    planNoteReply,
+    planNoteWrite,
+    renderJson,
+} from '@runtime';
 import type {
     ChapterNotesFile,
     NoteCreateRequest,
@@ -12,6 +33,8 @@ import type {
     NoteDeleteRequest,
     NoteDeleteResult,
     NoteEditWriteRequest,
+    NoteReplyRequest,
+    NoteReplyResult,
     NoteRow,
     NoteRowView,
     NoteStatusWriteRequest,
@@ -19,16 +42,8 @@ import type {
     NoteWriteResult,
     ParaRow,
 } from '@contracts';
-import {
-    isOpenNote,
-    noteCreateRequestSchema,
-    noteDeleteRequestSchema,
-    noteEditWriteRequestSchema,
-    noteStatusWriteRequestSchema,
-    slicesOfDataFile,
-    toChapterRef,
-} from '@contracts';
-import { atomicWriteLf, nowStamp, noteHash, planNoteCreate, planNoteDelete, planNoteWrite, renderJson } from '@runtime';
+import type { IncomingMessage } from 'node:http';
+import { isPageOrigin } from '@server/http/guards';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
@@ -65,6 +80,37 @@ interface NotePatch {
 }
 
 /** 落这一笔批注写回（守卫→计划→原子写→留痕→发事件）。 */
+/** 落盘＋留痕＋按登记发事件＝四道批注写回共用的尾巴（原子写 LF、写前备份、留痕、发事件带批注 id·口径只有一份）。 */
+async function commitNoteFile(
+    ctx: ServerContext,
+    route: string,
+    absPath: string,
+    relPath: string,
+    file: readonly NoteRow[],
+    noteId: number,
+    inputs: Record<string, string | number | boolean | null>
+): Promise<{ attempts: number; backupRel: string }> {
+    const written = await atomicWriteLf(absPath, renderJson(file), {
+        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+        relForBackup: relPath,
+    });
+    void ctx.journal.append({
+        at: new Date().toISOString(),
+        route,
+        ok: true,
+        status: 200,
+        relPath,
+        inputs: { ...inputs, attempts: written.attempts },
+    });
+    for (const slice of slicesOfDataFile('note')) {
+        ctx.ring.publish({ slice, ids: [String(noteId)], kind: 'note', origin: 'self', at: Date.now() });
+    }
+    return {
+        attempts: written.attempts,
+        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+    };
+}
+
 async function applyNoteWrite(
     ctx: ServerContext,
     route: string,
@@ -90,35 +136,20 @@ async function applyNoteWrite(
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: relPath,
+    const written = await commitNoteFile(ctx, route, absPath, relPath, plan.file, id, {
+        chapter,
+        id,
+        ...(patch.status === undefined ? {} : { status: patch.status }),
+        ...(patch.text === undefined ? {} : { textChars: patch.text.trim().length }),
+        ...(force && plan.conflict ? { force: 'rev-mismatch' } : {}),
     });
-    void ctx.journal.append({
-        at: new Date().toISOString(),
-        route,
-        ok: true,
-        status: 200,
-        relPath,
-        inputs: {
-            chapter,
-            id,
-            ...(patch.status === undefined ? {} : { status: patch.status }),
-            ...(patch.text === undefined ? {} : { textChars: patch.text.trim().length }),
-            attempts: written.attempts,
-            ...(force && plan.conflict ? { force: 'rev-mismatch' } : {}),
-        },
-    });
-    for (const slice of slicesOfDataFile('note')) {
-        ctx.ring.publish({ slice, ids: [String(id)], kind: 'note', origin: 'self', at: Date.now() });
-    }
     const note = plan.note as NoteRow;
     return {
         ok: true,
         chapter,
         note: toView(note, chapter),
         attempts: written.attempts,
-        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        backupRel: written.backupRel,
         forced: force && plan.conflict,
     };
 }
@@ -180,33 +211,18 @@ export async function createNote(ctx: ServerContext, request: NoteCreateRequest)
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: relPath,
-    });
     const note = plan.note as NoteRow;
-    void ctx.journal.append({
-        at: new Date().toISOString(),
-        route: 'POST /api/note',
-        ok: true,
-        status: 200,
-        relPath,
-        inputs: {
-            chapter: request.chapter,
-            target: request.target,
-            id: note.id,
-            attempts: written.attempts,
-        },
+    const written = await commitNoteFile(ctx, 'POST /api/note', absPath, relPath, plan.file, note.id, {
+        chapter: request.chapter,
+        target: request.target,
+        id: note.id,
     });
-    for (const slice of slicesOfDataFile('note')) {
-        ctx.ring.publish({ slice, ids: [String(note.id)], kind: 'note', origin: 'self', at: Date.now() });
-    }
     return {
         ok: true,
         chapter: request.chapter,
         note: toView(note, request.chapter),
         attempts: written.attempts,
-        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        backupRel: written.backupRel,
     };
 }
 
@@ -236,34 +252,80 @@ export async function deleteNote(ctx: ServerContext, request: NoteDeleteRequest)
     if (plan.error !== '') {
         throw new ClientRequestError(400, plan.error);
     }
-    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: relPath,
+    const written = await commitNoteFile(ctx, 'POST /api/note/delete', absPath, relPath, plan.file, request.id, {
+        chapter: request.chapter,
+        id: request.id,
+        left: plan.left,
+        ...(forced ? { force: 'rev-mismatch' } : {}),
     });
-    void ctx.journal.append({
-        at: new Date().toISOString(),
-        route: 'POST /api/note/delete',
-        ok: true,
-        status: 200,
-        relPath,
-        inputs: {
-            chapter: request.chapter,
-            id: request.id,
-            left: plan.left,
-            attempts: written.attempts,
-            ...(forced ? { force: 'rev-mismatch' } : {}),
-        },
-    });
-    for (const slice of slicesOfDataFile('note')) {
-        ctx.ring.publish({ slice, ids: [String(request.id)], kind: 'note', origin: 'self', at: Date.now() });
-    }
     return {
         ok: true,
         chapter: request.chapter,
         removed: request.id,
         left: plan.left,
         attempts: written.attempts,
-        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        backupRel: written.backupRel,
+    };
+}
+
+/** 署「负责人」的回复只能由页面提交（旧基线 `_post_api_notes_reply` 同口径）。 */
+const ownerSign = '负责人';
+
+/** 回一条批注（方案往来＝追加一条回复·不覆盖别人的往来）。
+ *  署「负责人」时要页面同源（`pageOrigin` 由处理器从请求头算）；AI 会话署自己的角色名可写。 */
+export async function replyNote(
+    ctx: ServerContext,
+    request: NoteReplyRequest,
+    pageOrigin: boolean
+): Promise<NoteReplyResult> {
+    const absPath = ctx.handle.dataFileOf('note', request.chapter);
+    const relPath = ctx.handle.relOf(absPath);
+    if (!ctx.store.exists('note', request.chapter)) {
+        throw new ClientRequestError(404, `这一章还没有批注件：${relPath}`);
+    }
+    if (request.by === ownerSign && !pageOrigin) {
+        void ctx.journal.append({
+            at: new Date().toISOString(),
+            route: 'POST /api/note/reply',
+            ok: false,
+            status: 403,
+            relPath,
+            inputs: { chapter: request.chapter, id: request.noteId, by: request.by },
+        });
+        throw new ClientRequestError(403, '署名「负责人」只能由本机页面提交（AI 会话请署自己的角色名）');
+    }
+    const current: ChapterNotesFile = (await ctx.store.readKindRaw('note', request.chapter)).value;
+    const plan = planNoteReply({
+        current,
+        id: request.noteId,
+        by: request.by,
+        text: request.text,
+        at: nowStamp(),
+        ...(request.inReplyTo === undefined ? {} : { inReplyTo: request.inReplyTo }),
+    });
+    if (plan.error !== '') {
+        throw new ClientRequestError(404, plan.error);
+    }
+    const touched = plan.note;
+    const reply = plan.reply;
+    if (touched === null || reply === null) {
+        throw new ClientRequestError(500, '回复排错：条目在排写后消失');
+    }
+    const written = await commitNoteFile(ctx, 'POST /api/note/reply', absPath, relPath, plan.file, request.noteId, {
+        chapter: request.chapter,
+        id: request.noteId,
+        rid: reply.rid,
+        by: request.by,
+        chars: reply.text.length,
+    });
+    return {
+        ok: true,
+        chapter: request.chapter,
+        noteId: request.noteId,
+        reply,
+        note: toView(touched, request.chapter),
+        attempts: written.attempts,
+        backupRel: written.backupRel,
     };
 }
 
@@ -312,10 +374,26 @@ function deleteHandler(ctx: ServerContext, body: Record<string, unknown>): Promi
     return deleteNote(ctx, parsed.data);
 }
 
+function replyHandler(
+    ctx: ServerContext,
+    body: Record<string, unknown>,
+    req: IncomingMessage
+): Promise<NoteReplyResult> {
+    const parsed = noteReplyRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        throw new ClientRequestError(
+            400,
+            `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
+        );
+    }
+    return replyNote(ctx, parsed.data, isPageOrigin(req));
+}
+
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/notes', (query) => notesSlice(ctx, query.chapter ?? ''));
     router.post('POST /api/note/status', (body) => statusHandler(ctx, body));
     router.post('POST /api/note/edit', (body) => editHandler(ctx, body));
     router.post('POST /api/note', (body) => createHandler(ctx, body));
     router.post('POST /api/note/delete', (body) => deleteHandler(ctx, body));
+    router.post('POST /api/note/reply', (body, req) => replyHandler(ctx, body, req));
 }

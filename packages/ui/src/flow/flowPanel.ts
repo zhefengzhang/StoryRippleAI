@@ -5,9 +5,9 @@
  *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待判·不适用不参与轮转）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
-import { createConflictBar } from '@ui/common/conflictBar';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
-import { ApiError, requestApi } from '@ui/common/requestApi';
+import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 const stateLabels: Record<FlowState, string> = {
@@ -171,28 +171,15 @@ const flowPanel: PanelModule = {
 
         const flip = (task: FlowTaskView, next: FlowState): void => {
             void submitFlip(task, next, false).catch((error: unknown) => {
-                if (error instanceof ApiError && error.status === 409) {
-                    const nowValue = error.detail['now'];
-                    const bar = createConflictBar({
-                        message: error.message,
-                        nowHash: typeof nowValue === 'string' ? nowValue : '',
-                        onForce: () => {
-                            bar.remove();
-                            void submitFlip(task, next, true).catch((again: unknown) => {
-                                ctx.notify(again instanceof Error ? again.message : String(again), 'error');
-                            });
-                        },
-                        onReload: () => {
-                            bar.remove();
-                            void loadFlow();
-                        },
-                    });
-                    const row = document.querySelector(`.flow-task[data-tid="${task.tid}"]`);
-                    (row ?? document.body).append(bar);
-                    ctx.notify(error.message, 'warn');
-                    return;
-                }
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                handleWriteFailure(error, {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () =>
+                        void submitFlip(task, next, true).catch((again: unknown) => {
+                            ctx.notify(again instanceof Error ? again.message : String(again), 'error');
+                        }),
+                    reload: () => void loadFlow(),
+                    anchor: () => document.querySelector(`.flow-task[data-tid="${task.tid}"]`),
+                });
             });
         };
 

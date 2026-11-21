@@ -194,3 +194,27 @@ export const noteBindResultSchema = z.object({
     backupRel: z.string(),
 });
 export type NoteBindResult = z.infer<typeof noteBindResultSchema>;
+
+/** 批注方案往来＝回复（旧基线 `POST /api/notes/reply` 同口径：一一条追加·不覆盖别人的往来）。
+ *  署「负责人」只能由页面提交（守卫＝`ownerSign`·见 `apiViews.ts`）；AI 会话署自己的角色名。 */
+export const noteReplyRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    noteId: z.number().int().positive(),
+    by: z.string().min(1),
+    text: z.string().min(1),
+    /** 回复哪一条回复（`rid`·不给＝直接回这条批注本身）。 */
+    inReplyTo: z.number().int().positive().optional(),
+});
+export type NoteReplyRequest = z.infer<typeof noteReplyRequestSchema>;
+
+/** 回复结果：回新建的那条回复与条目新指纹（页面就地追加这一行·不整片重取）。 */
+export const noteReplyResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    noteId: z.number().int().positive(),
+    reply: noteReplySchema,
+    note: noteRowViewSchema,
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+});
+export type NoteReplyResult = z.infer<typeof noteReplyResultSchema>;

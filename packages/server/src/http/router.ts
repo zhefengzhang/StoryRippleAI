@@ -2,7 +2,7 @@
  *  使用时机：功能域在自己的 `register(router, ctx)` 里挂处理器；`server.ts` 收到请求调 `dispatch()`。
  *  限制：路由、方法、守卫、入参 schema 只从契约表读，这里不再写一份；
  *        出参不在运行期重复校（类型由契约表在编译期保证·省热路径），入参必校（不合契约＝400 并留痕）。 */
-import type { ApiRouteKey, EndpointContract } from '@contracts';
+import type { ApiRouteKey, EndpointContract, GuardKind } from '@contracts';
 import { apiRouteKeys, contractOf } from '@contracts';
 import { DataFileMissingError } from '@runtime';
 import { ClientRequestError } from '@server/http/errors';
@@ -35,6 +35,11 @@ interface HandlerPair {
 /** 空处理器对（一次写全两个键·运行期不再新增属性·§十七 6）。 */
 function emptyPair(): HandlerPair {
     return { get: undefined, post: undefined };
+}
+
+/** 派发层要不要先过页面同源守卫（`ownerSign` 的同源检查在处理器里按署名判·旧基线 `_post_api_notes_reply` 同口径）。 */
+function needsPageOrigin(guard: GuardKind): boolean {
+    return guard === 'pageOrigin' || guard === 'rev';
 }
 
 /** 路由表：键＝契约表的 `key`（`GET /api/health`），值＝该端点的处理器。 */
@@ -95,7 +100,7 @@ export class Router {
         const pair = this._handlers.get(key);
         const getHandler = pair?.get;
         const postHandler = pair?.post;
-        if (row.guard !== 'none' && checkPageOrigin(req, res, this._ctx)) {
+        if (needsPageOrigin(row.guard) && checkPageOrigin(req, res, this._ctx)) {
             return true;
         }
         try {

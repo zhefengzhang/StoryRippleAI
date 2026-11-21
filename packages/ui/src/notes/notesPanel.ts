@@ -9,10 +9,10 @@ import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import { renderNoteRow, targetKind } from './noteRows';
-import { createConflictBar } from '@ui/common/conflictBar';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { el } from '@ui/common/cells';
-import { ApiError, requestApi } from '@ui/common/requestApi';
+import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 /** 五态的中文就是枚举值本身（数据件里存的是带符号的中文·界面照呈）。 */
@@ -37,10 +37,12 @@ const panel: PanelModule = {
         'POST /api/note',
         'POST /api/note/delete',
         'POST /api/note/bind',
+        'POST /api/note/reply',
     ],
     keymap: [
         { keys: 'Space', action: '收口／退回这一条（已收口的打回待处理）' },
         { keys: 'E', action: '就地改这一条的正文' },
+        { keys: 'R', action: '在这条下面开／关「回方案」往来框' },
         { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
@@ -122,6 +124,7 @@ const panel: PanelModule = {
                         onEdit: (target, line) => startEdit(target, line),
                         onRemove: (target) => void removeNote(target, false),
                         onBind: (target) => void bindRow(target),
+                        onReply: (target, by, text) => void replyRow(target, by, text),
                     });
                 }
             }
@@ -241,11 +244,7 @@ const panel: PanelModule = {
                 ctx.notify(`批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）`);
                 await loadNotes();
             } catch (error) {
-                if (error instanceof ApiError && error.status === 409) {
-                    handleWriteError(error, row, () => removeNote(row, true));
-                    return;
-                }
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                handleWriteError(error, row, () => removeNote(row, true));
             }
         }
 
@@ -264,6 +263,21 @@ const panel: PanelModule = {
         }
 
         /** 归到绑定会话／退回未绑定（只页面同源·写的是批注件里的 `sid/stit/srole`）。 */
+        /** 追加一条方案往来（只追加·不盖别人的回复·旧基线 `POST /api/notes/reply` 同口径）。 */
+        async function replyRow(row: NoteRowView, by: string, text: string): Promise<void> {
+            try {
+                const result = await requestApi('POST /api/note/reply', { chapter, noteId: row.id, by, text });
+                ctx.notify(
+                    `批注 #${row.id} 已回一条（rid ${result.reply.rid}·署名 ${by}·写前已备份 ${
+                        result.backupRel === '' ? '无' : result.backupRel
+                    }）`
+                );
+                await loadNotes();
+            } catch (error) {
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            }
+        }
+
         async function bindRow(row: NoteRowView): Promise<void> {
             let bound: { sid: string; stit: string; srole: string };
             try {
@@ -298,26 +312,12 @@ const panel: PanelModule = {
         }
 
         function handleWriteError(error: unknown, row: NoteRowView, forceRetry: () => Promise<unknown>): void {
-            if (error instanceof ApiError && error.status === 409) {
-                const now = typeof error.detail.now === 'string' ? error.detail.now : '';
-                const barNode = createConflictBar({
-                    message: error.message,
-                    nowHash: now,
-                    onForce: () => {
-                        barNode.remove();
-                        void forceRetry();
-                    },
-                    onReload: () => {
-                        barNode.remove();
-                        void loadNotes();
-                    },
-                });
-                const line = body.querySelector(`.note-row[data-nid="${row.id}"]`);
-                (line ?? body).append(barNode);
-                ctx.notify(error.message, 'warn');
-                return;
-            }
-            ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            handleWriteFailure(error, {
+                notify: (message, level) => ctx.notify(message, level),
+                forceRetry: () => void forceRetry(),
+                reload: () => void loadNotes(),
+                anchor: () => body.querySelector(`.note-row[data-nid="${row.id}"]`),
+            });
         }
 
         function startEdit(row: NoteRowView, line: HTMLElement): void {

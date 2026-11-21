@@ -8,7 +8,9 @@ import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 export type HttpMethod = 'GET' | 'POST';
 
 /** `pageOrigin`＝只接受页面同源提交（AI 会话不得冒充负责人写判定与状态）；`rev`＝还要带实体指纹做 409 冲突检查。 */
-export type GuardKind = 'none' | 'pageOrigin' | 'rev';
+/** 守卫类型：`none`＝无守卫；`pageOrigin`＝只页面同源；`rev`＝同源之外处理器内再校实体指纹（不符 409）；
+ *  `ownerSign`＝只有署「负责人」时才要求页面同源（AI 会话可署自己角色名写回复·旧基线 `_post_api_notes_reply` 同口径）。 */
+export type GuardKind = 'none' | 'pageOrigin' | 'rev' | 'ownerSign';
 
 /** 一条端点契约（行）：路由、方法、守卫、入出形状、写哪些数据件、刷哪些切片、处理器在哪个文件、经过哪个用例。 */
 export interface EndpointContract {
@@ -73,7 +75,7 @@ export const contractRowViewSchema = z.object({
     key: z.string(),
     route: z.string(),
     method: z.enum(['GET', 'POST']),
-    guard: z.enum(['none', 'pageOrigin', 'rev']),
+    guard: z.enum(['none', 'pageOrigin', 'rev', 'ownerSign']),
     writes: z.array(z.string()),
     slices: z.array(z.string()),
     handler: z.string(),

@@ -451,3 +451,41 @@ table.grid.table-mech {
         flex: 0 0 auto;
     }
 }
+
+/* 回方案往来框（在条目下方展开·署名可改） */
+.note-rf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 8px 0 2px;
+}
+
+.note-rf-by {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    width: 128px;
+    background: var(--surface);
+}
+
+.note-rf-text {
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    flex: 1 1 320px;
+    min-height: 56px;
+    resize: vertical;
+    background: var(--surface);
+}
+
+.note-rf-by:focus-visible,
+.note-rf-text:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
