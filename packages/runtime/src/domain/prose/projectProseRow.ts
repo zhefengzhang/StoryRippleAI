@@ -25,6 +25,8 @@ export interface ProseRowContext {
     paraEntry?: ReviewEntry;
     /** 所属拍的显式判定（段的第二级继承源）。 */
     beatEntry?: ReviewEntry;
+    /** 所属拍的当前审查面指纹（拍条目的锁比它·不比段指纹）。 */
+    beatHash?: ContentHash;
     beatArchived: boolean;
     openNoteCount: number;
     dialogues: DialogueScan[];
@@ -43,6 +45,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         currentHash,
         ...(context.paraEntry !== undefined ? { paraEntry: context.paraEntry } : {}),
         ...(context.beatEntry !== undefined ? { beatEntry: context.beatEntry } : {}),
+        ...(context.beatHash !== undefined ? { beatHash: context.beatHash } : {}),
         beatArchived: context.beatArchived,
         openNoteCount: context.openNoteCount,
     });
@@ -58,6 +61,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         reviewStale: resolution.stale,
         reviewVoidState: resolution.voidState,
         reviewLockedHash: resolution.lockedHash,
+        ownState: context.paraEntry?.state ?? null,
         storedHash,
         hashDrift: storedHash !== null && storedHash !== currentHash,
         openNoteCount: context.openNoteCount,

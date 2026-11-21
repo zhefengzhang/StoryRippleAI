@@ -185,7 +185,7 @@ table.grid th {
 }
 
 .panel-prose table.grid {
-    min-width: 920px;
+    min-width: 1120px;
 }
 
 .panel-prose table.grid th:nth-child(1) {
@@ -209,11 +209,45 @@ table.grid th {
 }
 
 .panel-prose table.grid th:nth-child(6) {
-    width: 56px;
+    width: 118px;
 }
 
 .panel-prose table.grid th:nth-child(7) {
+    width: 56px;
+}
+
+.panel-prose table.grid th:nth-child(8) {
     width: 420px;
+}
+
+.panel-prose table.grid tr:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.act-btn {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.act-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.act-reject {
+    color: var(--warn);
+}
+
+.act-clear {
+    color: var(--ink-soft);
 }
 
 .panel-prose table.grid td {

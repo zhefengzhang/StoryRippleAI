@@ -12,6 +12,7 @@ import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
 import { register as registerProject } from '@server/features/project/register';
 import { register as registerProse } from '@server/features/prose/register';
+import { register as registerReview } from '@server/features/review/register';
 import { register as registerSystem } from '@server/features/system/register';
 import { errorEnvelope, sendJson } from '@server/http/respond';
 import { Router } from '@server/http/router';
@@ -41,6 +42,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'project', register: registerProject },
     { name: 'chapter', register: registerChapter },
     { name: 'prose', register: registerProse },
+    { name: 'review', register: registerReview },
     { name: 'feed', register: registerFeed },
 ];
 

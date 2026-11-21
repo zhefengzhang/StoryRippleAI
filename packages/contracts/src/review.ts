@@ -3,7 +3,7 @@
  *  限制：一条判定锁「判定那一刻的实体指纹」——读侧比对不符即作废（改字后自动回落并标「已改动需复核」）；
  *        显式判定只有 ok／no，`proc`（处理中）与「待验收」都是派生态，永不落盘（§四 原则 5）。 */
 import { z } from 'zod';
-import { contentHashSchema } from './ids';
+import { chapterNameSchema, contentHashSchema } from './ids';
 
 export const reviewStateSchema = z.enum(['ok', 'no']);
 export type ReviewState = z.infer<typeof reviewStateSchema>;
@@ -15,6 +15,37 @@ export const reviewEntrySchema = z.looseObject({
     updatedAt: z.string().min(1),
 });
 export type ReviewEntry = z.infer<typeof reviewEntrySchema>;
+
+/** 验收件的两区（旧基线同名同形：`beat`／`para`·键＝拍号／pid）。 */
+export const reviewZoneSchema = z.enum(['beat', 'para']);
+export type ReviewZone = z.infer<typeof reviewZoneSchema>;
+
+/** 写一条显式判定的入参（`state` 空＝撤销＝删键·交回继承链）。 */
+export const reviewWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    kind: reviewZoneSchema,
+    ident: z.string().min(1),
+    state: z.enum(['ok', 'no', '']),
+});
+export type ReviewWriteRequest = z.infer<typeof reviewWriteRequestSchema>;
+
+/** 写入结果（页面据此就地刷新那一格·留痕与事件同源）。 */
+export const reviewWriteResultSchema = z.object({
+    ok: z.literal(true),
+    rel: z.string(),
+    chapter: chapterNameSchema,
+    kind: reviewZoneSchema,
+    ident: z.string(),
+    state: z.enum(['ok', 'no', '']),
+    removed: z.boolean(),
+    entry: reviewEntrySchema.nullable(),
+    /** 写进条目的实体指纹（现算·读侧比对不符即作废）。 */
+    entityHash: contentHashSchema,
+    /** 原子写重试次数（NTFS 偶发占用·现场可读）。 */
+    attempts: z.number().int().nonnegative(),
+    backupRel: z.string().nullable(),
+});
+export type ReviewWriteResult = z.infer<typeof reviewWriteResultSchema>;
 
 export const chapterReviewFileSchema = z.looseObject({
     /** 键＝拍号 */

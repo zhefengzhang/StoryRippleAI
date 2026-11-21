@@ -5,6 +5,7 @@
 import type { ApiRouteKey, EndpointContract } from '@contracts';
 import { apiRouteKeys, contractOf } from '@contracts';
 import { DataFileMissingError } from '@runtime';
+import { ClientRequestError } from '@server/http/errors';
 import type { ServerContext } from '@server/context';
 import { checkPageOrigin } from '@server/http/guards';
 import { errorEnvelope, sendJson } from '@server/http/respond';
@@ -130,8 +131,10 @@ export class Router {
             return true;
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            // 登记里的数据件不在盘上＝404（章号不存在这类「请求本身没问题、数据没有」），其余＝500。
-            const status = error instanceof DataFileMissingError ? 404 : 500;
+            // 登记里的数据件不在盘上＝404（章号不存在这类「请求本身没问题、数据没有」）；
+            // 处理器自报的客户端错误＝它给的状态码（400/409）；其余＝500。
+            const status =
+                error instanceof ClientRequestError ? error.status : error instanceof DataFileMissingError ? 404 : 500;
             this._ctx.logger.error('端点处理失败', { key: row.key, path: pathname, error: message });
             void this._ctx.journal.append({
                 at: new Date().toISOString(),

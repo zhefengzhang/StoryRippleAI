@@ -1,0 +1,111 @@
+/** 验收功能域＝写一条显式判定（`POST /api/review`·只页面同源·与旧基线 `set_review` 同一口径）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  限制：条目锁的是**现算**实体指纹（段＝正文 `digest(t)`·拍＝审查面指纹），读侧比对不符即作废；
+ *        写盘走原子写 LF＋写前备份，成败都落留痕（`写回.jsonl`）；实体不在件里＝400（不是 500）；
+ *        写完按 `slicesOfDataFile('review')` 发事件（带被改的实体身份），页面据此重取那一格。 */
+import type {
+    ChapterDesignFile,
+    ChapterProseFile,
+    ContentHash,
+    ReviewWriteRequest,
+    ReviewWriteResult,
+} from '@contracts';
+import { reviewWriteRequestSchema, slicesOfDataFile } from '@contracts';
+import { atomicWriteLf, beatReviewHash, digest, planReviewWrite, renderJson } from '@runtime';
+import type { ServerContext } from '@server/context';
+import { ClientRequestError } from '@server/http/errors';
+import type { Router } from '@server/http/router';
+
+/** 当前实体指纹（段＝正文现算·拍＝标题＋梗概＋台本）。找不到实体回空串。 */
+async function entityHashOf(ctx: ServerContext, request: ReviewWriteRequest): Promise<ContentHash | ''> {
+    if (request.kind === 'para') {
+        const prose: ChapterProseFile = (await ctx.store.readKind('body', request.chapter)).value;
+        for (const para of prose.paras) {
+            if (para.pid === request.ident) {
+                return digest(para.t);
+            }
+        }
+        return '';
+    }
+    if (!ctx.store.exists('design', request.chapter)) {
+        return '';
+    }
+    const design: ChapterDesignFile = (await ctx.store.readKind('design', request.chapter)).value;
+    for (const scene of design.scenes) {
+        for (const beat of scene.beats) {
+            if (beat.id === request.ident) {
+                return beatReviewHash(beat);
+            }
+        }
+    }
+    return '';
+}
+
+/** 写入一条判定（`state` 空＝撤销删键）·返回写入读数（页面据此就地刷新那一格）。 */
+export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteRequest): Promise<ReviewWriteResult> {
+    const entityHash = await entityHashOf(ctx, request);
+    const current = ctx.store.exists('review', request.chapter)
+        ? (await ctx.store.readKind('review', request.chapter)).value
+        : null;
+    const plan = planReviewWrite({
+        kind: request.kind,
+        ident: request.ident,
+        state: request.state,
+        entityHash,
+        current,
+        at: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    });
+    if (plan.ok === false) {
+        throw new ClientRequestError(400, plan.reason);
+    }
+    const absPath = ctx.handle.dataFileOf('review', request.chapter);
+    const relPath = ctx.handle.relOf(absPath);
+    const written = await atomicWriteLf(absPath, renderJson(plan.file), {
+        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+        relForBackup: relPath,
+    });
+    void ctx.journal.append({
+        at: new Date().toISOString(),
+        route: 'POST /api/review',
+        ok: true,
+        status: 200,
+        relPath,
+        inputs: {
+            chapter: request.chapter,
+            kind: request.kind,
+            ident: request.ident,
+            state: request.state,
+            attempts: written.attempts,
+        },
+    });
+    for (const slice of slicesOfDataFile('review')) {
+        ctx.ring.publish({ slice, ids: [request.ident], kind: 'review', origin: 'self', at: Date.now() });
+    }
+    return {
+        ok: true,
+        rel: relPath,
+        chapter: request.chapter,
+        kind: request.kind,
+        ident: request.ident,
+        state: request.state,
+        removed: plan.removed,
+        entry: plan.entry,
+        entityHash,
+        attempts: written.attempts,
+        backupRel: written.backupAbs === null ? null : ctx.handle.relOf(written.backupAbs),
+    };
+}
+
+/** 处理器入口：body 再过一次写入契约（拿品牌与窄化·写回口宁可多校一次）。 */
+export function reviewWriteHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<ReviewWriteResult> {
+    const parsed = reviewWriteRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        const detail = parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；');
+        throw new ClientRequestError(400, `入参不合契约：${detail}`);
+    }
+    return writeReviewEntry(ctx, parsed.data);
+}
+
+export function register(router: Router, ctx: ServerContext): void {
+    router.post('POST /api/review', (body) => reviewWriteHandler(ctx, body));
+}

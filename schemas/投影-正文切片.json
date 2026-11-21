@@ -100,6 +100,20 @@
               }
             ]
           },
+          "ownState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "storedHash": {
             "anyOf": [
               {
@@ -173,6 +187,7 @@
           "reviewStale",
           "reviewVoidState",
           "reviewLockedHash",
+          "ownState",
           "storedHash",
           "hashDrift",
           "openNoteCount",

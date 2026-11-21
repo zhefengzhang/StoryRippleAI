@@ -75,7 +75,33 @@ function reviewCell(row: ProseRowView): HTMLElement {
     return node;
 }
 
-function renderRows(host: HTMLElement, slice: ProseSlice): void {
+/** 段上那一枚判定钮＝按「这一段自己的显式判定」轮转（无→通过→退回→撤销·与旧基线同一序）。
+ *  继承来的生效态不在这里改：撤销后交回继承链。 */
+function nextJudgement(row: ProseRowView): 'ok' | 'no' | '' {
+    if (row.ownState === null) {
+        return 'ok';
+    }
+    return row.ownState === 'ok' ? 'no' : '';
+}
+
+function actionCell(row: ProseRowView, onJudge: (row: ProseRowView) => void): HTMLElement {
+    const next = nextJudgement(row);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = next === 'ok' ? 'act-btn' : next === 'no' ? 'act-btn act-reject' : 'act-btn act-clear';
+    button.textContent = row.ownState === null ? '✓ 验收' : row.ownState === 'ok' ? '✗ 驳回' : '↺ 撤销';
+    const own = row.ownState === null ? '无显式判定' : row.ownState === 'ok' ? '已判通过' : '已判退回';
+    const nextLabel = next === 'ok' ? '通过' : next === 'no' ? '退回' : '撤销（交回继承链）';
+    button.title = `这一段：${own}·现在生效＝${stateLabels[row.reviewState] ?? row.reviewState}（${
+        sourceLabels[row.reviewSource] ?? row.reviewSource
+    }）·点一下改为${nextLabel}；焦点在行上时 Space 同这一钮`;
+    button.addEventListener('click', () => {
+        onJudge(row);
+    });
+    return button;
+}
+
+function renderRows(host: HTMLElement, slice: ProseSlice, onJudge: (row: ProseRowView) => void): void {
     const table = el('table', 'grid');
     const head = el('tr');
     head.append(
@@ -84,25 +110,36 @@ function renderRows(host: HTMLElement, slice: ProseSlice): void {
         el('th', null, '字数'),
         el('th', null, '指纹（现算对件里 h）'),
         el('th', null, '验收态·来源'),
+        el('th', null, '这一段判定'),
         el('th', null, '拍'),
         el('th', null, '开头')
     );
     table.append(head);
     for (const row of slice.rows) {
         const tr = el('tr');
+        tr.tabIndex = 0;
         const hashCellNode = el('td');
         hashCellNode.append(hashCell(row));
         const reviewCellNode = el('td');
         reviewCellNode.append(reviewCell(row));
+        const actCellNode = el('td');
+        actCellNode.append(actionCell(row, onJudge));
         tr.append(
             el('td', null, String(row.paraIndex)),
             el('td', null, row.paraId),
             el('td', null, String(row.text.length)),
             hashCellNode,
             reviewCellNode,
+            actCellNode,
             el('td', null, row.beatId ?? '—'),
             el('td', 'cell-text', row.text.slice(0, 28))
         );
+        tr.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                onJudge(row);
+            }
+        });
         table.append(tr);
     }
     host.append(table);
@@ -125,6 +162,15 @@ const prosePanel: PanelModule = {
         host.append(wrap);
 
         let chapter: string = '';
+        /** 写一条判定（轮转后的那一态）·写完靠事件回流重取这一片（不自己猜结果）。 */
+        const judge = (row: ProseRowView): void => {
+            const state = nextJudgement(row);
+            void requestApi('POST /api/review', { chapter, kind: 'para', ident: row.paraId, state })
+                .then(() => loadProse())
+                .catch((error: unknown) => {
+                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                });
+        };
         const loadProse = async (): Promise<void> => {
             if (chapter === '') {
                 return;
@@ -141,7 +187,7 @@ const prosePanel: PanelModule = {
                 }
                 summary.textContent = `${slice.chapter} ${slice.title} · 段 ${slice.rows.length} · 指纹漂移 ${drift} · 判定作废 ${voided} · 通过 ${passed}`;
                 body.replaceChildren();
-                renderRows(body, slice);
+                renderRows(body, slice, judge);
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             }

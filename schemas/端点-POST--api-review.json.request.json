@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "beat",
+        "para"
+      ]
+    },
+    "ident": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "no",
+        ""
+      ]
+    }
+  },
+  "required": [
+    "chapter",
+    "kind",
+    "ident",
+    "state"
+  ],
+  "additionalProperties": false
+}

@@ -65,6 +65,8 @@ export const proseRowViewSchema = z.object({
     reviewVoidState: reviewStateSchema.nullable(),
     /** 判定条目锁的指纹（悬停要看得见的证据）。 */
     reviewLockedHash: contentHashSchema.nullable(),
+    /** 这一段自己的显式判定（没有＝null·界面的轮转钮按它走：无→通过→退回→撤销）。 */
+    ownState: reviewStateSchema.nullable(),
     /** 件里写的 `h`（没有＝null）·只作对照。 */
     storedHash: contentHashSchema.nullable(),
     /** 件里 `h` 与现算指纹不符＝数据件自带的指纹过时（界面要说「件里指纹与内容不符」）。 */

@@ -10,6 +10,7 @@ import { changeEventSchema } from './events';
 import { chapterNameSchema } from './ids';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
+import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
 import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 
 export type HttpMethod = 'GET' | 'POST';
@@ -127,6 +128,19 @@ const apiRows = [
         handler: 'packages/server/src/features/prose/register.ts',
         usecase: 'proseSlice',
         note: '正文面切片＝正文件 × 剧情件拍锚 × 验收切面的投影（段指纹现算与件里 `h` 不符即作废）',
+    },
+    {
+        key: 'POST /api/review',
+        route: '/api/review',
+        method: 'POST',
+        guard: 'pageOrigin',
+        req: reviewWriteRequestSchema,
+        res: reviewWriteResultSchema,
+        writes: ['review'],
+        slices: ['prose', 'beats', 'check'],
+        handler: 'packages/server/src/features/review/register.ts',
+        usecase: 'writeReviewEntry',
+        note: '显式判定写入（`state` 空＝撤销删键）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
     },
     {
         key: 'GET /api/slices',

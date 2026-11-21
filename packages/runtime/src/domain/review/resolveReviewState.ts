@@ -33,6 +33,9 @@ export interface ParaReviewInput {
     currentHash: ContentHash;
     paraEntry?: ReviewEntry;
     beatEntry?: ReviewEntry;
+    /** 所属拍的当前审查面指纹（拍条目的锁要比它·不比段的指纹·旧基线同一口径）。
+     *  不传＝无从判拍条目是否作旧，一律不往段上传。 */
+    beatHash?: ContentHash;
     beatArchived: boolean;
     openNoteCount: number;
 }
@@ -50,8 +53,10 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
         };
     }
     const beatEntry = input.beatEntry;
+    const beatHash = input.beatHash;
+    // 拍条目锁的是拍自己的审查面指纹：那一拍被改过就不往段上传（与旧基线 `_resolve_review` 同一口径）。
     const inherited: ReviewResolution =
-        beatEntry !== undefined && beatEntry.hash === input.currentHash
+        beatEntry !== undefined && beatHash !== undefined && beatEntry.hash === beatHash
             ? {
                   state: stateOfEntry(beatEntry),
                   source: 'beatInherit',

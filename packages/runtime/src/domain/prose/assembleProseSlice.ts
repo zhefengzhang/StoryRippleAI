@@ -13,12 +13,14 @@ import {
     type ChapterName,
     type ChapterProseFile,
     type ChapterReviewFile,
+    type ContentHash,
     type ParaId,
     type ProseRowView,
     type ProseSlice,
     type ReviewEntry,
 } from '@contracts';
 import { digest } from '@runtime/core';
+import { beatReviewHash } from '@runtime/domain/review/beatReviewHash';
 import { projectProseRow } from './projectProseRow';
 
 /** 一段的锚与切面（由剧情件与验收件算出·喂给投影器）。 */
@@ -26,6 +28,8 @@ interface ParaAnchor {
     beatId: BeatId | null;
     batchId: BatchId | null;
     beatEntry: ReviewEntry | undefined;
+    /** 所属拍的当前审查面指纹（拍条目的锁比它·旧基线同一口径）。 */
+    beatHash: ContentHash | undefined;
     beatArchived: boolean;
 }
 /** 组装一片所需的入参（调用方按登记取好·缺件传 null·投影器不读盘）。 */
@@ -52,6 +56,7 @@ function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFi
             }
             const batchId = toBatchId(beatId.split('.')[0] ?? '');
             const beatEntry = review !== null ? review.beat[beatId] : undefined;
+            const beatHash = beatEntry !== undefined ? beatReviewHash(beat) : undefined;
             for (const raw of beat.paraIds) {
                 const paraId = toParaId(raw);
                 if (paraId === null || table.has(paraId)) {
@@ -61,6 +66,7 @@ function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFi
                     beatId,
                     batchId,
                     beatEntry,
+                    beatHash,
                     beatArchived: beat.accepted !== undefined,
                 });
             }
@@ -86,6 +92,7 @@ export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
             batchId: anchor?.batchId ?? null,
             ...(paraEntry === undefined ? {} : { paraEntry }),
             ...(anchor?.beatEntry === undefined ? {} : { beatEntry: anchor.beatEntry }),
+            ...(anchor?.beatHash === undefined ? {} : { beatHash: anchor.beatHash }),
             beatArchived: anchor?.beatArchived ?? false,
             openNoteCount: sources.openNoteCounts?.get(toParaId(para.pid) ?? ('' as ParaId)) ?? 0,
             dialogues: [],
