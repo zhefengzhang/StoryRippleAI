@@ -6,6 +6,8 @@
 import { z } from 'zod';
 
 export const chapterNameRe = /^(?:第\d+章|序章)$/;
+/** 章号引用（数据件里写法不统一：`第18章`／`18`／`18`（数字）都出现过）·统一由出口函数归一成章名。 */
+export const chapterRefRe = /^(?:第(\d+)章|序章|(\d+))$/;
 export const paraIdRe = /^p\d+$/;
 export const beatIdRe = /^\d+(?:\.\d+)*$/;
 export const batchIdRe = /^\d+$/;
@@ -23,6 +25,8 @@ export type BatchId = string & BrandMarker<'BatchId'>;
 export type ContentHash = string & BrandMarker<'ContentHash'>;
 
 export const chapterNameSchema = z.string().regex(chapterNameRe);
+/** 数据件里的章号字段形状（只校“能认”，归一不在 schema 里做·§8.3：形状 schema 不内嵌 transform）。 */
+export const chapterRefSchema = z.union([z.string().regex(chapterRefRe), z.number().int().positive()]);
 export const paraIdSchema = z.string().regex(paraIdRe);
 export const beatIdSchema = z.string().regex(beatIdRe);
 export const batchIdSchema = z.string().regex(batchIdRe);
@@ -36,6 +40,28 @@ export type ParaIndex = number;
 export function toChapterName(raw: unknown): ChapterName | null {
     const parsed = chapterNameSchema.safeParse(raw);
     return parsed.success ? (parsed.data as ChapterName) : null;
+}
+
+/** 章号引用归一出口：`18`／`"18"`／`第18章` → `第18章`；认不出回 null（不进业务·由调用方记日志）。 */
+export function toChapterRef(raw: unknown): ChapterName | null {
+    if (typeof raw === 'number') {
+        return Number.isInteger(raw) && raw > 0 ? (`第${raw}章` as ChapterName) : null;
+    }
+    if (typeof raw !== 'string') {
+        return null;
+    }
+    if (raw === '序章') {
+        return '序章' as ChapterName;
+    }
+    const named = /^第(\d+)$/.exec(raw) ?? /^第(\d+)章$/.exec(raw);
+    if (named !== null) {
+        return `第${named[1]}章` as ChapterName;
+    }
+    const bare = /^(\d+)$/.exec(raw);
+    if (bare !== null) {
+        return `第${bare[1]}章` as ChapterName;
+    }
+    return null;
 }
 
 /** ¶ 稳定身份出口（`p23`）：这是唯一的 pid 写法，别处不得 `as` 造。 */

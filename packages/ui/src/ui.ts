@@ -5,7 +5,7 @@ import type { ProjectSlice } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
-import { registerPanels } from '@ui/desk/register';
+import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/common/store';
 
 const registry = new PanelRegistry();
@@ -31,7 +31,17 @@ const feed = new FeedClient({
     },
 });
 
-let activeId: string = registry.list()[0]?.id ?? '';
+/** 面板定位可写在路径（`/prose`）或 hash（`#prose`）里：刷新保持当前屏、链接可分享、插件侧半能直达某一屏。 */
+function panelIdFromUrl(): string | null {
+    const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    if (fromPath !== '' && fromPath !== 'index.html' && !fromPath.includes('.')) {
+        return fromPath;
+    }
+    const raw = window.location.hash.replace(/^#/, '');
+    return raw === '' ? null : raw;
+}
+
+let activeId: string = registry.find(panelIdFromUrl() ?? '')?.id ?? registry.list()[0]?.id ?? '';
 
 function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): void {
     if (statusLine === null) {
@@ -68,6 +78,9 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     panel.mount(main, ctx);
     current = panel;
     activeId = id;
+    if (window.location.pathname.replace(/^\/+|\/+$/g, '') === '' && panelIdFromUrl() !== id) {
+        window.location.hash = id;
+    }
     for (const button of Array.from(nav?.children ?? [])) {
         button.classList.toggle('active', button.getAttribute('data-panel') === id);
     }
@@ -123,6 +136,13 @@ async function boot(): Promise<void> {
 
 window.addEventListener('beforeunload', () => {
     feed.stop();
+});
+
+window.addEventListener('hashchange', () => {
+    const id = panelIdFromUrl();
+    if (id !== null && id !== activeId) {
+        void mountPanel(id, false);
+    }
 });
 
 void boot();

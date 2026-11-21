@@ -77,6 +77,31 @@
         }
       ]
     },
+    "reviewLockedHash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "storedHash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hashDrift": {
+      "type": "boolean"
+    },
     "openNoteCount": {
       "type": "integer",
       "minimum": 0,
@@ -135,6 +160,9 @@
     "reviewSource",
     "reviewStale",
     "reviewVoidState",
+    "reviewLockedHash",
+    "storedHash",
+    "hashDrift",
     "openNoteCount",
     "dialogues"
   ],

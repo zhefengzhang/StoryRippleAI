@@ -22,7 +22,8 @@
     "build": "node scripts/build.mts",
     "dev": "node scripts/build.mts --watch",
     "start": "node dist/server.mjs",
-    "init-project": "node scripts/init-project.mts"
+    "init-project": "node scripts/init-project.mts",
+    "audit:data": "node scripts/audit-data-contract.mts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

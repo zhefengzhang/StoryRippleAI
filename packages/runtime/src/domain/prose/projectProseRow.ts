@@ -36,7 +36,9 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
     if (paraId === null) {
         return null;
     }
-    const currentHash: ContentHash = toContentHash(para.h) ?? digest(para.t);
+    // 段指纹一律现算：验收条目锁的是「判定那一刻」的指纹，现算与锁定的不符即作废（§四 原则 5）。
+    const currentHash: ContentHash = digest(para.t);
+    const storedHash: ContentHash | null = toContentHash(para.h);
     const resolution = resolveParaReviewState({
         currentHash,
         ...(context.paraEntry !== undefined ? { paraEntry: context.paraEntry } : {}),
@@ -55,6 +57,9 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         reviewSource: resolution.source,
         reviewStale: resolution.stale,
         reviewVoidState: resolution.voidState,
+        reviewLockedHash: resolution.lockedHash,
+        storedHash,
+        hashDrift: storedHash !== null && storedHash !== currentHash,
         openNoteCount: context.openNoteCount,
         dialogues: context.dialogues,
     };

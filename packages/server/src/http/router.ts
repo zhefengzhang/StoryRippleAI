@@ -4,6 +4,7 @@
  *        出参不在运行期重复校（类型由契约表在编译期保证·省热路径），入参必校（不合契约＝400 并留痕）。 */
 import type { ApiRouteKey, EndpointContract } from '@contracts';
 import { apiRouteKeys, contractOf } from '@contracts';
+import { DataFileMissingError } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { checkPageOrigin } from '@server/http/guards';
 import { errorEnvelope, sendJson } from '@server/http/respond';
@@ -129,15 +130,17 @@ export class Router {
             return true;
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
+            // 登记里的数据件不在盘上＝404（章号不存在这类「请求本身没问题、数据没有」），其余＝500。
+            const status = error instanceof DataFileMissingError ? 404 : 500;
             this._ctx.logger.error('端点处理失败', { key: row.key, path: pathname, error: message });
             void this._ctx.journal.append({
                 at: new Date().toISOString(),
                 route: row.key,
                 ok: false,
-                status: 500,
+                status,
                 error: message,
             });
-            sendJson(res, 500, errorEnvelope(500, message));
+            sendJson(res, status, errorEnvelope(status, message));
             return true;
         }
     }

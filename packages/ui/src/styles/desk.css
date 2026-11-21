@@ -7,6 +7,7 @@
     --ink: #1c2024;
     --ink-soft: #5b6570;
     --accent: #2f6feb;
+    --ok: #1f7a4d;
     --warn: #b26a00;
     --error: #b3261e;
     --radius: 10px;
@@ -176,6 +177,106 @@ table.grid td {
 table.grid th {
     color: var(--ink-soft);
     font-weight: 500;
+}
+
+/* 正文面的列宽（指纹与验收两列不能粘连·开头列固定宽并截断） */
+.panel-prose .panel-body {
+    overflow-x: auto;
+}
+
+.panel-prose table.grid {
+    min-width: 920px;
+}
+
+.panel-prose table.grid th:nth-child(1) {
+    width: 40px;
+}
+
+.panel-prose table.grid th:nth-child(2) {
+    width: 56px;
+}
+
+.panel-prose table.grid th:nth-child(3) {
+    width: 56px;
+}
+
+.panel-prose table.grid th:nth-child(4) {
+    width: 190px;
+}
+
+.panel-prose table.grid th:nth-child(5) {
+    width: 132px;
+}
+
+.panel-prose table.grid th:nth-child(6) {
+    width: 56px;
+}
+
+.panel-prose table.grid th:nth-child(7) {
+    width: 420px;
+}
+
+.panel-prose table.grid td {
+    padding-right: 20px;
+    white-space: nowrap;
+}
+
+.panel-prose .cell-text {
+    display: inline-block;
+    max-width: 420px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-family: var(--font);
+    color: var(--ink-soft);
+}
+
+.panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.bar-label {
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
+.chapter-picker {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    padding: 6px 10px;
+}
+
+.panel-summary {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.cell-ok {
+    color: var(--ok);
+}
+
+.cell-warn {
+    color: var(--warn);
+}
+
+.cell-note {
+    color: var(--ink-soft);
+}
+
+.cell-text {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 @media (max-width: 900px) {

@@ -1,9 +1,0 @@
-/** 面板插槽表＝页面功能域的唯一登记处（§十七 1：加一屏只在这里加一行）。
- *  使用时机：`ui.ts` 调 `registerPanels(registry)` 取全部面板。
- *  限制：这里只登记，不做任何业务；面板之间的通信只走切片与事件。 */
-import { createSelfCheckPanel } from '@ui/desk/selfCheckPanel';
-import type { PanelRegistry } from '@ui/common/panelSlot';
-
-export function registerPanels(registry: PanelRegistry): void {
-    registry.add(createSelfCheckPanel());
-}

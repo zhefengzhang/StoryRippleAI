@@ -55,7 +55,11 @@ export const chapterFlowFileSchema = z.looseObject({
     currentStep: z.number().int().nonnegative().default(0),
     steps: z.array(flowStepSchema).default([]),
     archiveEight: z.array(archiveEightSchema).default([]),
-    breakpointRef: z.string().nullable().optional(),
+    /** 断点指针（旧口径＝状态件里的 `{path,line}`）。 */
+    breakpointRef: z
+        .looseObject({ path: z.string().min(1), line: z.number().int().optional() })
+        .nullable()
+        .optional(),
     derived: z.looseObject({ by: z.string().default(''), at: z.string().default('') }).optional(),
     updatedAt: z.string().default(''),
 });

@@ -12,7 +12,8 @@ export type NoteStatus = z.infer<typeof noteStatusSchema>;
 export const noteTargetSchema = z.enum(['beat', 'scene', 'chapter', 'asset', 'para']);
 export type NoteTarget = z.infer<typeof noteTargetSchema>;
 
-export const noteVerdictSchema = z.enum(['☑ 采纳为解决方案', '✗ 不采纳']);
+/** 对一条回复的裁定（空串＝尚未裁定·旧件里大量写 `""`）。 */
+export const noteVerdictSchema = z.enum(['☑ 采纳为解决方案', '✗ 驳回', '']);
 
 export const noteReplySchema = z.looseObject({
     rid: z.number().int().positive(),

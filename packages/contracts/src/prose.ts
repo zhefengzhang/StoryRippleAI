@@ -5,11 +5,19 @@ import { z } from 'zod';
 import { batchIdSchema, beatIdSchema, contentHashSchema, paraIdSchema, paraIndexSchema } from './ids';
 import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
 
+/** 段里的一条引号标记（旧口径真源形状：`q`＝引号序号、`sp`＝归属、`k`＝台词/心理/未判）。 */
+export const paraDialogueMarkSchema = z.looseObject({
+    q: z.number().int().nonnegative(),
+    sp: z.string().default(''),
+    k: z.enum(['spoken', 'inner', 'term', 'unknown']).default('unknown'),
+});
+export type ParaDialogueMark = z.infer<typeof paraDialogueMarkSchema>;
+
 export const paraSchema = z.looseObject({
     pid: paraIdSchema,
     t: z.string(),
     h: contentHashSchema.optional(),
-    dlg: z.array(z.string()).default([]),
+    dlg: z.array(paraDialogueMarkSchema).default([]),
 });
 export type ParaRow = z.infer<typeof paraSchema>;
 
@@ -55,6 +63,12 @@ export const proseRowViewSchema = z.object({
     reviewStale: z.boolean(),
     /** 作废的那条原本判的是什么（界面要说「原判定 ok 已失效」）。 */
     reviewVoidState: reviewStateSchema.nullable(),
+    /** 判定条目锁的指纹（悬停要看得见的证据）。 */
+    reviewLockedHash: contentHashSchema.nullable(),
+    /** 件里写的 `h`（没有＝null）·只作对照。 */
+    storedHash: contentHashSchema.nullable(),
+    /** 件里 `h` 与现算指纹不符＝数据件自带的指纹过时（界面要说「件里指纹与内容不符」）。 */
+    hashDrift: z.boolean(),
     openNoteCount: z.number().int().nonnegative(),
     dialogues: z.array(dialogueScanSchema),
 });

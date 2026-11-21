@@ -2,7 +2,7 @@
  *  使用时机：骨架面列 `options`、写 `choice`（choose／unpick）；`batches` 是章内批的坐标。
  *  限制：选型只由负责人在页面上做（`/api/studio/skeleton`·只页面同源）。 */
 import { z } from 'zod';
-import { chapterNameSchema } from './ids';
+import { chapterRefSchema } from './ids';
 
 export const skeletonBeatSchema = z.looseObject({
     id: z.string().min(1),
@@ -37,12 +37,14 @@ export const skeletonBatchSchema = z.looseObject({
     label: z.string().default(''),
     name: z.string().default(''),
     time: z.string().default(''),
-    location: z.string().default(''),
+    /** 批的地点可以是空（旧件里写 `null`）。 */
+    location: z.string().nullable().default(null),
 });
 
 export const chapterSkeletonFileSchema = z.looseObject({
     schemaVersion: z.number().int().optional(),
-    chapter: chapterNameSchema,
+    /** 数据件里章号写法不统一（`'10'`／`18`／`第18章`）·归一走 `toChapterRef()`。 */
+    chapter: chapterRefSchema,
     source: z.string().default(''),
     foreshadowSource: z.string().default(''),
     options: z.array(skeletonOptionSchema).default([]),

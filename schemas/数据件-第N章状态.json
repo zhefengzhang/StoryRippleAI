@@ -63,23 +63,23 @@
       "items": {
         "type": "object",
         "properties": {
-          "id": {
-            "default": "",
-            "type": "string"
-          },
-          "text": {
+          "item": {
             "type": "string",
             "minLength": 1
           },
-          "state": {
+          "status": {
+            "default": "",
+            "type": "string"
+          },
+          "where": {
             "default": "",
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "text",
-          "state"
+          "item",
+          "status",
+          "where"
         ],
         "additionalProperties": {}
       }
@@ -88,18 +88,14 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {}
+        "type": "string"
       }
     },
     "weakSpots": {
       "default": [],
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {}
+        "type": "string"
       }
     },
     "mechCheck": {
@@ -112,18 +108,32 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {}
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        ]
       }
     },
     "lessons": {
       "default": [],
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {}
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        ]
       }
     },
     "alerts": {

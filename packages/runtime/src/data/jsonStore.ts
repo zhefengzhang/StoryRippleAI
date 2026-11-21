@@ -18,6 +18,17 @@ export class DataContractError extends Error {
     }
 }
 
+/** 登记里的路径在盘上不存在（区别于「不合契约」：这一类回 404·不是 500）。 */
+export class DataFileMissingError extends Error {
+    public readonly relPath: string;
+
+    public constructor(relPath: string) {
+        super(`数据件不存在：${relPath}`);
+        this.relPath = relPath;
+        this.name = 'DataFileMissingError';
+    }
+}
+
 /** JSON 数据件读器：路径由项目句柄给、形状由契约校、失败即抛（这一层不写盘·写盘归写回管道）。 */
 export class JsonDataStore {
     private readonly _handle: ProjectHandle;
@@ -38,6 +49,11 @@ export class JsonDataStore {
     }
 
     public async readJson(absPath: string): Promise<unknown> {
+        const relPath = this._handle.relOf(absPath);
+        if (!existsSync(absPath)) {
+            this._logger.warn('数据件不存在', { path: relPath });
+            throw new DataFileMissingError(relPath);
+        }
         const text = await readFile(absPath, 'utf8');
         try {
             const parsed: unknown = JSON.parse(text);

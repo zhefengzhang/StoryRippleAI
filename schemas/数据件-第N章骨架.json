@@ -8,8 +8,17 @@
       "maximum": 9007199254740991
     },
     "chapter": {
-      "type": "string",
-      "pattern": "^(?:第\\d+章|序章)$"
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:第(\\d+)章|序章|(\\d+))$"
+        },
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      ]
     },
     "source": {
       "default": "",
@@ -172,8 +181,11 @@
             "type": "string"
           },
           "location": {
-            "default": "",
-            "type": "string"
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

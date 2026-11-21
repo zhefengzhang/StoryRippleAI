@@ -36,7 +36,34 @@
             "default": [],
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "q": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "sp": {
+                  "default": "",
+                  "type": "string"
+                },
+                "k": {
+                  "default": "unknown",
+                  "type": "string",
+                  "enum": [
+                    "spoken",
+                    "inner",
+                    "term",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "q",
+                "sp",
+                "k"
+              ],
+              "additionalProperties": {}
             }
           }
         },

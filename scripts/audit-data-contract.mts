@@ -1,0 +1,165 @@
+/** 契约对平盘上数据件＝逐份读登记里的 JSON 数据件、过对应 schema、报不符（§十五 风险 5·登记与实际对平才算完）。
+ *  使用时机：`npm run audit:data -- --project <小说项目根>`（加 `--full` 出逐份清单）；改到数据件形状或契约形状之后跑一次。
+ *  限制：这是静态登记对平（读盘＋校形状·不驱动页面、不断言「已修好」·§0.2）；
+ *        md 载体的种类本期没有 JSON 契约＝跳过并计数；登记有、盘上没有的文件不算错（尚未产生的验收件等），只计数；
+ *        有不符＝退出码 1（可挂闸门）。 */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { loadContracts, type ContractsModule, type ParseResultLike } from './contracts-loader.mts';
+
+const root = path.resolve(import.meta.dirname, '..');
+
+interface DataFileEntryLike {
+    kind: string;
+    dir: string;
+    file: string;
+    carrier: string;
+}
+
+interface ProjectFileLike {
+    id: string;
+    dataFiles: DataFileEntryLike[];
+}
+
+/** 不符聚合：`种类｜路径` → 条数、样本文件与首条消息。 */
+interface AggregateRow {
+    count: number;
+    sample: string;
+    message: string;
+}
+
+/** 对账计数（就地累加·避免主循环套五层）。 */
+interface AuditCounters {
+    checked: number;
+    skippedKinds: number;
+    absentKinds: number;
+    badFiles: Set<string>;
+    badLines: string[];
+    aggregate: Map<string, AggregateRow>;
+}
+
+function parseArgs(argv: readonly string[]): Map<string, string | boolean> {
+    const out = new Map<string, string | boolean>();
+    for (let i = 0; i < argv.length; i += 1) {
+        const token = argv[i];
+        if (token === undefined || !token.startsWith('--')) {
+            continue;
+        }
+        const name = token.slice(2);
+        const next = argv[i + 1];
+        if (next !== undefined && !next.startsWith('--')) {
+            out.set(name, next);
+            i += 1;
+        } else {
+            out.set(name, true);
+        }
+    }
+    return out;
+}
+
+/** 这一类登记在盘上实际对应哪些文件（`{chapter}` 占位按前后缀扫目录）。 */
+function filesOf(entry: DataFileEntryLike, dirAbs: string): string[] {
+    if (!existsSync(dirAbs)) {
+        return [];
+    }
+    if (!entry.file.includes('{chapter}')) {
+        return existsSync(path.join(dirAbs, entry.file)) ? [path.join(dirAbs, entry.file)] : [];
+    }
+    const parts = entry.file.split('{chapter}');
+    const prefix = parts[0] ?? '';
+    const suffix = parts[1] ?? '';
+    return readdirSync(dirAbs, { withFileTypes: true })
+        .filter((item) => item.isFile() && item.name.startsWith(prefix) && item.name.endsWith(suffix))
+        .map((item) => path.join(dirAbs, item.name));
+}
+
+/** 一条不符记进聚合表（`种类｜路径` 计数·留一个样本文件）。 */
+function recordIssues(counters: AuditCounters, kind: string, rel: string, parsed: ParseResultLike): void {
+    const issues = parsed.error?.issues ?? [];
+    counters.badFiles.add(rel);
+    for (const issue of issues) {
+        const key = `${kind}｜${issue.path.join('.')}`;
+        const row = counters.aggregate.get(key);
+        if (row === undefined) {
+            counters.aggregate.set(key, { count: 1, sample: rel, message: issue.message });
+        } else {
+            row.count += 1;
+        }
+    }
+}
+
+async function main(): Promise<void> {
+    const args = parseArgs(process.argv.slice(2));
+    const projectRoot = args.get('project');
+    if (typeof projectRoot !== 'string') {
+        console.error('用法：node scripts/audit-data-contract.mts --project <小说项目根> [--full]');
+        process.exitCode = 2;
+        return;
+    }
+    const projectFileAbs = path.join(projectRoot, '项目.json');
+    if (!existsSync(projectFileAbs)) {
+        console.error(`项目根没有 项目.json：${projectRoot}`);
+        process.exitCode = 2;
+        return;
+    }
+    const project = JSON.parse(readFileSync(projectFileAbs, 'utf8')) as ProjectFileLike;
+    const mod: ContractsModule = await loadContracts(root);
+    const counters: AuditCounters = {
+        checked: 0,
+        skippedKinds: 0,
+        absentKinds: 0,
+        badFiles: new Set<string>(),
+        badLines: [],
+        aggregate: new Map<string, AggregateRow>(),
+    };
+    for (const entry of project.dataFiles) {
+        if (entry.carrier !== 'json') {
+            counters.skippedKinds += 1;
+            continue;
+        }
+        const schema = mod.dataFileSchemas[entry.kind];
+        if (schema === undefined) {
+            counters.skippedKinds += 1;
+            counters.badLines.push(`${entry.kind}：登记里是 json 载体，但契约层没有这一类的 schema`);
+            continue;
+        }
+        const found = filesOf(entry, path.join(projectRoot, entry.dir));
+        if (found.length === 0) {
+            counters.absentKinds += 1;
+        }
+        for (const fileAbs of found) {
+            const rel = path.relative(projectRoot, fileAbs).split(path.sep).join('/');
+            counters.checked += 1;
+            let raw: unknown;
+            try {
+                raw = JSON.parse(readFileSync(fileAbs, 'utf8'));
+            } catch (error) {
+                counters.badFiles.add(rel);
+                counters.badLines.push(`${rel}｜${entry.kind}：JSON 解析失败 ${String(error)}`);
+                continue;
+            }
+            const parsed = schema.safeParse(raw);
+            if (parsed.success === false) {
+                recordIssues(counters, entry.kind, rel, parsed);
+            }
+        }
+    }
+    const rows = [...counters.aggregate.entries()].sort((a, b) => b[1].count - a[1].count);
+    const showAll = args.get('full') === true;
+    for (const [key, row] of rows.slice(0, showAll ? rows.length : 24)) {
+        console.log(`✗ ${key} ×${row.count}｜${row.message}｜例 ${row.sample}`);
+    }
+    if (showAll) {
+        for (const line of counters.badLines) {
+            console.log(`  ${line}`);
+        }
+    }
+    console.log(
+        `契约对平：读了 ${counters.checked} 份·不符 ${counters.badFiles.size} 份·不符点 ${counters.aggregate.size} 类·无 json 契约或跳过的种类 ${counters.skippedKinds}·登记有但盘上没有 ${counters.absentKinds}（项目 ${project.id}）`
+    );
+    if (counters.badFiles.size > 0) {
+        process.exitCode = 1;
+    }
+}
+
+void main();

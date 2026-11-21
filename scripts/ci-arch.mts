@@ -116,7 +116,8 @@ function runtimeLayerOf(rel: string): RuntimeLayer | null {
 function uiFeatureOf(rel: string): string | null {
     const rest = rel.slice('packages/ui/src/'.length);
     const head = rest.split('/')[0];
-    if (!head || head === 'ui.ts' || head === 'common' || head === 'styles') {
+    // 直接挂在 `src/` 下的文件（入口与面板登记表）不是功能域，它们可以引任何功能域。
+    if (!head || !rest.includes('/') || head === 'common' || head === 'styles') {
         return null;
     }
     return head;

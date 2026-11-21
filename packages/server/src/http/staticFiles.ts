@@ -36,6 +36,16 @@ function notFound(res: ServerResponse, ctx: ServerContext, pathname: string): vo
 }
 
 /** 按路径取出码目录里的文件；命中即写响应，未命中＝404（不回落 index.html·免得把拼错的路由当页面）。 */
+/** 取文件尺寸与改动时间（不存在或不是文件＝null）。 */
+function statOfFile(abs: string): { size: number; mtimeMs: number } | null {
+    try {
+        const st = statSync(abs);
+        return st.isFile() ? { size: st.size, mtimeMs: st.mtimeMs } : null;
+    } catch {
+        return null;
+    }
+}
+
 export function serveStatic(
     htmlDirAbs: string,
     pathname: string,
@@ -44,25 +54,23 @@ export function serveStatic(
     ctx: ServerContext
 ): void {
     const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-    const abs = path.resolve(htmlDirAbs, rel);
+    let abs = path.resolve(htmlDirAbs, rel);
     if (!inside(abs, htmlDirAbs)) {
         notFound(res, ctx, pathname);
         return;
     }
-    let size = 0;
-    let mtimeMs = 0;
-    try {
-        const st = statSync(abs);
-        if (!st.isFile()) {
-            notFound(res, ctx, pathname);
-            return;
-        }
-        size = st.size;
-        mtimeMs = st.mtimeMs;
-    } catch {
+    let stat = statOfFile(abs);
+    // 不带扩展名的路径＝壳的路由（`/prose` 直达那一屏）：回壳页，由页面按路径选面板。
+    if (stat === null && path.extname(rel) === '') {
+        abs = path.resolve(htmlDirAbs, 'index.html');
+        stat = statOfFile(abs);
+    }
+    if (stat === null) {
         notFound(res, ctx, pathname);
         return;
     }
+    const size = stat.size;
+    const mtimeMs = stat.mtimeMs;
     const etag = `W/"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`;
     if (req.headers['if-none-match'] === etag) {
         res.writeHead(304, { etag });

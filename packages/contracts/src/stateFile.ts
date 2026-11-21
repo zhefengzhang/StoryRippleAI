@@ -21,11 +21,18 @@ export const stateAlertSchema = z.looseObject({
 });
 export type StateAlert = z.infer<typeof stateAlertSchema>;
 
+/** 未闭合事项（旧件写法：`{item,status,where}`·状态带 ☑／☐ 标记）。 */
 export const stateOpenItemSchema = z.looseObject({
-    id: z.string().default(''),
-    text: z.string().min(1),
-    state: z.string().default(''),
+    item: z.string().min(1),
+    status: z.string().default(''),
+    where: z.string().default(''),
 });
+
+/** 审查与验收／已知短板：旧件里就是一段话一条（字符串行）。 */
+export const stateLineSchema = z.string();
+
+/** 作者侧定值与本章经验：新旧写法混用（字符串行或条目对象）。 */
+export const stateMixedLineSchema = z.union([z.string(), z.looseObject({})]);
 
 export const chapterStateFileSchema = z.looseObject({
     schemaVersion: z.number().int().optional(),
@@ -33,11 +40,11 @@ export const chapterStateFileSchema = z.looseObject({
     statusLine: z.string().default(''),
     token: stateTokenSchema.default({ window: '', updatedAt: '' }),
     openItems: z.array(stateOpenItemSchema).default([]),
-    review: z.array(z.looseObject({})).default([]),
-    weakSpots: z.array(z.looseObject({})).default([]),
+    review: z.array(stateLineSchema).default([]),
+    weakSpots: z.array(stateLineSchema).default([]),
     mechCheck: z.looseObject({}).default({}),
-    authorFixed: z.array(z.looseObject({})).default([]),
-    lessons: z.array(z.looseObject({})).default([]),
+    authorFixed: z.array(stateMixedLineSchema).default([]),
+    lessons: z.array(stateMixedLineSchema).default([]),
     alerts: z.array(stateAlertSchema).default([]),
     updatedAt: z.string().default(''),
 });

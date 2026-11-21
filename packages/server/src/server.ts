@@ -8,8 +8,10 @@ import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJournal, type ProjectHandle } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
 import { register as registerProject } from '@server/features/project/register';
+import { register as registerProse } from '@server/features/prose/register';
 import { register as registerSystem } from '@server/features/system/register';
 import { errorEnvelope, sendJson } from '@server/http/respond';
 import { Router } from '@server/http/router';
@@ -37,6 +39,8 @@ export interface ServerInstance {
 const featureSlots: readonly { name: string; register: (router: Router, ctx: ServerContext) => void }[] = [
     { name: 'system', register: registerSystem },
     { name: 'project', register: registerProject },
+    { name: 'chapter', register: registerChapter },
+    { name: 'prose', register: registerProse },
     { name: 'feed', register: registerFeed },
 ];
 

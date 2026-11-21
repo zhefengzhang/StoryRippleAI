@@ -2,7 +2,7 @@
  *  使用时机：剧情面按 `scenes[].beats[]` 投影；`beats[].paraIds` 是「拍→段」的锚；`beats[].accepted` 是设计件归档（legacyAccepted·只读）。
  *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。 */
 import { z } from 'zod';
-import { beatIdSchema, chapterNameSchema } from './ids';
+import { beatIdSchema, chapterRefSchema } from './ids';
 
 export const dialogueLineSchema = z.looseObject({
     did: z.string().min(1),
@@ -58,16 +58,19 @@ export const briefSchema = z.looseObject({
 
 export const chapterDesignFileSchema = z.looseObject({
     schemaVersion: z.number().int().optional(),
-    chapter: chapterNameSchema,
-    designState: z.string().optional(),
+    /** 数据件里章号写法不统一（`18`／`'10'`／`第18章`）·形状只校“能认”，归一走 `toChapterRef()`。 */
+    chapter: chapterRefSchema,
+    designState: z.boolean().optional(),
     scenes: z.array(sceneSchema).default([]),
     cast: z.array(castRowSchema).default([]),
     foreshadow: z.array(z.looseObject({ id: z.string().min(1) })).default([]),
     assetFiles: z.array(z.string()).default([]),
-    flowAssets: z.array(z.looseObject({ id: z.string().min(1) })).default([]),
-    assetAliases: z.array(z.looseObject({ alias: z.string().min(1) })).default([]),
-    dialogueOverrides: z.array(z.looseObject({ did: z.string().min(1) })).default([]),
-    newTerms: z.array(z.looseObject({ term: z.string().min(1) })).default([]),
+    /** 取料指针（`{term,path,side,used,note}`·旧件里没有 `id`）。 */
+    flowAssets: z.array(z.looseObject({ term: z.string().min(1) })).default([]),
+    assetAliases: z.array(z.looseObject({ term: z.string().min(1) })).default([]),
+    /** 台词改写（`{para,prefix,speaker}`·以段序数定位）。 */
+    dialogueOverrides: z.array(z.looseObject({ speaker: z.string().default('') })).default([]),
+    newTerms: z.array(z.string()).default([]),
     brief: briefSchema.optional(),
     by: z.string().default(''),
     updatedAt: z.string().default(''),

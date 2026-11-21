@@ -7,7 +7,9 @@
  *        路由键（`GET /api/health`）是数据不是标识符，所以写成行的 `key` 字段、不写成对象键（命名基线只管标识符）。 */
 import { z } from 'zod';
 import { changeEventSchema } from './events';
+import { chapterNameSchema } from './ids';
 import { projectSliceSchema } from './project';
+import { proseSliceSchema } from './prose';
 import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 
 export type HttpMethod = 'GET' | 'POST';
@@ -58,6 +60,21 @@ export const sliceRoutesSliceSchema = z.object({
 });
 export type SliceRoutesSlice = z.infer<typeof sliceRoutesSliceSchema>;
 
+/** 章名清单切片＝登记里带 `{chapter}` 的数据件在盘上实际有哪些章（页面章选择器读这一片·不写死章号）。 */
+export const chapterRowSchema = z.object({
+    chapter: chapterNameSchema,
+    /** 段数读数（选择器上标出空章·0＝这一章还没有正文）。 */
+    paras: z.number().int().nonnegative(),
+});
+export type ChapterRow = z.infer<typeof chapterRowSchema>;
+
+export const chapterListSliceSchema = z.object({
+    ok: z.literal(true),
+    kind: z.string(),
+    chapters: z.array(chapterRowSchema),
+});
+export type ChapterListSlice = z.infer<typeof chapterListSliceSchema>;
+
 const apiRows = [
     {
         key: 'GET /api/health',
@@ -84,6 +101,32 @@ const apiRows = [
         handler: 'packages/server/src/features/project/register.ts',
         usecase: 'projectSlice',
         note: '项目身份＋数据件登记摘要（页面顶栏与自检面）',
+    },
+    {
+        key: 'GET /api/chapters',
+        route: '/api/chapters',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ kind: z.string().default('body') }),
+        res: chapterListSliceSchema,
+        writes: [],
+        slices: ['chapters'],
+        handler: 'packages/server/src/features/chapter/register.ts',
+        usecase: 'chapterList',
+        note: '章名清单由登记与盘上文件对平生成（页面的章选择器不写死章号）',
+    },
+    {
+        key: 'GET /api/prose',
+        route: '/api/prose',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: proseSliceSchema,
+        writes: [],
+        slices: ['prose'],
+        handler: 'packages/server/src/features/prose/register.ts',
+        usecase: 'proseSlice',
+        note: '正文面切片＝正文件 × 剧情件拍锚 × 验收切面的投影（段指纹现算与件里 `h` 不符即作废）',
     },
     {
         key: 'GET /api/slices',

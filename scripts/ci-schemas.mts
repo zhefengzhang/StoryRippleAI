@@ -2,49 +2,12 @@
  *  使用时机：`npm run schemas` 重生成；`npm run ci:schemas` 对平（磁盘与契约不一致＝红）。
  *  限制：先把 `contracts` 连 zod 打成临时单件再 import（工作区别名 Node 不解析·zod 只此一份）；
  *        产物不带时间戳与顺序抖动（每次生成字节级一致·对平才有意义）。 */
-import { build } from 'esbuild';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { loadContracts, type ContractsModule } from './contracts-loader.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const schemasDir = path.join(root, 'schemas');
-
-interface SchemaCatalogRowLike {
-    group: string;
-    name: string;
-    schema: unknown;
-}
-
-interface ApiRowLike {
-    key: string;
-    route: string;
-    method: string;
-    req: unknown;
-    res: unknown;
-}
-
-interface ContractsModule {
-    schemaCatalog: readonly SchemaCatalogRowLike[];
-    apiRowsByRoute: readonly ApiRowLike[];
-    schemaToJsonSchema(schema: unknown): unknown;
-}
-
-async function loadContracts(): Promise<ContractsModule> {
-    const dir = await mkdtemp(path.join(tmpdir(), 'novel-contracts-'));
-    const bundle = path.join(dir, 'contracts.mjs');
-    await build({
-        absWorkingDir: root,
-        entryPoints: ['packages/contracts/src/contracts.ts'],
-        outfile: bundle,
-        bundle: true,
-        format: 'esm',
-        platform: 'node',
-        logLevel: 'warning',
-    });
-    return (await import(pathToFileURL(bundle).href)) as ContractsModule;
-}
 
 function safeName(text: string): string {
     return text.replace(/[\\/:*?"<>| ]/g, '-');
@@ -79,7 +42,7 @@ function buildExpected(mod: ContractsModule): Map<string, string> {
 
 async function main(): Promise<void> {
     const write = process.argv.includes('--write');
-    const mod = await loadContracts();
+    const mod = await loadContracts(root);
     const expected = buildExpected(mod);
     const diffs: string[] = [];
     for (const [name, text] of expected) {
