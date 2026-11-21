@@ -3,7 +3,7 @@
  *  限制：状态只有四态（☐→◇→☑／✗）·由负责人在页面上翻；批注正文与裁定只由负责人改，
  *        AI 会话只能在 `replies` 里回方案并署自己的角色名（`by`＝会话角色名）。 */
 import { z } from 'zod';
-import { beatIdSchema, paraIdSchema } from './ids';
+import { beatIdSchema, chapterNameSchema, contentHashSchema, paraIdSchema } from './ids';
 
 export const noteStatusSchema = z.enum(['☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回']);
 export type NoteStatus = z.infer<typeof noteStatusSchema>;
@@ -56,11 +56,14 @@ export type NoteRow = z.infer<typeof noteSchema>;
 export const chapterNotesFileSchema = z.array(noteSchema);
 export type ChapterNotesFile = z.infer<typeof chapterNotesFileSchema>;
 
-/** 投影给批注面的一行：`side` 由 target 派生（剧情侧／正文侧合一档·界面按侧分组）。 */
+/** 投影给批注面的一行：`side` 由 target 派生（剧情侧／正文侧合一档·界面按侧分组）。
+ *  `h`＝这条批注存进件里那份的内容指纹（写回守卫用）：注入的 `side/chapter/open/h` 不参与它，
+ *  所以页面上拿到的 `h` 与服务端现算是同一个值（旧基线 `note_hash` 同口径·跳过读时注入的字段）。 */
 export const noteRowViewSchema = noteSchema.extend({
     side: z.enum(['plot', 'prose']),
     chapter: z.string().min(1),
     open: z.boolean(),
+    h: contentHashSchema,
 });
 export type NoteRowView = z.infer<typeof noteRowViewSchema>;
 
@@ -77,3 +80,39 @@ export type NotesSlice = z.infer<typeof notesSliceSchema>;
 export function isOpenNote(note: NoteRow): boolean {
     return note.status === '☐ 待处理' || note.status === '◇ 已改待复核';
 }
+
+/** 已收口（☑ 验收／✗ 驳回）——只有这一类批注时，段与拍的生效态派生成「已验收」。 */
+export function isSettledNote(note: NoteRow): boolean {
+    return note.status === '☑ 验收' || note.status === '✗ 驳回';
+}
+
+/** 翻状态请求（只页面同源·带 `rev` 做 409 冲突检查·`force`＝已提醒过仍要写）。 */
+export const noteStatusWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    id: z.number().int().positive(),
+    status: noteStatusSchema,
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type NoteStatusWriteRequest = z.infer<typeof noteStatusWriteRequestSchema>;
+
+/** 改批注正文请求（正文不得清空·要移除走删除·旧基线同口径）。 */
+export const noteEditWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    id: z.number().int().positive(),
+    text: z.string().min(1),
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type NoteEditWriteRequest = z.infer<typeof noteEditWriteRequestSchema>;
+
+/** 写回结果：回这一条的新形状（页面就地更新这一行·不整片重取）。 */
+export const noteWriteResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    note: noteRowViewSchema,
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+    forced: z.boolean().default(false),
+});
+export type NoteWriteResult = z.infer<typeof noteWriteResultSchema>;

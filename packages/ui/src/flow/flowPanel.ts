@@ -5,6 +5,7 @@
  *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待判·不适用不参与轮转）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
+import { createConflictBar } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
 import { ApiError, requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -63,6 +64,7 @@ function renderTasks(
     for (const task of step.tasks) {
         const row = el('div', 'flow-task');
         row.tabIndex = 0;
+        row.dataset.tid = task.tid;
         const main = el('div', 'flow-task-main');
         main.append(el('div', 'flow-task-title', task.title || task.tid));
         const evidence = el(
@@ -154,24 +156,44 @@ const flowPanel: PanelModule = {
             }
         };
 
+        /** 翻一笔事务（`force`＝已提醒过仍要写·服务端在留痕里记 `rev-mismatch`）。 */
+        const submitFlip = (task: FlowTaskView, next: FlowState, force: boolean): Promise<void> =>
+            requestApi('POST /api/flowstep', {
+                chapter,
+                tid: task.tid,
+                state: next,
+                rev: task.h,
+                ...(force ? { force: true } : {}),
+            }).then(() => {
+                ctx.notify(`事务 ${task.tid} → ${stateLabels[next]}（已写回流程件）`);
+                return loadFlow();
+            });
+
         const flip = (task: FlowTaskView, next: FlowState): void => {
-            void requestApi('POST /api/flowstep', { chapter, tid: task.tid, state: next, rev: task.h })
-                .then(() => {
-                    ctx.notify(`事务 ${task.tid} → ${stateLabels[next]}（已写回流程件）`);
-                    return loadFlow();
-                })
-                .catch(async (error: unknown) => {
-                    if (error instanceof ApiError && error.status === 409) {
-                        const nowValue = error.detail['now'];
-                        ctx.notify(
-                            `${error.message}（服务端现值 ${typeof nowValue === 'string' ? nowValue : '未给'}）·已重取这一屏`,
-                            'warn'
-                        );
-                        await loadFlow();
-                        return;
-                    }
-                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-                });
+            void submitFlip(task, next, false).catch((error: unknown) => {
+                if (error instanceof ApiError && error.status === 409) {
+                    const nowValue = error.detail['now'];
+                    const bar = createConflictBar({
+                        message: error.message,
+                        nowHash: typeof nowValue === 'string' ? nowValue : '',
+                        onForce: () => {
+                            bar.remove();
+                            void submitFlip(task, next, true).catch((again: unknown) => {
+                                ctx.notify(again instanceof Error ? again.message : String(again), 'error');
+                            });
+                        },
+                        onReload: () => {
+                            bar.remove();
+                            void loadFlow();
+                        },
+                    });
+                    const row = document.querySelector(`.flow-task[data-tid="${task.tid}"]`);
+                    (row ?? document.body).append(bar);
+                    ctx.notify(error.message, 'warn');
+                    return;
+                }
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            });
         };
 
         picker.onChange((next) => {

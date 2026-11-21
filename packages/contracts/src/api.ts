@@ -13,7 +13,12 @@ import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from '
 import { stateSliceSchema } from './stateFile';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
-import { notesSliceSchema } from './notes';
+import {
+    noteEditWriteRequestSchema,
+    notesSliceSchema,
+    noteStatusWriteRequestSchema,
+    noteWriteResultSchema,
+} from './notes';
 import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
 import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 
@@ -179,6 +184,32 @@ const apiRows = [
         handler: 'packages/server/src/features/notes/register.ts',
         usecase: 'notesSlice',
         note: '本章批注投影（剧情侧与正文侧合一·`side` 由 target 派生·未收口计数在此算一次）',
+    },
+    {
+        key: 'POST /api/note/status',
+        route: '/api/note/status',
+        method: 'POST',
+        guard: 'rev',
+        req: noteStatusWriteRequestSchema,
+        res: noteWriteResultSchema,
+        writes: ['note'],
+        slices: ['notes', 'prose', 'beats', 'check'],
+        handler: 'packages/server/src/features/notes/register.ts',
+        usecase: 'writeNoteStatus',
+        note: '批注状态只由负责人在页面上翻（☐→◐→◇→☑／✗）·带 `rev` 现值指纹·不符即 409（旧基线 `/api/notes/status`）',
+    },
+    {
+        key: 'POST /api/note/edit',
+        route: '/api/note/edit',
+        method: 'POST',
+        guard: 'rev',
+        req: noteEditWriteRequestSchema,
+        res: noteWriteResultSchema,
+        writes: ['note'],
+        slices: ['notes', 'prose', 'beats', 'check'],
+        handler: 'packages/server/src/features/notes/register.ts',
+        usecase: 'writeNoteText',
+        note: '批注正文只由负责人在页面上改（AI 会话只在该条下回方案）·正文不得清空（旧基线 `/api/notes/edit`）',
     },
     {
         key: 'POST /api/review',

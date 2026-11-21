@@ -709,3 +709,145 @@ table.grid.table-mech {
         grid-template-columns: 1fr;
     }
 }
+
+/* 批注面＝审查留痕与状态账（旧「批注管理窗」在新壳上的对应面·第四条写回链）。 */
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 0;
+}
+
+.filter-chip {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.filter-chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(47, 111, 235, 0.08);
+}
+
+.note-row {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--surface);
+}
+
+.note-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.note-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.note-id {
+    font-weight: 600;
+    color: var(--ink);
+    font-family: var(--mono);
+}
+
+.note-quote {
+    margin-top: 6px;
+    color: var(--ink-soft);
+}
+
+.note-comment {
+    margin-top: 6px;
+    white-space: pre-wrap;
+}
+
+.note-replies {
+    margin-top: 8px;
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
+}
+
+.note-reply {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.note-reply-by {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.note-reply-at {
+    color: var(--ink-soft);
+}
+
+.note-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.note-edit {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-top: 8px;
+}
+
+.note-edit textarea {
+    flex: 1 1 auto;
+    min-height: 64px;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+/* 主行动作（收口这一条＝这一屏最主要的动作·给它一层重色）。 */
+.act-btn.act-pri {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
+.act-btn.act-pri:hover {
+    background: #2a63d6;
+}
+
+/* 写回 409 后那道「已提醒过·仍要写入」（旧平台同一道）。 */
+.conflict-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--warn);
+}
+
+.conflict-msg {
+    flex: 1 1 auto;
+    color: var(--ink);
+}
+
+@media (max-width: 760px) {
+    .note-acts .act-btn {
+        flex: 0 0 auto;
+    }
+}

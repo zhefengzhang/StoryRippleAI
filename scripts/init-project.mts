@@ -62,8 +62,9 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面）与插件划选',
-        // 写回口尚未迁到新平台（旧平台＝`POST /api/note`）；迁一条再登记一条，不留假入口。
-        note: '旧平台写回口＝POST /api/note（未迁）',
+        writeApi: 'POST /api/note/status',
+        // 翻状态与改正文两条已在平台上；新建（划选）、删除与改绑仍在旧基线。
+        note: '改正文＝POST /api/note/edit；旧基线写回口＝POST /api/note（新建）、/api/notes/delete、/api/notes/bind（未迁）',
     },
     {
         kind: 'review',

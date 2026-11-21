@@ -52,6 +52,21 @@ function backupStamp(date: Date = new Date()): string {
     )}${pad(date.getSeconds())}`;
 }
 
+/** 备份目标名：同一秒内两笔写回不得互相盖掉前一份（旧基线命名不变·第二笔起加序号）。 */
+async function backupTarget(dirAbs: string, flat: string): Promise<string> {
+    const stamp = backupStamp();
+    for (let n = 1; n < 60; n += 1) {
+        const suffix = n === 1 ? '' : `-${n}`;
+        const candidate = path.join(dirAbs, `${flat}-${stamp}${suffix}.bak`);
+        try {
+            await stat(candidate);
+        } catch {
+            return candidate;
+        }
+    }
+    return path.join(dirAbs, `${flat}-${stamp}-${Date.now()}.bak`);
+}
+
 async function backupExisting(absPath: string, options: AtomicWriteOptions): Promise<string | null> {
     if (!options.backupDirAbs) {
         return null;
@@ -63,8 +78,8 @@ async function backupExisting(absPath: string, options: AtomicWriteOptions): Pro
     }
     // 与旧基线 `backup(rel)` 同名同形：项目内相对路径折成文件名＋`-<本地时刻>.bak`（旧件原字节拷过去·不改内容）。
     const flat = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/]/g, '_');
-    const backupAbs = path.join(options.backupDirAbs, `${flat}-${backupStamp()}.bak`);
     await mkdir(options.backupDirAbs, { recursive: true });
+    const backupAbs = await backupTarget(options.backupDirAbs, flat);
     await copyFile(absPath, backupAbs);
     return backupAbs;
 }

@@ -161,6 +161,10 @@
     },
     "open": {
       "type": "boolean"
+    },
+    "h": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
     }
   },
   "required": [
@@ -179,7 +183,8 @@
     "replies",
     "side",
     "chapter",
-    "open"
+    "open",
+    "h"
   ],
   "additionalProperties": {}
 }
