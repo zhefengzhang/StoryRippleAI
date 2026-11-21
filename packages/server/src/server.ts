@@ -91,12 +91,22 @@ async function handleRequest(
     if (pathname.startsWith('/api/')) {
         const handled = await router.dispatch(req, res, pathname);
         if (!handled) {
-            sendJson(res, 404, errorEnvelope(404, `没有这个端点：${req.method ?? 'GET'} ${pathname}`));
+            sendJson(
+                res,
+                404,
+                errorEnvelope(404, `没有这个端点：${req.method ?? 'GET'} ${pathname}`),
+                req.headers['accept-encoding']
+            );
         }
         return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-        sendJson(res, 405, errorEnvelope(405, `静态路径不接受 ${req.method ?? '未知方法'}`));
+        sendJson(
+            res,
+            405,
+            errorEnvelope(405, `静态路径不接受 ${req.method ?? '未知方法'}`),
+            req.headers['accept-encoding']
+        );
         return;
     }
     void serveStatic(uiDistDirAbs, pathname, req, res, ctx);

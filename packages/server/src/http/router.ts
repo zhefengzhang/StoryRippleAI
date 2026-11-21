@@ -111,12 +111,17 @@ export class Router {
                 }
                 const out = await getHandler(query, req, res, this._ctx);
                 if (out !== undefined) {
-                    sendJson(res, 200, out);
+                    sendJson(res, 200, out, req.headers['accept-encoding']);
                 }
                 return true;
             }
             if (postHandler === undefined) {
-                sendJson(res, 500, errorEnvelope(500, `${row.method} ${row.route} 没挂处理器`));
+                sendJson(
+                    res,
+                    500,
+                    errorEnvelope(500, `${row.method} ${row.route} 没挂处理器`),
+                    req.headers['accept-encoding']
+                );
                 return true;
             }
             const body = await readBody(req);
@@ -126,12 +131,12 @@ export class Router {
                     .map((issue) => issue.path.join('.') + '：' + issue.message)
                     .join('；');
                 this._ctx.logger.warn('入参不合契约', { key: row.key, detail });
-                sendJson(res, 400, errorEnvelope(400, `入参不合契约：${detail}`));
+                sendJson(res, 400, errorEnvelope(400, `入参不合契约：${detail}`), req.headers['accept-encoding']);
                 return true;
             }
             const out = await postHandler(parsed.data, req, res, this._ctx);
             if (out !== undefined) {
-                sendJson(res, 200, out);
+                sendJson(res, 200, out, req.headers['accept-encoding']);
             }
             return true;
         } catch (error) {
@@ -149,7 +154,7 @@ export class Router {
                 status,
                 error: message,
             });
-            sendJson(res, status, { ...errorEnvelope(status, message), ...extra });
+            sendJson(res, status, { ...errorEnvelope(status, message), ...extra }, req.headers['accept-encoding']);
             return true;
         }
     }
@@ -175,7 +180,7 @@ function parseQuery(req: IncomingMessage, row: EndpointContract, res: ServerResp
     const parsed = row.req.safeParse(flat);
     if (!parsed.success) {
         const detail = parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；');
-        sendJson(res, 400, errorEnvelope(400, `查询参数不合契约：${detail}`));
+        sendJson(res, 400, errorEnvelope(400, `查询参数不合契约：${detail}`), req.headers['accept-encoding']);
         return null;
     }
     const data = parsed.data as Record<string, unknown>;

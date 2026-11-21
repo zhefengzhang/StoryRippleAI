@@ -53,7 +53,8 @@ export function checkPageOrigin(req: IncomingMessage, res: ServerResponse, ctx: 
     sendJson(
         res,
         403,
-        errorEnvelope(403, '只接受页面同源提交（判定与状态只能由负责人在页面上改·不带页面信号的脚本一律拒）')
+        errorEnvelope(403, '只接受页面同源提交（判定与状态只能由负责人在页面上改·不带页面信号的脚本一律拒）'),
+        req.headers['accept-encoding']
     );
     return true;
 }
