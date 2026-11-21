@@ -1,0 +1,11 @@
+{
+  "name": "@novel/app-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/pluginHost.ts",
+  "exports": {
+    ".": "./src/pluginHost.ts",
+    "./*": "./src/*"
+  }
+}

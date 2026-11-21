@@ -1,0 +1,51 @@
+/** 项目登记件（`<小说项目根>/项目.json`）＝本项目对平台的自述：身份＋数据件登记（§8.5）。
+ *  使用时机：`--project <小说项目根>` → `infra/openProject()` 读这一件并过本文件的 schema → 产出只读句柄；
+ *            `runtime/data` 按 `dataFiles[]` 选读器（双载体按分区各一行），写回白名单按同一张表放行。
+ *  限制：`root` 不写进登记件（根由 `--project` 给·写了就是第二真相）；缺这一件＝启动报错并给生成命令，不套内置默认。 */
+import { z } from 'zod';
+import { dataFileKinds } from './slices';
+
+export const projectSchemaVersion = 1;
+
+export const dataFileCarrierSchema = z.enum(['json', 'md']);
+export type DataFileCarrier = z.infer<typeof dataFileCarrierSchema>;
+
+/** `file` 里的 `N` 是章号占位（`第N章正文.json`）·不带占位的就是实文件名。 */
+export const dataFileEntrySchema = z.object({
+    kind: z.enum(dataFileKinds),
+    dir: z.string().min(1),
+    file: z.string().min(1),
+    carrier: dataFileCarrierSchema,
+    role: z.enum(['真源', '派生']),
+    owner: z.string().default(''),
+    /** 平台写回这一件走的端点（没有＝只读）。 */
+    writeApi: z.string().optional(),
+    note: z.string().optional(),
+});
+export type DataFileEntry = z.infer<typeof dataFileEntrySchema>;
+
+export const projectFileSchema = z.object({
+    schemaVersion: z.number().int().positive(),
+    id: z.string().min(1),
+    name: z.string().min(1),
+    dataFiles: z.array(dataFileEntrySchema).min(1),
+    books: z.string().default('可视化/数据/书目.json'),
+    /** 事件与写回留痕目录（本地诊断件·不进版本库）。 */
+    events: z.string().default('可视化/事件'),
+    backup: z.string().default('可视化/备份'),
+});
+export type ProjectFile = z.infer<typeof projectFileSchema>;
+
+/** 切片 `project`＝项目身份＋登记摘要（页面顶栏与自检面读）。 */
+export const projectSliceSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    root: z.string(),
+    schemaVersion: z.number().int(),
+    dataFiles: z.array(dataFileEntrySchema),
+    books: z.string(),
+    events: z.string(),
+    backup: z.string(),
+    platformVersion: z.string(),
+});
+export type ProjectSlice = z.infer<typeof projectSliceSchema>;

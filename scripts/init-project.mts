@@ -1,0 +1,212 @@
+/** 生成小说项目根的 `项目.json`（§8.5）＝平台对该项目的唯一登记。
+ *  使用时机：`node scripts/init-project.mts --project <小说项目根> [--force]`；缺登记件时服务端报错也指向这一条命令。
+ *  限制：登记行照旧仓真源落（`tools/platform_data.py` 的 REGISTRY 与 `可视化/数据登记.md`）——种类名走本仓 camelCase，
+ *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；已存在＝不动（除非 `--force`）；
+ *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写一个新建件（两空格缩进＋LF）。 */
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+interface DataFileRow {
+    kind: string;
+    dir: string;
+    file: string;
+    carrier: 'json' | 'md';
+    role: '真源' | '派生';
+    owner: string;
+    writeApi?: string;
+    note?: string;
+}
+
+/** 登记行＝旧 REGISTRY 的十一条＋本期要读的库件（md 载体＝只读文本·不校形状）。 */
+const dataFileRows: readonly DataFileRow[] = [
+    {
+        kind: 'skeleton',
+        dir: '章节创作',
+        file: '第N章骨架.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '剧情总监（候选）与负责人（选型）',
+    },
+    { kind: 'design', dir: '章节创作', file: '第N章剧情.json', carrier: 'json', role: '真源', owner: '剧情总监' },
+    {
+        kind: 'body',
+        dir: '章节创作',
+        file: '第N章正文.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '作家会话与负责人（页面就地改）',
+    },
+    {
+        kind: 'flow',
+        dir: '章节创作',
+        file: '第N章流程.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '负责人（页面九步）',
+        writeApi: '/api/flowstep',
+    },
+    {
+        kind: 'state',
+        dir: '章节创作',
+        file: '第N章状态.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '剧情总监（落档）与平台（alerts）',
+    },
+    {
+        kind: 'note',
+        dir: '章节创作',
+        file: '第N章批注.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '负责人（页面）与插件划选',
+        writeApi: '/api/note',
+    },
+    {
+        kind: 'review',
+        dir: '可视化/数据',
+        file: '第N章验收.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '负责人（页面 ✓／Space 翻）',
+        writeApi: '/api/review',
+    },
+    {
+        kind: 'sessreq',
+        dir: '可视化/数据',
+        file: '会话请求.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '平台',
+        writeApi: '/api/sessreq',
+    },
+    {
+        kind: 'noteSession',
+        dir: '可视化/数据',
+        file: '会话分区.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '插件上报＋页面写分工标签',
+        writeApi: '/api/sessions',
+        note: '旧 REGISTRY 名＝note-session',
+    },
+    {
+        kind: 'books',
+        dir: '可视化/数据',
+        file: '书目.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '负责人（页面选书）',
+    },
+    { kind: 'prefs', dir: '.', file: '章节创作偏好.json', carrier: 'json', role: '真源', owner: '负责人（会话沉淀）' },
+    {
+        kind: 'foreshadow',
+        dir: '章节大纲',
+        file: '仙管所小说剧情伏笔设计.md',
+        carrier: 'md',
+        role: '真源',
+        owner: '剧情总监',
+    },
+    {
+        kind: 'asset',
+        dir: '资产库',
+        file: '一X一档.md',
+        carrier: 'md',
+        role: '真源',
+        owner: '各库归属会话',
+        note: '五库同构：库/区/一X一档',
+    },
+    {
+        kind: 'worldview',
+        dir: '世界观设定',
+        file: '仙管所小说世界观设定.md',
+        carrier: 'md',
+        role: '真源',
+        owner: '负责人',
+    },
+    { kind: 'rules', dir: '.', file: '仙管所写作陷阱库.md', carrier: 'md', role: '真源', owner: '负责人' },
+    { kind: 'rules', dir: '.', file: '仙管所写作参考经验.md', carrier: 'md', role: '真源', owner: '负责人' },
+    { kind: 'rules', dir: '.', file: '仙管所写作风格指南.md', carrier: 'md', role: '真源', owner: '负责人' },
+    { kind: 'rules', dir: '.', file: '仙管所写作语义库.md', carrier: 'md', role: '真源', owner: '负责人' },
+    { kind: 'ruleIndex', dir: '.', file: '规则索引速查表.md', carrier: 'md', role: '真源', owner: '负责人' },
+    {
+        kind: 'standard',
+        dir: '写作标准库',
+        file: '内容类型标签表.md',
+        carrier: 'md',
+        role: '真源',
+        owner: '负责人',
+        note: '本期只登记导航件·条目按需扫盘',
+    },
+];
+
+function flagValue(name: string): string | null {
+    const argv = process.argv.slice(2);
+    const index = argv.indexOf(name);
+    if (index >= 0) {
+        return argv[index + 1] ?? null;
+    }
+    const inline = argv.find((item) => item.startsWith(`${name}=`));
+    return inline === undefined ? null : inline.slice(name.length + 1);
+}
+
+function renderProjectFile(rootAbs: string): string {
+    const name = path.basename(rootAbs);
+    const body = {
+        schemaVersion: 1,
+        id: name,
+        name,
+        dataFiles: dataFileRows.map((row) => {
+            const entry: Record<string, string> = {
+                kind: row.kind,
+                dir: row.dir,
+                file: row.file,
+                carrier: row.carrier,
+                role: row.role,
+                owner: row.owner,
+            };
+            if (row.writeApi !== undefined) {
+                entry.writeApi = row.writeApi;
+            }
+            if (row.note !== undefined) {
+                entry.note = row.note;
+            }
+            return entry;
+        }),
+        books: '可视化/数据/书目.json',
+        events: '可视化/事件',
+        backup: '可视化/备份',
+    };
+    return `${JSON.stringify(body, null, 2)}\n`;
+}
+
+function main(): void {
+    const projectArg = flagValue('--project');
+    if (projectArg === null || projectArg.length === 0) {
+        console.error('用法：node scripts/init-project.mts --project <小说项目根> [--force]');
+        process.exitCode = 2;
+        return;
+    }
+    const rootAbs = path.resolve(projectArg);
+    if (!existsSync(rootAbs)) {
+        console.error(`项目根不存在：${rootAbs}`);
+        process.exitCode = 1;
+        return;
+    }
+    const target = path.join(rootAbs, '项目.json');
+    const force = process.argv.includes('--force');
+    if (existsSync(target) && !force) {
+        console.log(`已存在，不动：${target}（要重写请加 --force）`);
+        return;
+    }
+    const text = renderProjectFile(rootAbs);
+    void writeFile(target, text, 'utf8').then(() => {
+        console.log(`已生成：${target}`);
+        console.log(
+            `登记 ${dataFileRows.length} 行数据件（json ${dataFileRows.filter((row) => row.carrier === 'json').length} 行·md ${dataFileRows.filter((row) => row.carrier === 'md').length} 行）`
+        );
+    });
+}
+
+main();

@@ -1,0 +1,138 @@
+/** 服务端入口＝`node:http` ＋ 契约表派发 ＋ 功能域插槽 ＋ 静态托管 ＋ 优雅关闭（§十一·§十七 1）。
+ *  使用时机：`apps/platform`（或插件侧半程）解析 `--project` 后调 `startServer()`；一个进程一个句柄。
+ *  限制：路由、方法、守卫、入参只从契约表读（登记了没挂处理器＝启动即抛）；
+ *        加功能域＝在 `featureSlots` 加一行（中心文件只长这张表·§十七 1）；
+ *        关闭时销毁未结束的长连接（SSE 不留悬挂·§十七 5）。 */
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import type { AddressInfo, Socket } from 'node:net';
+import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJournal, type ProjectHandle } from '@runtime';
+import type { ServerContext } from '@server/context';
+import { register as registerFeed } from '@server/features/feed/register';
+import { register as registerProject } from '@server/features/project/register';
+import { register as registerSystem } from '@server/features/system/register';
+import { errorEnvelope, sendJson } from '@server/http/respond';
+import { Router } from '@server/http/router';
+import { serveStatic } from '@server/http/staticFiles';
+
+export interface StartOptions {
+    readonly handle: ProjectHandle;
+    readonly platformVersion: string;
+    readonly port: number;
+    readonly host: string;
+    /** 出码目录（`dist/`）：页面壳与 vendor 从这里静态托管。 */
+    readonly uiDistDirAbs: string;
+    /** CSP `frame-ancestors`（插件把页面嵌进宿主侧栏时要放开到宿主源）。 */
+    readonly frameAncestors?: string;
+}
+
+/** 起好的服务实例：读地址、优雅关闭、拿上下文（watcher 与写回管道共用同一份底座）。 */
+export interface ServerInstance {
+    address(): AddressInfo | null;
+    close(): Promise<void>;
+    readonly ctx: ServerContext;
+}
+
+/** 功能域插槽表：一行一个功能域（§十七 1）。 */
+const featureSlots: readonly { name: string; register: (router: Router, ctx: ServerContext) => void }[] = [
+    { name: 'system', register: registerSystem },
+    { name: 'project', register: registerProject },
+    { name: 'feed', register: registerFeed },
+];
+
+function buildContext(options: StartOptions): ServerContext {
+    const logger = createLogger('server');
+    const handle = options.handle;
+    return {
+        handle,
+        registry: buildDataRegistry(handle),
+        store: new JsonDataStore(handle, logger.withScope('data')),
+        ring: new ChangeRing(),
+        journal: new WriteJournal(handle.absOf(handle.file.events), '写回.jsonl', logger.withScope('journal')),
+        logger,
+        platformVersion: options.platformVersion,
+        startedAt: Date.now(),
+        frameAncestors: options.frameAncestors ?? "'self'",
+    };
+}
+
+async function handleRequest(
+    req: IncomingMessage,
+    res: ServerResponse,
+    router: Router,
+    ctx: ServerContext,
+    uiDistDirAbs: string
+): Promise<void> {
+    const raw = req.url ?? '/';
+    const pathname = decodeURIComponent(raw.split('?')[0] ?? '/');
+    if (pathname.startsWith('/api/')) {
+        const handled = await router.dispatch(req, res, pathname);
+        if (!handled) {
+            sendJson(res, 404, errorEnvelope(404, `没有这个端点：${req.method ?? 'GET'} ${pathname}`));
+        }
+        return;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, errorEnvelope(405, `静态路径不接受 ${req.method ?? '未知方法'}`));
+        return;
+    }
+    serveStatic(uiDistDirAbs, pathname, req, res, ctx);
+}
+
+/** 起服务：挂功能域 → 核对契约表完整 → 监听端口。任一步失败＝抛出（启动失败必须显性·禁静默）。 */
+export async function startServer(options: StartOptions): Promise<ServerInstance> {
+    const ctx = buildContext(options);
+    const router = new Router(ctx);
+    for (const slot of featureSlots) {
+        slot.register(router, ctx);
+    }
+    router.assertComplete();
+    ctx.logger.info('功能域已挂载', { slots: featureSlots.map((slot) => slot.name).join('、') });
+
+    const sockets = new Set<Socket>();
+    const server = createServer((req, res) => {
+        void handleRequest(req, res, router, ctx, options.uiDistDirAbs);
+    });
+    server.on('connection', (socket) => {
+        sockets.add(socket);
+        socket.on('close', () => {
+            sockets.delete(socket);
+        });
+    });
+    server.on('clientError', (error, socket) => {
+        ctx.logger.warn('客户端请求解析失败', { error: error.message });
+        socket.destroy();
+    });
+
+    await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(options.port, options.host, () => {
+            resolve();
+        });
+    });
+    const listening = server.address();
+    ctx.logger.info('平台已启动', {
+        host: options.host,
+        port: typeof listening === 'object' && listening !== null ? listening.port : options.port,
+        project: ctx.handle.id,
+        root: ctx.handle.rootAbs,
+    });
+
+    return {
+        address: () => {
+            const current = server.address();
+            return typeof current === 'object' && current !== null ? current : null;
+        },
+        close: async () => {
+            for (const socket of sockets) {
+                socket.destroy();
+            }
+            await new Promise<void>((resolve) => {
+                server.close(() => {
+                    resolve();
+                });
+            });
+        },
+        ctx,
+    };
+}

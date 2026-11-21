@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataFiles": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "skeleton",
+              "design",
+              "body",
+              "flow",
+              "state",
+              "note",
+              "review",
+              "sessreq",
+              "noteSession",
+              "books",
+              "prefs",
+              "asset",
+              "worldview",
+              "foreshadow",
+              "rules",
+              "ruleIndex",
+              "standard"
+            ]
+          },
+          "dir": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "json",
+              "md"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "真源",
+              "派生"
+            ]
+          },
+          "owner": {
+            "default": "",
+            "type": "string"
+          },
+          "writeApi": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dir",
+          "file",
+          "carrier",
+          "role",
+          "owner"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "books": {
+      "default": "可视化/数据/书目.json",
+      "type": "string"
+    },
+    "events": {
+      "default": "可视化/事件",
+      "type": "string"
+    },
+    "backup": {
+      "default": "可视化/备份",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "dataFiles",
+    "books",
+    "events",
+    "backup"
+  ],
+  "additionalProperties": false
+}

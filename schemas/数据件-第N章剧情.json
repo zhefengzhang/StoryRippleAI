@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "designState": {
+      "type": "string"
+    },
+    "scenes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "time": {
+            "default": "",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "type": "string"
+          },
+          "paraIds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "beats": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)*$"
+                },
+                "title": {
+                  "default": "",
+                  "type": "string"
+                },
+                "paraIds": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tension": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "actors": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "location": {
+                  "default": "",
+                  "type": "string"
+                },
+                "syn": {
+                  "default": "",
+                  "type": "string"
+                },
+                "dialogue": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "did": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "speaker": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "to": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "manner": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "line": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "did",
+                      "speaker",
+                      "to",
+                      "manner",
+                      "line"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "accepted": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "default": "",
+                      "type": "string"
+                    },
+                    "by": {
+                      "default": "",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "by"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "paraIds",
+                "actors",
+                "location",
+                "syn",
+                "dialogue"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "time",
+          "location",
+          "paraIds",
+          "beats"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "cast": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "foreshadow": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "assetFiles": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "flowAssets": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "assetAliases": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "alias"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "dialogueOverrides": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "did"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "newTerms": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "term"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "brief": {
+      "type": "object",
+      "properties": {
+        "risks": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "risks"
+      ],
+      "additionalProperties": {}
+    },
+    "by": {
+      "default": "",
+      "type": "string"
+    },
+    "updatedAt": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "chapter",
+    "scenes",
+    "cast",
+    "foreshadow",
+    "assetFiles",
+    "flowAssets",
+    "assetAliases",
+    "dialogueOverrides",
+    "newTerms",
+    "by",
+    "updatedAt"
+  ],
+  "additionalProperties": {}
+}

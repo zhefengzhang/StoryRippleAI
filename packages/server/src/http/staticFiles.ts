@@ -1,0 +1,82 @@
+/** 静态托管＝出码目录的唯一出口：ETag／304、页面一律 `no-store`、CSP `frame-ancestors`（§九·§十五 风险 3）。
+ *  使用时机：`Router.dispatch()` 返回 false（不是契约表里的路径）后由 `server.ts` 调用。
+ *  限制：只允许 `<出码目录>` 内的路径出去（越界＝404）；不解释前端路由（多页壳·跳转由页面自己做）。 */
+import type { ServerContext } from '@server/context';
+import { createReadStream, statSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
+
+/** 扩展名 → 媒体类型（写成行：`.js` 这样的键不是标识符，命名基线只管代码名字）。 */
+const contentTypeRows: readonly { ext: string; type: string }[] = [
+    { ext: '.html', type: 'text/html; charset=utf-8' },
+    { ext: '.js', type: 'text/javascript; charset=utf-8' },
+    { ext: '.mjs', type: 'text/javascript; charset=utf-8' },
+    { ext: '.css', type: 'text/css; charset=utf-8' },
+    { ext: '.json', type: 'application/json; charset=utf-8' },
+    { ext: '.svg', type: 'image/svg+xml' },
+    { ext: '.png', type: 'image/png' },
+    { ext: '.jpg', type: 'image/jpeg' },
+    { ext: '.webp', type: 'image/webp' },
+    { ext: '.woff2', type: 'font/woff2' },
+    { ext: '.map', type: 'application/json; charset=utf-8' },
+];
+const contentTypeByExt = new Map<string, string>(contentTypeRows.map((row) => [row.ext, row.type]));
+
+function inside(candidate: string, base: string): boolean {
+    const normalizedBase = base.toLowerCase().replace(/[\\/]+$/, '');
+    return candidate.toLowerCase().startsWith(normalizedBase + path.sep);
+}
+
+function notFound(res: ServerResponse, ctx: ServerContext, pathname: string): void {
+    ctx.logger.warn('静态资源找不到', { path: pathname });
+    res.statusCode = 404;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.end(`找不到：${pathname}`);
+}
+
+/** 按路径取出码目录里的文件；命中即写响应，未命中＝404（不回落 index.html·免得把拼错的路由当页面）。 */
+export function serveStatic(
+    htmlDirAbs: string,
+    pathname: string,
+    req: IncomingMessage,
+    res: ServerResponse,
+    ctx: ServerContext
+): void {
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const abs = path.resolve(htmlDirAbs, rel);
+    if (!inside(abs, htmlDirAbs)) {
+        notFound(res, ctx, pathname);
+        return;
+    }
+    let size = 0;
+    let mtimeMs = 0;
+    try {
+        const st = statSync(abs);
+        if (!st.isFile()) {
+            notFound(res, ctx, pathname);
+            return;
+        }
+        size = st.size;
+        mtimeMs = st.mtimeMs;
+    } catch {
+        notFound(res, ctx, pathname);
+        return;
+    }
+    const etag = `W/"${size.toString(16)}-${Math.round(mtimeMs).toString(16)}"`;
+    if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { etag });
+        res.end();
+        return;
+    }
+    const ext = path.extname(abs).toLowerCase();
+    const isPage = ext === '.html';
+    res.statusCode = 200;
+    res.setHeader('content-type', contentTypeByExt.get(ext) ?? 'application/octet-stream');
+    res.setHeader('etag', etag);
+    res.setHeader('cache-control', isPage ? 'no-store' : 'no-cache');
+    res.setHeader('content-security-policy', `frame-ancestors ${ctx.frameAncestors}`);
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('content-length', size);
+    createReadStream(abs).pipe(res);
+}

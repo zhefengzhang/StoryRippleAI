@@ -1,0 +1,96 @@
+/** 原子写（LF 口径）：写临时文件再 rename，NTFS 上偶发的 `EPERM`／`EBUSY` 先退避重试再报错（§九·§十五 风险 1）。
+ *  使用时机：所有数据件写回都走这里；写前按需备份，失败由调用方落留痕（`writeJournal`）并向界面显性报错。
+ *  限制：退避序列固定 25／50／100／200／400 ms（共 5 次重试）——不无限重试，也不一次失败就 500；
+ *        换行一律归一到 LF（与本书 LF 口径一致），JSON 数据件写法与旧基线一致（两空格缩进＋末尾换行）。 */
+import { copyFile, mkdir, rename, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const backoffMs: readonly number[] = [25, 50, 100, 200, 400];
+const retryableCodes: readonly string[] = ['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY'];
+
+/** 写盘选项：给了 `backupDirAbs` 就先把被覆盖的旧件备份一份。 */
+export interface AtomicWriteOptions {
+    /** 给了就把被覆盖的旧件先备份到这里（相对项目根的写法会折成文件名）。 */
+    backupDirAbs?: string;
+    /** 备份时用的项目内相对路径（不传＝用绝对路径的尾巴）。 */
+    relForBackup?: string;
+}
+
+/** 写盘结果：写到了哪、多少字节、重试了几次、备份落哪。 */
+export interface AtomicWriteResult {
+    absPath: string;
+    bytes: number;
+    attempts: number;
+    backupAbs: string | null;
+}
+
+/** 换行归一到 LF（本书 LF 口径·CRLF 一律折掉）。 */
+export function toLf(text: string): string {
+    return text.replace(/\r\n?/g, '\n');
+}
+
+/** 数据件的 JSON 写法（两空格缩进＋末尾 LF·与旧 Python 基线 `json.dumps(indent=2)` 同形）。 */
+export function renderJson(value: unknown): string {
+    return JSON.stringify(value, null, 2) + '\n';
+}
+
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, ms);
+    });
+}
+
+function errorCode(error: unknown): string {
+    return error instanceof Error && 'code' in error ? String((error as { code: unknown }).code) : '';
+}
+
+async function backupExisting(absPath: string, options: AtomicWriteOptions): Promise<string | null> {
+    if (!options.backupDirAbs) {
+        return null;
+    }
+    try {
+        await stat(absPath);
+    } catch {
+        return null;
+    }
+    const rel = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/]/g, '_');
+    const ext = path.extname(absPath);
+    const stem = rel.slice(0, rel.length - ext.length);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupAbs = path.join(options.backupDirAbs, `${stem}.${stamp}${ext}`);
+    await mkdir(options.backupDirAbs, { recursive: true });
+    await copyFile(absPath, backupAbs);
+    return backupAbs;
+}
+
+async function renameWithRetry(tmpAbs: string, absPath: string): Promise<number> {
+    let attempts = 0;
+    for (;;) {
+        attempts += 1;
+        try {
+            await rename(tmpAbs, absPath);
+            return attempts;
+        } catch (error) {
+            const code = errorCode(error);
+            if (!retryableCodes.includes(code) || attempts > backoffMs.length) {
+                throw error;
+            }
+            await sleep(backoffMs[attempts - 1]!);
+        }
+    }
+}
+
+/** 原子写入口：临时文件＋rename，可重试错误按退避序列重试（失败抛出·由调用方留痕）。 */
+export async function atomicWriteLf(
+    absPath: string,
+    text: string,
+    options: AtomicWriteOptions = {}
+): Promise<AtomicWriteResult> {
+    const content = toLf(text);
+    await mkdir(path.dirname(absPath), { recursive: true });
+    const backupAbs = await backupExisting(absPath, options);
+    const tmpAbs = `${absPath}.tmp-${process.pid}-${Date.now()}`;
+    await writeFile(tmpAbs, content, 'utf8');
+    const attempts = await renameWithRetry(tmpAbs, absPath);
+    return { absPath, bytes: Buffer.byteLength(content, 'utf8'), attempts, backupAbs };
+}

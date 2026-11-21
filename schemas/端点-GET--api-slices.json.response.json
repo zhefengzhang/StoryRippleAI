@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "slices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slice": {
+            "type": "string",
+            "enum": [
+              "project",
+              "books",
+              "chapters",
+              "skeleton",
+              "beats",
+              "prose",
+              "check",
+              "flow",
+              "state",
+              "notes",
+              "sessions",
+              "assets",
+              "foreshadow",
+              "library",
+              "prefs"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST"
+            ]
+          }
+        },
+        "required": [
+          "slice",
+          "route",
+          "method"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "ok",
+    "slices"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,203 @@
+/* 创作平台壳的样式（M2：只装壳该有的东西——顶栏、导航、内容区、状态条）。
+   口径：CSS 变量定一套（改主题只改这里）；不用框架；桌面 1440×900 为主，窄屏按列堆。 */
+:root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --line: #e3e6ea;
+    --ink: #1c2024;
+    --ink-soft: #5b6570;
+    --accent: #2f6feb;
+    --warn: #b26a00;
+    --error: #b3261e;
+    --radius: 10px;
+    --gap: 16px;
+    --font: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.desk {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        'header header'
+        'nav main'
+        'status status';
+    min-height: 100vh;
+}
+
+.desk-header {
+    grid-area: header;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.desk-header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.desk-header .meta {
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.desk-nav {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-right: 1px solid var(--line);
+}
+
+.desk-nav button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font: inherit;
+    cursor: pointer;
+}
+
+.desk-nav button:hover {
+    background: #eceff3;
+}
+
+.desk-nav button.active {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.desk-main {
+    grid-area: main;
+    padding: 20px;
+    overflow: auto;
+}
+
+.desk-status {
+    grid-area: status;
+    padding: 8px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+.desk-status[data-level='warn'] {
+    color: var(--warn);
+}
+
+.desk-status[data-level='error'] {
+    color: var(--error);
+}
+
+.panel-self-check {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: var(--gap);
+}
+
+.block {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.block h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+}
+
+.kv {
+    display: flex;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--line);
+}
+
+.kv:last-child {
+    border-bottom: none;
+}
+
+.kv .k {
+    flex: 0 0 110px;
+    color: var(--ink-soft);
+}
+
+.kv .v {
+    flex: 1;
+    word-break: break-all;
+}
+
+table.grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+table.grid th,
+table.grid td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+table.grid th {
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
+@media (max-width: 900px) {
+    .desk {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas:
+            'header'
+            'nav'
+            'main'
+            'status';
+    }
+
+    .desk-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .desk-nav button {
+        flex: 0 0 auto;
+    }
+}

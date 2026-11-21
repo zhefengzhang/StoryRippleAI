@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "cur": {
+      "default": "main",
+      "type": "string"
+    },
+    "books": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          },
+          "dir": {
+            "default": ".",
+            "type": "string"
+          },
+          "meta": {
+            "default": {},
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "dir",
+          "meta"
+        ],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": [
+    "cur",
+    "books"
+  ],
+  "additionalProperties": {}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@novel/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/runtime.ts",
+  "types": "./src/runtime.ts",
+  "exports": {
+    ".": "./src/runtime.ts",
+    "./core": "./src/core/core.ts",
+    "./core/*": "./src/core/*",
+    "./domain": "./src/domain/domain.ts",
+    "./domain/*": "./src/domain/*",
+    "./data": "./src/data/data.ts",
+    "./data/*": "./src/data/*",
+    "./infra": "./src/infra/infra.ts",
+    "./infra/*": "./src/infra/*"
+  }
+}

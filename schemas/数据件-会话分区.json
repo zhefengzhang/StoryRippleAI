@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "default": "",
+      "type": "string"
+    },
+    "bound": {
+      "default": "",
+      "type": "string"
+    },
+    "sessions": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          },
+          "created": {
+            "default": "",
+            "type": "string"
+          },
+          "cwd": {
+            "default": "",
+            "type": "string"
+          },
+          "updatedAt": {
+            "default": "",
+            "type": "string"
+          },
+          "lastSeen": {
+            "default": "",
+            "type": "string"
+          },
+          "running": {
+            "default": false,
+            "type": "boolean"
+          },
+          "role": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sid",
+          "title",
+          "created",
+          "cwd",
+          "updatedAt",
+          "lastSeen",
+          "running",
+          "role"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "archived": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sid",
+          "title"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "updatedAt": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "bound",
+    "sessions",
+    "archived",
+    "updatedAt"
+  ],
+  "additionalProperties": {}
+}

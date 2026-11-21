@@ -1,0 +1,136 @@
+{
+  "生成自": "packages/contracts/src/{catalog,api}.ts",
+  "名单": [
+    {
+      "group": "数据件",
+      "name": "项目",
+      "file": "数据件-项目.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章骨架",
+      "file": "数据件-第N章骨架.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章剧情",
+      "file": "数据件-第N章剧情.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章正文",
+      "file": "数据件-第N章正文.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章流程",
+      "file": "数据件-第N章流程.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章状态",
+      "file": "数据件-第N章状态.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章批注",
+      "file": "数据件-第N章批注.json"
+    },
+    {
+      "group": "数据件",
+      "name": "第N章验收",
+      "file": "数据件-第N章验收.json"
+    },
+    {
+      "group": "数据件",
+      "name": "验收条目",
+      "file": "数据件-验收条目.json"
+    },
+    {
+      "group": "数据件",
+      "name": "书目",
+      "file": "数据件-书目.json"
+    },
+    {
+      "group": "数据件",
+      "name": "偏好",
+      "file": "数据件-偏好.json"
+    },
+    {
+      "group": "数据件",
+      "name": "会话分区",
+      "file": "数据件-会话分区.json"
+    },
+    {
+      "group": "数据件",
+      "name": "会话请求",
+      "file": "数据件-会话请求.json"
+    },
+    {
+      "group": "投影",
+      "name": "正文行",
+      "file": "投影-正文行.json"
+    },
+    {
+      "group": "投影",
+      "name": "正文切片",
+      "file": "投影-正文切片.json"
+    },
+    {
+      "group": "投影",
+      "name": "拍行",
+      "file": "投影-拍行.json"
+    },
+    {
+      "group": "投影",
+      "name": "批注行",
+      "file": "投影-批注行.json"
+    },
+    {
+      "group": "投影",
+      "name": "复核态解析",
+      "file": "投影-复核态解析.json"
+    },
+    {
+      "group": "投影",
+      "name": "资产索引行",
+      "file": "投影-资产索引行.json"
+    },
+    {
+      "group": "投影",
+      "name": "资产列表切片",
+      "file": "投影-资产列表切片.json"
+    },
+    {
+      "group": "投影",
+      "name": "资产卡",
+      "file": "投影-资产卡.json"
+    },
+    {
+      "group": "投影",
+      "name": "伏笔行",
+      "file": "投影-伏笔行.json"
+    },
+    {
+      "group": "投影",
+      "name": "书目切片",
+      "file": "投影-书目切片.json"
+    },
+    {
+      "group": "投影",
+      "name": "项目切片",
+      "file": "投影-项目切片.json"
+    },
+    {
+      "group": "事件",
+      "name": "变更",
+      "file": "事件-变更.json"
+    },
+    {
+      "group": "事件",
+      "name": "补流",
+      "file": "事件-补流.json"
+    }
+  ],
+  "端点数": 5
+}

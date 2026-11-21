@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "file": {
+      "default": "",
+      "type": "string"
+    },
+    "role": {
+      "default": "",
+      "type": "string"
+    },
+    "owner": {
+      "default": "",
+      "type": "string"
+    },
+    "sections": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocks": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "default": "",
+                  "type": "string"
+                },
+                "text": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "text"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "title",
+          "blocks"
+        ],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": [
+    "file",
+    "role",
+    "owner",
+    "sections"
+  ],
+  "additionalProperties": {}
+}

@@ -1,0 +1,39 @@
+{
+  "name": "novel-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "小说创作平台（独立创作平台·契约驱动·原生 H5·TS 双端）",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "ci:eslint": "eslint --ext .ts,.mts packages apps scripts",
+    "ci:fmt": "prettier --check .",
+    "ci:tsc": "tsc -p tsconfig.json --noEmit",
+    "ci:arch": "node scripts/ci-arch.mts",
+    "ci:schemas": "node scripts/ci-schemas.mts",
+    "ci": "npm run ci:eslint && npm run ci:fmt && npm run ci:tsc && npm run ci:arch && npm run ci:schemas",
+    "schemas": "node scripts/ci-schemas.mts --write",
+    "build": "node scripts/build.mts",
+    "dev": "node scripts/build.mts --watch",
+    "start": "node dist/server.mjs",
+    "init-project": "node scripts/init-project.mts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.49.0",
+    "@typescript-eslint/parser": "^8.49.0",
+    "esbuild": "^0.24.2",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-jsdoc": "^61.5.0",
+    "eslint-plugin-unused-imports": "^4.3.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,104 @@
+/** 平台启动壳：解析命令行 → 开项目句柄 → 起服务端（§8.5·`--project` 是唯一的根来源）。
+ *  使用时机：`node apps/platform/src/main.ts --project D:\\Work\\Git\\小说创作`（开发期直跑）或 `node dist/server.mjs`（出码后）。
+ *  限制：命令行只认 `--project`／`--port`／`--host`／`--ui-dist`；缺 `--project`＝打印用法并退出码 2（不猜根）。 */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { openProject, ProjectHandleError } from '@runtime';
+import { startServer } from '@server';
+
+const defaultPort = 8766;
+const defaultHost = '127.0.0.1';
+
+function flagValue(name: string): string | null {
+    const argv = process.argv.slice(2);
+    const index = argv.indexOf(name);
+    if (index >= 0) {
+        return argv[index + 1] ?? null;
+    }
+    const inline = argv.find((item) => item.startsWith(`${name}=`));
+    return inline === undefined ? null : inline.slice(name.length + 1);
+}
+
+function usage(): string {
+    return [
+        '用法：node apps/platform/src/main.ts --project <小说项目根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>]',
+        '  <小说项目根> 里必须有 `项目.json`（缺＝先跑 `node scripts/init-project.mts --project <根>` 生成）。',
+    ].join('\n');
+}
+
+/** 版本号只有一个来源＝根 `package.json`；出码后从 `dist/` 跑时回落到工作目录的 `package.json`。 */
+function readPlatformVersion(): string {
+    const candidates = [
+        path.resolve(import.meta.dirname, '..', '..', 'package.json'),
+        path.resolve(process.cwd(), 'package.json'),
+    ];
+    for (const file of candidates) {
+        if (!existsSync(file)) {
+            continue;
+        }
+        const parsed = JSON.parse(readFileSync(file, 'utf8')) as { version?: string; name?: string };
+        if (typeof parsed.version === 'string' && parsed.name !== 'novel-platform') {
+            continue;
+        }
+        return parsed.version ?? '未知版本';
+    }
+    return '未标注';
+}
+
+/** 出码目录＝含 `index.html` 的那一个：开发期直跑（`apps/platform/src`）与出码后（`dist/`）都指得到，不靠猜层数。 */
+function findUiDist(explicit: string | null): string {
+    const candidates = explicit === null ? [] : [path.resolve(explicit)];
+    candidates.push(import.meta.dirname, path.resolve(import.meta.dirname, '..', '..', 'dist'));
+    for (const candidate of candidates) {
+        if (existsSync(path.join(candidate, 'index.html'))) {
+            return candidate;
+        }
+    }
+    throw new Error(`找不到出码目录（没有 index.html）：试过的路径 ${candidates.join('、')}`);
+}
+
+async function main(): Promise<void> {
+    const projectArg = flagValue('--project');
+    if (projectArg === null || projectArg.length === 0) {
+        console.error(usage());
+        process.exitCode = 2;
+        return;
+    }
+    const portArg = flagValue('--port');
+    const port = portArg === null ? defaultPort : Number(portArg);
+    if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+        console.error(`--port 不是有效端口：${portArg ?? ''}`);
+        process.exitCode = 2;
+        return;
+    }
+    const host = flagValue('--host') ?? defaultHost;
+    const uiDistDirAbs = findUiDist(flagValue('--ui-dist'));
+
+    let handle;
+    try {
+        handle = openProject(projectArg);
+    } catch (error) {
+        if (error instanceof ProjectHandleError) {
+            console.error(`启动失败：${error.message}`);
+            process.exitCode = 1;
+            return;
+        }
+        throw error;
+    }
+    const instance = await startServer({
+        handle,
+        platformVersion: readPlatformVersion(),
+        port,
+        host,
+        uiDistDirAbs,
+    });
+    const stop = () => {
+        void instance.close().then(() => {
+            process.exit(0);
+        });
+    };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+}
+
+await main();

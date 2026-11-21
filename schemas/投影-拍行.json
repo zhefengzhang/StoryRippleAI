@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "beatId": {
+      "type": "string",
+      "pattern": "^\\d+(?:\\.\\d+)*$"
+    },
+    "batchId": {
+      "type": "string"
+    },
+    "batchName": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "syn": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "tension": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "paraIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dialogueCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "archived": {
+      "type": "boolean"
+    },
+    "reviewState": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "ok",
+        "rejected",
+        "processing",
+        "legacy"
+      ]
+    },
+    "reviewStale": {
+      "type": "boolean"
+    },
+    "openNoteCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "beatId",
+    "batchId",
+    "batchName",
+    "title",
+    "syn",
+    "location",
+    "tension",
+    "actors",
+    "paraIds",
+    "dialogueCount",
+    "archived",
+    "reviewState",
+    "reviewStale",
+    "openNoteCount"
+  ],
+  "additionalProperties": false
+}

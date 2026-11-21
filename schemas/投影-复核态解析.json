@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "ok",
+        "rejected",
+        "processing",
+        "legacy"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "explicit",
+        "beatInherit",
+        "legacyArchived",
+        "noteDerived",
+        "none"
+      ]
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "voidState": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ok",
+            "no"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lockedHash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "state",
+    "source",
+    "stale",
+    "voidState",
+    "lockedHash"
+  ],
+  "additionalProperties": false
+}

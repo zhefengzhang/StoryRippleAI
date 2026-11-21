@@ -1,0 +1,128 @@
+/** 页面入口＝壳装配：面板插槽 → 导航 → 挂载/卸载 → 事件流接回 store（§十一·§十七 1）。
+ *  使用时机：`index.html` 以 `<script type="module" src="./ui.js">` 载入本文件的产物。
+ *  限制：这里只装配，不写业务；导航与面板都由注册表生成（中心文件不随功能增长）。 */
+import type { ProjectSlice } from '@contracts';
+import { FeedClient } from '@ui/common/feed';
+import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { PanelRegistry } from '@ui/common/panelSlot';
+import { registerPanels } from '@ui/desk/register';
+import { SliceStore } from '@ui/common/store';
+
+const registry = new PanelRegistry();
+
+registerPanels(registry);
+
+const store = new SliceStore();
+
+const statusLine = document.getElementById('deskStatus');
+
+const header = document.getElementById('deskHeader');
+
+const nav = document.getElementById('deskNav');
+
+const main = document.getElementById('deskMain');
+
+const feed = new FeedClient({
+    onEvents: (events) => {
+        store.invalidate(events.map((event) => event.slice));
+    },
+    onGap: () => {
+        void mountPanel(activeId, true);
+    },
+});
+
+let activeId: string = registry.list()[0]?.id ?? '';
+
+function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): void {
+    if (statusLine === null) {
+        return;
+    }
+    statusLine.textContent = message;
+    statusLine.dataset.level = level;
+}
+
+const ctx: UiContext = { store, feed, notify };
+
+let current: PanelModule | null = null;
+
+async function mountPanel(id: string, force: boolean): Promise<void> {
+    if (main === null) {
+        return;
+    }
+    const panel = registry.find(id);
+    if (panel === null) {
+        notify(`没有这个面板：${id}`, 'error');
+        return;
+    }
+    if (current !== null && current.unmount !== undefined) {
+        current.unmount();
+    }
+    main.replaceChildren();
+    for (const slice of panel.slices) {
+        try {
+            await store.load(slice as Parameters<SliceStore['load']>[0], force);
+        } catch (error) {
+            notify(error instanceof Error ? error.message : String(error), 'warn');
+        }
+    }
+    panel.mount(main, ctx);
+    current = panel;
+    activeId = id;
+    for (const button of Array.from(nav?.children ?? [])) {
+        button.classList.toggle('active', button.getAttribute('data-panel') === id);
+    }
+}
+
+function renderHeader(project: ProjectSlice | null): void {
+    if (header === null) {
+        return;
+    }
+    header.replaceChildren();
+    const title = document.createElement('h1');
+    title.textContent = project === null ? '创作平台' : `${project.name} · 创作平台`;
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = project === null ? '' : `项目 ${project.id} · ${project.root}`;
+    header.append(title, meta);
+}
+
+function renderNav(): void {
+    if (nav === null) {
+        return;
+    }
+    nav.replaceChildren();
+    for (const panel of registry.list()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = panel.title;
+        button.setAttribute('data-panel', panel.id);
+        button.className = panel.id === activeId ? 'active' : '';
+        button.addEventListener('click', () => {
+            void mountPanel(panel.id, false);
+        });
+        nav.append(button);
+    }
+}
+
+async function boot(): Promise<void> {
+    renderNav();
+    try {
+        const project = (await store.load('project')) as ProjectSlice;
+        renderHeader(project);
+    } catch (error) {
+        renderHeader(null);
+        notify(error instanceof Error ? `取不到项目登记：${error.message}` : '取不到项目登记', 'error');
+    }
+    await mountPanel(activeId, false);
+    try {
+        await feed.start();
+    } catch (error) {
+        notify(error instanceof Error ? `事件流未建立：${error.message}` : '事件流未建立', 'warn');
+    }
+}
+
+window.addEventListener('beforeunload', () => {
+    feed.stop();
+});
+
+void boot();

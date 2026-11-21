@@ -1,0 +1,72 @@
+/** 正文件（`章节创作/第N章正文.json`）的形状与正文面投影行（§7.4：`pid` 是稳定身份，¶ 序数只作显示）。
+ *  使用时机：投影器按 pid 联验收／批注／拍归属，产出正文面一行；写回口按 pid 定位改字并重算指纹。
+ *  限制：`h` 是段内容指纹（sha1 前 12 位·与旧 Python 基线同一算法）；缺 h 时读侧现算，不落盘。 */
+import { z } from 'zod';
+import { batchIdSchema, beatIdSchema, contentHashSchema, paraIdSchema, paraIndexSchema } from './ids';
+import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
+
+export const paraSchema = z.looseObject({
+    pid: paraIdSchema,
+    t: z.string(),
+    h: contentHashSchema.optional(),
+    dlg: z.array(z.string()).default([]),
+});
+export type ParaRow = z.infer<typeof paraSchema>;
+
+export const proseStatsSchema = z.looseObject({
+    chars: z.number().int().nonnegative().default(0),
+    paras: z.number().int().nonnegative().default(0),
+    dlg: z.number().int().nonnegative().default(0),
+    inner: z.number().int().nonnegative().default(0),
+});
+export type ProseStats = z.infer<typeof proseStatsSchema>;
+
+export const chapterProseFileSchema = z.looseObject({
+    schemaVersion: z.number().int().optional(),
+    chapter: z.string().min(1),
+    title: z.string().default(''),
+    paras: z.array(paraSchema).default([]),
+    stats: proseStatsSchema.optional(),
+    by: z.string().optional(),
+    updatedAt: z.string().optional(),
+});
+export type ChapterProseFile = z.infer<typeof chapterProseFileSchema>;
+
+/** 段里扫出来的一句台词（引文归属由服务端扫引号＋角色名得出）。 */
+export const dialogueScanSchema = z.object({
+    id: z.string().min(1),
+    paraIndex: paraIndexSchema,
+    speaker: z.string().default(''),
+    kind: z.enum(['spoken', 'inner', 'unknown']),
+    text: z.string().default(''),
+});
+export type DialogueScan = z.infer<typeof dialogueScanSchema>;
+
+/** 正文面一行＝投影结果（切片 `prose` 的元素·形状一次写全）。 */
+export const proseRowViewSchema = z.object({
+    paraIndex: paraIndexSchema,
+    paraId: paraIdSchema,
+    text: z.string(),
+    hash: contentHashSchema,
+    beatId: beatIdSchema.nullable(),
+    batchId: batchIdSchema.nullable(),
+    reviewState: effectiveReviewStateSchema,
+    reviewSource: reviewSourceSchema,
+    reviewStale: z.boolean(),
+    /** 作废的那条原本判的是什么（界面要说「原判定 ok 已失效」）。 */
+    reviewVoidState: reviewStateSchema.nullable(),
+    openNoteCount: z.number().int().nonnegative(),
+    dialogues: z.array(dialogueScanSchema),
+});
+export type ProseRowView = z.infer<typeof proseRowViewSchema>;
+
+/** 切片 `prose` 的整片形状。 */
+export const proseSliceSchema = z.object({
+    chapter: z.string().min(1),
+    title: z.string(),
+    rows: z.array(proseRowViewSchema),
+    stats: proseStatsSchema,
+    /** 正文件指纹（写回守卫的 `rev`）。 */
+    rev: contentHashSchema,
+});
+export type ProseSlice = z.infer<typeof proseSliceSchema>;

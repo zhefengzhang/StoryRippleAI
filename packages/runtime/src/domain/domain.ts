@@ -1,0 +1,4 @@
+/** `runtime/domain` 的具名入口：纯业务规则与投影器（无 I/O·无 HTTP·无 DOM·§六）。
+ *  限制：这里只放规则与用例；要读盘就走 `data` 的仓储，要发 HTTP 就走 `server` 的适配。 */
+export * from './review/resolveReviewState';
+export * from './prose/projectProseRow';

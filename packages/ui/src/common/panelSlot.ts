@@ -1,0 +1,48 @@
+/** 面板插槽＝前端功能域自注册的口径（§十七 1：加一屏＝新目录写一个面板文件＋`desk/register.ts` 加一行，中心文件不再长别的）。
+ *  使用时机：面板实现 `PanelModule`；`ui.ts` 按注册表渲染导航与挂载。
+ *  限制：面板之间不得互相 import（跨面板只走切片与事件·`ci:arch` 判红）；
+ *        `unmount()` 里必须注销自己的订阅与定时器（不注销＝泄漏·§十七 5）。 */
+import type { FeedClient } from '@ui/common/feed';
+import type { SliceStore } from '@ui/common/store';
+
+/** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
+export interface UiContext {
+    readonly store: SliceStore;
+    readonly feed: FeedClient;
+    /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
+    notify(message: string, level?: 'info' | 'warn' | 'error'): void;
+}
+
+export interface PanelModule {
+    /** 面板 id＝导航与深链的键（稳定标识·别随改名变）。 */
+    readonly id: string;
+
+    readonly title: string;
+
+    /** 这一屏要哪些切片（store 据此预取与订阅）。 */
+    readonly slices: readonly string[];
+
+    mount(host: HTMLElement, ctx: UiContext): void;
+
+    unmount?(): void;
+}
+
+/** 面板注册表：顺序＝导航顺序（数据驱动·§十七 1）。 */
+export class PanelRegistry {
+    private readonly _panels: PanelModule[] = [];
+
+    public add(panel: PanelModule): void {
+        if (this._panels.some((existing) => existing.id === panel.id)) {
+            throw new Error(`面板 id 重复：${panel.id}`);
+        }
+        this._panels.push(panel);
+    }
+
+    public list(): readonly PanelModule[] {
+        return this._panels;
+    }
+
+    public find(id: string): PanelModule | null {
+        return this._panels.find((panel) => panel.id === id) ?? null;
+    }
+}

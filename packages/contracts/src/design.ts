@@ -1,0 +1,94 @@
+/** 剧情件（`章节创作/第N章剧情.json`）＝逐拍规格＋台本＋本章要点。字段名照数据件原名（§7.4）。
+ *  使用时机：剧情面按 `scenes[].beats[]` 投影；`beats[].paraIds` 是「拍→段」的锚；`beats[].accepted` 是设计件归档（legacyAccepted·只读）。
+ *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。 */
+import { z } from 'zod';
+import { beatIdSchema, chapterNameSchema } from './ids';
+
+export const dialogueLineSchema = z.looseObject({
+    did: z.string().min(1),
+    speaker: z.string().default(''),
+    to: z.string().default(''),
+    manner: z.string().default(''),
+    line: z.string().default(''),
+    /** 早期件里台词字段叫 `text`，读侧两者都认。 */
+    text: z.string().optional(),
+});
+export type DialogueLine = z.infer<typeof dialogueLineSchema>;
+
+/** 设计件归档（旧口径的「已验收」·只读·生效态链的第三级）。 */
+export const beatArchivedSchema = z.looseObject({
+    at: z.string().default(''),
+    by: z.string().default(''),
+});
+
+export const beatSchema = z.looseObject({
+    id: beatIdSchema,
+    title: z.string().default(''),
+    /** 拍→段锚：值＝pid */
+    paraIds: z.array(z.string()).default([]),
+    tension: z.number().int().min(1).max(5).optional(),
+    actors: z.array(z.string()).default([]),
+    location: z.string().default(''),
+    syn: z.string().default(''),
+    dialogue: z.array(dialogueLineSchema).default([]),
+    accepted: beatArchivedSchema.optional(),
+});
+export type BeatRow = z.infer<typeof beatSchema>;
+
+export const sceneSchema = z.looseObject({
+    id: z.string().min(1),
+    label: z.string().default(''),
+    name: z.string().default(''),
+    time: z.string().default(''),
+    location: z.string().default(''),
+    paraIds: z.array(z.string()).default([]),
+    beats: z.array(beatSchema).default([]),
+});
+export type SceneRow = z.infer<typeof sceneSchema>;
+
+export const castRowSchema = z.looseObject({
+    name: z.string().min(1),
+    kind: z.string().default(''),
+});
+
+/** 本章要点（`brief`·大纲主编出·写前读）。 */
+export const briefSchema = z.looseObject({
+    risks: z.array(z.string()).default([]),
+});
+
+export const chapterDesignFileSchema = z.looseObject({
+    schemaVersion: z.number().int().optional(),
+    chapter: chapterNameSchema,
+    designState: z.string().optional(),
+    scenes: z.array(sceneSchema).default([]),
+    cast: z.array(castRowSchema).default([]),
+    foreshadow: z.array(z.looseObject({ id: z.string().min(1) })).default([]),
+    assetFiles: z.array(z.string()).default([]),
+    flowAssets: z.array(z.looseObject({ id: z.string().min(1) })).default([]),
+    assetAliases: z.array(z.looseObject({ alias: z.string().min(1) })).default([]),
+    dialogueOverrides: z.array(z.looseObject({ did: z.string().min(1) })).default([]),
+    newTerms: z.array(z.looseObject({ term: z.string().min(1) })).default([]),
+    brief: briefSchema.optional(),
+    by: z.string().default(''),
+    updatedAt: z.string().default(''),
+});
+export type ChapterDesignFile = z.infer<typeof chapterDesignFileSchema>;
+
+/** 剧情面一行＝投影结果（切片 `beats` 的元素）。 */
+export const beatRowViewSchema = z.object({
+    beatId: beatIdSchema,
+    batchId: z.string(),
+    batchName: z.string(),
+    title: z.string(),
+    syn: z.string(),
+    location: z.string(),
+    tension: z.number().int().nullable(),
+    actors: z.array(z.string()),
+    paraIds: z.array(z.string()),
+    dialogueCount: z.number().int().nonnegative(),
+    archived: z.boolean(),
+    reviewState: z.enum(['pending', 'ok', 'rejected', 'processing', 'legacy']),
+    reviewStale: z.boolean(),
+    openNoteCount: z.number().int().nonnegative(),
+});
+export type BeatRowView = z.infer<typeof beatRowViewSchema>;

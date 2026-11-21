@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "paraIndex": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "paraId": {
+            "type": "string",
+            "pattern": "^p\\d+$"
+          },
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$"
+          },
+          "beatId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "batchId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewState": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ok",
+              "rejected",
+              "processing",
+              "legacy"
+            ]
+          },
+          "reviewSource": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "beatInherit",
+              "legacyArchived",
+              "noteDerived",
+              "none"
+            ]
+          },
+          "reviewStale": {
+            "type": "boolean"
+          },
+          "reviewVoidState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openNoteCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "dialogues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "paraIndex": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "speaker": {
+                  "default": "",
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "spoken",
+                    "inner",
+                    "unknown"
+                  ]
+                },
+                "text": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "paraIndex",
+                "speaker",
+                "kind",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "paraIndex",
+          "paraId",
+          "text",
+          "hash",
+          "beatId",
+          "batchId",
+          "reviewState",
+          "reviewSource",
+          "reviewStale",
+          "reviewVoidState",
+          "openNoteCount",
+          "dialogues"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "chars": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "paras": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dlg": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "inner": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "chars",
+        "paras",
+        "dlg",
+        "inner"
+      ],
+      "additionalProperties": {}
+    },
+    "rev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "chapter",
+    "title",
+    "rows",
+    "stats",
+    "rev"
+  ],
+  "additionalProperties": false
+}

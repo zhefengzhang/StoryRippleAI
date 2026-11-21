@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "root": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "dataFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "skeleton",
+              "design",
+              "body",
+              "flow",
+              "state",
+              "note",
+              "review",
+              "sessreq",
+              "noteSession",
+              "books",
+              "prefs",
+              "asset",
+              "worldview",
+              "foreshadow",
+              "rules",
+              "ruleIndex",
+              "standard"
+            ]
+          },
+          "dir": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "json",
+              "md"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "真源",
+              "派生"
+            ]
+          },
+          "owner": {
+            "default": "",
+            "type": "string"
+          },
+          "writeApi": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dir",
+          "file",
+          "carrier",
+          "role",
+          "owner"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "books": {
+      "type": "string"
+    },
+    "events": {
+      "type": "string"
+    },
+    "backup": {
+      "type": "string"
+    },
+    "platformVersion": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "root",
+    "schemaVersion",
+    "dataFiles",
+    "books",
+    "events",
+    "backup",
+    "platformVersion"
+  ],
+  "additionalProperties": false
+}

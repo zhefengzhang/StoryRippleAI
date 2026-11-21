@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^F-\\d+$"
+    },
+    "content": {
+      "default": "",
+      "type": "string"
+    },
+    "setup": {
+      "default": "",
+      "type": "string"
+    },
+    "progress": {
+      "default": "",
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "advancing",
+        "closed"
+      ]
+    },
+    "payoff": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "content",
+    "setup",
+    "progress",
+    "state",
+    "payoff"
+  ],
+  "additionalProperties": false
+}

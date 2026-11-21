@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "chapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "default": "",
+      "type": "string"
+    },
+    "paras": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pid": {
+            "type": "string",
+            "pattern": "^p\\d+$"
+          },
+          "t": {
+            "type": "string"
+          },
+          "h": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$"
+          },
+          "dlg": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pid",
+          "t",
+          "dlg"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "chars": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "paras": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dlg": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "inner": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "chars",
+        "paras",
+        "dlg",
+        "inner"
+      ],
+      "additionalProperties": {}
+    },
+    "by": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "chapter",
+    "title",
+    "paras"
+  ],
+  "additionalProperties": {}
+}

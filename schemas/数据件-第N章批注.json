@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "by": {
+        "default": "",
+        "type": "string"
+      },
+      "quote": {
+        "default": "",
+        "type": "string"
+      },
+      "prefix": {
+        "default": "",
+        "type": "string"
+      },
+      "suffix": {
+        "default": "",
+        "type": "string"
+      },
+      "comment": {
+        "default": "",
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "☐ 待处理",
+          "◇ 已改待复核",
+          "☑ 验收",
+          "✗ 驳回"
+        ]
+      },
+      "created": {
+        "default": "",
+        "type": "string"
+      },
+      "updated": {
+        "default": "",
+        "type": "string"
+      },
+      "target": {
+        "type": "string",
+        "enum": [
+          "beat",
+          "scene",
+          "chapter",
+          "asset",
+          "para"
+        ]
+      },
+      "beatId": {
+        "type": "string",
+        "pattern": "^\\d+(?:\\.\\d+)*$"
+      },
+      "sceneId": {
+        "type": "string"
+      },
+      "did": {
+        "type": "string"
+      },
+      "field": {
+        "type": "string"
+      },
+      "pid": {
+        "type": "string",
+        "pattern": "^p\\d+$"
+      },
+      "paraId": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "path": {
+        "type": "string"
+      },
+      "sid": {
+        "default": "",
+        "type": "string"
+      },
+      "stit": {
+        "default": "",
+        "type": "string"
+      },
+      "srole": {
+        "default": "",
+        "type": "string"
+      },
+      "replies": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rid": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "default": "",
+              "type": "string"
+            },
+            "created": {
+              "default": "",
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "☑ 采纳为解决方案",
+                "✗ 不采纳"
+              ]
+            },
+            "verdictAt": {
+              "type": "string"
+            },
+            "in_reply_to": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "rid",
+            "by",
+            "text",
+            "created"
+          ],
+          "additionalProperties": {}
+        }
+      }
+    },
+    "required": [
+      "id",
+      "by",
+      "quote",
+      "prefix",
+      "suffix",
+      "comment",
+      "status",
+      "created",
+      "updated",
+      "sid",
+      "stit",
+      "srole",
+      "replies"
+    ],
+    "additionalProperties": {}
+  }
+}
