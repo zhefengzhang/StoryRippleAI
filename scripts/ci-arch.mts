@@ -63,7 +63,7 @@ function listSourceFiles(dirAbs: string, into: string[] = []): string[] {
         const abs = path.join(dirAbs, name);
         if (statSync(abs).isDirectory()) {
             listSourceFiles(abs, into);
-        } else if (name.endsWith('.ts') || name.endsWith('.mts')) {
+        } else if (name.endsWith('.ts') || name.endsWith('.mts') || name.endsWith('.css')) {
             into.push(abs);
         }
     }
