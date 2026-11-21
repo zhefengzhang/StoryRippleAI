@@ -18,21 +18,22 @@ interface DataFileRow {
     note?: string;
 }
 
-/** 登记行＝旧 REGISTRY 的十一条＋本期要读的库件（md 载体＝只读文本·不校形状）。 */
+/** 登记行＝旧 REGISTRY 的十一条＋本期要读的库件（md 载体＝只读文本·不校形状）。
+ *  路径写法照旧仓真源（`ch_rel()`）：章件是 `章节创作/第18章正文.json` 这样的平铺文件，`{chapter}` 占位＝章名（`第18章`／`序章`）。 */
 const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'skeleton',
         dir: '章节创作',
-        file: '第N章骨架.json',
+        file: '{chapter}骨架.json',
         carrier: 'json',
         role: '真源',
         owner: '剧情总监（候选）与负责人（选型）',
     },
-    { kind: 'design', dir: '章节创作', file: '第N章剧情.json', carrier: 'json', role: '真源', owner: '剧情总监' },
+    { kind: 'design', dir: '章节创作', file: '{chapter}剧情.json', carrier: 'json', role: '真源', owner: '剧情总监' },
     {
         kind: 'body',
         dir: '章节创作',
-        file: '第N章正文.json',
+        file: '{chapter}正文.json',
         carrier: 'json',
         role: '真源',
         owner: '作家会话与负责人（页面就地改）',
@@ -40,7 +41,7 @@ const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'flow',
         dir: '章节创作',
-        file: '第N章流程.json',
+        file: '{chapter}流程.json',
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面九步）',
@@ -49,7 +50,7 @@ const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'state',
         dir: '章节创作',
-        file: '第N章状态.json',
+        file: '{chapter}状态.json',
         carrier: 'json',
         role: '真源',
         owner: '剧情总监（落档）与平台（alerts）',
@@ -57,7 +58,7 @@ const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'note',
         dir: '章节创作',
-        file: '第N章批注.json',
+        file: '{chapter}批注.json',
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面）与插件划选',
@@ -66,7 +67,7 @@ const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'review',
         dir: '可视化/数据',
-        file: '第N章验收.json',
+        file: '{chapter}验收.json',
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面 ✓／Space 翻）',

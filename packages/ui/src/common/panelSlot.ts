@@ -3,6 +3,7 @@
  *  限制：面板之间不得互相 import（跨面板只走切片与事件·`ci:arch` 判红）；
  *        `unmount()` 里必须注销自己的订阅与定时器（不注销＝泄漏·§十七 5）。 */
 import type { FeedClient } from '@ui/common/feed';
+import type { SliceKey } from '@contracts';
 import type { SliceStore } from '@ui/common/store';
 
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
@@ -20,7 +21,7 @@ export interface PanelModule {
     readonly title: string;
 
     /** 这一屏要哪些切片（store 据此预取与订阅）。 */
-    readonly slices: readonly string[];
+    readonly slices: readonly SliceKey[];
 
     mount(host: HTMLElement, ctx: UiContext): void;
 

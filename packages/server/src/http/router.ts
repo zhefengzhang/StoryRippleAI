@@ -26,8 +26,13 @@ export type PostHandler = (
 ) => unknown;
 
 interface HandlerPair {
-    get?: GetHandler;
-    post?: PostHandler;
+    get?: GetHandler | undefined;
+    post?: PostHandler | undefined;
+}
+
+/** 空处理器对（一次写全两个键·运行期不再新增属性·§十七 6）。 */
+function emptyPair(): HandlerPair {
+    return { get: undefined, post: undefined };
 }
 
 /** 路由表：键＝契约表的 `key`（`GET /api/health`），值＝该端点的处理器。 */
@@ -72,7 +77,7 @@ export class Router {
         if (existing !== undefined) {
             throw new Error(`${row.method} ${row.route} 重复注册（一个端点只有一个处理器）`);
         }
-        const pair: HandlerPair = {};
+        const pair: HandlerPair = emptyPair();
         this._handlers.set(key, pair);
         return pair;
     }

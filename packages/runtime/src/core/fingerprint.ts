@@ -42,7 +42,8 @@ function roundConstant(t: number): number {
 
 function sha1Bytes(bytes: Uint8Array): string {
     const bitLen = bytes.length * 8;
-    const padded = new Uint8Array((((bytes.length + 9) >> 6) + 1) << 6);
+    const blocks = Math.floor((bytes.length + 8) / 64) + 1;
+    const padded = new Uint8Array(blocks * 64);
     padded.set(bytes);
     padded[bytes.length] = 0x80;
     const view = new DataView(padded.buffer);
@@ -54,7 +55,7 @@ function sha1Bytes(bytes: Uint8Array): string {
     let h1 = 0xefcdab89;
     let h2 = 0x98badcfe;
     let h3 = 0x10325476;
-    let h4 = 0xc3d4e576;
+    let h4 = 0xc3d2e1f0;
 
     for (let chunk = 0; chunk < padded.length; chunk += 64) {
         for (let t = 0; t < 16; t++) {

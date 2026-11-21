@@ -60,7 +60,7 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     main.replaceChildren();
     for (const slice of panel.slices) {
         try {
-            await store.load(slice as Parameters<SliceStore['load']>[0], force);
+            await store.load(slice, force);
         } catch (error) {
             notify(error instanceof Error ? error.message : String(error), 'warn');
         }

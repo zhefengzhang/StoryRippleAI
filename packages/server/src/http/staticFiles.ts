@@ -78,5 +78,9 @@ export function serveStatic(
     res.setHeader('content-security-policy', `frame-ancestors ${ctx.frameAncestors}`);
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('content-length', size);
+    if (req.method === 'HEAD') {
+        res.end();
+        return;
+    }
     createReadStream(abs).pipe(res);
 }
