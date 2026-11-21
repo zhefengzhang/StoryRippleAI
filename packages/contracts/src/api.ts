@@ -7,6 +7,7 @@
  *        路由键（`GET /api/health`）是数据不是标识符，所以写成行的 `key` 字段、不写成对象键（命名基线只管标识符）。 */
 import { z } from 'zod';
 import { changeEventSchema } from './events';
+import { beatsSliceSchema } from './design';
 import { chapterNameSchema } from './ids';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
@@ -116,6 +117,19 @@ const apiRows = [
         handler: 'packages/server/src/features/chapter/register.ts',
         usecase: 'chapterList',
         note: '章名清单由登记与盘上文件对平生成（页面的章选择器不写死章号）',
+    },
+    {
+        key: 'GET /api/beats',
+        route: '/api/beats',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: beatsSliceSchema,
+        writes: [],
+        slices: ['beats'],
+        handler: 'packages/server/src/features/beats/register.ts',
+        usecase: 'beatsSlice',
+        note: '剧情面切片＝剧情件逐拍 × 验收切面 × 批注计数（拍指纹现算·锁与段同一把尺）',
     },
     {
         key: 'GET /api/prose',

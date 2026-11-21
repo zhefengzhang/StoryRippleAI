@@ -12,6 +12,18 @@
     "batchName": {
       "type": "string"
     },
+    "sceneId": {
+      "type": "string"
+    },
+    "sceneLabel": {
+      "type": "string"
+    },
+    "sceneName": {
+      "type": "string"
+    },
+    "sceneTime": {
+      "type": "string"
+    },
     "title": {
       "type": "string"
     },
@@ -63,10 +75,68 @@
         "legacy"
       ]
     },
+    "reviewSource": {
+      "type": "string",
+      "enum": [
+        "explicit",
+        "beatInherit",
+        "legacyArchived",
+        "noteDerived",
+        "none"
+      ]
+    },
     "reviewStale": {
       "type": "boolean"
     },
+    "reviewVoidState": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ok",
+            "no"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ownState": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ok",
+            "no"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewLockedHash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "entityHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
     "openNoteCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "closedNoteCount": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
@@ -76,6 +146,10 @@
     "beatId",
     "batchId",
     "batchName",
+    "sceneId",
+    "sceneLabel",
+    "sceneName",
+    "sceneTime",
     "title",
     "syn",
     "location",
@@ -85,8 +159,14 @@
     "dialogueCount",
     "archived",
     "reviewState",
+    "reviewSource",
     "reviewStale",
-    "openNoteCount"
+    "reviewVoidState",
+    "ownState",
+    "reviewLockedHash",
+    "entityHash",
+    "openNoteCount",
+    "closedNoteCount"
   ],
   "additionalProperties": false
 }

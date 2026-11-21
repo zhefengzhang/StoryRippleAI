@@ -2,7 +2,8 @@
  *  使用时机：剧情面按 `scenes[].beats[]` 投影；`beats[].paraIds` 是「拍→段」的锚；`beats[].accepted` 是设计件归档（legacyAccepted·只读）。
  *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。 */
 import { z } from 'zod';
-import { beatIdSchema, chapterRefSchema } from './ids';
+import { beatIdSchema, chapterNameSchema, chapterRefSchema, contentHashSchema } from './ids';
+import { reviewSourceSchema, reviewStateSchema } from './review';
 
 export const dialogueLineSchema = z.looseObject({
     did: z.string().min(1),
@@ -77,11 +78,15 @@ export const chapterDesignFileSchema = z.looseObject({
 });
 export type ChapterDesignFile = z.infer<typeof chapterDesignFileSchema>;
 
-/** 剧情面一行＝投影结果（切片 `beats` 的元素）。 */
+/** 剧情面一行＝投影结果（切片 `beats` 的元素·形状一次写全·§十七 6）。 */
 export const beatRowViewSchema = z.object({
     beatId: beatIdSchema,
     batchId: z.string(),
     batchName: z.string(),
+    sceneId: z.string(),
+    sceneLabel: z.string(),
+    sceneName: z.string(),
+    sceneTime: z.string(),
     title: z.string(),
     syn: z.string(),
     location: z.string(),
@@ -91,7 +96,25 @@ export const beatRowViewSchema = z.object({
     dialogueCount: z.number().int().nonnegative(),
     archived: z.boolean(),
     reviewState: z.enum(['pending', 'ok', 'rejected', 'processing', 'legacy']),
+    reviewSource: reviewSourceSchema,
     reviewStale: z.boolean(),
+    reviewVoidState: reviewStateSchema.nullable(),
+    /** 这一拍自己的显式判定（没有＝null·界面轮转钮按它走）。 */
+    ownState: reviewStateSchema.nullable(),
+    /** 判定条目锁的指纹（悬停证据·没判定＝null）。 */
+    reviewLockedHash: contentHashSchema.nullable(),
+    /** 这一拍的审查面指纹现算值（写回锁与悬停证据·与旧基线 `bhash` 同一把尺）。 */
+    entityHash: contentHashSchema,
     openNoteCount: z.number().int().nonnegative(),
+    closedNoteCount: z.number().int().nonnegative(),
 });
 export type BeatRowView = z.infer<typeof beatRowViewSchema>;
+
+/** 切片 `beats` 的整片形状（`rev`＝剧情件规范指纹·写回守卫用它）。 */
+export const beatsSliceSchema = z.object({
+    chapter: chapterNameSchema,
+    designState: z.boolean(),
+    rows: z.array(beatRowViewSchema),
+    rev: contentHashSchema,
+});
+export type BeatsSlice = z.infer<typeof beatsSliceSchema>;

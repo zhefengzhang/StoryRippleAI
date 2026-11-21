@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJournal, type ProjectHandle } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
 import { register as registerNotes } from '@server/features/notes/register';
@@ -42,6 +43,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'system', register: registerSystem },
     { name: 'project', register: registerProject },
     { name: 'chapter', register: registerChapter },
+    { name: 'beats', register: registerBeats },
     { name: 'notes', register: registerNotes },
     { name: 'prose', register: registerProse },
     { name: 'review', register: registerReview },

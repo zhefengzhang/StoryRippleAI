@@ -17,6 +17,28 @@ export function noteHitsBeat(note: NoteRow, beatId: string): boolean {
     return note.target === 'beat' && note.beatId !== undefined && String(note.beatId) === String(beatId);
 }
 
+/** 一批批注里落在这一拍上的：分成未收口与已收口（旧口径＝拍类批注 ＋ 落在该拍 `paraIds` 上的段落批注）。 */
+export function countBeatNotes(
+    notes: readonly NoteRow[],
+    beatId: string,
+    paraIds: readonly string[]
+): { open: number; closed: number } {
+    let open = 0;
+    let closed = 0;
+    for (const note of notes) {
+        const hitByPid = note.pid !== undefined && paraIds.includes(String(note.pid));
+        if (!hitByPid && !noteHitsBeat(note, beatId)) {
+            continue;
+        }
+        if (note.status === '☐ 待处理' || note.status === '◇ 已改待复核') {
+            open += 1;
+        } else {
+            closed += 1;
+        }
+    }
+    return { open, closed };
+}
+
 /** 一批批注里落在这一段上的：分成未收口与已收口两个计数（派生态只算不落盘·§四 原则 5）。 */
 export function countParaNotes(
     notes: readonly NoteRow[],

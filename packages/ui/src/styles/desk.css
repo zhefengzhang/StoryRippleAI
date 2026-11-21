@@ -224,7 +224,73 @@ table.grid th {
     width: 420px;
 }
 
-.panel-prose table.grid tr:focus-visible {
+/* 剧情面的列宽（十一列·窄屏横向滚动） */
+.panel-beats .panel-body {
+    overflow-x: auto;
+}
+
+.panel-beats table.grid {
+    min-width: 1240px;
+}
+
+.panel-beats table.grid td {
+    padding-right: 18px;
+    white-space: nowrap;
+}
+
+.panel-beats table.grid th:nth-child(1) {
+    width: 56px;
+}
+
+.panel-beats table.grid th:nth-child(2) {
+    width: 96px;
+}
+
+.panel-beats table.grid th:nth-child(3) {
+    width: 88px;
+}
+
+.panel-beats table.grid th:nth-child(4) {
+    width: 150px;
+}
+
+.panel-beats table.grid th:nth-child(5) {
+    width: 48px;
+}
+
+.panel-beats table.grid th:nth-child(6) {
+    width: 48px;
+}
+
+.panel-beats table.grid th:nth-child(7) {
+    width: 48px;
+}
+
+.panel-beats table.grid th:nth-child(8) {
+    width: 112px;
+}
+
+.panel-beats table.grid th:nth-child(9) {
+    width: 84px;
+}
+
+.panel-beats table.grid th:nth-child(10) {
+    width: 150px;
+}
+
+.panel-beats .cell-text {
+    display: inline-block;
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-family: var(--font);
+    color: var(--ink-soft);
+}
+
+.panel-prose table.grid tr:focus-visible,
+.panel-beats table.grid tr:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }

@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "designState": {
+      "type": "boolean"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "beatId": {
+            "type": "string",
+            "pattern": "^\\d+(?:\\.\\d+)*$"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "batchName": {
+            "type": "string"
+          },
+          "sceneId": {
+            "type": "string"
+          },
+          "sceneLabel": {
+            "type": "string"
+          },
+          "sceneName": {
+            "type": "string"
+          },
+          "sceneTime": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "syn": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "tension": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paraIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dialogueCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "reviewState": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ok",
+              "rejected",
+              "processing",
+              "legacy"
+            ]
+          },
+          "reviewSource": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "beatInherit",
+              "legacyArchived",
+              "noteDerived",
+              "none"
+            ]
+          },
+          "reviewStale": {
+            "type": "boolean"
+          },
+          "reviewVoidState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewLockedHash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entityHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$"
+          },
+          "openNoteCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "closedNoteCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "beatId",
+          "batchId",
+          "batchName",
+          "sceneId",
+          "sceneLabel",
+          "sceneName",
+          "sceneTime",
+          "title",
+          "syn",
+          "location",
+          "tension",
+          "actors",
+          "paraIds",
+          "dialogueCount",
+          "archived",
+          "reviewState",
+          "reviewSource",
+          "reviewStale",
+          "reviewVoidState",
+          "ownState",
+          "reviewLockedHash",
+          "entityHash",
+          "openNoteCount",
+          "closedNoteCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "chapter",
+    "designState",
+    "rows",
+    "rev"
+  ],
+  "additionalProperties": false
+}
