@@ -45,7 +45,7 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面九步）',
-        writeApi: '/api/flowstep',
+        writeApi: 'POST /api/flowstep',
     },
     {
         kind: 'state',
@@ -62,7 +62,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面）与插件划选',
-        writeApi: '/api/note',
+        // 写回口尚未迁到新平台（旧平台＝`POST /api/note`）；迁一条再登记一条，不留假入口。
+        note: '旧平台写回口＝POST /api/note（未迁）',
     },
     {
         kind: 'review',
@@ -71,7 +72,7 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面 ✓／Space 翻）',
-        writeApi: '/api/review',
+        writeApi: 'POST /api/review',
     },
     {
         kind: 'sessreq',
@@ -80,7 +81,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '平台',
-        writeApi: '/api/sessreq',
+        // 写回口尚未迁到新平台（旧平台＝`POST /api/sessreq`）。
+        note: '旧平台写回口＝POST /api/sessreq（未迁）',
     },
     {
         kind: 'noteSession',
@@ -89,8 +91,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '插件上报＋页面写分工标签',
-        writeApi: '/api/sessions',
-        note: '旧 REGISTRY 名＝note-session',
+        // 写回口尚未迁到新平台（旧平台＝`POST /api/sessions`）。
+        note: '旧 REGISTRY 名＝note-session；旧平台写回口＝POST /api/sessions（未迁）',
     },
     {
         kind: 'books',

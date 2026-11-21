@@ -12,6 +12,8 @@ export interface ServerContext {
     readonly journal: WriteJournal;
     readonly logger: Logger;
     readonly platformVersion: string;
+    /** 平台仓根（绝对）：契约表里的 `handler` 是仓内相对路径，现场核对存在性要用它（与 `ci:arch` 同一核对项）。 */
+    readonly platformRootAbs: string;
     readonly startedAt: number;
     /** 页面可以嵌进哪些宿主（CSP `frame-ancestors`·默认只允许同源）。 */
     readonly frameAncestors: string;

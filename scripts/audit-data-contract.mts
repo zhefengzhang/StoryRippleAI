@@ -14,6 +14,7 @@ interface DataFileEntryLike {
     dir: string;
     file: string;
     carrier: string;
+    writeApi?: string;
 }
 
 interface ProjectFileLike {
@@ -35,6 +36,7 @@ interface AuditCounters {
     absentKinds: number;
     badFiles: Set<string>;
     badLines: string[];
+    registryIssues: number;
     aggregate: Map<string, AggregateRow>;
 }
 
@@ -88,6 +90,40 @@ function recordIssues(counters: AuditCounters, kind: string, rel: string, parsed
     }
 }
 
+/** 登记与契约互为对账：登记里的写回口必须是契约表里的 POST；契约声明写哪一类，登记里就必须有这一类。
+ *  这一项不靠人盯：新平台迁一个写回口就在登记里写一个，没迁的不写（不留假入口）。 */
+function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsModule, counters: AuditCounters): void {
+    const methodByKey = new Map<string, string>();
+    for (const row of mod.apiRowsByRoute) {
+        methodByKey.set(row.key, row.method);
+    }
+    const registeredKinds = new Set<string>(project.dataFiles.map((entry) => entry.kind));
+    for (const entry of project.dataFiles) {
+        const api = entry.writeApi;
+        if (api === undefined) {
+            continue;
+        }
+        if (!methodByKey.has(api)) {
+            counters.registryIssues += 1;
+            counters.badLines.push(`${entry.kind}：登记里的写回口「${api}」不在契约表里`);
+        } else if (methodByKey.get(api) !== 'POST') {
+            counters.registryIssues += 1;
+            counters.badLines.push(`${entry.kind}：登记的写回口「${api}」不是 POST`);
+        }
+    }
+    for (const row of mod.apiRowsByRoute) {
+        if (row.method !== 'POST') {
+            continue;
+        }
+        for (const kind of row.writes) {
+            if (!registeredKinds.has(kind)) {
+                counters.registryIssues += 1;
+                counters.badLines.push(`${row.key}：契约声明要写「${kind}」，但 项目.json 没登记这一类`);
+            }
+        }
+    }
+}
+
 async function main(): Promise<void> {
     const args = parseArgs(process.argv.slice(2));
     const projectRoot = args.get('project');
@@ -110,8 +146,10 @@ async function main(): Promise<void> {
         absentKinds: 0,
         badFiles: new Set<string>(),
         badLines: [],
+        registryIssues: 0,
         aggregate: new Map<string, AggregateRow>(),
     };
+    checkRegistryAgainstContract(project, mod, counters);
     for (const entry of project.dataFiles) {
         if (entry.carrier !== 'json') {
             counters.skippedKinds += 1;
@@ -149,15 +187,15 @@ async function main(): Promise<void> {
     for (const [key, row] of rows.slice(0, showAll ? rows.length : 24)) {
         console.log(`✗ ${key} ×${row.count}｜${row.message}｜例 ${row.sample}`);
     }
-    if (showAll) {
+    if (showAll || counters.registryIssues > 0) {
         for (const line of counters.badLines) {
             console.log(`  ${line}`);
         }
     }
     console.log(
-        `契约对平：读了 ${counters.checked} 份·不符 ${counters.badFiles.size} 份·不符点 ${counters.aggregate.size} 类·无 json 契约或跳过的种类 ${counters.skippedKinds}·登记有但盘上没有 ${counters.absentKinds}（项目 ${project.id}）`
+        `契约对平：读了 ${counters.checked} 份·不符 ${counters.badFiles.size} 份·不符点 ${counters.aggregate.size} 类·登记↔契约不符 ${counters.registryIssues} 处·无 json 契约或跳过的种类 ${counters.skippedKinds}·登记有但盘上没有 ${counters.absentKinds}（项目 ${project.id}）`
     );
-    if (counters.badFiles.size > 0) {
+    if (counters.badFiles.size > 0 || counters.registryIssues > 0) {
         process.exitCode = 1;
     }
 }

@@ -2,8 +2,8 @@
  *  使用时机：面板实现 `PanelModule`；`ui.ts` 按注册表渲染导航与挂载。
  *  限制：面板之间不得互相 import（跨面板只走切片与事件·`ci:arch` 判红）；
  *        `unmount()` 里必须注销自己的订阅与定时器（不注销＝泄漏·§十七 5）。 */
+import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
-import type { SliceKey } from '@contracts';
 import type { SliceStore } from '@ui/common/store';
 
 /** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。 */
@@ -31,9 +31,21 @@ export interface PanelModule {
     /** 这一屏要哪些切片（store 据此预取与订阅）。 */
     readonly slices: readonly SliceKey[];
 
+    /** 这一屏会打哪些写回端点（路由键·与契约表同一份名单·`ci:arch` 两边互为对账·§十七 2）；不写＝只读屏。 */
+    readonly writes?: readonly ApiRouteKey[];
+
+    /** 这一屏的键位登记（界面与文档只引用这一份·快捷键不再散落·§十七 2）。 */
+    readonly keymap?: readonly PanelKeymapRow[];
+
     mount(host: HTMLElement, ctx: UiContext): void;
 
     unmount?(): void;
+}
+
+/** 面板键位的一行：键与它在这屏干什么。 */
+export interface PanelKeymapRow {
+    readonly keys: string;
+    readonly action: string;
 }
 
 /** 面板注册表：顺序＝导航顺序（数据驱动·§十七 1）。 */

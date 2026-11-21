@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "route": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST"
+      ]
+    },
+    "guard": {
+      "type": "string",
+      "enum": [
+        "none",
+        "pageOrigin",
+        "rev"
+      ]
+    },
+    "writes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "slices": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handler": {
+      "type": "string"
+    },
+    "handlerExists": {
+      "type": "boolean"
+    },
+    "usecase": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "key",
+    "route",
+    "method",
+    "guard",
+    "writes",
+    "slices",
+    "handler",
+    "handlerExists",
+    "usecase",
+    "note"
+  ],
+  "additionalProperties": false
+}

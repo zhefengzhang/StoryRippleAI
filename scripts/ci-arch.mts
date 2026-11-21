@@ -5,6 +5,7 @@
  *        `scripts/*.mts` 是开发侧工具（不参与出码·可拿 devDependency），但仍过同一道命名与行数口径。 */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -340,29 +341,6 @@ function checkDependenciesField(findings: Finding[]): void {
     }
 }
 
-/** 契约表里登记的处理器必须真在（调用链从表里读·§十七 2）；表由 `contracts` 生成后在此核对。 */
-function checkContractHandlers(findings: Finding[]): void {
-    const tableFile = path.join(repoRoot, 'packages/contracts/src/api.ts');
-    if (!existsSync(tableFile)) {
-        return;
-    }
-    const text = readFileSync(tableFile, 'utf8');
-    for (const match of text.matchAll(/handler:\s*['"]([^'"]+)['"]/g)) {
-        const declared = match[1]!;
-        const line = text.slice(0, match.index).split('\n').length;
-        if (!existsSync(path.join(repoRoot, declared))) {
-            findings.push({ file: tableFile, line, level: 'error', message: `契约登记的处理器不存在：${declared}` });
-        }
-    }
-    for (const match of text.matchAll(/usecase:\s*['"]([^'"]+)['"]/g)) {
-        const declared = match[1]!;
-        const line = text.slice(0, match.index).split('\n').length;
-        if (declared.length === 0) {
-            findings.push({ file: tableFile, line, level: 'error', message: '契约登记缺用例名（调用链要能从表里读）' });
-        }
-    }
-}
-
 function main(): void {
     const findings: Finding[] = [];
     const files = collectFiles();
@@ -375,6 +353,7 @@ function main(): void {
     }
     checkDependenciesField(findings);
     checkContractHandlers(findings);
+    checkPanelRegistrations(files, findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');

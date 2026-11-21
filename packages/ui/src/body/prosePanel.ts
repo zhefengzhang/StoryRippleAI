@@ -97,6 +97,8 @@ const prosePanel: PanelModule = {
     id: 'prose',
     title: '正文',
     slices: ['chapters'],
+    writes: ['POST /api/review'],
+    keymap: [{ keys: 'Space（行焦点）', action: '翻这一段的判定：无→通过→退回→撤销' }],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-prose');

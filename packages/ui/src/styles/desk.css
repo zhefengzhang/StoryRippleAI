@@ -118,9 +118,58 @@ body {
 }
 
 .panel-self-check {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.check-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: var(--gap);
+}
+
+.check-wide-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table.grid.table-contract {
+    min-width: 1120px;
+}
+
+/* 端点列不得在 `GET /api/…` 中间换行（路由键是一个整体·窄了就走横向滚动） */
+table.grid.table-contract th:nth-child(1),
+table.grid.table-contract td:nth-child(1) {
+    white-space: nowrap;
+    width: 150px;
+}
+
+table.grid.table-contract td:nth-child(5) {
+    word-break: normal;
+    overflow-wrap: normal;
+    min-width: 250px;
+}
+
+table.grid.table-files {
+    min-width: 860px;
+}
+
+.cell-mono {
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+table.grid td.cell-wrap {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--ink-soft);
+    min-width: 280px;
 }
 
 .block {

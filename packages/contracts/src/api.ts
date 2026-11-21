@@ -79,6 +79,27 @@ export const chapterListSliceSchema = z.object({
 });
 export type ChapterListSlice = z.infer<typeof chapterListSliceSchema>;
 
+/** 契约行的界面读数（处理器在不在盘上是现场证据·与 `ci:arch` 同一核对项的运行期版）。 */
+export const contractRowViewSchema = z.object({
+    key: z.string(),
+    route: z.string(),
+    method: z.enum(['GET', 'POST']),
+    guard: z.enum(['none', 'pageOrigin', 'rev']),
+    writes: z.array(z.string()),
+    slices: z.array(z.string()),
+    handler: z.string(),
+    handlerExists: z.boolean(),
+    usecase: z.string(),
+    note: z.string(),
+});
+export type ContractRowView = z.infer<typeof contractRowViewSchema>;
+
+export const contractTableSliceSchema = z.object({
+    ok: z.literal(true),
+    rows: z.array(contractRowViewSchema),
+});
+export type ContractTableSlice = z.infer<typeof contractTableSliceSchema>;
+
 const apiRows = [
     {
         key: 'GET /api/health',
@@ -196,6 +217,19 @@ const apiRows = [
         handler: 'packages/server/src/features/flow/register.ts',
         usecase: 'writeFlowStep',
         note: '翻一条事务状态（只页面同源·`rev` 与现值不符＝409·强写要带 `force` 并进留痕·与旧基线 `set_flowstep` 同一口径）',
+    },
+    {
+        key: 'GET /api/contract',
+        route: '/api/contract',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: contractTableSliceSchema,
+        writes: [],
+        slices: [],
+        handler: 'packages/server/src/features/system/register.ts',
+        usecase: 'contractTable',
+        note: '全链路契约表原样外呈（路由·守卫·写哪些件·刷哪些片·处理器在不在盘上·用例）·调用链可读的唯一入口径',
     },
     {
         key: 'GET /api/slices',

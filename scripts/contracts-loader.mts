@@ -19,6 +19,9 @@ export interface ApiRowLike {
     key: string;
     route: string;
     method: string;
+    guard: string;
+    writes: readonly string[];
+    slices: readonly string[];
     req: unknown;
     res: unknown;
 }

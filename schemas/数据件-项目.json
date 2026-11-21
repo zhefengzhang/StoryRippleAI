@@ -96,7 +96,7 @@
       "type": "string"
     },
     "backup": {
-      "default": "可视化/备份",
+      "default": "tmp/备份",
       "type": "string"
     }
   },

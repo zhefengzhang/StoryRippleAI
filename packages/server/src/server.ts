@@ -28,6 +28,8 @@ export interface StartOptions {
     readonly host: string;
     /** 出码目录（`dist/`）：页面壳与 vendor 从这里静态托管。 */
     readonly uiDistDirAbs: string;
+    /** 平台仓根（绝对）：契约表里的 `handler` 相对它核对存在性。 */
+    readonly platformRootAbs: string;
     /** CSP `frame-ancestors`（插件把页面嵌进宿主侧栏时要放开到宿主源）。 */
     readonly frameAncestors?: string;
 }
@@ -63,6 +65,7 @@ function buildContext(options: StartOptions): ServerContext {
         journal: new WriteJournal(handle.absOf(handle.file.events), '写回.jsonl', logger.withScope('journal')),
         logger,
         platformVersion: options.platformVersion,
+        platformRootAbs: options.platformRootAbs,
         startedAt: Date.now(),
         frameAncestors: options.frameAncestors ?? "'self'",
     };

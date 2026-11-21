@@ -10,7 +10,7 @@ export const projectSchemaVersion = 1;
 export const dataFileCarrierSchema = z.enum(['json', 'md']);
 export type DataFileCarrier = z.infer<typeof dataFileCarrierSchema>;
 
-/** `file` 里的 `N` 是章号占位（`第N章正文.json`）·不带占位的就是实文件名。 */
+/** `file` 里的 `{chapter}` 是章号占位（`{chapter}正文.json`）·不带占位的就是实文件名。 */
 export const dataFileEntrySchema = z.object({
     kind: z.enum(dataFileKinds),
     dir: z.string().min(1),
@@ -32,7 +32,8 @@ export const projectFileSchema = z.object({
     books: z.string().default('可视化/数据/书目.json'),
     /** 事件与写回留痕目录（本地诊断件·不进版本库）。 */
     events: z.string().default('可视化/事件'),
-    backup: z.string().default('可视化/备份'),
+    /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
+    backup: z.string().default('tmp/备份'),
 });
 export type ProjectFile = z.infer<typeof projectFileSchema>;
 

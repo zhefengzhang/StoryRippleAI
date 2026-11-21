@@ -103,6 +103,8 @@ const flowPanel: PanelModule = {
     id: 'flow',
     title: '流程',
     slices: ['chapters'],
+    writes: ['POST /api/flowstep'],
+    keymap: [{ keys: 'Space（行焦点）', action: '翻这一条事务的状态：未做→部分→已做→待判（不适用不参与）' }],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-flow');

@@ -4,6 +4,7 @@
  *        形状里不得内嵌 transform／custom／date，否则 `z.toJSONSchema()` 抛「不可表示类型」；
  *        人类可读名是数据不是标识符，所以写成行的 `name` 字段，不写成对象键（命名闸门只管标识符）。 */
 import { z } from 'zod';
+import { contractRowViewSchema, contractTableSliceSchema } from './api';
 import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from './assetFile';
 import { booksFileSchema, booksSliceSchema } from './booksFile';
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
@@ -48,6 +49,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '拍切片', schema: beatsSliceSchema },
     { group: '投影', name: '批注行', schema: noteRowViewSchema },
     { group: '投影', name: '批注切片', schema: notesSliceSchema },
+    { group: '投影', name: '契约行', schema: contractRowViewSchema },
+    { group: '投影', name: '契约表', schema: contractTableSliceSchema },
     { group: '投影', name: '流程切片', schema: flowSliceSchema },
     { group: '投影', name: '流程步', schema: flowStepViewSchema },
     { group: '投影', name: '流程事务行', schema: flowTaskViewSchema },

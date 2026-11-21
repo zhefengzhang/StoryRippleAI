@@ -57,6 +57,22 @@ function findUiDist(explicit: string | null): string {
     throw new Error(`找不到出码目录（没有 index.html）：试过的路径 ${candidates.join('、')}`);
 }
 
+/** 平台仓根＝`package.json` 里 name 为 `novel-platform` 的那个目录：契约表里的 `handler` 是仓内相对路径，现场核对要拿它。 */
+function findPlatformRoot(): string {
+    const candidates = [path.resolve(import.meta.dirname, '..', '..'), process.cwd()];
+    for (const dir of candidates) {
+        const file = path.join(dir, 'package.json');
+        if (!existsSync(file)) {
+            continue;
+        }
+        const parsed = JSON.parse(readFileSync(file, 'utf8')) as { name?: string };
+        if (parsed.name === 'novel-platform') {
+            return dir;
+        }
+    }
+    return candidates[0] ?? process.cwd();
+}
+
 async function main(): Promise<void> {
     const projectArg = flagValue('--project');
     if (projectArg === null || projectArg.length === 0) {
@@ -88,6 +104,7 @@ async function main(): Promise<void> {
     const instance = await startServer({
         handle,
         platformVersion: readPlatformVersion(),
+        platformRootAbs: findPlatformRoot(),
         port,
         host,
         uiDistDirAbs,
