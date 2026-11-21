@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "designState": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string"
+    },
+    "foreshadowSource": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "time": {
+            "default": "",
+            "type": "string"
+          },
+          "location": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "time",
+          "location"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "angle": {
+            "type": "string"
+          },
+          "winBy": {
+            "type": "string"
+          },
+          "hook": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "tension": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "beats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "syn": {
+                  "type": "string"
+                },
+                "tension": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "syn",
+                "tension"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "newTerms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "angle",
+          "winBy",
+          "hook",
+          "risk",
+          "tension",
+          "beats",
+          "newTerms"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "choice": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "at": {
+              "default": "",
+              "type": "string"
+            },
+            "by": {
+              "default": "",
+              "type": "string"
+            },
+            "note": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "at",
+            "by",
+            "note"
+          ],
+          "additionalProperties": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "chapter",
+    "designState",
+    "source",
+    "foreshadowSource",
+    "by",
+    "updatedAt",
+    "batches",
+    "options",
+    "choice",
+    "rev"
+  ],
+  "additionalProperties": false
+}

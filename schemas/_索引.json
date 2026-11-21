@@ -1,5 +1,5 @@
 {
-  "生成自": "packages/contracts/src/{catalog,api}.ts",
+  "生成自": "packages/contracts/src/{catalog,api,apiViews}.ts",
   "名单": [
     {
       "group": "数据件",
@@ -113,11 +113,6 @@
     },
     {
       "group": "投影",
-      "name": "状态切片",
-      "file": "投影-状态切片.json"
-    },
-    {
-      "group": "投影",
       "name": "流程切片",
       "file": "投影-流程切片.json"
     },
@@ -167,6 +162,16 @@
       "file": "投影-项目切片.json"
     },
     {
+      "group": "投影",
+      "name": "骨架切片",
+      "file": "投影-骨架切片.json"
+    },
+    {
+      "group": "投影",
+      "name": "骨架候选行",
+      "file": "投影-骨架候选行.json"
+    },
+    {
       "group": "事件",
       "name": "变更",
       "file": "事件-变更.json"
@@ -177,5 +182,5 @@
       "file": "事件-补流.json"
     }
   ],
-  "端点数": 16
+  "端点数": 18
 }

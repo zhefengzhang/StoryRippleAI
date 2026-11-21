@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "angle": {
+      "type": "string"
+    },
+    "winBy": {
+      "type": "string"
+    },
+    "hook": {
+      "type": "string"
+    },
+    "risk": {
+      "type": "string"
+    },
+    "tension": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "syn": {
+            "type": "string"
+          },
+          "tension": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "syn",
+          "tension"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "newTerms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "angle",
+    "winBy",
+    "hook",
+    "risk",
+    "tension",
+    "beats",
+    "newTerms"
+  ],
+  "additionalProperties": false
+}

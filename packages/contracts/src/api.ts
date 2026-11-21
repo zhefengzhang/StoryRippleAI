@@ -6,11 +6,20 @@
  *        迁一条在这里加一条，不留纸面契约与实现脱节的空档；
  *        路由键（`GET /api/health`）是数据不是标识符，所以写成行的 `key` 字段、不写成对象键（命名基线只管标识符）。 */
 import { z } from 'zod';
+import {
+    chapterListSliceSchema,
+    contractTableSliceSchema,
+    type EndpointContract,
+    healthSliceSchema,
+    type SliceRouteRow,
+    sliceRoutesSliceSchema,
+} from './apiViews';
 import { changeEventSchema } from './events';
 import { beatsSliceSchema } from './design';
 import { chapterNameSchema } from './ids';
 import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from './flow';
 import { stateSliceSchema } from './stateFile';
+import { skeletonChoiceWriteRequestSchema, skeletonChoiceWriteResultSchema, skeletonSliceSchema } from './skeletonFile';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
 import {
@@ -20,91 +29,7 @@ import {
     noteWriteResultSchema,
 } from './notes';
 import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
-import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
-
-export type HttpMethod = 'GET' | 'POST';
-
-/** `pageOrigin`＝只接受页面同源提交（AI 会话不得冒充负责人写判定与状态）；`rev`＝还要带实体指纹做 409 冲突检查。 */
-export type GuardKind = 'none' | 'pageOrigin' | 'rev';
-
-/** 一条端点契约（行）：路由、方法、守卫、入出形状、写哪些数据件、刷哪些切片、处理器在哪个文件、经过哪个用例。 */
-export interface EndpointContract {
-    /** `GET /api/health` 这样的路由键——页面与服务端都用它取契约。 */
-    readonly key: string;
-    readonly route: string;
-    readonly method: HttpMethod;
-    readonly guard: GuardKind;
-    /** GET＝query·POST＝body。 */
-    readonly req: z.ZodType;
-    readonly res: z.ZodType;
-    readonly writes: readonly DataFileKind[];
-    readonly slices: readonly SliceKey[];
-    /** 处理器所在文件（`ci:arch` 核对文件存在·调用链从表里读）。 */
-    readonly handler: string;
-    /** 经过的用例（`runtime` 入口导出的名字）。 */
-    readonly usecase: string;
-    readonly note?: string;
-}
-
-export const healthSliceSchema = z.object({
-    ok: z.literal(true),
-    version: z.string(),
-    node: z.string(),
-    startedAt: z.number().int().nonnegative(),
-    uptimeMs: z.number().int().nonnegative(),
-    /** 常驻内存读数＝§十七 5 的现场证据入口（只呈读数·不作结论）。 */
-    rssBytes: z.number().int().nonnegative(),
-});
-export type HealthSlice = z.infer<typeof healthSliceSchema>;
-
-export const sliceRouteRowSchema = z.object({
-    slice: z.enum(sliceKeys),
-    route: z.string(),
-    method: z.enum(['GET', 'POST']),
-});
-export type SliceRouteRow = z.infer<typeof sliceRouteRowSchema>;
-
-export const sliceRoutesSliceSchema = z.object({
-    ok: z.literal(true),
-    slices: z.array(sliceRouteRowSchema),
-});
-export type SliceRoutesSlice = z.infer<typeof sliceRoutesSliceSchema>;
-
-/** 章名清单切片＝登记里带 `{chapter}` 的数据件在盘上实际有哪些章（页面章选择器读这一片·不写死章号）。 */
-export const chapterRowSchema = z.object({
-    chapter: chapterNameSchema,
-    /** 段数读数（选择器上标出空章·0＝这一章还没有正文）。 */
-    paras: z.number().int().nonnegative(),
-});
-export type ChapterRow = z.infer<typeof chapterRowSchema>;
-
-export const chapterListSliceSchema = z.object({
-    ok: z.literal(true),
-    kind: z.string(),
-    chapters: z.array(chapterRowSchema),
-});
-export type ChapterListSlice = z.infer<typeof chapterListSliceSchema>;
-
-/** 契约行的界面读数（处理器在不在盘上是现场证据·与 `ci:arch` 同一核对项的运行期版）。 */
-export const contractRowViewSchema = z.object({
-    key: z.string(),
-    route: z.string(),
-    method: z.enum(['GET', 'POST']),
-    guard: z.enum(['none', 'pageOrigin', 'rev']),
-    writes: z.array(z.string()),
-    slices: z.array(z.string()),
-    handler: z.string(),
-    handlerExists: z.boolean(),
-    usecase: z.string(),
-    note: z.string(),
-});
-export type ContractRowView = z.infer<typeof contractRowViewSchema>;
-
-export const contractTableSliceSchema = z.object({
-    ok: z.literal(true),
-    rows: z.array(contractRowViewSchema),
-});
-export type ContractTableSlice = z.infer<typeof contractTableSliceSchema>;
+import type { SliceKey } from './slices';
 
 const apiRows = [
     {
@@ -262,6 +187,32 @@ const apiRows = [
         handler: 'packages/server/src/features/flow/register.ts',
         usecase: 'writeFlowStep',
         note: '翻一条事务状态（只页面同源·`rev` 与现值不符＝409·强写要带 `force` 并进留痕·与旧基线 `set_flowstep` 同一口径）',
+    },
+    {
+        key: 'GET /api/skeleton',
+        route: '/api/skeleton',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: skeletonSliceSchema,
+        writes: [],
+        slices: ['skeleton'],
+        handler: 'packages/server/src/features/skeleton/register.ts',
+        usecase: 'skeletonSlice',
+        note: '选型评审台读的那一份（候选按旧基线上限归一·含选型留痕与批坐标）',
+    },
+    {
+        key: 'POST /api/skeleton',
+        route: '/api/skeleton',
+        method: 'POST',
+        guard: 'rev',
+        req: skeletonChoiceWriteRequestSchema,
+        res: skeletonChoiceWriteResultSchema,
+        writes: ['skeleton'],
+        slices: ['skeleton', 'chapters'],
+        handler: 'packages/server/src/features/skeleton/register.ts',
+        usecase: 'writeSkeletonChoice',
+        note: '选型与撤回只由负责人在页面上做（AI 与脚本不得代写·旧基线 `/api/studio/skeleton` 同口径）',
     },
     {
         key: 'GET /api/contract',

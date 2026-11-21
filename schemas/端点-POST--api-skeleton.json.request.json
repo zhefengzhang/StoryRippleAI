@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "op": {
+      "type": "string",
+      "enum": [
+        "choose",
+        "unpick"
+      ]
+    },
+    "id": {
+      "default": "",
+      "type": "string"
+    },
+    "note": {
+      "default": "",
+      "type": "string"
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "chapter",
+    "op",
+    "id",
+    "note",
+    "rev",
+    "force"
+  ],
+  "additionalProperties": false
+}

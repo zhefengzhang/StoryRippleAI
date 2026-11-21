@@ -28,6 +28,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '剧情总监（候选）与负责人（选型）',
+        writeApi: 'POST /api/skeleton',
+        note: '选型与撤回只页面同源；候选落件（旧基线 op=options 的兵底通道）未迁',
     },
     { kind: 'design', dir: '章节创作', file: '{chapter}剧情.json', carrier: 'json', role: '真源', owner: '剧情总监' },
     {

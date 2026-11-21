@@ -4,7 +4,7 @@
  *        形状里不得内嵌 transform／custom／date，否则 `z.toJSONSchema()` 抛「不可表示类型」；
  *        人类可读名是数据不是标识符，所以写成行的 `name` 字段，不写成对象键（命名闸门只管标识符）。 */
 import { z } from 'zod';
-import { contractRowViewSchema, contractTableSliceSchema } from './api';
+import { contractRowViewSchema, contractTableSliceSchema } from './apiViews';
 import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from './assetFile';
 import { booksFileSchema, booksSliceSchema } from './booksFile';
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
@@ -17,7 +17,7 @@ import { prefsFileSchema } from './prefsFile';
 import { projectFileSchema, projectSliceSchema } from './project';
 import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './prose';
 import { chapterReviewFileSchema, reviewEntrySchema, reviewResolutionSchema } from './review';
-import { chapterSkeletonFileSchema } from './skeletonFile';
+import { chapterSkeletonFileSchema, skeletonOptionViewSchema, skeletonSliceSchema } from './skeletonFile';
 import { sessReqFileSchema } from './sessreqFile';
 import { sessionPartitionFileSchema } from './sessionsFile';
 import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
@@ -52,7 +52,6 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '状态切片', schema: stateSliceSchema },
     { group: '投影', name: '契约行', schema: contractRowViewSchema },
     { group: '投影', name: '契约表', schema: contractTableSliceSchema },
-    { group: '投影', name: '状态切片', schema: stateSliceSchema },
     { group: '投影', name: '流程切片', schema: flowSliceSchema },
     { group: '投影', name: '流程步', schema: flowStepViewSchema },
     { group: '投影', name: '流程事务行', schema: flowTaskViewSchema },
@@ -63,6 +62,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '伏笔行', schema: foreshadowRowViewSchema },
     { group: '投影', name: '书目切片', schema: booksSliceSchema },
     { group: '投影', name: '项目切片', schema: projectSliceSchema },
+    { group: '投影', name: '骨架切片', schema: skeletonSliceSchema },
+    { group: '投影', name: '骨架候选行', schema: skeletonOptionViewSchema },
     { group: '事件', name: '变更', schema: changeEventSchema },
     { group: '事件', name: '补流', schema: changeFeedSchema },
 ];

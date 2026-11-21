@@ -1,0 +1,90 @@
+/** 契约表的公共形状与界面读数（端点行的类型、进程与清单类响应、契约表自身的投影）。
+ *  使用时机：`api.ts` 的行按这里的 `EndpointContract` 写；界面与闸门读这里的投影形状。
+ *  限制：这里只放「与具体路由无关」的形状，路由行本身只在 `api.ts` 登记一处（§十七 2）。 */
+import { z } from 'zod';
+import { chapterNameSchema } from './ids';
+import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
+
+export type HttpMethod = 'GET' | 'POST';
+
+/** `pageOrigin`＝只接受页面同源提交（AI 会话不得冒充负责人写判定与状态）；`rev`＝还要带实体指纹做 409 冲突检查。 */
+export type GuardKind = 'none' | 'pageOrigin' | 'rev';
+
+/** 一条端点契约（行）：路由、方法、守卫、入出形状、写哪些数据件、刷哪些切片、处理器在哪个文件、经过哪个用例。 */
+export interface EndpointContract {
+    /** `GET /api/health` 这样的路由键——页面与服务端都用它取契约。 */
+    readonly key: string;
+    readonly route: string;
+    readonly method: HttpMethod;
+    readonly guard: GuardKind;
+    /** GET＝query·POST＝body。 */
+    readonly req: z.ZodType;
+    readonly res: z.ZodType;
+    readonly writes: readonly DataFileKind[];
+    readonly slices: readonly SliceKey[];
+    /** 处理器所在文件（`ci:arch` 核对文件存在·调用链从表里读）。 */
+    readonly handler: string;
+    /** 经过的用例（`runtime` 入口导出的名字）。 */
+    readonly usecase: string;
+    readonly note?: string;
+}
+
+export const healthSliceSchema = z.object({
+    ok: z.literal(true),
+    version: z.string(),
+    node: z.string(),
+    startedAt: z.number().int().nonnegative(),
+    uptimeMs: z.number().int().nonnegative(),
+    /** 常驻内存读数＝§十七 5 的现场证据入口（只呈读数·不作结论）。 */
+    rssBytes: z.number().int().nonnegative(),
+});
+export type HealthSlice = z.infer<typeof healthSliceSchema>;
+
+export const sliceRouteRowSchema = z.object({
+    slice: z.enum(sliceKeys),
+    route: z.string(),
+    method: z.enum(['GET', 'POST']),
+});
+export type SliceRouteRow = z.infer<typeof sliceRouteRowSchema>;
+
+export const sliceRoutesSliceSchema = z.object({
+    ok: z.literal(true),
+    slices: z.array(sliceRouteRowSchema),
+});
+export type SliceRoutesSlice = z.infer<typeof sliceRoutesSliceSchema>;
+
+/** 章名清单切片＝登记里带 `{chapter}` 的数据件在盘上实际有哪些章（页面章选择器读这一片·不写死章号）。 */
+export const chapterRowSchema = z.object({
+    chapter: chapterNameSchema,
+    /** 段数读数（选择器上标出空章·0＝这一章还没有正文）。 */
+    paras: z.number().int().nonnegative(),
+});
+export type ChapterRow = z.infer<typeof chapterRowSchema>;
+
+export const chapterListSliceSchema = z.object({
+    ok: z.literal(true),
+    kind: z.string(),
+    chapters: z.array(chapterRowSchema),
+});
+export type ChapterListSlice = z.infer<typeof chapterListSliceSchema>;
+
+/** 契约行的界面读数（处理器在不在盘上是现场证据·与 `ci:arch` 同一核对项的运行期版）。 */
+export const contractRowViewSchema = z.object({
+    key: z.string(),
+    route: z.string(),
+    method: z.enum(['GET', 'POST']),
+    guard: z.enum(['none', 'pageOrigin', 'rev']),
+    writes: z.array(z.string()),
+    slices: z.array(z.string()),
+    handler: z.string(),
+    handlerExists: z.boolean(),
+    usecase: z.string(),
+    note: z.string(),
+});
+export type ContractRowView = z.infer<typeof contractRowViewSchema>;
+
+export const contractTableSliceSchema = z.object({
+    ok: z.literal(true),
+    rows: z.array(contractRowViewSchema),
+});
+export type ContractTableSlice = z.infer<typeof contractTableSliceSchema>;

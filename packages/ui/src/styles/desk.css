@@ -851,3 +851,150 @@ table.grid.table-mech {
         flex: 0 0 auto;
     }
 }
+
+/* 骨架面＝选型评审台（候选卡片与张力曲线·只呈读数不作结论）。 */
+.panel-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.panel-skeleton .panel-bar {
+    flex-wrap: wrap;
+}
+
+.panel-skeleton .panel-body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    align-items: stretch;
+}
+
+.sk-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    background: var(--surface);
+}
+
+.sk-card.chosen {
+    border-color: var(--ok);
+    box-shadow: 0 0 0 1px var(--ok) inset;
+}
+
+.sk-card-head {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+}
+
+.sk-card-id {
+    font-family: var(--mono);
+    font-weight: 600;
+}
+
+.sk-card-title {
+    font-weight: 600;
+}
+
+.sk-spark {
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 36px;
+    margin: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.sk-spark-bar {
+    flex: 1 1 auto;
+    max-width: 10px;
+    min-width: 3px;
+    background: var(--accent);
+    opacity: 0.72;
+    border-radius: 2px 2px 0 0;
+}
+
+.sk-field {
+    margin-top: 8px;
+}
+
+.sk-field.clamped {
+    cursor: pointer;
+}
+
+.sk-field.clamped > .sk-field-label::after {
+    content: ' · 点开展开';
+    color: var(--accent);
+    font-size: 11px;
+}
+
+.sk-field.clamped.open > .sk-field-label::after {
+    content: ' · 点击收起';
+}
+
+.sk-field.clamped:not(.open) > .sk-field-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sk-field-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.sk-field-text {
+    white-space: pre-wrap;
+}
+
+.sk-card-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.sk-card-acts {
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.sk-batches {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+}
+
+.sk-batches-title {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+}
+
+.sk-batch {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.sk-batch-id {
+    font-weight: 600;
+}
+
+.sk-batch-time {
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+.sk-batch-loc {
+    color: var(--ink-soft);
+}

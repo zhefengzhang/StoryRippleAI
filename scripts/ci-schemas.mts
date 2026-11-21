@@ -35,7 +35,11 @@ function buildExpected(mod: ContractsModule): Map<string, string> {
     }));
     files.set(
         '_索引.json',
-        render({ 生成自: 'packages/contracts/src/{catalog,api}.ts', 名单: index, 端点数: mod.apiRowsByRoute.length })
+        render({
+            生成自: 'packages/contracts/src/{catalog,api,apiViews}.ts',
+            名单: index,
+            端点数: mod.apiRowsByRoute.length,
+        })
     );
     return files;
 }
