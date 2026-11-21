@@ -9,5 +9,6 @@ export * from './notes/noteHitsPara';
 export * from './review/beatReviewHash';
 export * from './review/planReviewWrite';
 export * from './review/resolveReviewState';
+export * from './state/assembleStateSlice';
 export * from './prose/assembleProseSlice';
 export * from './prose/projectProseRow';

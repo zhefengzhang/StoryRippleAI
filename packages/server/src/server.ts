@@ -15,6 +15,7 @@ import { register as registerFlow } from '@server/features/flow/register';
 import { register as registerNotes } from '@server/features/notes/register';
 import { register as registerProject } from '@server/features/project/register';
 import { register as registerProse } from '@server/features/prose/register';
+import { register as registerState } from '@server/features/state/register';
 import { register as registerReview } from '@server/features/review/register';
 import { register as registerSystem } from '@server/features/system/register';
 import { errorEnvelope, sendJson } from '@server/http/respond';
@@ -50,6 +51,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'notes', register: registerNotes },
     { name: 'prose', register: registerProse },
     { name: 'flow', register: registerFlow },
+    { name: 'state', register: registerState },
     { name: 'review', register: registerReview },
     { name: 'feed', register: registerFeed },
 ];

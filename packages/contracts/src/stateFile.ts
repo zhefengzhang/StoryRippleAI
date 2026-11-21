@@ -2,6 +2,7 @@
  *  使用时机：新会话 P0 只读这一件；平台的章列表与「告警」条读 `token`／`alerts`。
  *  限制：汇总数字（拍数／字数／已交付）只写在这一件的 `token` 里，别处一律引用——契约不复制数字。 */
 import { z } from 'zod';
+import { chapterNameSchema, contentHashSchema } from './ids';
 
 export const stateTokenSchema = z.looseObject({
     beats: z.number().int().nonnegative().optional(),
@@ -49,3 +50,30 @@ export const chapterStateFileSchema = z.looseObject({
     updatedAt: z.string().default(''),
 });
 export type ChapterStateFile = z.infer<typeof chapterStateFileSchema>;
+
+/** 机械核对读数一行（旧件里 `mechCheck` 是个形状不定的对象，界面只拿得到「名字＋值」）。
+ *  值一律在投影层现格式化成字符串（界面不再猜形状·§十七 3）。 */
+export const mechCheckRowSchema = z.object({
+    name: z.string(),
+    value: z.string(),
+});
+export type MechCheckRow = z.infer<typeof mechCheckRowSchema>;
+
+/** 状态切片＝状态件的界面读数（汇总数字只引用 `token`·不在别处再算一遍·§0.8）。
+ *  `authorFixed`/`lessons` 的新旧混写在这一层归一成字符串行（界面只吃一种形状）。 */
+export const stateSliceSchema = z.object({
+    chapter: chapterNameSchema,
+    statusLine: z.string(),
+    token: stateTokenSchema,
+    openItems: z.array(stateOpenItemSchema),
+    review: z.array(z.string()),
+    weakSpots: z.array(z.string()),
+    mechCheck: z.array(mechCheckRowSchema),
+    authorFixed: z.array(z.string()),
+    lessons: z.array(z.string()),
+    alerts: z.array(stateAlertSchema),
+    updatedAt: z.string(),
+    /** 整件指纹（界面显示与补流对账用）。 */
+    rev: contentHashSchema,
+});
+export type StateSlice = z.infer<typeof stateSliceSchema>;

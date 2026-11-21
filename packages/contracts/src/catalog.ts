@@ -20,7 +20,7 @@ import { chapterReviewFileSchema, reviewEntrySchema, reviewResolutionSchema } fr
 import { chapterSkeletonFileSchema } from './skeletonFile';
 import { sessReqFileSchema } from './sessreqFile';
 import { sessionPartitionFileSchema } from './sessionsFile';
-import { chapterStateFileSchema } from './stateFile';
+import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
 
 /** 名单的一行：分组（决定 `schemas/` 里的目录前缀）＋人类可读名＋形状。 */
 export interface SchemaCatalogRow {
@@ -49,8 +49,10 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '拍切片', schema: beatsSliceSchema },
     { group: '投影', name: '批注行', schema: noteRowViewSchema },
     { group: '投影', name: '批注切片', schema: notesSliceSchema },
+    { group: '投影', name: '状态切片', schema: stateSliceSchema },
     { group: '投影', name: '契约行', schema: contractRowViewSchema },
     { group: '投影', name: '契约表', schema: contractTableSliceSchema },
+    { group: '投影', name: '状态切片', schema: stateSliceSchema },
     { group: '投影', name: '流程切片', schema: flowSliceSchema },
     { group: '投影', name: '流程步', schema: flowStepViewSchema },
     { group: '投影', name: '流程事务行', schema: flowTaskViewSchema },

@@ -10,6 +10,7 @@ import { changeEventSchema } from './events';
 import { beatsSliceSchema } from './design';
 import { chapterNameSchema } from './ids';
 import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from './flow';
+import { stateSliceSchema } from './stateFile';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
 import { notesSliceSchema } from './notes';
@@ -191,6 +192,19 @@ const apiRows = [
         handler: 'packages/server/src/features/review/register.ts',
         usecase: 'writeReviewEntry',
         note: '显式判定写入（`state` 空＝撤销删键）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
+    },
+    {
+        key: 'GET /api/state',
+        route: '/api/state',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: stateSliceSchema,
+        writes: [],
+        slices: ['state'],
+        handler: 'packages/server/src/features/state/register.ts',
+        usecase: 'stateSlice',
+        note: '状态面切片＝状态件投影（断点令牌·未闭合事项·审查与验收·机械核对·告警·汇总数字只引用 `token`）',
     },
     {
         key: 'GET /api/flow',

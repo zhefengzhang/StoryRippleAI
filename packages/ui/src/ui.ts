@@ -2,6 +2,7 @@
  *  使用时机：`index.html` 以 `<script type="module" src="./ui.js">` 载入本文件的产物。
  *  限制：这里只装配，不写业务；导航与面板都由注册表生成（中心文件不随功能增长）。 */
 import type { ProjectSlice } from '@contracts';
+import { toChapterRef } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import type { ChapterChoice } from '@ui/common/panelSlot';
@@ -52,12 +53,26 @@ function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): voi
     statusLine.dataset.level = level;
 }
 
-let sharedChapter: string = '';
+/** 章号可以写在查询里（`/state?chapter=第16章`·也认 `16`）：链接能直达「某一章的某一屏」·
+ *  与旧平台的 `?chapter=` 写法一致（负责人在旧页面上就是这么跳的）。写法不合法就不认。 */
+function chapterFromUrl(): string | null {
+    const raw = new URLSearchParams(window.location.search).get('chapter');
+    if (raw === null || raw === '') {
+        return null;
+    }
+    return toChapterRef(raw);
+}
+
+let sharedChapter: string = chapterFromUrl() ?? '';
 
 const chapterChoice: ChapterChoice = {
     current: () => sharedChapter,
     set: (next) => {
         sharedChapter = next;
+        // 选章同时把查询写回地址栏（不刷新）：刷新保持这一章、链接可分享、插件侧半能直达。
+        const url = new URL(window.location.href);
+        url.searchParams.set('chapter', next);
+        window.history.replaceState(null, '', url);
     },
 };
 
