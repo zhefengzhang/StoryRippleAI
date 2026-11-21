@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "lib": {
+      "type": "string",
+      "enum": [
+        "角色库",
+        "种族库",
+        "组织库",
+        "场景库",
+        "道具库"
+      ]
+    },
+    "area": {
+      "type": "string",
+      "enum": [
+        "已入文",
+        "待入文",
+        "候选"
+      ]
+    },
+    "name": {
+      "default": "",
+      "type": "string"
+    },
+    "offset": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "limit": {
+      "default": 300,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 4000
+    }
+  },
+  "required": [
+    "name",
+    "offset",
+    "limit"
+  ],
+  "additionalProperties": false
+}

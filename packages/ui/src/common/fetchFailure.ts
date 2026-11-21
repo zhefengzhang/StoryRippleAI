@@ -10,6 +10,14 @@ export interface FetchFailure {
     clear(): void;
 }
 
+/** 取数看门狗：超过 `ms` 没回来就把「超时」抛出去（界面显性报错·不静默空屏）。
+ *  使用时机：面板取切片时 `Promise.race([requestApi(…), timeoutAfter(8000, '取数超时')])`。 */
+export function timeoutAfter(ms: number, message: string): Promise<never> {
+    return new Promise((_resolve, reject) => {
+        window.setTimeout(() => reject(new Error(`${message}（超过 ${ms / 1000} 秒没回）`)), ms);
+    });
+}
+
 export function createFetchFailure(label: string, onRetry: () => void): FetchFailure {
     const node = el('div', 'fetch-fail');
     node.hidden = true;

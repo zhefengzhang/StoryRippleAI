@@ -122,7 +122,7 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'md',
         role: '真源',
         owner: '各库归属会话',
-        note: '五库同构：库/区/一X一档',
+        note: '五库同构：库/区/一X一档；新平台本期只读（`GET /api/assets` 清单＋`GET /api/asset` 全文）·写回与整文件删除归档未迁',
     },
     {
         kind: 'worldview',

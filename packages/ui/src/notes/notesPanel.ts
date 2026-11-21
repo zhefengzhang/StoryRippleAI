@@ -10,7 +10,7 @@ import { createChapterPicker } from '@ui/common/chapterPicker';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import { renderNoteRow, targetKind } from './noteRows';
 import { createConflictBar } from '@ui/common/conflictBar';
-import { createFetchFailure } from '@ui/common/fetchFailure';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { el } from '@ui/common/cells';
 import { ApiError, requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -132,7 +132,10 @@ const panel: PanelModule = {
         async function loadNotes(): Promise<void> {
             summary.textContent = `${chapter} · 取批注中…`;
             try {
-                const slice = await requestApi('GET /api/notes', { chapter });
+                const slice = await Promise.race([
+                    requestApi('GET /api/notes', { chapter }),
+                    timeoutAfter(8000, '取本章批注超时'),
+                ]);
                 rows = slice.rows;
                 failure.clear();
                 paint();

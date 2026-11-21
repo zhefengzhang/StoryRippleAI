@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "carrier": {
+      "type": "string",
+      "enum": [
+        "json",
+        "md"
+      ]
+    },
+    "text": {
+      "default": "",
+      "type": "string"
+    },
+    "fields": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "path",
+    "carrier",
+    "text",
+    "fields",
+    "rev"
+  ],
+  "additionalProperties": false
+}

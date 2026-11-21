@@ -2,3 +2,4 @@
  *  限制：这里只调 `domain` 的规则与用例，不写复杂业务规则（§六）；可用 `node:fs`，但只有服务端与 CLI 引得到这一层。 */
 export * from './registry';
 export * from './jsonStore';
+export * from './assetIndex';

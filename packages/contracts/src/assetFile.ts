@@ -9,6 +9,16 @@ export type AssetLib = (typeof assetLibs)[number];
 export const assetAreas = ['已入文', '待入文', '候选'] as const;
 export type AssetArea = (typeof assetAreas)[number];
 
+/** 库名守卫（查询参数先过这一关）。 */
+export function isAssetLib(raw: unknown): raw is AssetLib {
+    return typeof raw === 'string' && (assetLibs as readonly string[]).includes(raw);
+}
+
+/** 区名守卫。 */
+export function isAssetArea(raw: unknown): raw is AssetArea {
+    return typeof raw === 'string' && (assetAreas as readonly string[]).includes(raw);
+}
+
 export const assetCarrierSchema = z.enum(['json', 'md']);
 export type AssetCarrier = z.infer<typeof assetCarrierSchema>;
 
@@ -36,6 +46,25 @@ export const assetListSliceSchema = z.object({
     limit: z.number().int().positive(),
 });
 export type AssetListSlice = z.infer<typeof assetListSliceSchema>;
+
+/** 资产面取数入参（库／区／名称子串·服务端筛与分页·旧基线 `_get_api_studio_assets` 同口径）。
+ *  限制：缺 `lib`／`area`＝不筛那一轴（不在 enum 里放空串默认值·空串过不了 enum）。
+ *  索引行不带 `category`／`tags`／`hash`：那三样要读正文才能填，1,500 行一次读不起（旧基线同口径：清单只给名字与位置）。
+ *  点开卡面才读全文并给 `rev`＝全文指纹。 */
+export const assetListRequestSchema = z.object({
+    lib: z.enum(assetLibs).optional(),
+    area: z.enum(assetAreas).optional(),
+    name: z.string().default(''),
+    offset: z.coerce.number().int().nonnegative().default(0),
+    limit: z.coerce.number().int().positive().max(4000).default(300),
+});
+export type AssetListRequest = z.input<typeof assetListRequestSchema>;
+
+/** 卡面取数入参（只认项目内路径·越界与不在资产库前缀里一律拒）。 */
+export const assetCardRequestSchema = z.object({
+    path: z.string().min(1),
+});
+export type AssetCardRequest = z.infer<typeof assetCardRequestSchema>;
 
 /** 抽屉里的卡面全文（md 载体＝原文文本·json 载体＝结构化字段）。 */
 export const assetCardViewSchema = z.object({

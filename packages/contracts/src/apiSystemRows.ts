@@ -10,6 +10,7 @@ import {
     sliceRoutesSliceSchema,
 } from './apiViews';
 import { changeEventSchema } from './events';
+import { assetCardRequestSchema, assetCardViewSchema, assetListRequestSchema, assetListSliceSchema } from './assetFile';
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
 import { projectSliceSchema } from './project';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
@@ -110,6 +111,32 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/feed/register.ts',
         usecase: 'subscribeFeed',
         note: 'SSE·每一帧是一个 changeEvent·`req.on(close)` 强制注销订阅',
+    },
+    {
+        key: 'GET /api/assets',
+        route: '/api/assets',
+        method: 'GET',
+        guard: 'none',
+        req: assetListRequestSchema,
+        res: assetListSliceSchema,
+        writes: [],
+        slices: ['assets'],
+        handler: 'packages/server/src/features/asset/register.ts',
+        usecase: 'assetList',
+        note: '五库三区清单＝扫盘生成（筛与分页都在服务端·旧基线 `/api/studio/assets` 同口径）',
+    },
+    {
+        key: 'GET /api/asset',
+        route: '/api/asset',
+        method: 'GET',
+        guard: 'none',
+        req: assetCardRequestSchema,
+        res: assetCardViewSchema,
+        writes: [],
+        slices: ['assets'],
+        handler: 'packages/server/src/features/asset/register.ts',
+        usecase: 'assetCard',
+        note: '点开一份资产档才读全文（带全文指纹 rev）·越界与不在资产库前缀＝拒',
     },
     {
         key: 'GET /api/sessions',

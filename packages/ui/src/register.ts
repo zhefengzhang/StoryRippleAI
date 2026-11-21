@@ -6,6 +6,7 @@ import { createBeatsPanel } from '@ui/plot/beatsPanel';
 import { createSkeletonPanel } from '@ui/design/skeletonPanel';
 import { createFlowPanel } from '@ui/flow/flowPanel';
 import { createProsePanel } from '@ui/body/prosePanel';
+import { createAssetsPanel } from '@ui/assets/assetsPanel';
 import { createSelfCheckPanel } from '@ui/desk/selfCheckPanel';
 import { createStatePanel } from '@ui/state/statePanel';
 import { createNotesPanel } from '@ui/notes/notesPanel';
@@ -19,5 +20,6 @@ export function registerPanels(registry: PanelRegistry): void {
     registry.add(createNotesPanel());
     registry.add(createStatePanel());
     registry.add(createSessionsPanel());
+    registry.add(createAssetsPanel());
     registry.add(createSelfCheckPanel());
 }
