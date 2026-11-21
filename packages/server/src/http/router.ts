@@ -135,6 +135,7 @@ export class Router {
             // 处理器自报的客户端错误＝它给的状态码（400/409）；其余＝500。
             const status =
                 error instanceof ClientRequestError ? error.status : error instanceof DataFileMissingError ? 404 : 500;
+            const extra = error instanceof ClientRequestError ? (error.detail ?? {}) : {};
             this._ctx.logger.error('端点处理失败', { key: row.key, path: pathname, error: message });
             void this._ctx.journal.append({
                 at: new Date().toISOString(),
@@ -143,7 +144,7 @@ export class Router {
                 status,
                 error: message,
             });
-            sendJson(res, status, errorEnvelope(status, message));
+            sendJson(res, status, { ...errorEnvelope(status, message), ...extra });
             return true;
         }
     }

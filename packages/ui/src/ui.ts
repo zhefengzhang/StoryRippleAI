@@ -4,6 +4,7 @@
 import type { ProjectSlice } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import type { ChapterChoice } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
 import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/common/store';
@@ -51,7 +52,16 @@ function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): voi
     statusLine.dataset.level = level;
 }
 
-const ctx: UiContext = { store, feed, notify };
+let sharedChapter: string = '';
+
+const chapterChoice: ChapterChoice = {
+    current: () => sharedChapter,
+    set: (next) => {
+        sharedChapter = next;
+    },
+};
+
+const ctx: UiContext = { store, feed, chapter: chapterChoice, notify };
 
 let current: PanelModule | null = null;
 

@@ -4,9 +4,13 @@
 export class ClientRequestError extends Error {
     public readonly status: number;
 
-    public constructor(status: number, message: string) {
+    /** 要并进错误信封的额外读数（409 回现值 `now` 这类·页面据此提醒「已被别处改过」）。 */
+    public readonly detail: Record<string, unknown> | undefined;
+
+    public constructor(status: number, message: string, detail?: Record<string, unknown>) {
         super(message);
         this.status = status;
         this.name = 'ClientRequestError';
+        this.detail = detail;
     }
 }

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "rel": {
+      "type": "string"
+    },
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "tid": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "done",
+        "partial",
+        "todo",
+        "na",
+        "unknown"
+      ]
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "tid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "default": "",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "done",
+            "partial",
+            "todo",
+            "na",
+            "unknown"
+          ]
+        },
+        "owner": {
+          "default": "",
+          "type": "string"
+        },
+        "evidence": {
+          "default": "",
+          "type": "string"
+        },
+        "updatedAt": {
+          "default": "",
+          "type": "string"
+        },
+        "h": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "tid",
+        "title",
+        "state",
+        "owner",
+        "evidence",
+        "updatedAt",
+        "h"
+      ],
+      "additionalProperties": {}
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "backupRel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "forced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "rel",
+    "chapter",
+    "tid",
+    "state",
+    "task",
+    "attempts",
+    "backupRel",
+    "forced"
+  ],
+  "additionalProperties": false
+}

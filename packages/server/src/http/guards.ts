@@ -33,7 +33,7 @@ export function checkPageOrigin(req: IncomingMessage, res: ServerResponse, ctx: 
     ctx.logger.warn('非页面同源提交被拒', fields);
     void ctx.journal.append({
         at: new Date().toISOString(),
-        route: req.url ?? '',
+        route: `${req.method ?? 'GET'} ${(req.url ?? '').split('?')[0] ?? ''}`,
         ok: false,
         status: 403,
         error: '非页面同源',

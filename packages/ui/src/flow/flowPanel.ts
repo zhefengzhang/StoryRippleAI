@@ -1,0 +1,203 @@
+/** 流程面板＝本章九步流程的事务状态（旧平台「九步窗」在新架构上的对应面·第三条真数据链＋第二条写回链）。
+ *  使用时机：导航选到「流程」时挂载；章名清单与其他面板共用同一个选择器（`common/chapterPicker`）。
+ *  限制：这里只呈读数与翻状态（九步流程的事务状态只由负责人在页面上翻·AI 会话不改·§0.2）；
+ *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
+ *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待判·不适用不参与轮转）。 */
+import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
+import { createChapterPicker } from '@ui/common/chapterPicker';
+import { el } from '@ui/common/cells';
+import { ApiError, requestApi } from '@ui/common/requestApi';
+import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+
+const stateLabels: Record<FlowState, string> = {
+    done: '☑ 已做',
+    partial: '◇ 部分',
+    todo: '☐ 未做',
+    unknown: '? 待判',
+    na: '— 不适用',
+};
+
+/** 轮转序与旧页面一致（`na` 不参与轮转）。 */
+const cycleOrder: readonly FlowState[] = ['todo', 'partial', 'done', 'unknown'];
+
+function nextState(current: FlowState): FlowState {
+    if (current === 'na') {
+        return 'na';
+    }
+    const index = cycleOrder.indexOf(current);
+    return index < 0 ? 'todo' : cycleOrder[(index + 1) % cycleOrder.length]!;
+}
+
+function circ(index: number): string {
+    return '①②③④⑤⑥⑦⑧⑨'[index - 1] ?? String(index);
+}
+
+function renderSteps(host: HTMLElement, slice: FlowSlice, selected: number, onPick: (id: number) => void): void {
+    for (const step of slice.steps) {
+        const item = el('button', step.id === selected ? 'flow-step active' : 'flow-step');
+        item.setAttribute('type', 'button');
+        const open = step.tasks.filter((task) => task.state === 'todo' || task.state === 'partial').length;
+        item.append(
+            el('span', 'flow-step-no', circ(step.id)),
+            el('span', 'flow-step-name', step.name),
+            el('span', open > 0 ? 'flow-step-open' : 'flow-step-done', open > 0 ? `${open} 待处理` : '清完')
+        );
+        item.title = `第 ${step.id} 步 · 步状态 ${stateLabels[step.state]} · 事务 ${step.tasks.length} 条`;
+        item.addEventListener('click', () => onPick(step.id));
+        host.append(item);
+    }
+}
+
+function renderTasks(
+    host: HTMLElement,
+    slice: FlowSlice,
+    selected: number,
+    onFlip: (task: FlowTaskView, next: FlowState) => void
+): void {
+    const step = slice.steps.find((candidate) => candidate.id === selected) ?? slice.steps[0];
+    if (step === undefined) {
+        host.append(el('div', 'panel-empty', '这一章的流程件里没有步'));
+        return;
+    }
+    host.append(el('h3', 'flow-tasks-title', `${circ(step.id)} ${step.name} · 事务 ${step.tasks.length} 条`));
+    for (const task of step.tasks) {
+        const row = el('div', 'flow-task');
+        row.tabIndex = 0;
+        const main = el('div', 'flow-task-main');
+        main.append(el('div', 'flow-task-title', task.title || task.tid));
+        const evidence = el(
+            'div',
+            task.evidence ? 'flow-task-evidence' : 'flow-task-evidence empty',
+            task.evidence || '（无证据）'
+        );
+        evidence.title = task.evidence
+            ? `证据（流程件里的 evidence）：${task.evidence}`
+            : '流程件里这一条没有 evidence';
+        main.append(evidence);
+        const meta = el('div', 'flow-task-meta');
+        meta.append(
+            el('span', null, `id ${task.tid}`),
+            el('span', null, task.owner ? `归属 ${task.owner}` : '归属未标'),
+            el('span', null, `更新 ${task.updatedAt || '—'}`)
+        );
+        main.append(meta);
+        const button = el('button', `flow-chip chip-${task.state} flow-flip`, stateLabels[task.state]);
+        button.setAttribute('type', 'button');
+        button.title = `点一下翻到「${stateLabels[nextState(task.state)]}」·这一行当前指纹 ${task.h}·焦点在行上时 Space 同这一钮`;
+        button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            onFlip(task, nextState(task.state));
+        });
+        row.append(main, button);
+        row.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                onFlip(task, nextState(task.state));
+            }
+        });
+        host.append(row);
+    }
+}
+
+const flowPanel: PanelModule = {
+    id: 'flow',
+    title: '流程',
+    slices: ['chapters'],
+
+    mount(host: HTMLElement, ctx: UiContext): void {
+        const wrap = el('div', 'panel-flow');
+        const bar = el('div', 'panel-bar');
+        const picker = createChapterPicker('flow', ctx.chapter);
+        const summary = el('span', 'panel-summary');
+        bar.append(el('span', 'bar-label', '章'), picker.node, summary);
+        const body = el('div', 'flow-body');
+        const stepsHost = el('div', 'flow-steps');
+        const tasksHost = el('div', 'flow-tasks');
+        body.append(stepsHost, tasksHost);
+        wrap.append(bar, body);
+        host.append(wrap);
+
+        let chapter: string = '';
+        let slice: FlowSlice | null = null;
+        let selected: number = 0;
+
+        const paint = (): void => {
+            if (slice === null) {
+                return;
+            }
+            stepsHost.replaceChildren();
+            tasksHost.replaceChildren();
+            renderSteps(stepsHost, slice, selected, (id) => {
+                selected = id;
+                paint();
+            });
+            renderTasks(tasksHost, slice, selected, flip);
+            summary.textContent = `${slice.chapter} · 待你处理 ${slice.openTasks} · 待判 ${slice.unknownTasks} · 不适用 ${slice.naTasks} · 当前第 ${slice.currentStep} 步 · 设计已立 ${
+                slice.designState ? '是' : '否'
+            } · 已入档 ${slice.archived ? '是' : '否'}`;
+        };
+
+        const loadFlow = async (): Promise<void> => {
+            if (chapter === '') {
+                return;
+            }
+            try {
+                slice = await requestApi('GET /api/flow', { chapter });
+                if (selected === 0 || !slice.steps.some((step) => step.id === selected)) {
+                    selected = slice.currentStep > 0 ? slice.currentStep : (slice.steps[0]?.id ?? 0);
+                }
+                paint();
+            } catch (error) {
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            }
+        };
+
+        const flip = (task: FlowTaskView, next: FlowState): void => {
+            void requestApi('POST /api/flowstep', { chapter, tid: task.tid, state: next, rev: task.h })
+                .then(() => {
+                    ctx.notify(`事务 ${task.tid} → ${stateLabels[next]}（已写回流程件）`);
+                    return loadFlow();
+                })
+                .catch(async (error: unknown) => {
+                    if (error instanceof ApiError && error.status === 409) {
+                        const nowValue = error.detail['now'];
+                        ctx.notify(
+                            `${error.message}（服务端现值 ${typeof nowValue === 'string' ? nowValue : '未给'}）·已重取这一屏`,
+                            'warn'
+                        );
+                        await loadFlow();
+                        return;
+                    }
+                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                });
+        };
+
+        picker.onChange((next) => {
+            chapter = next;
+            selected = 0;
+            void loadFlow();
+        });
+
+        void (async () => {
+            try {
+                chapter = await picker.load((reason) => {
+                    summary.textContent = reason;
+                });
+                await loadFlow();
+            } catch (error) {
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            }
+        })();
+
+        const unsubscribe = ctx.store.subscribe('flow', () => {
+            void loadFlow();
+        });
+        flowPanel.unmount = () => {
+            unsubscribe();
+        };
+    },
+};
+
+export function createFlowPanel(): PanelModule {
+    return flowPanel;
+}

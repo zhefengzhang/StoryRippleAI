@@ -6,10 +6,18 @@ import type { FeedClient } from '@ui/common/feed';
 import type { SliceKey } from '@contracts';
 import type { SliceStore } from '@ui/common/store';
 
+/** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。 */
+export interface ChapterChoice {
+    current(): string;
+    set(next: string): void;
+}
+
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
     readonly store: SliceStore;
     readonly feed: FeedClient;
+    /** 当前章（跨面板共用·面板不得自己存一份）。 */
+    readonly chapter: ChapterChoice;
     /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
 }

@@ -11,7 +11,7 @@ import type {
     ReviewWriteResult,
 } from '@contracts';
 import { reviewWriteRequestSchema, slicesOfDataFile } from '@contracts';
-import { atomicWriteLf, beatReviewHash, digest, planReviewWrite, renderJson } from '@runtime';
+import { atomicWriteLf, beatReviewHash, digest, nowStamp, planReviewWrite, renderJson } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
@@ -53,7 +53,7 @@ export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteR
         state: request.state,
         entityHash,
         current,
-        at: new Date().toISOString().replace('T', ' ').slice(0, 19),
+        at: nowStamp(),
     });
     if (plan.ok === false) {
         throw new ClientRequestError(400, plan.reason);

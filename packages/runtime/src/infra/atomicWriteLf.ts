@@ -44,6 +44,14 @@ function errorCode(error: unknown): string {
     return error instanceof Error && 'code' in error ? String((error as { code: unknown }).code) : '';
 }
 
+/** 备份名里的时刻＝与旧基线 `viz_server.ts()` 同一格式（本地时区·秒精度）——新旧两套服务往同一目录写备份，命名不得两套。 */
+function backupStamp(date: Date = new Date()): string {
+    const pad = (value: number): string => (value < 10 ? `0${value}` : String(value));
+    return `${String(date.getFullYear())}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(
+        date.getMinutes()
+    )}${pad(date.getSeconds())}`;
+}
+
 async function backupExisting(absPath: string, options: AtomicWriteOptions): Promise<string | null> {
     if (!options.backupDirAbs) {
         return null;
@@ -53,11 +61,9 @@ async function backupExisting(absPath: string, options: AtomicWriteOptions): Pro
     } catch {
         return null;
     }
-    const rel = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/]/g, '_');
-    const ext = path.extname(absPath);
-    const stem = rel.slice(0, rel.length - ext.length);
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupAbs = path.join(options.backupDirAbs, `${stem}.${stamp}${ext}`);
+    // 与旧基线 `backup(rel)` 同名同形：项目内相对路径折成文件名＋`-<本地时刻>.bak`（旧件原字节拷过去·不改内容）。
+    const flat = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/]/g, '_');
+    const backupAbs = path.join(options.backupDirAbs, `${flat}-${backupStamp()}.bak`);
     await mkdir(options.backupDirAbs, { recursive: true });
     await copyFile(absPath, backupAbs);
     return backupAbs;

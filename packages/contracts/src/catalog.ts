@@ -8,7 +8,7 @@ import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from '
 import { booksFileSchema, booksSliceSchema } from './booksFile';
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
 import { changeEventSchema, changeFeedSchema } from './events';
-import { chapterFlowFileSchema } from './flow';
+import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
 import { foreshadowRowViewSchema } from './foreshadowFile';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
@@ -48,6 +48,9 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '拍切片', schema: beatsSliceSchema },
     { group: '投影', name: '批注行', schema: noteRowViewSchema },
     { group: '投影', name: '批注切片', schema: notesSliceSchema },
+    { group: '投影', name: '流程切片', schema: flowSliceSchema },
+    { group: '投影', name: '流程步', schema: flowStepViewSchema },
+    { group: '投影', name: '流程事务行', schema: flowTaskViewSchema },
     { group: '投影', name: '复核态解析', schema: reviewResolutionSchema },
     { group: '投影', name: '资产索引行', schema: assetIndexRowSchema },
     { group: '投影', name: '资产列表切片', schema: assetListSliceSchema },

@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { changeEventSchema } from './events';
 import { beatsSliceSchema } from './design';
 import { chapterNameSchema } from './ids';
+import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from './flow';
 import { projectSliceSchema } from './project';
 import { proseSliceSchema } from './prose';
 import { notesSliceSchema } from './notes';
@@ -171,6 +172,32 @@ const apiRows = [
         note: '显式判定写入（`state` 空＝撤销删键）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
     },
     {
+        key: 'GET /api/flow',
+        route: '/api/flow',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterNameSchema }),
+        res: flowSliceSchema,
+        writes: [],
+        slices: ['flow'],
+        handler: 'packages/server/src/features/flow/register.ts',
+        usecase: 'flowSlice',
+        note: '九步流程切片＝流程件投影（每行事务带实体指纹 `h`·计数在此算一次）',
+    },
+    {
+        key: 'POST /api/flowstep',
+        route: '/api/flowstep',
+        method: 'POST',
+        guard: 'rev',
+        req: flowWriteRequestSchema,
+        res: flowWriteResultSchema,
+        writes: ['flow'],
+        slices: ['flow', 'chapters'],
+        handler: 'packages/server/src/features/flow/register.ts',
+        usecase: 'writeFlowStep',
+        note: '翻一条事务状态（只页面同源·`rev` 与现值不符＝409·强写要带 `force` 并进留痕·与旧基线 `set_flowstep` 同一口径）',
+    },
+    {
         key: 'GET /api/slices',
         route: '/api/slices',
         method: 'GET',
@@ -219,6 +246,8 @@ const apiRows = [
 export type ApiRouteKey = (typeof apiRows)[number]['key'];
 type ApiRowOf<K extends ApiRouteKey> = Extract<(typeof apiRows)[number], { key: K }>;
 export type ApiRequestOf<K extends ApiRouteKey> = z.infer<ApiRowOf<K>['req']>;
+/** 调用方该写的入参类型（带默认值的字段在这里是可选·`z.infer` 那份是校完之后的现值）。 */
+export type ApiRequestInputOf<K extends ApiRouteKey> = z.input<ApiRowOf<K>['req']>;
 export type ApiResponseOf<K extends ApiRouteKey> = z.infer<ApiRowOf<K>['res']>;
 
 export const apiRowsByRoute: readonly (typeof apiRows)[number][] = apiRows;
@@ -264,5 +293,7 @@ export const errorEnvelopeSchema = z.object({
     ok: z.literal(false),
     error: z.string().min(1),
     status: z.number().int().optional(),
+    /** 409 带上服务端的现值指纹（页面据此提醒「这一格在别处被改过」）。 */
+    now: z.string().optional(),
 });
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;

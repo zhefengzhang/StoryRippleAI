@@ -177,7 +177,8 @@ function renderProjectFile(rootAbs: string): string {
         }),
         books: '可视化/数据/书目.json',
         events: '可视化/事件',
-        backup: '可视化/备份',
+        // 备份与旧基线同一处（`viz_server.BACKUP_DIR`＝`tmp/备份`）：`可视化/` 进版本库，备份进去就成了脏文件。
+        backup: 'tmp/备份',
     };
     return `${JSON.stringify(body, null, 2)}\n`;
 }

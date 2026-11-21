@@ -101,7 +101,7 @@ const prosePanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-prose');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker();
+        const picker = createChapterPicker('body', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const body = el('div', 'panel-body');
         bar.append(el('span', 'bar-label', '章'), picker.node, summary);
