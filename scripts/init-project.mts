@@ -107,6 +107,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（页面选书）',
+        writeApi: 'POST /api/book',
+        note: '页面建书（只页面同源·AI 会话不得代建）：落 `books/<目录>/章节创作/第1章×.json` 四件并把 `cur` 指过去·切书这一版未开放（旧基线同口径）',
     },
     { kind: 'prefs', dir: '.', file: '章节创作偏好.json', carrier: 'json', role: '真源', owner: '负责人（会话沉淀）' },
     {

@@ -26,9 +26,16 @@
           },
           "meta": {
             "default": {},
-            "type": "object",
-            "properties": {},
-            "additionalProperties": {}
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

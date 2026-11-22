@@ -306,6 +306,99 @@
     outline-offset: 1px;
 }
 
+/* 书目屏：登记里的每一本（当前书标记＋章数）＋建书表单 */
+.books-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.books-title {
+    flex: 1 1 320px;
+    max-width: 460px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.books-title:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.books-hint {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.books-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+}
+
+.books-card {
+    max-width: 560px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.books-card.cur {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--bg);
+}
+
+.books-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.books-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.books-chip {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 999px;
+}
+
+.books-chip.chip-cur {
+    color: var(--accent);
+    background: var(--surface-2);
+}
+
+.books-count {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.books-sub {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.books-prose {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
 .asset-row.active {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px rgba(47, 111, 235, 0.15);

@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { contractRowViewSchema, contractTableSliceSchema } from './apiViews';
 import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from './assetFile';
-import { booksFileSchema, booksSliceSchema } from './booksFile';
+import { booksFileSchema, booksSliceSchema, bookRowViewSchema } from './booksFile';
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
 import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
@@ -61,6 +61,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '资产卡', schema: assetCardViewSchema },
     { group: '投影', name: '伏笔行', schema: foreshadowRowViewSchema },
     { group: '投影', name: '书目切片', schema: booksSliceSchema },
+    { group: '投影', name: '书目行', schema: bookRowViewSchema },
     { group: '投影', name: '项目切片', schema: projectSliceSchema },
     { group: '投影', name: '骨架切片', schema: skeletonSliceSchema },
     { group: '投影', name: '骨架候选行', schema: skeletonOptionViewSchema },

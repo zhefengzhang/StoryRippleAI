@@ -47,6 +47,19 @@ export function checkStyleTokens(findings: StyleFinding[]): void {
     const files = styleFiles();
     const declared = declaredTokens(files);
     for (const rel of files) {
+        const text = readFileSync(path.join(ROOT, rel), 'utf8');
+        const opened = (text.match(/\{/g) ?? []).length;
+        const closed = (text.match(/\}/g) ?? []).length;
+        if (opened !== closed) {
+            findings.push({
+                file: path.join(ROOT, rel),
+                line: 1,
+                message: `样式件括号不平衡：{ ${opened} 个、} ${closed} 个——后面所有规则会被浏览器丢到一边`,
+                level: 'error',
+            });
+        }
+    }
+    for (const rel of files) {
         const lines = readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
         for (let index = 0; index < lines.length; index += 1) {
             const line = lines[index] ?? '';

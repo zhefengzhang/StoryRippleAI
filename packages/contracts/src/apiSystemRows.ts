@@ -11,6 +11,7 @@ import {
 } from './apiViews';
 import { changeEventSchema } from './events';
 import { assetCardRequestSchema, assetCardViewSchema, assetListRequestSchema, assetListSliceSchema } from './assetFile';
+import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from './booksFile';
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
 import { projectSliceSchema } from './project';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
@@ -150,6 +151,32 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/sessions/register.ts',
         usecase: 'sessionsSlice',
         note: '会话分区清单＋平台绑定＋每个分区的批注计数（旧基线 `/api/sessions` 同口径）',
+    },
+    {
+        key: 'GET /api/books',
+        route: '/api/books',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: booksSliceSchema,
+        writes: [],
+        slices: ['books'],
+        handler: 'packages/server/src/features/book/register.ts',
+        usecase: 'booksSlice',
+        note: '书目登记＋当前书指针＋每本的章数（扫盘现算·旧基线 `/api/studio/books` 同口径）',
+    },
+    {
+        key: 'POST /api/book',
+        route: '/api/book',
+        method: 'POST',
+        guard: 'pageOrigin',
+        req: bookWriteRequestSchema,
+        res: bookWriteResultSchema,
+        writes: ['books'],
+        slices: ['books'],
+        handler: 'packages/server/src/features/book/register.ts',
+        usecase: 'writeBook',
+        note: '建书（只页面同源·AI 会话不得代建·落四件首章子件）·切书这一版照旧未开放',
     },
     {
         key: 'POST /api/sessions/bind',

@@ -23,3 +23,4 @@ export * from './sessions/planSessionBind';
 export * from './prose/assembleProseSlice';
 export * from './prose/planProseWrite';
 export * from './prose/projectProseRow';
+export * from './books/planBookCreate';
