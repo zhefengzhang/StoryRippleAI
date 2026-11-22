@@ -48,6 +48,9 @@ export interface PanelModule {
 
     readonly desc?: string;
 
+    /** 不在顶栏列出（仍可深链直达）：合成屏（工作台三面）把成员面收进自己的页签里。 */
+    readonly navHidden?: boolean;
+
     mount(host: HTMLElement, ctx: UiContext): void;
 
     unmount?(): void;
@@ -56,6 +59,11 @@ export interface PanelModule {
 /** 给面板补顶栏归属：登记处一行搞定，面板文件不掺导航信息。 */
 export function place(panel: PanelModule, group: PanelGroup, desc?: string): PanelModule {
     return desc === undefined ? { ...panel, group } : { ...panel, group, desc };
+}
+
+/** 把一屏从顶栏里摘下来（只留合成屏里的页签·深链照旧能进）。 */
+export function hideFromNav(panel: PanelModule): PanelModule {
+    return { ...panel, navHidden: true };
 }
 
 /** 面板键位的一行：键与它在这屏干什么。 */

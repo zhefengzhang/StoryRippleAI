@@ -1,0 +1,62 @@
+/* 工作台三面（剧情／正文／骨架）的页签与面容器：位置与浓淡照旧平台 desk 那一排页签。
+   令牌只在 `tokens.css` 声明（用了没声明过的自定义属性会被 `ci:arch-css` 拦下）。 */
+.face-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 0 0 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.face-tab {
+    font: inherit;
+    font-size: var(--fs2);
+    line-height: 1.4;
+    color: var(--ink2);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: 4px 12px;
+    cursor: pointer;
+    transition:
+        color 0.12s ease,
+        border-color 0.12s ease;
+}
+
+.face-tab:hover {
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+.face-tab.on {
+    color: var(--seal);
+    border-color: var(--seal);
+    background: var(--accent-soft);
+    font-weight: 600;
+}
+
+.face-tab:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+}
+
+/* 三面各自的面板（自带 panel-bar 与读数）落在这一层里：隐藏的面不参与排版。 */
+.desk-faces {
+    min-height: 0;
+}
+
+.face-host {
+    min-height: 0;
+}
+
+.face-host[hidden] {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .face-tab {
+        transition: none;
+    }
+}

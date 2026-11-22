@@ -3,7 +3,8 @@
  *  限制：这里只登记（含顶栏归属组与一句说明），不做任何业务；
  *        面板之间的通信只走切片与事件（兄弟功能域互不 import·`ci:arch` 判红）。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
-import { place } from '@ui/common/panelSlot';
+import { hideFromNav, place } from '@ui/common/panelSlot';
+import { createDeskPanel } from './workbench';
 import { createBeatsPanel } from '@ui/plot/beatsPanel';
 import { createCheckPanel } from '@ui/review/checkPanel';
 import { createChapterStatusPanel } from '@ui/overview/chapterStatusPanel';
@@ -23,11 +24,13 @@ import { createLibraryPanel } from '@ui/library/libraryPanel';
 
 export function registerPanels(registry: PanelRegistry): void {
     // 登记顺序＝顶栏各组里的出现顺序（组序＝创作→创作事实→事务·由 `shell/topBar.ts` 的组表定）。
-    registry.add(place(createProsePanel(), 'create', '纸面读正文·划选起批注·逐段判定'));
-    registry.add(place(createBeatsPanel(), 'create', '逐拍规格与台本·按批分组'));
+    registry.add(place(createDeskPanel(), 'create', '剧情／正文／骨架三面一处切换（旧平台的工作台）'));
+    // 三面已收进工作台页签：顶栏不再单列（深链 `?w=prose` 这类照旧能进）。
+    registry.add(hideFromNav(place(createProsePanel(), 'create', '纸面读正文·划选起批注·逐段判定')));
+    registry.add(hideFromNav(place(createBeatsPanel(), 'create', '逐拍规格与台本·按批分组')));
     registry.add(place(createCheckPanel(), 'create', '本章段与拍的验收生效态一眼看完'));
     registry.add(place(createChapterStatusPanel(), 'create', '逐章读数汇总（派生·不存第二份）'));
-    registry.add(place(createSkeletonPanel(), 'create', '选型与候选（选型只由负责人判）'));
+    registry.add(hideFromNav(place(createSkeletonPanel(), 'create', '选型与候选（选型只由负责人判）')));
     registry.add(place(createNotesPanel(), 'create', '批注与方案往来'));
     registry.add(place(createStatePanel(), 'create', '断点令牌·未闭合·审查与验收'));
     registry.add(place(createLibraryPanel(), 'facts', '世界观·规则本体·规则索引·写作标准库'));

@@ -275,7 +275,11 @@ function wireKeys(): void {
             return;
         }
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-            const ids = registry.list().map((panel) => panel.id);
+            // 循环只走顶栏上列得出的屏（收进工作台页签的三面不单独算一屏）。
+            const ids = registry
+                .list()
+                .filter((panel) => panel.navHidden !== true)
+                .map((panel) => panel.id);
             const at = ids.indexOf(activeId);
             if (at < 0) {
                 return;

@@ -148,7 +148,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         const tabs = document.createElement('nav');
         tabs.className = 'tabs';
         tabs.setAttribute('role', 'tablist');
-        const panels = deps.registry.list();
+        const panels = deps.registry.list().filter((panel) => panel.navHidden !== true);
         for (const group of groupOrder) {
             const mine = panels.filter((panel) => (panel.group ?? 'create') === group.key);
             if (mine.length === 0) {
