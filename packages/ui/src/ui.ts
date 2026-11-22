@@ -55,7 +55,38 @@ let statusRows: readonly ChapterStatusRow[] = [];
 let statHost: HTMLElement | null = null;
 
 /** 右栏开合（旧 `L.railOff` 同义·默认开着·栏内容在 S2b-2 接上）。 */
-let railOn = true;
+/** 右栏开局开合＝旧 `99b-layer.js:496` 那三段：URL `?rail=0|1` 优先→本机记的开合→都没就按窗口宽（≤860 开局收起）。 */
+let railOn = ((): boolean => {
+    const q = new URLSearchParams(window.location.search).get('rail') ?? '';
+    if (q === '0') {
+        return false;
+    }
+    if (q === '1') {
+        return true;
+    }
+    let saved = '';
+    try {
+        saved = window.localStorage.getItem('novel-platform:rail') ?? '';
+    } catch {
+        saved = '';
+    }
+    if (saved !== '') {
+        return saved === 'on';
+    }
+    return window.innerWidth > 860;
+})();
+
+/** 开合右栏（旧 `setRail` 同义）：改 `body[data-rail]`·存本机·顶栏那枚钮跟着走。 */
+function setRail(on: boolean): void {
+    railOn = on;
+    document.body.dataset.rail = railOn ? 'on' : 'off';
+    try {
+        window.localStorage.setItem('novel-platform:rail', railOn ? 'on' : 'off');
+    } catch {
+        // 记不进去只影响下一局的开合态·不拦页面。
+    }
+    topBar.setRailState();
+}
 
 /** 事件流最后一次落地与最后一次重取的时刻（顶栏「已同步」那一枚胶囊的读数）。 */
 let lastSyncAt = 0;
@@ -186,9 +217,7 @@ const topBar = createTopBar({
     },
     railOn: () => railOn,
     toggleRail: () => {
-        railOn = !railOn;
-        document.body.dataset.rail = railOn ? 'on' : 'off';
-        topBar.setRailState();
+        setRail(!railOn);
     },
     fsPercent: () => display.fsPercent(),
     zoomPercent: () => display.zoomPercent(),
@@ -379,9 +408,7 @@ async function boot(): Promise<void> {
     // 「交给 AI」的投递出口在插件侧半（P5）·按钮置灰并在 hint 里写明原因。
     rail = createAiRail(ctx, {
         fold: () => {
-            railOn = !railOn;
-            document.body.dataset.rail = railOn ? 'on' : 'off';
-            topBar.setRailState();
+            setRail(!railOn);
         },
         locate: (chapter, beatId) => {
             const url = new URL(window.location.href);
