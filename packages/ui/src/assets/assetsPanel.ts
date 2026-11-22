@@ -2,13 +2,14 @@
  *  使用时机：导航选到「资产」时挂载；筛（库／区／名称）与分页都在服务端，页面只呈结果。
  *  限制：清单不含正文（点开一份才读全文·服务端有界 LRU）；写资产档与整文件删除归档本期未迁（P3 后半）·
  *        所以这一屏不摆写回钮；md 用轻量渲染（只换形状不改字）。 */
-import type { AssetListSlice, AssetCardView } from '@contracts';
+import type { AssetIndexRow, AssetListSlice, AssetCardView } from '@contracts';
 import { isAssetArea, isAssetLib } from '@contracts';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { renderMarkdown } from '@ui/common/markdown';
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { createVirtualList, type VirtualList } from '@ui/common/virtualList';
 
 const pageSize = 300;
 
@@ -127,7 +128,7 @@ const panel: PanelModule = {
             read.append(box);
         }
 
-        function renderRow(row: AssetListSlice['items'][number]): HTMLElement {
+        function renderRow(row: AssetIndexRow): HTMLElement {
             const line = el('div', row.path === selected ? 'asset-row active' : 'asset-row');
             line.tabIndex = 0;
             line.dataset.path = row.path;
@@ -145,23 +146,31 @@ const panel: PanelModule = {
             return line;
         }
 
+        const vlist: VirtualList<AssetIndexRow> = createVirtualList<AssetIndexRow>(list, {
+            render: (row) => renderRow(row),
+            // 重画后把屏上真实行数带进汇总行＝虚拟化的现场读数。
+            onRender: () => paintSummary(),
+        });
+
         function paintList(): void {
-            list.replaceChildren();
             if (slice === null) {
+                vlist.setItems([]);
+                vlist.setFooter(null);
                 return;
             }
             if (slice.items.length === 0) {
-                list.append(el('div', 'panel-empty', '没有符合条件的资产档。'));
+                vlist.setItems([]);
+                vlist.setFooter(el('div', 'panel-empty', '没有符合条件的资产档。'));
                 return;
             }
-            for (const row of slice.items) {
-                list.append(renderRow(row));
-            }
+            vlist.setItems(slice.items);
             if (slice.items.length < slice.total) {
                 const more = el('button', 'act-btn', `加载更多（还有 ${slice.total - slice.items.length} 档）`);
                 more.setAttribute('type', 'button');
                 more.addEventListener('click', () => void load(true));
-                list.append(more);
+                vlist.setFooter(more);
+            } else {
+                vlist.setFooter(null);
             }
         }
 
@@ -169,12 +178,12 @@ const panel: PanelModule = {
             if (slice === null) {
                 return;
             }
-            summary.textContent = `命中 ${slice.total} 档 · 屏上 ${slice.items.length} · 每页 ${slice.limit}${
+            summary.textContent = `命中 ${slice.total} 档 · 已取 ${slice.items.length} · 每页 ${slice.limit} · 屏上 ${vlist.renderedCount()} 行${
                 selected === '' ? '' : ` · 已开 ${selected.split('/').pop()}`
             }`;
         }
 
-        async function load(append: boolean): Promise<void> {
+        async function load(append: boolean): Promise<AssetListSlice | null> {
             const offset = append && slice !== null ? slice.items.length : 0;
             try {
                 const got = await Promise.race([
@@ -200,6 +209,7 @@ const panel: PanelModule = {
                 failure.show(messageOf(error));
                 ctx.notify(messageOf(error), 'error');
             }
+            return slice;
         }
 
         let timer = 0;
@@ -236,8 +246,19 @@ const panel: PanelModule = {
                 }
                 void openCard(wanted);
             }
-            await load(false);
+            const after = await load(false);
+            if (wanted !== null && wanted !== '') {
+                const index = after === null ? -1 : after.items.findIndex((row) => row.path === wanted);
+                if (index >= 0) {
+                    vlist.scrollToIndex(index);
+                }
+            }
         })();
+
+        panel.unmount = () => {
+            vlist.destroy();
+            window.clearTimeout(timer);
+        };
     },
 };
 

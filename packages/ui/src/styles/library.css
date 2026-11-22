@@ -286,7 +286,13 @@
     padding-right: 4px;
 }
 
+/* 虚拟列表的上下占位：不参与伸缩（否则会被压缩到 0·窗口位置就错了） */
+.vlist-pad {
+    flex: 0 0 auto;
+}
+
 .asset-row {
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     gap: 2px;
