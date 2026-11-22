@@ -107,19 +107,19 @@ function currentRow(): ChapterStatusRow | null {
     return statusRows.find((row) => row.chapter === rememberedChapter) ?? null;
 }
 
-/** 状态词照旧表（`00-core.js:140`：设计态／入档／已写／未落笔）。 */
+/** 状态词照旧 `00-core.js:140` 的判序：设计态优先→入档→已写→未落笔。 */
 function stageWord(row: ChapterStatusRow | null): string {
     if (row === null) {
         return '未落笔';
+    }
+    if (row.files.design) {
+        return '设计态';
     }
     if (row.archived > 0) {
         return '入档';
     }
     if (row.paras > 0) {
         return '已写';
-    }
-    if (row.files.design) {
-        return '设计态';
     }
     return '未落笔';
 }

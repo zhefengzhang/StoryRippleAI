@@ -15,20 +15,21 @@ export interface ChapNav {
     rows(): readonly ChapterStatusRow[];
 }
 
+/** 短名照旧 `00-core.js:141`：`name.replace(/第|章/g, '')`（全局剔「第」「章」两字·序章就剩空）。 */
 function shortName(chapter: string): string {
-    return chapter.replace(/^第|章$/g, '');
+    return chapter.replace(/第|章/g, '');
 }
 
-/** 状态词照旧表（设计态／入档／已写／未落笔·`00-core.js:140` 同一判据）。 */
+/** 状态词照旧 `00-core.js:140` 的**判序**：设计态优先→入档→已写→未落笔（先判归档会把已立设计的章写成「入档」）。 */
 function stageOf(row: ChapterStatusRow): string {
+    if (row.files.design) {
+        return '设计态';
+    }
     if (row.archived > 0) {
         return '入档';
     }
     if (row.paras > 0) {
         return '已写';
-    }
-    if (row.files.design) {
-        return '设计态';
     }
     return '未落笔';
 }

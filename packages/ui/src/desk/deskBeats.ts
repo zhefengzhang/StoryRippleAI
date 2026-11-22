@@ -139,6 +139,19 @@ export function proseIndexOfBeat(paras: readonly ProseRowView[], beatId: string)
     return paras.findIndex((row) => row.beatId === beatId);
 }
 
+/** 跳过去之后把正文面里那一拍的第一段框住、滚进视口（台面只接线·十项⑦）。 */
+export function highlightProseRow(host: HTMLElement | null | undefined, index: number): void {
+    if (host === null || host === undefined || index < 0) {
+        return;
+    }
+    const row = host.querySelector<HTMLElement>(`.pv-row[data-pi="${index}"]`);
+    if (row === null) {
+        return;
+    }
+    row.classList.add('sel');
+    row.scrollIntoView({ block: 'center' });
+}
+
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路：逐拍卡＋末尾「＋ 新拍」）。 */
 export function beatFaceHtml(args: BeatFaceArgs): string {
     let prev = '';

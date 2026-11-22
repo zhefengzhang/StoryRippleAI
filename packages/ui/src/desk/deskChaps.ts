@@ -11,9 +11,9 @@ export interface ChapStripHandlers {
     newChapter(): void;
 }
 
-/** 旧 `paintChaps()` 的四类状态（`c.design ? 'design' : c.archived ? 'arch' : c.prose ? 'written' : 'none'`）。 */
+/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序照旧**：设计态优先→已入档→已写正文→未落笔。 */
 function stageClass(row: ChapterStatusRow): string {
-    if (!row.files.body && row.files.design) {
+    if (row.files.design) {
         return 'design';
     }
     if (row.flowArchived) {
@@ -38,7 +38,7 @@ function shortName(chapter: string): string {
 export function createChapStrip(
     host: HTMLElement,
     handlers: ChapStripHandlers
-): { render(rows: ChapterStatusRow[], current: string): void } {
+): { render(rows: ChapterStatusRow[], current: string): void; center(): void } {
     host.className = 'chapstrip';
     host.id = 'd-chaps';
     host.setAttribute('role', 'tablist');
@@ -100,14 +100,23 @@ export function createChapStrip(
             `<button class="cchip newchap" id="d-newchap" type="button" title="新建 ${nextName}">＋ 新章</button>`
         );
         host.innerHTML = parts.join('');
-        const on = host.querySelector<HTMLElement>('.cchip.on');
-        if (on !== null) {
-            // 只滚这条自己（不用 scrollIntoView·它会把祖先也横向滚走·旧版注释同一口径）
-            host.scrollLeft = Math.max(0, on.offsetLeft - host.clientWidth / 2 + on.offsetWidth / 2);
+        center();
+        if (host.clientWidth === 0) {
+            // 开屏那一下面板还没接到 `#stage`（宽度量不到·`offsetLeft` 全是 0）→ 下一帧再居中一次。
+            requestAnimationFrame(center);
         }
     }
 
-    return { render };
+    /** 把当前章那枚居中（只滚这条自己·不用 `scrollIntoView`·它会把祖先也横向滚走·旧 `99b-layer.js:1364` 同口径）。 */
+    function center(): void {
+        const on = host.querySelector<HTMLElement>('.cchip.on');
+        if (on === null || host.clientWidth === 0) {
+            return;
+        }
+        host.scrollLeft = Math.max(0, on.offsetLeft - host.clientWidth / 2 + on.offsetWidth / 2);
+    }
+
+    return { render, center };
 }
 
 /** 章条里的顺序＝旧版那一排（序章→第1章→…升序）·不按章况切片的降序摆（共用口径在 `common/cells`）。 */

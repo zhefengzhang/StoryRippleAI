@@ -320,7 +320,8 @@ function cmpHtml(state: SkelState): string {
     );
 }
 
-export function createSkelFace(ctx: UiContext, chapterOf: () => string) {
+/** 骨架面＝自持状态、自己取件、自己写盘的台面第三面（`onData`＝件取回来后叫台面重画一次）。 */
+export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: () => void) {
     const state: SkelState = {
         slice: null,
         beatsCount: 0,
@@ -333,9 +334,14 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string) {
         unfilledCount: 0,
         lastError: '',
     };
+    let loading = false;
 
-    /** 取骨架件（失败把原文留在屏上与状态条里·不静默换空屏）。 */
+    /** 取骨架件（失败把原文留在屏上与状态条里·不静默换空屏·不重入）。 */
     async function load(force: boolean): Promise<void> {
+        if (loading) {
+            return;
+        }
+        loading = true;
         try {
             state.slice = await ctx.store.loadAs('skeleton', { chapter: chapterOf(), force });
             state.lastError = '';
@@ -347,6 +353,8 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string) {
             state.slice = null;
             state.lastError = error instanceof Error ? error.message : String(error);
             ctx.notify(`骨架件读不到：${state.lastError}`, 'warn');
+        } finally {
+            loading = false;
         }
     }
 
@@ -463,6 +471,10 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string) {
         html(): string {
             const slice = state.slice;
             if (slice === null) {
+                if (state.lastError === '') {
+                    // 只切面不重取就会一直停在占位那一格（负责人 m12262 报的那条）：占位自己把骨架件取回来·取到再叫台面重画。
+                    void load(false).then(() => onData());
+                }
                 const why =
                     state.lastError === ''
                         ? '取这一章的骨架件中…（候选与选型都在骨架件里·现读）'

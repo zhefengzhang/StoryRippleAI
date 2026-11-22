@@ -1,15 +1,14 @@
 /** 台面（工作台）＝旧平台那一屏：选章条＋三面页签＋曲线＋逐拍卡带／逐段列表（真源见 `deskBeats`／`deskProse`／`deskChaps`）。
  *  使用时机：顶栏「工作台」进来的默认屏（旧版默认面也是这一屏）。
  *  口径：三面不是三个面板，同一屏里的三种排法（旧 `D.mode`＝beat|prose|skel·`body[data-mode]` 跟着走）；
- *        读数一律走切片（`beats`/`prose`/`chapterstatus`/`notes`），写回一律走契约里的写回口（带 `rev`／`force`）；
- *        旧版还没迁的动作（重算、逐拍改台词的抽屉、改稿抽屉）摆 disabled 或留到 S7，不留假完成。 */
+ *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。 */
 import type { ProseSlice, BeatRowView, ProseRowView, ApiRequestInputOf } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteFormHandle } from '@ui/common/noteCreateForm';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
+import { beatFaceHtml, highlightProseRow, proseIndexOfBeat } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
@@ -346,7 +345,11 @@ export function createDeskPanel(): PanelModule {
 
     /** 骨架面实例（懒建·骨架件状态、写盘与请落候选都在它那一侧）。 */
     function skelFace(context: UiContext): ReturnType<typeof createSkelFace> {
-        face ??= createSkelFace(context, () => chapter);
+        face ??= createSkelFace(
+            context,
+            () => chapter,
+            () => paintList()
+        );
         return face;
     }
 
@@ -355,9 +358,7 @@ export function createDeskPanel(): PanelModule {
         pselIndex = proseIndexOfBeat(paras, beatId);
         setMode('prose');
         paintList();
-        const row = pselIndex >= 0 ? list?.querySelector<HTMLElement>(`.pv-row[data-pi="${pselIndex}"]`) : null;
-        row?.classList.add('sel');
-        row?.scrollIntoView({ block: 'center' });
+        highlightProseRow(list, pselIndex);
     }
 
     function attrIndex(target: HTMLElement, selector: string, dataKey: string): number {
@@ -438,7 +439,9 @@ export function createDeskPanel(): PanelModule {
         }
         if (mode === 'skel') {
             if (ctx !== null) {
-                list.innerHTML = skelFace(ctx).html();
+                const f = skelFace(ctx);
+                f.setBeats(beats);
+                list.innerHTML = f.html();
             }
             return;
         }
