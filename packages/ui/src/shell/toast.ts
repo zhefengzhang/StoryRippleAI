@@ -12,7 +12,8 @@ export interface Toast {
 const showMs = 2600;
 
 export function createToast(): Toast {
-    const node = document.createElement('div');
+    // 页面结构里已经有 `#toast`（旧平台同名）时直接用那一枚；没有才自己造一个。
+    const node = document.getElementById('toast') ?? document.createElement('div');
     node.className = 'toast';
     node.setAttribute('role', 'status');
     node.hidden = true;

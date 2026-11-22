@@ -115,7 +115,7 @@ for (let n = 0; n < 256; n += 1) {
 function crc32(buf: Buffer): number {
     let c = 0xffffffff;
     for (const byte of buf) {
-        c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+        c = (crcTable[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
     }
     return (c ^ 0xffffffff) >>> 0;
 }

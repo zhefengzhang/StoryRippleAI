@@ -26,6 +26,9 @@ export interface DisplayCtl {
     apply(): DisplayState;
     /** 一行读数（顶栏 Aa 弹层与状态条共用）。 */
     label(): string;
+    /** 字号与缩放各自的百分比（顶栏那两组 `.uictl` 的读数位）。 */
+    fsPercent(): string;
+    zoomPercent(): string;
 }
 
 function at(table: readonly number[], index: number): number {
@@ -100,6 +103,8 @@ export function createDisplayCtl(onChange?: (state: DisplayState) => void): Disp
         apply,
         label: () =>
             `字号 ${Math.round(at(fsSteps, current.fs) * 100)}% · 缩放 ${Math.round(at(zoomSteps, current.zoom) * 100)}% · 梗概 ${Math.round(at(synSteps, current.syn) * 100)}%`,
+        fsPercent: () => `${Math.round(at(fsSteps, current.fs) * 100)}%`,
+        zoomPercent: () => `${Math.round(at(zoomSteps, current.zoom) * 100)}%`,
     };
     apply();
     return ctl;

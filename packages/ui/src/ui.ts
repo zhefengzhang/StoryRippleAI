@@ -1,18 +1,19 @@
-/** 页面入口＝壳装配：面板插槽 → 顶栏三组导航 → 章轨 → 挂载/卸载 → 事件流接回 store（§十一·§十七 1）。
- *  使用时机：`index.html` 以 `<script type="module" src="./app/ui.js">` 载入本文件的产物。
- *  口径：这里只装配，不写业务；导航、章轨、底栏读数都由注册表与切片生成（中心文件不随功能增长）；
- *        章的选择归壳（章轨·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化。 */
-import type { ChapterListSlice, ProjectSlice } from '@contracts';
+/** 页面入口＝壳装配：面板插槽 → 顶栏（`#tabs`＋`#tools`）→ 左栏章表（`#nav`）→ 屏（`#stage` 里的 `section.win`）→ 底栏（`#status`）→ 事件流接回 store。
+ *  骨架与类名照旧平台（真源 `tools/platform_page.py:374-418`＋`tools/web/00-core.js:133-213`·地图见 `tmp/新平台UI对齐迁移-处理计划.md` §6.1）。
+ *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长·§十七 1）；
+ *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
+ *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
+import type { ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
 import { toChapterRef } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
 import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/common/store';
-import { createChapterRail } from '@ui/shell/chapterRail';
-import type { ChapterRail } from '@ui/shell/chapterRail';
+import { createChapNav } from '@ui/shell/chapNav';
+import type { ChapNav } from '@ui/shell/chapNav';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
-import { createStatusBar } from '@ui/shell/statusBar';
+import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
@@ -23,26 +24,36 @@ registerPanels(registry);
 
 const store = new SliceStore();
 
-const header = document.getElementById('deskHeader');
+const stage = document.getElementById('stage');
 
-const railHost = document.getElementById('deskRail');
-
-const main = document.getElementById('deskMain');
-
-const statusNode = document.getElementById('deskStatus');
+const railHost = document.getElementById('airail');
 
 const toast = createToast();
 
-document.body.append(toast.node);
+if (!toast.node.isConnected) {
+    document.body.append(toast.node);
+}
 wireRejectionToast(toast);
 
-const display = createDisplayCtl();
+const display = createDisplayCtl(() => {
+    topBar.render();
+    renderStatus();
+});
+
+const statusLine = createStatusLine();
 
 let platformVersion = '0.1.0';
 
+/** 当前书名（顶栏品牌旁那一枚胶囊·切书待 P6）。 */
 let bookLabel = '';
 
 let chapterCount = 0;
+
+/** 章的读数（章表取来的一份·顶栏那三枚胶囊与状态条都从这里拿，不再各取一次）。 */
+let statusRows: readonly ChapterStatusRow[] = [];
+
+/** 右栏开合（旧 `L.railOff` 同义·默认开着·栏内容在 S2b-2 接上）。 */
+let railOn = true;
 
 /** 事件流最后一次落地与最后一次重取的时刻（顶栏「已同步」那一枚胶囊的读数）。 */
 let lastSyncAt = 0;
@@ -55,20 +66,42 @@ function liveText(): string {
     return ago < 5 ? '刚刚' : `${ago} 秒前`;
 }
 
+function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): void {
+    toast.show(message, level);
+}
+
+function currentRow(): ChapterStatusRow | null {
+    return statusRows.find((row) => row.chapter === rememberedChapter) ?? null;
+}
+
+/** 状态词照旧表（`00-core.js:140`：设计态／入档／已写／未落笔）。 */
+function stageWord(row: ChapterStatusRow | null): string {
+    if (row === null) {
+        return '未落笔';
+    }
+    if (row.archived > 0) {
+        return '入档';
+    }
+    if (row.paras > 0) {
+        return '已写';
+    }
+    if (row.files.design) {
+        return '设计态';
+    }
+    return '未落笔';
+}
+
 const feed = new FeedClient({
     onEvents: (events) => {
         lastSyncAt = Date.now();
         store.invalidate(events.map((event) => event.slice));
         topBar.setLive();
+        void refreshChapterReadings();
     },
     onGap: () => {
         void mountPanel(activeId, true);
     },
 });
-
-function notify(message: string, level: 'info' | 'warn' | 'error' = 'info'): void {
-    toast.show(message, level);
-}
 
 /** 面板定位写在查询里（`?w=prose`）·旧写法优先；也认路径（`/prose`）与 hash（`#prose`）。 */
 function panelIdFromUrl(): string {
@@ -110,11 +143,9 @@ const chapterChoice: ChapterChoice = {
         for (const handler of chapterHandlers) {
             handler(next);
         }
-        rail?.markActive();
+        nav?.markActive();
         // 章换了，当前屏跟着重挂一次（面板里的取数与筛选全部重走 store·不靠面板自己记）。
-        // B3 改造三面与右栏时，面板内那份选章控件会从代码里摘掉，只留章轨一处。
         void mountPanel(activeId, true);
-        renderStatus();
     },
     onChanged: (handler) => {
         chapterHandlers.add(handler);
@@ -126,10 +157,9 @@ const chapterChoice: ChapterChoice = {
 
 const ctx: UiContext = { store, feed, chapter: chapterChoice, notify };
 
-let rail: ChapterRail | null = null;
+let nav: ChapNav | null = null;
 
 const topBar = createTopBar({
-    host: header ?? document.createElement('header'),
     registry,
     activeId: () => activeId,
     pick: (id) => {
@@ -137,19 +167,33 @@ const topBar = createTopBar({
     },
     version: () => platformVersion,
     bookLabel: () => bookLabel,
+    chapterName: () => rememberedChapter,
+    chapterStage: () => stageWord(currentRow()),
+    beats: () => currentRow()?.beats ?? 0,
+    openNotes: () => statusRows.reduce((sum, row) => sum + row.openNotes, 0),
     liveText,
     liveClick: () => {
         lastSyncAt = Date.now();
         void mountPanel(activeId, true);
     },
-    displayLabel: () => display.label(),
-    displayStep: (which, delta) => {
-        display.step(which, delta);
+    railOn: () => railOn,
+    toggleRail: () => {
+        railOn = !railOn;
+        document.body.dataset.rail = railOn ? 'on' : 'off';
+        topBar.setRailState();
     },
-    displayReset: () => {
+    fsPercent: () => display.fsPercent(),
+    zoomPercent: () => display.zoomPercent(),
+    stepFs: (delta) => {
+        display.step('fs', delta);
+    },
+    stepZoom: (delta) => {
+        display.step('zoom', delta);
+    },
+    resetUi: () => {
         display.reset();
+        notify('字号与缩放回 100%', 'info');
     },
-    notify,
 });
 
 let current: PanelModule | null = null;
@@ -166,11 +210,7 @@ function writeUrl(): void {
 }
 
 function renderStatus(): void {
-    const bar = statusNode === null ? null : createStatusBar(statusNode);
-    if (bar === null) {
-        return;
-    }
-    bar.render({
+    statusLine.render({
         host: window.location.host,
         version: platformVersion,
         chapters: chapterCount,
@@ -181,8 +221,21 @@ function renderStatus(): void {
     });
 }
 
+/** 章表与顶栏胶囊用的读数：一次取齐，别的地方只引用。 */
+async function refreshChapterReadings(): Promise<void> {
+    if (nav === null) {
+        return;
+    }
+    await nav.refresh();
+    statusRows = nav.rows();
+    chapterCount = statusRows.length;
+    topBar.render();
+    renderStatus();
+}
+
 async function mountPanel(id: string, force: boolean): Promise<void> {
-    if (main === null) {
+    if (stage === null) {
+        notify('页面结构里缺 `#stage`，挂不了屏', 'error');
         return;
     }
     const panel = registry.find(id);
@@ -200,10 +253,24 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
             notify(error instanceof Error ? error.message : String(error), 'warn');
         }
     }
-    main.replaceChildren();
-    panel.mount(main, ctx);
+    // 屏的容器照旧平台：`section.win[data-w]` > `.winhead`（标题＋读数胶囊）＋ `#body`（屏内内容）。
+    const section = document.createElement('section');
+    section.className = 'win on';
+    section.dataset.w = panel.id;
+    const head = document.createElement('div');
+    head.className = 'winhead';
+    const title = document.createElement('h2');
+    title.textContent = panel.title;
+    head.append(title);
+    const body = document.createElement('div');
+    body.id = 'body';
+    section.append(head, body);
+    stage.replaceChildren(section);
+    panel.mount(body, ctx);
     current = panel;
     activeId = id;
+    document.body.dataset.win = panel.id;
+    document.body.dataset.mode = new URLSearchParams(window.location.search).get('face') ?? 'plot';
     try {
         window.localStorage.setItem('novel-platform:w', id);
     } catch {
@@ -212,10 +279,8 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     writeUrl();
     topBar.render();
     renderStatus();
-    wireScrollMemory(main, `${id}|${rememberedChapter}`);
-    if (rail !== null) {
-        rail.markActive();
-    }
+    wireScrollMemory(stage, `${id}|${rememberedChapter}`);
+    nav?.markActive();
 }
 
 /** 开屏落在哪一章：查询里的 → 上次记的 → 第一本有正文的章（章清单不写死·照登记与盘上文件对平）。 */
@@ -256,17 +321,14 @@ function wireKeys(): void {
         }
         if (event.altKey && event.code === 'BracketLeft') {
             display.step('fs', -1);
-            renderStatus();
             return;
         }
         if (event.altKey && event.code === 'BracketRight') {
             display.step('fs', 1);
-            renderStatus();
             return;
         }
         if (event.altKey && (event.code === 'Digit0' || event.code === 'Numpad0')) {
             display.reset();
-            renderStatus();
             notify('字号与缩放回 100%', 'info');
             return;
         }
@@ -292,31 +354,34 @@ function wireKeys(): void {
 }
 
 async function boot(): Promise<void> {
+    document.body.dataset.rail = railOn ? 'on' : 'off';
+    if (railHost !== null && railHost.childElementCount === 0) {
+        // 右栏本体在 S2b-2 接上：先把位置与入口占住，不留假完成。
+        const todo = document.createElement('div');
+        todo.className = 'rail-todo';
+        todo.textContent = '右侧 AI 栏（批注与对话）正在迁移：顶栏的对话钮已经通，栏内内容下一批接上。';
+        railHost.append(todo);
+    }
     wireKeys();
     topBar.render();
     await resolveChapter();
-    if (railHost !== null) {
-        rail = createChapterRail(ctx, () => {
-            notify('建章＝往「会话请求」屏送一条 `chap` 请求（自动落章待 P5 投递链）', 'info');
-            void mountPanel('sessreq', false);
-        });
-        railHost.append(rail.node);
-        await rail.refresh();
-    }
+    nav = createChapNav(ctx, () => {
+        notify('跳到「批注」屏看未收口的批注（右栏接上后这一钮直接在栏里跳）', 'info');
+        void mountPanel('notes', false);
+    });
+    await refreshChapterReadings();
     await mountPanel(activeId, false);
     try {
         const project = (await store.load('project')) as ProjectSlice;
         platformVersion = project.platformVersion;
-        bookLabel = project.name;
     } catch (error) {
         notify(error instanceof Error ? `取不到项目登记：${error.message}` : '取不到项目登记', 'error');
     }
     try {
         const books = await store.loadAs('books');
-        const current = books.rows.find((row) => row.cur);
-        bookLabel = current?.title ?? bookLabel;
+        bookLabel = books.rows.find((row) => row.cur)?.title ?? '';
     } catch {
-        // 书目读不到就用项目名·不拦启动。
+        // 书目读不到就不填顶栏那一枚胶囊·不拦启动。
     }
     topBar.render();
     renderStatus();

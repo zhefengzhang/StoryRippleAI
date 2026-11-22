@@ -10,12 +10,30 @@
         </script>
         <script type="module" src="./app/ui.js"></script>
     </head>
-    <body>
-        <div class="shell">
-            <header class="top" id="deskHeader"></header>
-            <div class="railrow" id="deskRail"></div>
-            <main class="desk-main" id="deskMain"></main>
-            <footer class="desk-status" id="deskStatus" data-level="info"></footer>
+    <!-- 骨架照旧平台（真源 `tools/platform_page.py:374-418`·地图见 `tmp/新平台UI对齐迁移-处理计划.md` §6.1）。
+         `body` 上挂三个态：`data-win`（当前屏·旧样式按它排 `.wrap` 的列与右栏）、`data-rail`（右栏开合）、`data-mode`（工作台三面）。 -->
+    <body data-win="desk" data-rail="off" data-mode="plot">
+        <div class="top">
+            <div class="brand">
+                <div class="mark">仙</div>
+                <div>
+                    <b>小说创作平台</b>
+                    <span id="brandSub">novel-platform · v0.1.0</span>
+                </div>
+            </div>
+            <div class="pill bookpill" id="bookpill" title="当前书（切书待 P6：句柄按书目登记里的当前目录解析）">
+                未读到书目
+            </div>
+            <nav class="tabs" id="tabs" role="tablist"></nav>
+            <div class="tools" id="tools"></div>
         </div>
+        <div class="wrap">
+            <aside class="nav" id="nav"></aside>
+            <main class="stage" id="stage"></main>
+            <div id="airail"></div>
+        </div>
+        <footer class="status" id="status" data-level="info"></footer>
+        <div class="det" id="det"></div>
+        <div class="toast" id="toast" role="status" hidden></div>
     </body>
 </html>

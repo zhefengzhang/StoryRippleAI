@@ -2,8 +2,8 @@
  *  这一件挂在 `packages/ui/src/` 下而不是某个功能域：按定义它是装配层——`scripts/ci-arch.mts` 的
  *  `uiFeatureOf` 只把 `ui/<功能域>/…` 算功能域（兄弟功能域互引判红），装配层引任何功能域是它的活。
  *  三面各自的面板文件不掺合成信息；成员面在 `register.ts` 里标 `navHidden`（顶栏不再单列·仍可深链直达）。
- *  使用时机：`register.ts` 登记这一屏；深链 `?w=desk&face=beats|prose|skeleton`。
- *  口径：面按需挂载（第一次点开才挂·挂过就留着＝切面不丢已展开的状态与滚动位置）。 */
+ *  使用时机：`register.ts` 登记这一屏；深链 `?w=desk&face=plot|prose|skeleton`（面名与旧平台一致·旧样式按 `body[data-mode]` 排）。
+ *  口径：面按需挂载（第一次点开才挂·挂过就留着＝切面不丢已展开的状态与滚动位置）；切面同时把面名写进 `body[data-mode]`（旧版同一做法·`legacy-1.css:327` 就靠它）。 */
 import type { ApiRouteKey } from '@contracts';
 import { el } from '@ui/common/cells';
 import type { PanelKeymapRow, PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -22,7 +22,7 @@ interface FaceRow {
 
 /** 面序与说明＝旧平台工作台那一排页签（剧情→正文→骨架）。 */
 const faceRows: readonly FaceRow[] = [
-    { id: 'beats', label: '剧情', hint: '逐拍规格与台本·按批分组', panel: createBeatsPanel() },
+    { id: 'plot', label: '剧情', hint: '逐拍规格与台本·按批分组', panel: createBeatsPanel() },
     { id: 'prose', label: '正文', hint: '纸面读正文·划选起批注·逐段判定', panel: createProsePanel() },
     { id: 'skeleton', label: '骨架', hint: '选型与候选（选型只由负责人判）', panel: createSkeletonPanel() },
 ];
@@ -43,7 +43,7 @@ function faceWanted(): string {
     } catch {
         stored = '';
     }
-    return isFace(stored) ? stored : 'beats';
+    return isFace(stored) ? stored : 'plot';
 }
 
 function unionWrites(): readonly ApiRouteKey[] {
@@ -125,6 +125,7 @@ export function createDeskPanel(): PanelModule {
         const url = new URL(window.location.href);
         url.searchParams.set('face', id);
         window.history.replaceState(null, '', url);
+        document.body.dataset.mode = id;
         for (const row of faceRows) {
             const host = hosts.get(row.id);
             if (host !== undefined) {
@@ -144,6 +145,7 @@ export function createDeskPanel(): PanelModule {
         keymap: unionKeymap(),
         mount(host: HTMLElement, ctx: UiContext): void {
             ctxRef = ctx;
+            document.body.dataset.mode = activeId;
             tabs = el('div', 'face-tabs');
             const body = el('div', 'desk-faces');
             for (const row of faceRows) {

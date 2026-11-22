@@ -1,60 +1,131 @@
-/** 顶栏＝品牌＋当前书＋三组导航（创作／创作事实▾／事务）＋「已同步」胶囊＋显示 Aa。
- *  使用时机：壳装配时建一个；屏与章变了调 `render()`，事件流到了调 `setLive()`。
- *  口径：导航项由面板注册表生成（加一屏只改注册表·中心文件不随功能增长·§十七 1）；
- *        「创作事实」这一组点开＝向下展开的流式列表（带一句说明·旧平台同一模式）。 */
-import type { PanelGroup, PanelModule, PanelRegistry } from '@ui/common/panelSlot';
+/** 顶栏＝旧平台那一排（真源 `tools/web/00-core.js:133-136 renderTabs()`＋`:150-165 renderTools()`，再叠 `tools/web/99b-layer.js:2529-2569` 的覆盖：会话控件挪进右栏、顶栏只留全局项＋`#ai-btn`）。
+ *  使用时机：壳装配时建一个；`render()` 重画 `#tabs` 与 `#tools`；读数变了（当前章／未收口批注／同步时刻／右栏开合）只调对应 setter。
+ *  限制：导航项全部来自面板注册表（加一屏＝注册表加一行·这里不写死标签）；`#tabs` 与 `#tools` 是骨架里现成的容器，本文件不造外壳。 */
+import type { PanelModule, PanelRegistry } from '@ui/common/panelSlot';
+
+const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
+    { key: 'create', label: '创作' },
+    { key: 'facts', label: '创作事实', drop: true },
+    { key: 'affairs', label: '事务' },
+];
 
 export interface TopBarDeps {
-    readonly host: HTMLElement;
-    readonly registry: PanelRegistry;
-    /** 当前屏（渲染时取一次·决定哪一枚高亮）。 */
+    registry: PanelRegistry;
     activeId(): string;
-    pick(panelId: string): void;
+    pick(id: string): void;
     version(): string;
-    /** 当前书名（没读到＝空串）。 */
+    /** 当前书名（旧顶栏品牌旁那一枚书胶囊·切书待 P6）。 */
     bookLabel(): string;
-    /** 「已同步」读数与点击（点了立即重取当前屏）。 */
+    /** 当前章名（空＝还没定章）。 */
+    chapterName(): string;
+    /** 当前章的状态词（设计态／入档／已写／未落笔）。 */
+    chapterStage(): string;
+    /** 当前章的拍数。 */
+    beats(): number;
+    /** 全库未收口批注合计。 */
+    openNotes(): number;
     liveText(): string;
     liveClick(): void;
-    /** 显示档位控件（Aa 弹层里的三档）。 */
-    displayLabel(): string;
-    displayStep(which: 'fs' | 'zoom' | 'syn', delta: number): void;
-    displayReset(): void;
-    notify(message: string, level?: 'info' | 'warn' | 'error'): void;
+    railOn(): boolean;
+    toggleRail(): void;
+    fsPercent(): string;
+    zoomPercent(): string;
+    stepFs(delta: number): void;
+    stepZoom(delta: number): void;
+    resetUi(): void;
 }
 
 export interface TopBar {
     render(): void;
-    /** 事件流或写回后刷新那一枚胶囊。 */
     setLive(): void;
+    setRailState(): void;
 }
 
-const groupOrder: readonly { key: PanelGroup; label: string; drop: boolean }[] = [
-    { key: 'create', label: '创作', drop: false },
-    { key: 'facts', label: '创作事实', drop: true },
-    { key: 'affairs', label: '事务', drop: false },
-];
-
-function tabButton(panel: PanelModule, active: boolean, pick: (id: string) => void): HTMLButtonElement {
+function tabButton(label: string, active: boolean, id?: string): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `tab${active ? ' on' : ''}`;
-    button.dataset.panel = panel.id;
     button.setAttribute('role', 'tab');
-    button.textContent = panel.title;
+    if (id !== undefined) {
+        button.dataset.w = id;
+    }
+    button.textContent = label;
+    return button;
+}
+
+function pill(label: string, value: string, warn: boolean = false): HTMLElement {
+    const box = document.createElement('span');
+    box.className = `pill${warn ? ' warn' : ''}`;
+    if (value === '') {
+        box.textContent = label;
+        return box;
+    }
+    box.append(document.createTextNode(`${label} `));
+    const val = document.createElement('b');
+    val.textContent = value;
+    box.append(val);
+    return box;
+}
+
+function ctlButton(label: string, title: string, onClick: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act';
+    button.textContent = label;
+    button.title = title;
+    button.addEventListener('click', onClick);
+    return button;
+}
+
+/** `#ai-btn`（旧 `99b-layer.js:2562-2567`）：图标＋未收口计数徽章。 */
+function aiButton(deps: TopBarDeps): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act ic';
+    button.id = 'ai-btn';
+    button.title = '右侧 AI 栏（批注与对话）·点一下开合';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute(
+        'd',
+        'M20.5 14a2.5 2.5 0 0 1-2.5 2.5H8.2l-4.4 3.4 1-3.4A2.5 2.5 0 0 1 2.5 14V6.5A2.5 2.5 0 0 1 5 4h13a2.5 2.5 0 0 1 2.5 2.5z'
+    );
+    svg.append(path);
+    for (const cx of ['8.4', '11.9', '15.4']) {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('class', `ai-dot d${cx === '8.4' ? '1' : cx === '11.9' ? '2' : '3'}`);
+        dot.setAttribute('cx', cx);
+        dot.setAttribute('cy', '9.6');
+        dot.setAttribute('r', '1.15');
+        svg.append(dot);
+    }
+    const badge = document.createElement('i');
+    badge.className = 'ai-b todo';
+    badge.setAttribute('aria-hidden', 'true');
+    button.append(svg, badge);
     button.addEventListener('click', () => {
-        pick(panel.id);
+        deps.toggleRail();
     });
     return button;
 }
 
 export function createTopBar(deps: TopBarDeps): TopBar {
-    let openGroup: HTMLElement | null = null;
+    const tabsHost = document.getElementById('tabs');
+    const toolsHost = document.getElementById('tools');
+    const brandSub = document.getElementById('brandSub');
+    let openPop: HTMLElement | null = null;
 
     function closePop(): void {
-        if (openGroup !== null) {
-            openGroup.hidden = true;
-            openGroup = null;
+        if (openPop !== null) {
+            openPop.hidden = true;
+            openPop = null;
         }
     }
 
@@ -80,6 +151,8 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         pop.hidden = true;
         pop.setAttribute('role', 'group');
         pop.setAttribute('aria-label', label);
+        const inner = document.createElement('div');
+        inner.className = 'nav-pop-in';
         for (const panel of panels) {
             const item = document.createElement('button');
             item.type = 'button';
@@ -96,15 +169,17 @@ export function createTopBar(deps: TopBarDeps): TopBar {
                 closePop();
                 deps.pick(panel.id);
             });
-            pop.append(item);
+            inner.append(item);
         }
+        pop.append(inner);
         trigger.addEventListener('click', (event) => {
             event.stopPropagation();
             const show = pop.hidden;
             closePop();
             if (show) {
                 pop.hidden = false;
-                openGroup = pop;
+                openPop = pop;
+                trigger.classList.add('open');
             }
         });
         wrap.append(trigger, pop);
@@ -113,7 +188,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
 
     document.addEventListener('click', (event) => {
         const target = event.target;
-        if (target instanceof Node && openGroup !== null && !openGroup.contains(target)) {
+        if (target instanceof Node && openPop !== null && !openPop.contains(target)) {
             closePop();
         }
     });
@@ -123,137 +198,150 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         }
     });
 
-    function render(): void {
+    function renderTabs(): void {
+        if (tabsHost === null) {
+            return;
+        }
         const active = deps.activeId();
-        deps.host.replaceChildren();
-
-        const brand = document.createElement('div');
-        brand.className = 'brand';
-        const mark = document.createElement('div');
-        mark.className = 'mark';
-        mark.textContent = '仙';
-        const words = document.createElement('div');
-        const name = document.createElement('b');
-        name.textContent = '小说创作平台';
-        const sub = document.createElement('span');
-        sub.textContent = `novel-platform · v${deps.version()}`;
-        words.append(name, sub);
-        brand.append(mark, words);
-
-        const book = document.createElement('span');
-        book.className = 'pill bookpill';
-        book.textContent = deps.bookLabel() === '' ? '未读到书目' : deps.bookLabel();
-        book.title = '当前书（切书待 P6：句柄按书目登记里的当前目录解析）';
-
-        const tabs = document.createElement('nav');
-        tabs.className = 'tabs';
-        tabs.setAttribute('role', 'tablist');
+        tabsHost.replaceChildren();
         const panels = deps.registry.list().filter((panel) => panel.navHidden !== true);
         for (const group of groupOrder) {
             const mine = panels.filter((panel) => (panel.group ?? 'create') === group.key);
             if (mine.length === 0) {
                 continue;
             }
-            if (!group.drop) {
+            if (group.drop !== true) {
                 const span = document.createElement('span');
                 span.className = 'tgroup';
                 for (const panel of mine) {
-                    span.append(tabButton(panel, panel.id === active, (id) => deps.pick(id)));
+                    const button = tabButton(panel.title, panel.id === active, panel.id);
+                    if (panel.desc !== undefined && panel.desc !== '') {
+                        button.title = panel.desc;
+                    }
+                    button.addEventListener('click', () => {
+                        deps.pick(panel.id);
+                    });
+                    span.append(button);
                 }
-                tabs.append(span);
+                tabsHost.append(span);
                 continue;
             }
-            tabs.append(dropGroup(group.label, mine, mine.some((p) => p.id === active) ? active : ''));
+            // 分组点开＝流式列表带说明（负责人 2026-11-20 定·旧 `99b-layer.js:58-59` 同一做法）。
+            const hit = mine.some((panel) => panel.id === active);
+            tabsHost.append(dropGroup(group.label, mine, hit ? active : ''));
         }
+    }
 
-        const tools = document.createElement('div');
-        tools.className = 'tools';
-        const live = document.createElement('button');
-        live.type = 'button';
+    function renderTools(): void {
+        if (toolsHost === null) {
+            return;
+        }
+        toolsHost.replaceChildren();
+        const name = deps.chapterName();
+        toolsHost.append(
+            pill(name === '' ? '未选章' : `${name} · ${deps.chapterStage()}`, ''),
+            pill('拍', String(deps.beats())),
+            pill('待处理批注', String(deps.openNotes()), deps.openNotes() > 0)
+        );
+        const fsCtl = document.createElement('span');
+        fsCtl.className = 'uictl';
+        fsCtl.setAttribute('role', 'group');
+        fsCtl.setAttribute('aria-label', '字号');
+        const fsLab = document.createElement('span');
+        fsLab.className = 'lab';
+        fsLab.textContent = '字号';
+        const fsVal = document.createElement('b');
+        fsVal.id = 'fsval';
+        fsVal.textContent = deps.fsPercent();
+        fsCtl.append(
+            fsLab,
+            ctlButton('A−', '字号变小（Alt+[）', () => {
+                deps.stepFs(-1);
+                fsVal.textContent = deps.fsPercent();
+            }),
+            fsVal,
+            ctlButton('A＋', '字号变大（Alt+]）', () => {
+                deps.stepFs(1);
+                fsVal.textContent = deps.fsPercent();
+            })
+        );
+        const zoomCtl = document.createElement('span');
+        zoomCtl.className = 'uictl';
+        zoomCtl.setAttribute('role', 'group');
+        zoomCtl.setAttribute('aria-label', '页面缩放');
+        const zoomLab = document.createElement('span');
+        zoomLab.className = 'lab';
+        zoomLab.textContent = '缩放';
+        const zoomVal = document.createElement('b');
+        zoomVal.id = 'zval';
+        zoomVal.textContent = deps.zoomPercent();
+        zoomCtl.append(
+            zoomLab,
+            ctlButton('−', '缩小页面（Alt+-）', () => {
+                deps.stepZoom(-1);
+                zoomVal.textContent = deps.zoomPercent();
+            }),
+            zoomVal,
+            ctlButton('＋', '放大页面（Alt+=）', () => {
+                deps.stepZoom(1);
+                zoomVal.textContent = deps.zoomPercent();
+            }),
+            ctlButton('复位', '字号与缩放回 100%（Alt+0）', () => {
+                deps.resetUi();
+                fsVal.textContent = deps.fsPercent();
+                zoomVal.textContent = deps.zoomPercent();
+            })
+        );
+        const live = document.createElement('span');
         live.className = 'pill live';
-        live.title = '服务端扫登记目录·页面接变更流（只拉变了哪些切片）·点一下立即重取当前屏（R）';
-        const liveWords = document.createElement('span');
-        liveWords.textContent = '已同步';
-        const liveAgo = document.createElement('b');
-        liveAgo.className = 'live-ago';
-        liveAgo.textContent = deps.liveText();
-        live.append(liveWords, liveAgo);
+        live.id = 'livepill';
+        live.title = '服务端扫盘认外部改动·页面接事件流（只拉变了哪些切片）·点一下立即重取（R）';
+        live.append(document.createTextNode('已同步 '));
+        const ago = document.createElement('b');
+        ago.id = 'liveago';
+        ago.textContent = deps.liveText();
+        live.append(ago);
         live.addEventListener('click', () => {
             deps.liveClick();
         });
-
-        const show = document.createElement('button');
-        show.type = 'button';
-        show.className = 'act aab';
-        show.textContent = 'Aa';
-        show.title = '显示：字号·页面缩放·梗概字号';
-        const pop = document.createElement('div');
-        pop.className = 'disp-pop';
-        pop.hidden = true;
-        const label = document.createElement('div');
-        label.className = 'disp-label';
-        label.textContent = deps.displayLabel();
-        pop.append(label);
-        for (const row of [
-            { which: 'fs' as const, name: '字号', keys: 'Alt+[ ]' },
-            { which: 'zoom' as const, name: '页面缩放', keys: 'Alt+-=' },
-            { which: 'syn' as const, name: '梗概字号', keys: '面板里 A−/A＋' },
-        ]) {
-            const line = document.createElement('div');
-            line.className = 'disp-row';
-            const nm = document.createElement('span');
-            nm.textContent = row.name;
-            const minus = document.createElement('button');
-            minus.type = 'button';
-            minus.className = 'act';
-            minus.textContent = '−';
-            minus.addEventListener('click', () => {
-                deps.displayStep(row.which, -1);
-                label.textContent = deps.displayLabel();
-            });
-            const plus = document.createElement('button');
-            plus.type = 'button';
-            plus.className = 'act';
-            plus.textContent = '＋';
-            plus.addEventListener('click', () => {
-                deps.displayStep(row.which, 1);
-                label.textContent = deps.displayLabel();
-            });
-            const keys = document.createElement('kbd');
-            keys.textContent = row.keys;
-            line.append(nm, minus, plus, keys);
-            pop.append(line);
-        }
-        const reset = document.createElement('button');
-        reset.type = 'button';
-        reset.className = 'act';
-        reset.textContent = '回 100%';
-        reset.addEventListener('click', () => {
-            deps.displayReset();
-            label.textContent = deps.displayLabel();
-            deps.notify('字号与缩放回 100%', 'info');
-        });
-        pop.append(reset);
-        show.addEventListener('click', (event) => {
-            event.stopPropagation();
-            const showIt = pop.hidden;
-            closePop();
-            pop.hidden = !showIt;
-            if (showIt) {
-                openGroup = pop;
-            }
-        });
-        tools.append(live, show, pop);
-
-        deps.host.append(brand, book, tabs, tools);
+        const ai = aiButton(deps);
+        toolsHost.append(fsCtl, zoomCtl, live, ai);
+        setRailState();
     }
 
-    return {
-        render,
-        setLive: () => {
-            for (const ago of Array.from(deps.host.querySelectorAll<HTMLElement>('.live-ago'))) {
-                ago.textContent = deps.liveText();
-            }
-        },
-    };
+    function setLive(): void {
+        const ago = document.getElementById('liveago');
+        if (ago !== null) {
+            ago.textContent = deps.liveText();
+        }
+    }
+
+    function setRailState(): void {
+        const ai = document.getElementById('ai-btn');
+        if (ai === null) {
+            return;
+        }
+        ai.classList.toggle('on', deps.railOn());
+        ai.setAttribute('aria-pressed', String(deps.railOn()));
+        const open = deps.openNotes();
+        const badge = ai.querySelector<HTMLElement>('.ai-b.todo');
+        if (badge !== null) {
+            badge.textContent = open > 99 ? '99+' : String(open);
+        }
+        ai.classList.toggle('st-todo', open > 0);
+    }
+
+    function render(): void {
+        if (brandSub !== null) {
+            brandSub.textContent = `novel-platform · v${deps.version()}`;
+        }
+        const book = document.getElementById('bookpill');
+        if (book !== null) {
+            book.textContent = deps.bookLabel() === '' ? '未读到书目' : deps.bookLabel();
+        }
+        renderTabs();
+        renderTools();
+    }
+
+    return { render, setLive, setRailState };
 }

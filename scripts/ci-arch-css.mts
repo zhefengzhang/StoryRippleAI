@@ -22,9 +22,10 @@ const declaredRe = /(--[a-z0-9-]+)\s*:/g;
 const usedRe = /var\(\s*(--[a-z0-9-]+)/g;
 const setPropRe = /setProperty\(\s*['"](--[a-z0-9-]+)['"]/g;
 
-/** 逐字节移植件的名字前缀（旧样式原样搬·不在这里追自家写错的变量名）。 */
+/** 逐字节移植件的名字前缀（旧样式原样搬·不在这里追自家写错的变量名）：
+ *  `legacy-*`＝旧 `layer.css` 拆三件、`shell-legacy-*`＝旧外壳基础 CSS（`tools/platform_page.py` 的 CSS 串）拆两件。 */
 function isPortedPiece(rel: string): boolean {
-    return rel.includes('/styles/legacy-');
+    return rel.includes('/styles/legacy-') || rel.includes('/styles/shell-legacy-');
 }
 
 /** 样式件清单（与构建拼接的顺序一致·不在这里的 `.css` 不会被交付，也不该被扫）。 */
