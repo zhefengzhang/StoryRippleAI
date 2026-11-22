@@ -189,10 +189,12 @@ export const apiSystemRows = [
         req: assetCardRequestSchema,
         res: assetCardViewSchema,
         writes: [],
-        slices: ['assets'],
+        // 单档读取不是「这一片的生产者」（C-03）：`assets` 只由 `GET /api/assets` 出；这里再声明一次，
+        // `sliceSourceOf('assets')` 取数源就变成由书写顺序决定。
+        slices: [],
         handler: 'packages/server/src/features/asset/register.ts',
         usecase: 'assetCard',
-        note: '点开一份资产档才读全文（带全文指纹 rev）·越界与不在资产库前缀＝拒',
+        note: '点开一份资产档才读全文（带全文指纹 rev）·越界与不在资产库前缀＝拒（按 path 取单档·不是切片生产者）',
     },
     {
         key: 'GET /api/sessions',

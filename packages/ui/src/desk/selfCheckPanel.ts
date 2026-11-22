@@ -220,15 +220,18 @@ const selfCheckPanel: PanelModule = {
                 ctx.notify(message, 'error');
             }
         };
-        const unsubscribe = ctx.store.subscribe('project', () => {
+        const unsubscribeProject = ctx.store.subscribe('project', () => {
+            void refresh();
+        });
+        // 每个订阅都要存注销函数（C-01·`panelSlot` 头注与 §十七 5）：丢掉返回值＝每进一次屏泄漏一条监听，
+        // 切走之后这些回调还会往已脱离文档的 DOM 里刷、还会弹状态条。
+        const unsubscribeCheck = ctx.store.subscribe('check', () => {
             void refresh();
         });
         void refresh();
-        ctx.store.subscribe('check', () => {
-            void refresh();
-        });
         selfCheckPanel.unmount = () => {
-            unsubscribe();
+            unsubscribeProject();
+            unsubscribeCheck();
         };
     },
 };

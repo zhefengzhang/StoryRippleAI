@@ -1,7 +1,7 @@
 /** `ci:arch` 的契约维度闸门（判 1／判 2／判 6）：
  *  1) 每条端点行必须登记 `scope`（按项目／按章），且与生成物 `schemas/端点-*.request.json` 里有没有 `chapter` 字段对账；
  *  2) 每条写回端点（POST）的 request 生成物必须同时有 `rev` 与 `force`（写回协议统一·粒度可以不同）；
- *  3) 「改哪件→刷哪片」映射里的每个切片名，必须被某条 GET 行声明（没人能取的切片＝事件噪音）；
+ *  3) 「改哪件→刷哪片」映射里的每个切片名，必须被**恰好一条** GET 行声明（没人能取的切片＝事件噪音；被两条声明＝取数源由书写顺序决定·C-03）；
  *  4) 切片名单与 `sliceTypes.ts` 的形状表必须互相覆盖（面板取一片要能推出形状）。
  *  使用时机：`ci-arch.mts` 调 `checkContractDimensions(findings)`。
  *  限制：正则取声明（零依赖·不做 AST）；生成物缺失只报 warn（先跑 `npm run schemas` 再判红）。 */
@@ -130,16 +130,39 @@ function checkWriteProtocol(rows: TableRow[], findings: RegistryFinding[]): void
     }
 }
 
-/** 映射取值必须被某条 GET 行声明；切片名单与形状表互相覆盖。 */
+/** 映射取值必须被恰好一条 GET 行声明；切片名单与形状表互相覆盖。 */
 function checkSliceWiring(rows: TableRow[], findings: RegistryFinding[]): void {
-    const declaredByGet = new Set<string>();
+    interface Declaration {
+        count: number;
+        keys: string[];
+        file: string;
+        line: number;
+    }
+    const declaredByGet = new Map<string, Declaration>();
     for (const row of rows) {
         if (row.method !== 'GET') {
             continue;
         }
         const block = /slices: \[([\s\S]*?)\]/.exec(row.body);
         for (const match of block?.[1]?.matchAll(/'([^']+)'/g) ?? []) {
-            declaredByGet.add(match[1]!);
+            const name = match[1]!;
+            const hit = declaredByGet.get(name);
+            if (hit === undefined) {
+                declaredByGet.set(name, { count: 1, keys: [row.key], file: row.file, line: row.line });
+            } else {
+                hit.count += 1;
+                hit.keys.push(row.key);
+            }
+        }
+    }
+    for (const [name, hit] of declaredByGet) {
+        if (hit.count > 1) {
+            findings.push({
+                file: hit.file,
+                line: hit.line,
+                level: 'error',
+                message: `切片「${name}」被 ${hit.count} 条 GET 行声明（${hit.keys.join('、')}）——取数端点实际由书写顺序决定（判 1·与 D-01 同一类）。只读单件／单拍的端点不是切片生产者，请写 slices: []`,
+            });
         }
     }
 

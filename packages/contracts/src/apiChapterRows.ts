@@ -98,10 +98,11 @@ export const apiChapterRows = [
         req: z.object({ chapter: chapterRefSchema, beatId: beatIdSchema }),
         res: beatDialogueSliceSchema,
         writes: [],
-        slices: ['beats'],
+        // 逐拍台词详情不是切片生产者（C-03）：`beats` 只由 `GET /api/beats` 出（这一行按 `beatId` 取单拍）。
+        slices: [],
         handler: 'packages/server/src/features/design/register.ts',
         usecase: 'beatDialogueSlice',
-        note: '改台词用的按需详情（台词不进逐拍列表·件里原句与归一后都给）',
+        note: '改台词用的按需详情（台词不进逐拍列表·件里原句与归一后都给·按 beatId 取单拍·不是切片生产者）',
     },
     {
         key: 'POST /api/design/beat',

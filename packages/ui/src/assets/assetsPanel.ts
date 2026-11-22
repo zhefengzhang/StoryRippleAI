@@ -256,7 +256,27 @@ const panel: PanelModule = {
             }
         })();
 
+        // 判 8 的闭环：`asset: ['assets']` 广播到这一片时，这一屏要重取清单（C-02：以前没人订阅 `assets`，
+        // 平台外新建／改名／删档 watcher 认出来了也上不了屏）。不改成 `slices: ['assets']`——那会让壳每次进屏
+        // 先打一次 `GET /api/assets`（1,636 份全扫·白烧）。
+        let reloadTimer: number | null = null;
+        const unsubscribeAssets = ctx.store.subscribe('assets', () => {
+            if (reloadTimer !== null) {
+                window.clearTimeout(reloadTimer);
+            }
+            // 一次批量改动会连发多笔事件：250 ms 内合并成一次重取。
+            reloadTimer = window.setTimeout(() => {
+                reloadTimer = null;
+                void load(false);
+            }, 250);
+        });
+
         panel.unmount = () => {
+            unsubscribeAssets();
+            if (reloadTimer !== null) {
+                window.clearTimeout(reloadTimer);
+                reloadTimer = null;
+            }
             vlist.destroy();
             window.clearTimeout(timer);
         };
