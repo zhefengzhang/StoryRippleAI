@@ -28,7 +28,6 @@ body {
 }
 
 .desk-header {
-    grid-area: header;
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -49,7 +48,6 @@ body {
 }
 
 .desk-nav {
-    grid-area: nav;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -81,13 +79,11 @@ body {
 }
 
 .desk-main {
-    grid-area: main;
     padding: 20px;
     overflow: auto;
 }
 
 .desk-status {
-    grid-area: status;
     padding: 8px 20px;
     border-top: 1px solid var(--line);
     background: var(--surface);

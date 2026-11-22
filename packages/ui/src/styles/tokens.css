@@ -109,8 +109,8 @@ body::after {
 }
 
 /* 壳的四块都在余晖之上（否则暖光会盖住内容） */
-.desk-header,
-.desk-nav,
+.top,
+.railrow,
 .desk-main,
 .desk-status {
     position: relative;

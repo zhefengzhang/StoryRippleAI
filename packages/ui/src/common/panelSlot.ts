@@ -6,11 +6,17 @@ import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
 import type { SliceStore } from '@ui/common/store';
 
-/** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。 */
+/** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。
+ *  章的选择归壳（章轨·深链·插件侧半都是它的入口），面板只读与订阅。 */
 export interface ChapterChoice {
     current(): string;
     set(next: string): void;
+    /** 别处换了章要跟着走：返回注销函数（`unmount` 里必须调·不注销＝泄漏）。 */
+    onChanged(handler: (chapter: string) => void): () => void;
 }
+
+/** 顶栏分组＝旧平台那三组：创作（工作台三面这类）／创作事实（世界观·规则·标准·资产·伏笔·偏好）／事务（流程·会话·书目·自检）。 */
+export type PanelGroup = 'create' | 'facts' | 'affairs';
 
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
@@ -37,9 +43,19 @@ export interface PanelModule {
     /** 这一屏的键位登记（界面与文档只引用这一份·快捷键不再散落·§十七 2）。 */
     readonly keymap?: readonly PanelKeymapRow[];
 
+    /** 顶栏归属组与一句说明（在 `register.ts` 那张表上补·面板文件不掺导航信息）。 */
+    readonly group?: PanelGroup;
+
+    readonly desc?: string;
+
     mount(host: HTMLElement, ctx: UiContext): void;
 
     unmount?(): void;
+}
+
+/** 给面板补顶栏归属：登记处一行搞定，面板文件不掺导航信息。 */
+export function place(panel: PanelModule, group: PanelGroup, desc?: string): PanelModule {
+    return desc === undefined ? { ...panel, group } : { ...panel, group, desc };
 }
 
 /** 面板键位的一行：键与它在这屏干什么。 */
