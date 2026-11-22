@@ -7,20 +7,14 @@
 const scrollHosts: string = [
     '.panel-body',
     '.table-scroll',
-    '.prose-body',
-    '.ck-body',
-    '.cs-body',
     '.fo-body',
     '.sq-body',
-    '.sess-body',
     '.assets-body',
     '.assets-list',
     '.lib-list',
     '.lib-reader',
     '.md-body',
     '.prefs-body',
-    '.flow-body',
-    '.state-body',
 ].join(',');
 
 const prefix = 'novel-platform:scroll';
