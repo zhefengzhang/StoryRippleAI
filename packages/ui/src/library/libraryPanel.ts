@@ -1,4 +1,5 @@
 /** 文库屏＝md 载体的浏览（世界观设定／四份规则本体／规则索引／写作标准库）。
+ *  旧平台顶栏「创作事实」里是三个入口（世界观／规则库／标准库）·这一份实现按种类各出一个入口（id 照旧平台的写法：world／rules／standards）。
  *  这一屏补的是判 6 摘掉空映射时缺的那条链：四类 md 载体原先没有切片可刷，watcher 认出平台外改动也刷不到页面
  *  （核查会话第三轮的提醒：写回生效但页面不刷＝看起来做完了型缺口）。
  *  限制：本期只读（写一份 md 与整文件删除归档在下一批·要带实体指纹）；
@@ -40,12 +41,23 @@ function timeLabel(ms: number): string {
         : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function createLibraryPanel(): PanelModule {
+interface LibraryPanelOptions {
+    /** 面板 id＝导航与深链的键（旧平台的入口名：world／rules／standards）。 */
+    readonly id?: string;
+    readonly title?: string;
+    /** 这一屏限定的种类（多于一类才给「全部」页签）。 */
+    readonly kinds?: readonly LibraryKind[];
+}
+
+function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
+    const allowedKinds: readonly LibraryKind[] = options.kinds ?? libraryKinds;
+    const panelId = options.id ?? 'library';
+    const panelTitle = options.title ?? '文库';
     let host: HTMLElement | null = null;
     let ctx: UiContext | null = null;
     let slice: LibrarySlice | null = null;
     let file: LibraryFileView | null = null;
-    let kindFilter: LibraryKind | '' = '';
+    let kindFilter: LibraryKind | '' = allowedKinds.length === 1 ? (allowedKinds[0] ?? '') : '';
     let word = '';
     let unsubscribe: (() => void) | null = null;
     let refreshTimer: number | null = null;
@@ -53,7 +65,7 @@ function createLibraryPanel(): PanelModule {
 
     const panel = el('div', 'panel panel-library');
     const bar = el('div', 'panel-bar');
-    const summary = el('div', 'panel-summary', '选择一份 md 来读（世界观设定、四份规则本体、规则索引、写作标准库）');
+    const summary = el('div', 'panel-summary', `选一份${panelTitle}的文档来读`);
     const chips = el('div', 'lib-chips');
     const search = document.createElement('input');
     search.className = 'lib-search';
@@ -90,8 +102,11 @@ function createLibraryPanel(): PanelModule {
         kindChips.push({ node: chip, kind });
         chips.append(chip);
     };
-    addChip('', '全部');
-    for (const kind of libraryKinds) {
+    // 种类页签：限定多于一类时才给「全部」（只有一类时页签就是多余的）。
+    if (allowedKinds.length > 1) {
+        addChip('', '全部');
+    }
+    for (const kind of allowedKinds) {
         addChip(kind, kindLabels[kind]);
     }
     function paintChips(): void {
@@ -148,7 +163,7 @@ function createLibraryPanel(): PanelModule {
             list.append(rowNode(row));
         }
         const counts = slice.counts
-            .filter((entry) => entry.count > 0)
+            .filter((entry) => entry.count > 0 && allowedKinds.includes(entry.kind))
             .map((entry) => `${kindLabels[entry.kind]} ${entry.count}`)
             .join(' · ');
         summary.textContent =
@@ -223,8 +238,8 @@ function createLibraryPanel(): PanelModule {
     }
 
     return {
-        id: 'library',
-        title: '文库',
+        id: panelId,
+        title: panelTitle,
         // 不把 `library` 写进这里：进屏就全库扫一遍不划算（C-02 同一口径）——面板自己取、自己订阅。
         slices: [],
         keymap: [

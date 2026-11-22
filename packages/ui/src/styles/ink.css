@@ -1,0 +1,194 @@
+/* 「纸墨」主题层（手写件·`--replay` 不覆盖）——原型页只这一档。
+   概念：一张在黄昏光线下摊开的宣纸。层级靠墨的浓淡（value）而不是靠框线与颜色；
+   朱印只落在「你现在看的那一处」。底＝宣纸·字＝浓墨·地平线余晖从页面底部打上来。 */
+
+:root{
+  --bg:#f1ece1; --layer:#ece6da; --layer2:#e6dfd1; --layer3:#ded5c6;
+  --line:rgba(58,50,40,.16); --line2:rgba(58,50,40,.30);
+  --ink:#2a251f; --ink2:#524a40; --ink3:#6f6656;
+  --accent:#7a4f80; --info:#3f6285; --ok:#37704c; --warn:#96651c; --todo:#a8433a; --park:#7c7367;
+  --amber:#8f5a1e; --dusk:#e0a35a; --seal:#b8402c;
+  --accent-soft:rgba(184,64,44,.09);   /* 当前拍的暖光底·不是旧橙色 */
+  --on:#faf6ee;
+  --wash:rgba(42,37,31,.05); --wash2:rgba(42,37,31,.09);
+  --grain:#3a3226; --grain-op:.035; --grain-blend:multiply;
+  --glow:rgba(226,152,74,.20); --glow2:rgba(150,96,140,.10);
+  --shade:rgba(60,48,32,.18);
+  --serif:"Songti SC","Source Han Serif SC","Noto Serif SC","SimSun",Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+  --fs1:11px; --fs2:13px; --fs3:16px; --fs4:19px; --fs6:23px;
+}
+
+/* ---------- 纸与墨 ---------- */
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;opacity:var(--grain-op);
+  mix-blend-mode:var(--grain-blend);background-size:9px 9px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect width='1' height='1' x='2' y='1' fill='%23000' opacity='.5'/%3E%3Crect width='1' height='1' x='6' y='3' fill='%23000' opacity='.35'/%3E%3Crect width='1' height='1' x='1' y='7' fill='%23000' opacity='.45'/%3E%3Crect width='1' height='1' x='4' y='5' fill='%23000' opacity='.3'/%3E%3C/svg%3E")}
+/* 地平线余晖：底部一层暖光·往上渐隐 */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 62% at 50% 116%,var(--glow) 0%,var(--glow2) 38%,transparent 70%)}
+.top,.wrap,.status,#airail{position:relative;z-index:1}
+::selection{background:rgba(184,64,44,.22);color:var(--ink)}
+
+/* ---------- 字：正文用墨笔衬线·元信息用无衬线小字 ---------- */
+h1,h2,h3,.bi-ti,.bi-syn,.bi-say,.para .tx,.dsyn .p,.ni-c,.nb-quote{font-family:var(--serif)}
+.winhead h2{font-weight:400;letter-spacing:.06em}
+.winhead .stat,.chip,.stbtn,.act,.kbd,.bi-lab,.ar-meta,.dcurve-h,.cv-lab{font-family:var(--sans)}
+
+/* ---------- 去框线：改成渐隐的墨痕 ---------- */
+.top,.status,.winhead,.ar-h,.ar-meta,.dtbar,.dcurve{border-color:transparent;
+  background-image:linear-gradient(90deg,transparent 0,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent 100%);
+  background-size:100% 1px;background-position:bottom;background-repeat:no-repeat}
+.bitem{border-bottom:none;padding:22px 26px 24px}
+.bitem::after{content:'';position:absolute;left:6%;right:26%;bottom:0;height:1px;opacity:.55;
+  background:linear-gradient(90deg,transparent,var(--line) 18%,var(--line2) 55%,transparent)}
+.bitem.gstart{border-top:none}
+.bitem.gstart::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;opacity:.9;
+  background:linear-gradient(90deg,transparent,var(--line2) 20%,var(--line2) 70%,transparent)}
+.para{border-bottom:1px dashed var(--line)}
+
+/* ---------- 控件：方角·细墨边·不堆阴影 ---------- */
+.act,.sbtn,.vbtn,.tab,.cchip,.stbtn{border-radius:2px;font-family:var(--sans);letter-spacing:.04em;
+  background:transparent;border:1px solid var(--line2);color:var(--ink2);transition:border-color .25s,color .25s,background .25s}
+.act:hover,.sbtn:hover,.vbtn:hover,.tab:hover{color:var(--ink);border-color:var(--ink3);background:var(--wash)}
+.tab{border-color:transparent}
+.tab.on{color:var(--ink);background:var(--wash2);border-color:transparent;box-shadow:inset 0 -2px 0 var(--seal)}
+.sbtn{border-color:transparent;padding:3px 10px}
+.sbtn.on{color:var(--ink);background:var(--wash2);box-shadow:inset 0 -1px 0 var(--accent)}
+.act.pri{border-color:var(--seal);color:var(--seal)}
+.act.pri:hover{background:rgba(184,64,44,.10)}
+.act.dan{border-color:rgba(168,67,58,.55);color:var(--todo)}
+.stbtn{font-size:11px;padding:2px 8px}
+.stbtn.done{border-color:rgba(63,122,85,.55);color:var(--ok);background:rgba(63,122,85,.10)}
+.stbtn.partial{border-color:rgba(150,101,28,.55);color:var(--warn);background:rgba(150,101,28,.10)}
+.stbtn.todo{border-color:rgba(168,67,58,.55);color:var(--todo);background:rgba(168,67,58,.08)}
+.pill{border:1px solid var(--line);background:var(--wash);border-radius:2px;color:var(--ink2)}
+.pill.warn{border-color:rgba(150,101,28,.5);color:var(--warn)}
+.chip{border:1px dashed var(--line2);color:var(--ink3);border-radius:2px}
+textarea.inl,input.inl{background:var(--wash);border:1px solid var(--line2);border-radius:2px;color:var(--ink)}
+textarea.inl:focus,input.inl:focus{border-color:var(--accent);outline:none}
+
+/* ---------- 墨点状态·折叠计数 ---------- */
+.dotst{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid var(--line2);flex:0 0 auto}
+.dotst.todo{border-color:var(--todo);background:transparent}
+.dotst.proc{background:var(--warn);border-color:var(--warn);opacity:.6}
+.dotst.done{background:var(--ok);border-color:var(--ok)}
+.dotst.rej{background:var(--todo);border-color:var(--todo)}
+.dotnote{font-family:var(--mono);font-size:10px;line-height:15px;color:var(--ink3);border:1px solid var(--line2);border-radius:99px;padding:0 6px;font-style:normal}
+.dotnote.open{color:var(--warn);border-color:var(--warn)}
+.bi-tens i{width:6px;height:6px;border:1px solid var(--line2);background:transparent}
+.bi-tens i.on{background:var(--amber);border-color:var(--amber)}
+.bi-acts .act{width:28px;padding:3px 0;text-align:center;font-size:13px}
+.bi-fold{align-items:baseline}
+.sec{display:none}
+.sec.on{display:block}
+.dscroll.allopen .sec{display:block}
+.bi-dlg,.bi-prose{margin-top:14px}
+.ni-tog{font-size:var(--fs1);letter-spacing:.08em;color:var(--ink3);cursor:pointer;border-bottom:1px solid var(--line2)}
+.ni-recs{display:none;margin-top:8px}
+.ni-rec.on .ni-recs{display:block}
+.cv-key i{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px}
+.dcurve-h{display:flex;align-items:center;letter-spacing:.08em;color:var(--ink3)}
+
+/* ---------- 工作台：留白是结构 ---------- */
+.bi-h{gap:12px}
+.bi-id{font-family:var(--mono);color:var(--amber);font-size:var(--fs2);letter-spacing:.06em}
+.bi-ti{font-size:var(--fs4);font-weight:400;letter-spacing:.03em;color:var(--ink)}
+.bi-syn{font-size:17px;line-height:2.05;color:var(--ink);margin-top:10px;letter-spacing:.012em}
+.bi-time{font-family:var(--mono);color:var(--ink3);font-size:var(--fs2);letter-spacing:.04em}
+.bi-fold{display:flex;gap:14px;margin-top:14px;font-family:var(--sans);font-size:var(--fs1);color:var(--ink3);letter-spacing:.08em}
+.bi-fold b{font-family:var(--mono);color:var(--ink2);font-weight:500}
+.bi-fold span{cursor:pointer;border-bottom:1px solid transparent;padding-bottom:2px}
+.bi-fold span:hover{color:var(--ink);border-bottom-color:var(--line2)}
+/* 台本：这一段是「说出来的话」，用斜体＋主题色淡底标出来。
+   底色走 --accent（紫毫）而不是 --accent-soft（那一层是「当前拍」的朱光），两者不打架。 */
+.bi-dl{
+  background:rgba(122,79,128,.10);
+  background:linear-gradient(100deg,
+    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 9%, transparent) 64%,
+    color-mix(in srgb, var(--accent) 3%, transparent) 100%);
+  border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0;
+  padding:8px 13px 9px 13px;
+  margin:0 0 12px 2px;
+  font-style:italic;
+}
+.bi-who{font-size:var(--fs2);color:var(--ink3);letter-spacing:.03em}
+.bi-who .did{font-style:normal;font-size:var(--fs1);opacity:.8}
+.bi-who .dv.spk,.bi-who .dv.to{color:var(--ink);font-weight:600}
+.bi-who .man{color:var(--ink2)}
+.bi-say{font-size:17px;line-height:1.95;color:var(--ink);margin-top:5px}
+/* 台本这一节的开关标签也用主题色，一眼看出「这一节是台词」 */
+.bi-fold span[data-fold="dlg"],.bi-fold span[data-fold="dlg"] b{color:var(--accent)}
+.bi-prose .para .tx{font-size:var(--fs3);line-height:2.05;color:var(--ink)}
+.dcurve{--cvpad:22px;background:transparent;padding:10px var(--cvpad) 6px;flex:0 0 auto;overflow:hidden}
+body[data-curve="off"] .dcurve{display:none}
+.cv-line{fill:none;stroke:var(--amber);stroke-width:1.6}
+/* 曲线下方：一层往下渐隐的暖墨面 */
+.cv-area{fill:url(#cv-wash)}
+.cv-wash-a{stop-color:var(--amber);stop-opacity:.26}
+.cv-wash-b{stop-color:var(--amber);stop-opacity:.07}
+/* 曲线图窗口的下边缘：与曲线图区域同宽的一条琥珀边缘色（两头不渐隐）*/
+.dcurve::after{content:'';position:absolute;left:var(--cvpad);right:var(--cvpad);bottom:0;height:2px;background:var(--amber);opacity:.85}
+.cv-pt{fill:var(--amber)}.cv-pt.ok{fill:var(--ok)}
+/* 当前被选中的拍：柔和的夕阳黄昏色（与已验收的绿、未验收的赭墨区分开）*/
+.cv-pt.cur{fill:var(--dusk);stroke:var(--amber);stroke-width:1.4;filter:drop-shadow(0 0 5px rgba(224,163,90,.7))}
+.cv-pt.ok.cur{fill:var(--dusk);stroke:var(--ok);stroke-width:1.6}
+.cv-badge{fill:var(--warn)}.cv-blab{fill:var(--bg);font-size:9px}
+.cv-grid{stroke:var(--line)}.cv-batch{stroke:var(--line2);stroke-dasharray:2 4}
+.cv-lab{fill:var(--ink3);font-size:10px;font-family:var(--sans)}
+.cv-key{display:inline-flex;gap:5px;align-items:center;margin-right:14px;font-size:10px;color:var(--ink3);letter-spacing:.08em}
+.dtbar{padding:10px 26px}
+.cchip{padding:4px 11px;font-size:var(--fs2);border-color:transparent;background:transparent;color:var(--ink3);position:relative;border-radius:2px}
+.cchip:hover{color:var(--ink);background:var(--wash)}
+.cchip .cdot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.cchip.arch .cdot{background:var(--ok)}
+.cchip.design .cdot{background:var(--warn)}
+.cchip.written .cdot{background:var(--info)}
+.cchip.none .cdot{background:transparent;border:1px solid var(--ink3)}
+.cchip.on{background:transparent;color:var(--ink);border-color:var(--seal)}
+.cchip .ccnt{background:transparent;color:var(--warn);margin-left:7px;font-family:var(--mono)}
+
+/* ---------- 右侧常驻栏：只留「你写的那一句」 ---------- */
+#airail{background:var(--layer);border-left:none}
+#airail::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;opacity:.75;
+  background:linear-gradient(180deg,transparent,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent)}
+body[data-rail="off"] #airail::before{display:none}
+.ar-h{padding:12px 14px;background:transparent;border-bottom:1px solid var(--line)}
+.ar-h b{font-family:var(--serif);font-weight:400;letter-spacing:.16em;font-size:var(--fs3);color:var(--ink)}
+.ar-fold{border-color:transparent;color:var(--ink3)}
+.ar-fold:hover{border-color:var(--line2);background:var(--wash);color:var(--ink)}
+.ar-cnt:hover{border-color:var(--line2)}
+.ar-cnt.on{background:transparent;border-color:var(--line2)}
+/* 收起态的唯一入口：贴在纸边上的书签（竖排字·带待处理条数） */
+.ar-tab{background:var(--layer);border-color:var(--line2);color:var(--ink2);border-radius:3px 0 0 3px}
+.ar-tab:hover{background:var(--layer2);border-color:var(--ink3);color:var(--ink)}
+.ar-tab-txt{font-family:var(--serif);letter-spacing:.16em;line-height:1.2}
+.ar-tab-n{background:var(--warn);color:#f7f1e6}
+.ar-tab.zero .ar-tab-n{background:transparent;border-color:var(--line2);color:var(--ink3)}
+.ar-list{padding:12px 14px}
+.nitem{background:transparent;border:none;border-left:1px solid var(--accent);border-radius:0;padding:10px 0 12px 14px;margin:0 0 18px}
+.nitem.hold{opacity:.45;border-left-color:var(--line2)}
+.ni-h{gap:10px;font-size:var(--fs1);color:var(--ink3);letter-spacing:.08em}
+.ni-q{margin:8px 0 6px;padding:0;border-left:none;background:transparent;color:var(--ink3);
+  font-size:var(--fs2);line-height:1.7;max-height:2.6em;overflow:hidden;font-family:var(--serif)}
+.ni-c{font-size:var(--fs3);line-height:1.9;color:var(--ink)}
+.ni-rec{margin-top:10px;padding-top:0;border-top:none}
+.ni-rc{color:var(--ink2)}
+.ni-acts{gap:2px;margin-top:10px;opacity:.35;transition:opacity .25s}
+.nitem:hover .ni-acts{opacity:1}
+.ni-acts .act{border-color:transparent;padding:3px 8px;font-size:11px}
+.ar-ai{background:transparent;border-top:1px solid var(--line)}
+
+/* ---------- 浮层与抽屉：纸上浮纸 ---------- */
+.det,.sheet,.notebox{background:var(--layer);border:1px solid var(--line2);border-radius:3px;box-shadow:0 18px 50px var(--shade)}
+.det .dh,.sheet .sh{background:var(--layer2)}
+.toast{background:var(--layer3);border:1px solid var(--line2);color:var(--ink);border-radius:2px}
+
+/* ---------- 状态条与角标：最低存在感 ---------- */
+.status{color:var(--ink3);font-size:10px;letter-spacing:.06em}
+.status b{color:var(--ink2)}
+.proto-badge{background:var(--layer);border-color:var(--line2);font-family:var(--sans);box-shadow:0 8px 26px var(--shade)}
+.proto-badge .dot{background:var(--amber)}

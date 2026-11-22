@@ -3,3 +3,9 @@ dist/
 schemas/
 package-lock.json
 *.tsbuildinfo
+
+# 逐字节移植件：旧平台样式原样搬进来（改一个字节就破坏像素一致）·不参与格式化
+packages/ui/src/styles/ink.css
+packages/ui/src/styles/legacy-1.css
+packages/ui/src/styles/legacy-2.css
+packages/ui/src/styles/legacy-3.css
