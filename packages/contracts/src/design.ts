@@ -28,6 +28,8 @@ export const beatSchema = z.looseObject({
     /** 拍→段锚：值＝pid */
     paraIds: z.array(z.string()).default([]),
     tension: z.number().int().min(1).max(5).optional(),
+    /** 拍自己的时刻（旧台面卡头那一格）·没写＝空串·投影时回退到场景时刻。 */
+    time: z.string().default(''),
     actors: z.array(z.string()).default([]),
     location: z.string().default(''),
     syn: z.string().default(''),
@@ -78,6 +80,16 @@ export const chapterDesignFileSchema = z.looseObject({
 });
 export type ChapterDesignFile = z.infer<typeof chapterDesignFileSchema>;
 
+/** 卡上直接摆的一行台本（旧 `beatItem()` 的 `dlg` 段·`line` 已把早期件里的 `text` 归一）。 */
+export const beatDialogueViewSchema = z.object({
+    did: z.string(),
+    speaker: z.string(),
+    to: z.string(),
+    manner: z.string(),
+    line: z.string(),
+});
+export type BeatDialogueView = z.infer<typeof beatDialogueViewSchema>;
+
 /** 剧情面一行＝投影结果（切片 `beats` 的元素·形状一次写全·§十七 6）。 */
 export const beatRowViewSchema = z.object({
     beatId: beatIdSchema,
@@ -87,6 +99,7 @@ export const beatRowViewSchema = z.object({
     sceneLabel: z.string(),
     sceneName: z.string(),
     sceneTime: z.string(),
+    time: z.string(),
     title: z.string(),
     syn: z.string(),
     location: z.string(),
@@ -94,6 +107,8 @@ export const beatRowViewSchema = z.object({
     actors: z.array(z.string()),
     paraIds: z.array(z.string()),
     dialogueCount: z.number().int().nonnegative(),
+    /** 逐拍卡带直接摆的台本（旧台面同一摆法：卡里直接列台词）。`GET /api/beatdialogue` 仍留给详情抽屉按需取。 */
+    dialogue: z.array(beatDialogueViewSchema),
     archived: z.boolean(),
     reviewState: z.enum(['pending', 'ok', 'rejected', 'processing', 'legacy']),
     reviewSource: reviewSourceSchema,

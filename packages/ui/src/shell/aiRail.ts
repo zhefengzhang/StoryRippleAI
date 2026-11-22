@@ -1,0 +1,456 @@
+/** 右侧常驻 AI 栏＝旧平台的 `railHtml()`＋`paintRail()`（真源 `tools/web/99b-layer.js:538-581`、`:766-825`·类名与结构照它一份不改）。
+ *  使用时机：壳装配时挂进 `#airail`；换章、批注／会话切片失效、绑定变化都调 `refresh()`。
+ *  分工：卡片与芯片在 `aiRailNotes.ts`（只管画与把动作交出去）·写回在 `aiRailWrites.ts`（带条目锁与 409 收口）·这一件管骨架、状态与取数。
+ *  限制：「交给 AI」的投递出口在插件侧半（P5 未迁）→ 按钮置灰并在 hint 里写明原因，不做半套假发送；
+ *        「暂不处理」照旧版＝只记在本机（不写进批注件）→ 落 localStorage；
+ *        取数一律走切片（本章用 `notes` 切片·全书按章清单逐章取·store 已按维度缓存）。 */
+import type { NoteRowView, SessionsSlice } from '@contracts';
+import type { UiContext } from '@ui/common/panelSlot';
+import { el } from '@ui/common/cells';
+import { countChip, noteCard, railIcon, type RailGroup } from '@ui/shell/aiRailNotes';
+import { createRailWriter } from '@ui/shell/aiRailWrites';
+
+type RailMode = 'note' | 'create';
+type RailScope = 'ch' | 'beat' | 'all';
+
+const holdLsKey = 'novel-platform:hold';
+
+/** 旧版分组默认：待处理与处理中摊开、已收口收起（几十条收口的不把待处理顶下去）。 */
+const defaultShow: Record<RailGroup, boolean> = { todo: true, proc: true, hold: true, done: false };
+
+export interface AiRailDeps {
+    /** 收起／展开整栏（壳管 `body[data-rail]`·旧 `setRail` 同义）。 */
+    fold(): void;
+    /** 「定位」＝跳到那条批注所在的章与那一拍（壳换章＋挂工作台剧情面）。 */
+    locate(chapter: string, beatId: string): void;
+}
+
+export interface AiRail {
+    readonly node: HTMLElement;
+    refresh(): Promise<void>;
+    destroy(): void;
+}
+
+export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
+    let mode: RailMode = 'note';
+    let scope: RailScope = 'ch';
+    let sessions: SessionsSlice | null = null;
+    let rows: NoteRowView[] = [];
+    let editingId: number | null = null;
+    let clearArmed = false;
+    const show: Record<RailGroup, boolean> = { ...defaultShow };
+    const quotes: string[] = [];
+    const openThreads = new Set<string>();
+    let held = new Set<string>();
+
+    try {
+        const raw = window.localStorage.getItem(holdLsKey);
+        if (raw !== null) {
+            held = new Set(JSON.parse(raw) as string[]);
+        }
+    } catch {
+        held = new Set();
+    }
+
+    const holdKey = (note: NoteRowView): string => `${note.chapter}#${note.id}`;
+    const isHold = (note: NoteRowView): boolean => held.has(holdKey(note));
+
+    function saveHeld(): void {
+        try {
+            window.localStorage.setItem(holdLsKey, JSON.stringify([...held]));
+        } catch {
+            // 记不进去只影响这一机的「暂不处理」清单·不动批注件。
+        }
+    }
+
+    /* ---------- 五块外壳（照 `railHtml()` 一份） ---------- */
+    // 旧版直接把 `.ar-rz`/`.ar-h`/`.ar-note`/`.ar-chat`/`.ar-ai` 五块填进 `#airail`（`legacy-1.css:96` 定 `#airail` 那一列）：
+    // 这里不再套一层自家容器，否则旧样式的 flex 分配找不到子块。
+    const host = document.getElementById('airail');
+    const node: HTMLElement = host ?? document.createElement('div');
+
+    const grip = el('div', 'ar-rz');
+    grip.id = 'ar-rz';
+    grip.title = '拖这一条改栏宽';
+
+    const head = el('div', 'ar-h');
+    head.append(el('b', null, 'AI 会话'));
+    const tabs = el('span', 'ar-tabs');
+    tabs.id = 'ar-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', '批注栏模式');
+    const tabNote = document.createElement('button');
+    tabNote.type = 'button';
+    tabNote.className = 'ar-tab-b on';
+    tabNote.dataset.artab = 'note';
+    tabNote.textContent = '批注';
+    const tabCreate = document.createElement('button');
+    tabCreate.type = 'button';
+    tabCreate.className = 'ar-tab-b';
+    tabCreate.dataset.artab = 'create';
+    tabCreate.textContent = '对话';
+    tabs.append(tabNote, tabCreate);
+    const clr = railIcon('ar-clr', 'ar-clr', '清空这个窗口的对话记录（再点一次确认）', [
+        'M3.2 5.2h9.6',
+        'M6.2 5.2V3.8h3.6v1.4',
+        'M4.6 5.2 5.2 12.4h5.6l.6-7.2',
+        'M6.8 7.2v3.4M9.2 7.2v3.4',
+    ]);
+    clr.hidden = true;
+    const foldBtn = railIcon('ar-fold', 'ar-fold', '收起批注栏（N）', ['M12.4 3.6v8.8', 'M4.4 4.8 8.4 8l-4 3.2']);
+    foldBtn.setAttribute('aria-label', '收起批注栏（N）');
+    foldBtn.addEventListener('click', () => {
+        deps.fold();
+    });
+    head.append(tabs, clr, foldBtn);
+
+    const noteBox = el('div', 'ar-note');
+    noteBox.id = 'ar-note';
+    const metaLine = el('div', 'ar-metaline');
+    const meta = el('div', 'ar-meta');
+    meta.id = 'ar-meta';
+    const scopeBox = el('span', 'ar-scope');
+    scopeBox.id = 'ar-scope';
+    const scopeBtns = new Map<RailScope, HTMLButtonElement>();
+    for (const row of [
+        { sc: 'ch', label: '本章' },
+        { sc: 'beat', label: '这一拍' },
+        { sc: 'all', label: '全书' },
+    ] as const) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sbtn${row.sc === scope ? ' on' : ''}`;
+        btn.dataset.sc = row.sc;
+        btn.textContent = row.label;
+        btn.addEventListener('click', () => {
+            scope = row.sc;
+            void refresh();
+        });
+        scopeBtns.set(row.sc, btn);
+        scopeBox.append(btn);
+    }
+    metaLine.append(meta, scopeBox);
+    const list = el('div', 'ar-list');
+    list.id = 'ar-list';
+    noteBox.append(metaLine, list);
+
+    const chat = el('div', 'ar-chat off');
+    chat.id = 'ar-chat';
+    chat.setAttribute('aria-label', 'AI 创作对话');
+    chat.append(el('div', 'dempty', '对话记录要等插件侧半接上（P5）：会话历史不在平台这一侧存。'));
+
+    const ai = el('div', 'ar-ai');
+    const aiHead = el('div', 'ar-ai-h');
+    aiHead.append(el('span', null, '交给'));
+    const bound = el('b', null, '未绑定');
+    bound.id = 'ar-bound';
+    const sessRefresh = railIcon('ar-sf', 'ar-sf', '刷新会话清单（重启宿主后会话会变·这里拉最新的）', [
+        'M13 8a5 5 0 1 1-1.6-3.7',
+        'M13.2 2.6v3.2H10',
+    ]);
+    sessRefresh.addEventListener('click', () => {
+        void ctx.store
+            .load('sessions', { force: true })
+            .then(() => refresh())
+            .catch((error: unknown) => {
+                ctx.notify(`刷新会话清单失败：${error instanceof Error ? error.message : String(error)}`, 'error');
+            });
+    });
+    aiHead.append(bound, sessRefresh);
+    const sessRow = el('div', 'ar-sess');
+    const sessSelect = document.createElement('select');
+    sessSelect.id = 'ar-sess';
+    sessSelect.className = 'inl';
+    sessSelect.title = '选一个会话，再点绑定（绑定即改绑：旧的自然解掉）';
+    const bindBtn = document.createElement('button');
+    bindBtn.type = 'button';
+    bindBtn.className = 'act pri';
+    bindBtn.id = 'ar-sessbind';
+    bindBtn.title = '绑到选中的会话：旧的绑定直接被顶掉·这一屏只算它的批注·新建批注默认交给它';
+    bindBtn.textContent = '绑定';
+    sessRow.append(sessSelect, bindBtn);
+    const quoteBox = el('div', 'ar-quotes');
+    quoteBox.id = 'ar-quotes';
+    quoteBox.setAttribute('aria-label', '会话引用');
+    const inWrap = el('div', 'ar-inwrap');
+    const input = document.createElement('textarea');
+    input.className = 'inl';
+    input.id = 'ar-in';
+    input.rows = 3;
+    input.placeholder = '说一句要做什么、要它改哪几段…（只点引用不写字也能发·Ctrl+Enter 发送）';
+    inWrap.append(input);
+    const acts = el('div', 'ar-acts');
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'act pri';
+    send.id = 'ar-send';
+    send.textContent = '交给 AI';
+    send.disabled = true;
+    send.title = '投递出口在插件侧半（P5 未迁）：这一版不能从平台直接把批注交给会话跑';
+    acts.append(send);
+    const hint = el('div', 'ar-hint');
+    hint.textContent = '框里说什么就原样发过去·引用只当引文带着走；投递出口未迁（P5）·所以「交给 AI」暂时置灰';
+    ai.append(aiHead, sessRow, quoteBox, inWrap, acts, hint);
+
+    node.append(grip, head, noteBox, chat, ai);
+
+    /* ---------- 行为 ---------- */
+    const writer = createRailWriter(
+        ctx,
+        (note) => node.querySelector<HTMLElement>(`[data-nkey="${holdKey(note)}"]`),
+        async () => {
+            await refresh();
+        }
+    );
+
+    function paintMode(): void {
+        tabNote.classList.toggle('on', mode === 'note');
+        tabCreate.classList.toggle('on', mode === 'create');
+        noteBox.classList.toggle('off', mode !== 'note');
+        chat.classList.toggle('off', mode !== 'create');
+        clr.classList.toggle('sh', mode === 'create');
+    }
+
+    function paintQuotes(): void {
+        quoteBox.replaceChildren();
+        for (const key of quotes) {
+            const chip = el('span', 'arq');
+            chip.append(el('b', null, key));
+            const off = document.createElement('button');
+            off.type = 'button';
+            off.className = 'arq-x';
+            off.textContent = '×';
+            off.title = '不带走这一条引用';
+            off.addEventListener('click', () => {
+                const at = quotes.indexOf(key);
+                if (at >= 0) {
+                    quotes.splice(at, 1);
+                }
+                paintQuotes();
+            });
+            chip.append(off);
+            quoteBox.append(chip);
+        }
+    }
+
+    tabNote.addEventListener('click', () => {
+        mode = 'note';
+        paintMode();
+    });
+    tabCreate.addEventListener('click', () => {
+        mode = 'create';
+        paintMode();
+    });
+    clr.addEventListener('click', () => {
+        if (!clearArmed) {
+            clearArmed = true;
+            clr.classList.add('arm');
+            ctx.notify('再点一次清空这个窗口的对话记录（只清本机记录·不动批注件）', 'warn');
+            window.setTimeout(() => {
+                clearArmed = false;
+                clr.classList.remove('arm');
+            }, 4000);
+            return;
+        }
+        clearArmed = false;
+        clr.classList.remove('arm');
+        quotes.length = 0;
+        paintQuotes();
+        ctx.notify('对话记录已清空（本机）', 'info');
+    });
+    bindBtn.addEventListener('click', () => {
+        if (sessions !== null) {
+            void writer.bind(sessions, sessSelect.value, sessRow);
+        } else {
+            ctx.notify('会话清单还没取到·先点刷新', 'warn');
+        }
+    });
+    input.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            event.preventDefault();
+            send.click();
+        }
+    });
+
+    function paint(): void {
+        const open = rows.filter((note) => note.open);
+        const heldNotes = open.filter(isHold);
+        const rest = open.filter((note) => !isHold(note));
+        const proc = rest.filter((note) => note.status === '◐ 处理中');
+        const todo = rest.filter((note) => note.status !== '◐ 处理中');
+        const done = rows.filter((note) => note.status === '☑ 验收' || note.status === '✗ 驳回');
+
+        meta.replaceChildren(
+            countChip('todo', '待处理', todo.length, show.todo, () => {
+                show.todo = !show.todo;
+                paint();
+            }),
+            countChip('proc', '处理中', proc.length, show.proc, () => {
+                show.proc = !show.proc;
+                paint();
+            }),
+            countChip('hold', '暂不处理', heldNotes.length, show.hold, () => {
+                show.hold = !show.hold;
+                paint();
+            }),
+            countChip('done', '已收口', done.length, show.done, () => {
+                show.done = !show.done;
+                paint();
+            })
+        );
+
+        const cardDeps = {
+            heldKeys: held,
+            quoteKeys: quotes,
+            openThreads,
+            boundSid: sessions?.bound ?? '',
+            editingId,
+            locate: (note: NoteRowView) => deps.locate(note.chapter, note.beatId ?? ''),
+            quote: (note: NoteRowView) => {
+                const key = holdKey(note);
+                if (!quotes.includes(key)) {
+                    quotes.push(key);
+                    paintQuotes();
+                }
+            },
+            accept: (note: NoteRowView) => void writer.status(note, '☑ 验收'),
+            reject: (note: NoteRowView) => void writer.status(note, '☐ 待处理'),
+            hold: (note: NoteRowView, on: boolean) => {
+                const key = holdKey(note);
+                if (on) {
+                    held.add(key);
+                } else {
+                    held.delete(key);
+                }
+                saveHeld();
+                paint();
+            },
+            edit: (note: NoteRowView) => {
+                editingId = editingId === note.id ? null : note.id;
+                paint();
+            },
+            saveComment: (note: NoteRowView, text: string) => {
+                editingId = null;
+                void writer.comment(note, text);
+            },
+            remove: (note: NoteRowView) => void writer.remove(note),
+            reply: (note: NoteRowView, text: string) => void writer.reply(note, text),
+            toggleThread: (key: string) => {
+                if (openThreads.has(key)) {
+                    openThreads.delete(key);
+                } else {
+                    openThreads.add(key);
+                }
+                paint();
+            },
+        };
+
+        list.replaceChildren();
+        if (show.todo) {
+            if (todo.length === 0) {
+                list.append(el('div', 'dempty', '这一屏没有待处理批注。'));
+            }
+            for (const note of todo) {
+                list.append(noteCard(note, holdKey(note), cardDeps));
+            }
+        }
+        const group = (label: string, items: readonly NoteRowView[]): void => {
+            list.append(el('div', 'ar-grp', `${label} · ${items.length} 条`));
+            for (const note of items) {
+                list.append(noteCard(note, holdKey(note), cardDeps));
+            }
+        };
+        if (show.proc && proc.length > 0) {
+            group('处理中', proc);
+        }
+        if (show.hold && heldNotes.length > 0) {
+            group('暂不处理', heldNotes);
+        }
+        if (show.done && done.length > 0) {
+            group('已收口（列最近 10 条）', done.slice(-10).reverse());
+        }
+
+        for (const [which, btn] of scopeBtns) {
+            btn.classList.toggle('on', which === scope);
+            if (which === 'beat') {
+                btn.disabled = true;
+                btn.title = '先在台面上点上某一拍，再按这一拍筛（台面卡带在 S3 接上）';
+            } else {
+                btn.disabled = false;
+                btn.title = which === 'ch' ? '只看当前章的批注' : '全书所有章的批注（按章清单逐章取·store 按章缓存）';
+            }
+        }
+
+        const boundSid = sessions?.bound ?? '';
+        bound.textContent =
+            boundSid === '' ? '未绑定' : (sessions?.rows.find((row) => row.sid === boundSid)?.title ?? boundSid);
+        sessSelect.replaceChildren();
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = sessions === null ? '（会话清单还没取到）' : '（选一个会话·空＝解绑）';
+        sessSelect.append(blank);
+        for (const row of sessions?.rows.filter((item) => !item.archived) ?? []) {
+            const option = document.createElement('option');
+            option.value = row.sid;
+            option.textContent = `${row.role === '' ? '' : `${row.role} · `}${row.title === '' ? row.sid : row.title}`;
+            sessSelect.append(option);
+        }
+        if (boundSid !== '') {
+            sessSelect.value = boundSid;
+        }
+    }
+
+    /** 全书范围＝按章清单逐章取批注（store 按章缓存·不另开一条「全部批注」的口子）。 */
+    async function collect(): Promise<void> {
+        const chapter = ctx.chapter.current();
+        if (scope === 'all') {
+            const all = await ctx.store.loadAs('chapters', { params: { kind: 'note' } });
+            const packs = await Promise.all(
+                all.chapters.map((row) => ctx.store.loadAs('notes', { chapter: row.chapter }).catch(() => null))
+            );
+            rows = packs.flatMap((pack) => (pack === null ? [] : pack.rows));
+            return;
+        }
+        if (chapter === '') {
+            rows = [];
+            return;
+        }
+        const pack = await ctx.store.loadAs('notes', { chapter });
+        rows = pack.rows;
+    }
+
+    async function refresh(): Promise<void> {
+        try {
+            const packed = await Promise.all([ctx.store.load('sessions').catch(() => null), collect()]);
+            sessions = packed[0] as SessionsSlice | null;
+        } catch (error) {
+            list.replaceChildren(
+                el('div', 'dempty', `批注取不到：${error instanceof Error ? error.message : String(error)}`)
+            );
+            return;
+        }
+        paint();
+        paintMode();
+        paintQuotes();
+    }
+
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key !== 'n' && event.key !== 'N') {
+            return;
+        }
+        const target = event.target;
+        if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+            return;
+        }
+        deps.fold();
+    };
+    document.addEventListener('keydown', onKey);
+
+    return {
+        node,
+        refresh,
+        destroy(): void {
+            document.removeEventListener('keydown', onKey);
+        },
+    };
+}

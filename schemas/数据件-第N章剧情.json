@@ -82,6 +82,10 @@
                   "minimum": 1,
                   "maximum": 5
                 },
+                "time": {
+                  "default": "",
+                  "type": "string"
+                },
                 "actors": {
                   "default": [],
                   "type": "array",
@@ -160,6 +164,7 @@
                 "id",
                 "title",
                 "paraIds",
+                "time",
                 "actors",
                 "location",
                 "syn",

@@ -335,9 +335,24 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         if (brandSub !== null) {
             brandSub.textContent = `novel-platform · v${deps.version()}`;
         }
-        const book = document.getElementById('bookpill');
+        const book = document.getElementById('bkbtn');
         if (book !== null) {
-            book.textContent = deps.bookLabel() === '' ? '未读到书目' : deps.bookLabel();
+            // 旧 `paintBookBtn()`：首字一枚小方块＋书名＋下拉小角（`legacy-2.css:83`）。
+            const title = deps.bookLabel() === '' ? '…' : deps.bookLabel();
+            const ic = document.createElement('span');
+            ic.className = 'bkic';
+            ic.setAttribute('aria-hidden', 'true');
+            ic.textContent = title.slice(0, 1);
+            const name = document.createElement('b');
+            name.textContent = title;
+            const caret = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            caret.setAttribute('class', 'bkar');
+            caret.setAttribute('viewBox', '0 0 16 16');
+            caret.setAttribute('aria-hidden', 'true');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', 'M4.6 6.4 8 9.8l3.4-3.4');
+            caret.append(path);
+            book.replaceChildren(ic, name, caret);
         }
         renderTabs();
         renderTools();

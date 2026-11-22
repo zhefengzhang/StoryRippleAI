@@ -44,6 +44,8 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
         sceneLabel: context.scene.label,
         sceneName: context.scene.name,
         sceneTime: context.scene.time,
+        // 卡头上那一格时刻（旧 `b.time`）：拍自己写了就用拍的，没写回退到场景的时刻。
+        time: beat.time !== '' ? beat.time : context.scene.time,
         title: beat.title,
         syn: beat.syn,
         location: beat.location,
@@ -51,6 +53,14 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
         actors: [...beat.actors],
         paraIds: [...beat.paraIds],
         dialogueCount: beat.dialogue.length,
+        // 逐拍卡带直接摆台本（旧台面同一摆法）：早期件里台词字段叫 `text`，两者都认。
+        dialogue: beat.dialogue.map((line) => ({
+            did: line.did,
+            speaker: line.speaker,
+            to: line.to,
+            manner: line.manner,
+            line: line.line !== '' ? line.line : (line.text ?? ''),
+        })),
         archived: beat.accepted !== undefined,
         reviewState: resolution.state,
         reviewSource: resolution.source,

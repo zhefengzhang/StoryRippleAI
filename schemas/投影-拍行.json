@@ -24,6 +24,9 @@
     "sceneTime": {
       "type": "string"
     },
+    "time": {
+      "type": "string"
+    },
     "title": {
       "type": "string"
     },
@@ -61,6 +64,37 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "dialogue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "manner": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "did",
+          "speaker",
+          "to",
+          "manner",
+          "line"
+        ],
+        "additionalProperties": false
+      }
     },
     "archived": {
       "type": "boolean"
@@ -154,6 +188,7 @@
     "sceneLabel",
     "sceneName",
     "sceneTime",
+    "time",
     "title",
     "syn",
     "location",
@@ -161,6 +196,7 @@
     "actors",
     "paraIds",
     "dialogueCount",
+    "dialogue",
     "archived",
     "reviewState",
     "reviewSource",

@@ -53,6 +53,12 @@ export interface PanelModule {
 
     mount(host: HTMLElement, ctx: UiContext): void;
 
+    /** 屏头类名（旧平台台面屏头是 `.winhead.desk-head`·只放选章条）。不填＝`.winhead`。 */
+    readonly headClass?: string;
+
+    /** 屏头自己画（旧台面没有 h2 标题·只有一条选章条）·填了就不拼默认的「标题＋读数胶囊」。 */
+    renderHead?(head: HTMLElement): void;
+
     unmount?(): void;
 }
 

@@ -12,6 +12,8 @@ import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/common/store';
 import { createChapNav } from '@ui/shell/chapNav';
 import type { ChapNav } from '@ui/shell/chapNav';
+import { createAiRail } from '@ui/shell/aiRail';
+import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
@@ -25,8 +27,6 @@ registerPanels(registry);
 const store = new SliceStore();
 
 const stage = document.getElementById('stage');
-
-const railHost = document.getElementById('airail');
 
 const toast = createToast();
 
@@ -96,6 +96,9 @@ const feed = new FeedClient({
         lastSyncAt = Date.now();
         store.invalidate(events.map((event) => event.slice));
         topBar.setLive();
+        if (events.some((event) => event.slice === 'notes' || event.slice === 'sessions')) {
+            void rail?.refresh();
+        }
         void refreshChapterReadings();
     },
     onGap: () => {
@@ -144,6 +147,7 @@ const chapterChoice: ChapterChoice = {
             handler(next);
         }
         nav?.markActive();
+        void rail?.refresh();
         // 章换了，当前屏跟着重挂一次（面板里的取数与筛选全部重走 store·不靠面板自己记）。
         void mountPanel(activeId, true);
     },
@@ -158,6 +162,8 @@ const chapterChoice: ChapterChoice = {
 const ctx: UiContext = { store, feed, chapter: chapterChoice, notify };
 
 let nav: ChapNav | null = null;
+
+let rail: AiRail | null = null;
 
 const topBar = createTopBar({
     registry,
@@ -258,10 +264,14 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     section.className = 'win on';
     section.dataset.w = panel.id;
     const head = document.createElement('div');
-    head.className = 'winhead';
-    const title = document.createElement('h2');
-    title.textContent = panel.title;
-    head.append(title);
+    head.className = panel.headClass ?? 'winhead';
+    if (panel.renderHead !== undefined) {
+        panel.renderHead(head);
+    } else {
+        const title = document.createElement('h2');
+        title.textContent = panel.title;
+        head.append(title);
+    }
     const body = document.createElement('div');
     body.id = 'body';
     section.append(head, body);
@@ -270,7 +280,6 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     current = panel;
     activeId = id;
     document.body.dataset.win = panel.id;
-    document.body.dataset.mode = new URLSearchParams(window.location.search).get('face') ?? 'plot';
     try {
         window.localStorage.setItem('novel-platform:w', id);
     } catch {
@@ -355,13 +364,31 @@ function wireKeys(): void {
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
-    if (railHost !== null && railHost.childElementCount === 0) {
-        // 右栏本体在 S2b-2 接上：先把位置与入口占住，不留假完成。
-        const todo = document.createElement('div');
-        todo.className = 'rail-todo';
-        todo.textContent = '右侧 AI 栏（批注与对话）正在迁移：顶栏的对话钮已经通，栏内内容下一批接上。';
-        railHost.append(todo);
-    }
+    // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。
+    // 「交给 AI」的投递出口在插件侧半（P5）·按钮置灰并在 hint 里写明原因。
+    rail = createAiRail(ctx, {
+        fold: () => {
+            railOn = !railOn;
+            document.body.dataset.rail = railOn ? 'on' : 'off';
+            topBar.setRailState();
+        },
+        locate: (chapter, beatId) => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('w', 'desk');
+            url.searchParams.set('face', 'plot');
+            if (beatId !== '') {
+                url.searchParams.set('beat', beatId);
+            }
+            window.history.replaceState(null, '', url);
+            activeId = 'desk';
+            if (chapter !== rememberedChapter) {
+                chapterChoice.set(chapter);
+                return;
+            }
+            void mountPanel('desk', false);
+        },
+    });
+    await rail.refresh();
     wireKeys();
     topBar.render();
     await resolveChapter();
@@ -370,6 +397,7 @@ async function boot(): Promise<void> {
         void mountPanel('notes', false);
     });
     await refreshChapterReadings();
+    await rail?.refresh();
     await mountPanel(activeId, false);
     try {
         const project = (await store.load('project')) as ProjectSlice;

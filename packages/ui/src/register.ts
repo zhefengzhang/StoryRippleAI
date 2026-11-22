@@ -7,7 +7,7 @@
  *  `hideFromNav`：深链 `?w=…` 照旧可达（批注与会话下一批按旧平台收进右侧常驻栏）。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { hideFromNav, place } from '@ui/common/panelSlot';
-import { createDeskPanel } from './workbench';
+import { createDeskPanel } from '@ui/desk/deskPanel';
 import { createReadPanel } from '@ui/read/readPanel';
 import { createBeatsPanel } from '@ui/plot/beatsPanel';
 import { createCheckPanel } from '@ui/review/checkPanel';
@@ -28,7 +28,7 @@ import { createLibraryPanel } from '@ui/library/libraryPanel';
 
 export function registerPanels(registry: PanelRegistry): void {
     // 登记顺序＝顶栏各组里的出现顺序（组序＝创作→创作事实→事务·由 `shell/topBar.ts` 的组表定）。
-    registry.add(place(createDeskPanel(), 'create', '剧情／正文／骨架三面一处切换（旧平台的工作台）'));
+    registry.add(place(createDeskPanel(), 'create', '逐拍卡带与逐段列表·三面一处切换（旧平台的工作台）'));
     registry.add(place(createReadPanel(), 'create', '只读正文·划词写批注·阅读排版可调'));
     // 三面已收进工作台页签：顶栏不再单列（深链 `?w=prose` 这类照旧能进）。
     registry.add(hideFromNav(place(createProsePanel(), 'create', '纸面读正文·划选起批注·逐段判定')));
