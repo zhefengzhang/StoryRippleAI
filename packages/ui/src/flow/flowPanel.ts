@@ -1,46 +1,51 @@
-/** 流程面板＝本章九步流程的事务状态（旧平台「九步窗」在新架构上的对应面·第三条真数据链＋第二条写回链）。
- *  使用时机：导航选到「流程」时挂载；章跟着壳里的当前章走（旧平台这一屏没有自己的选章控件·十项⑥ m11298）。
- *  限制：这里只呈读数与翻状态（九步流程的事务状态只由负责人在页面上翻·AI 会话不改·§0.2）；
- *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
- *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待验收·不适用不参与轮转）。 */
+/** 流程面板＝旧平台「创作流程」那一窗（九步 × 事务行·DOM 照旧 `40-flow-notes.js drawFlow()`/`flowTaskRow()`）。
+ *  使用时机：导航选到「创作流程」时挂载；章跟着壳里的当前章走——旧平台这一屏没有自己的选章控件（十项⑥ m11298）。
+ *  口径：九步一次全摆（旧版没有步切换·`.flowcols` 里九个 `.fcol`·每列 `h4` 带 `em` 事务数）；
+ *        事务行＝`.trow[data-tid]` > `.tk`(标题＋`em` 证据原样) ＋ `button.stbtn.<状态>`（证据按旧页面原样呈·不折 JSON）；
+ *        底部 `.keys` 三格＝落档八件事／断点令牌／按状态分的欠账（旧 `:10` 与 `:17`）；
+ *        状态标签与轮转序照旧 `00-core.js:29 STEP_STATE`（文案不一致会直接进像素差·`na` 不参与轮转）；
+ *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）。
+ *  限制：改证据旧页面没有入口，这里按 E 键才开那一格（默认态不出这块·不影响像素对照）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
-import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
 
-/** 证据行归一：流程件里的 `evidence` 有一类是机器写的计数（如 `{"☑ 验收":28, "☐ 待处理":1}`），
- *  原样摊在页面上读不下去。这里只改呈现、不改数据：把内嵌的 JSON 排成「键 值」一行，读不出形状就原样呈
- *  （原文仍在悬停里给全）。 */
-const embeddedJsonRe = /\{[^{}]*\}/g;
+/** 状态标签照旧页面的**生效口径**：基础常量 `00-core.js:29` 写的是 `? 待判`，但 `99b-layer.js:31` 把 `unknown` 改贴成 `☐ 待验收`
+ *  （负责人 2026-11-18 定：「待判」统一叫「待验收」）·旧页面跑出来就这一套·文案不一致会直接进像素差。 */
+const stateLabels: Record<FlowState, string> = {
+    done: '☑ 已做',
+    partial: '◇ 部分',
+    todo: '☐ 未做',
+    unknown: '☐ 待验收',
+    na: '— 不适用',
+};
 
-function evidenceLabel(evidence: string): string {
-    if (evidence === '') {
-        return '';
+/** 轮转序与旧页面一致（`40-flow-notes.js:20`·`na` 不参与）。 */
+const cycleOrder: readonly FlowState[] = ['todo', 'partial', 'done', 'unknown'];
+
+function nextState(current: FlowState): FlowState {
+    if (current === 'na') {
+        return 'na';
     }
-    const shown = evidence.replace(embeddedJsonRe, (whole) => {
-        try {
-            const parsed = JSON.parse(whole) as Record<string, unknown>;
-            const parts = Object.entries(parsed).map(([key, value]) => {
-                return `${key} ${typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)}`;
-            });
-            return parts.length === 0 ? whole : `${parts.join(' · ')} `;
-        } catch {
-            return whole;
-        }
-    });
-    return shown.trim();
+    const index = cycleOrder.indexOf(current);
+    return index < 0 ? 'todo' : cycleOrder[(index + 1) % cycleOrder.length]!;
+}
+
+function circ(index: number): string {
+    return '①②③④⑤⑥⑦⑧⑨'[index - 1] ?? String(index);
 }
 
 /** 就地改证据：写回走同一条 `POST /api/flowstep`（状态原样带过去·只换 evidence·清空＝去掉这一条的证据）。 */
 function openEvidenceEditor(
-    main: HTMLElement,
+    row: HTMLElement,
     task: FlowTaskView,
     onEvidence: (task: FlowTaskView, text: string) => Promise<boolean>
 ): void {
-    if (main.querySelector('.flow-edit') !== null) {
+    if (row.querySelector('.flow-edit') !== null) {
         return;
     }
     const box = el('div', 'flow-edit');
@@ -62,114 +67,86 @@ function openEvidenceEditor(
         });
     });
     box.append(area, save, cancel);
-    main.append(box);
+    row.append(box);
     area.focus();
 }
 
-const stateLabels: Record<FlowState, string> = {
-    done: '☑ 已做',
-    partial: '◇ 部分',
-    todo: '☐ 未做',
-    unknown: '☐ 待验收',
-    na: '— 不适用',
-};
-
-/** 轮转序与旧页面一致（`na` 不参与轮转）。 */
-const cycleOrder: readonly FlowState[] = ['todo', 'partial', 'done', 'unknown'];
-
-function nextState(current: FlowState): FlowState {
-    if (current === 'na') {
-        return 'na';
-    }
-    const index = cycleOrder.indexOf(current);
-    return index < 0 ? 'todo' : cycleOrder[(index + 1) % cycleOrder.length]!;
+/** 一条事务行＝旧 `flowTaskRow()`（旧页面只摆标题＋证据＋状态钮·行可聚焦是为了键盘操作）。 */
+function flowTaskRow(
+    task: FlowTaskView,
+    onFlip: (task: FlowTaskView, next: FlowState) => void,
+    onEvidence: (task: FlowTaskView) => void
+): HTMLElement {
+    const row = el('div', 'trow');
+    row.tabIndex = 0;
+    row.dataset.tid = task.tid;
+    const key = el('span', 'tk');
+    key.append(task.title || task.tid);
+    key.append(el('em', null, task.evidence || '（无 evidence）'));
+    const button = el('button', `stbtn ${task.state}`, stateLabels[task.state]);
+    button.setAttribute('type', 'button');
+    button.dataset.tid = task.tid;
+    button.title = `点一下翻到「${stateLabels[nextState(task.state)]}」·这一行当前指纹 ${task.h}·焦点在行上时 Space 同这一钮·E 改证据`;
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        onFlip(task, nextState(task.state));
+    });
+    row.append(key, button);
+    row.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') {
+            event.preventDefault();
+            onFlip(task, nextState(task.state));
+        } else if (event.code === 'KeyE') {
+            event.preventDefault();
+            onEvidence(task);
+        }
+    });
+    return row;
 }
 
-function circ(index: number): string {
-    return '①②③④⑤⑥⑦⑧⑨'[index - 1] ?? String(index);
-}
-
-function renderSteps(host: HTMLElement, slice: FlowSlice, selected: number, onPick: (id: number) => void): void {
-    for (const step of slice.steps) {
-        const item = el('button', step.id === selected ? 'flow-step active' : 'flow-step');
-        item.setAttribute('type', 'button');
-        const open = step.tasks.filter((task) => task.state === 'todo' || task.state === 'partial').length;
-        item.append(
-            el('span', 'flow-step-no', circ(step.id)),
-            el('span', 'flow-step-name', step.name),
-            el('span', open > 0 ? 'flow-step-open' : 'flow-step-done', open > 0 ? `${open} 待处理` : '清完')
-        );
-        item.title = `第 ${step.id} 步 · 步状态 ${stateLabels[step.state]} · 事务 ${step.tasks.length} 条`;
-        item.addEventListener('click', () => onPick(step.id));
-        host.append(item);
-    }
-}
-
-function renderTasks(
+/** 九列一次摆完（旧 `drawFlow()` 的 `.flowcols`）。 */
+function renderFlowCols(
     host: HTMLElement,
     slice: FlowSlice,
-    selected: number,
     onFlip: (task: FlowTaskView, next: FlowState) => void,
-    onEvidence: (task: FlowTaskView, text: string) => Promise<boolean>
+    onEvidence: (task: FlowTaskView) => void
 ): void {
-    const step = slice.steps.find((candidate) => candidate.id === selected) ?? slice.steps[0];
-    if (step === undefined) {
-        host.append(el('div', 'panel-empty', '这一章的流程件里没有步'));
-        return;
+    for (const step of slice.steps) {
+        const col = el('div', 'fcol');
+        const head = el('h4');
+        head.append(`${circ(step.id)} ${step.name}`);
+        head.append(el('em', null, `${step.tasks.length} 项`));
+        col.append(head);
+        for (const task of step.tasks) {
+            col.append(flowTaskRow(task, onFlip, onEvidence));
+        }
+        host.append(col);
     }
-    host.append(el('h3', 'flow-tasks-title', `${circ(step.id)} ${step.name} · 事务 ${step.tasks.length} 条`));
-    for (const task of step.tasks) {
-        const row = el('div', 'flow-task');
-        row.tabIndex = 0;
-        row.dataset.tid = task.tid;
-        const main = el('div', 'flow-task-main');
-        main.append(el('div', 'flow-task-title', task.title || task.tid));
-        const shown = evidenceLabel(task.evidence);
-        const evidence = el(
-            'div',
-            task.evidence ? 'flow-task-evidence' : 'flow-task-evidence empty',
-            shown === '' ? '（无证据）' : shown
-        );
-        evidence.title = task.evidence
-            ? `证据（流程件里的 evidence 原样）：${task.evidence}`
-            : '流程件里这一条没有 evidence';
-        main.append(evidence);
-        const meta = el('div', 'flow-task-meta');
-        meta.append(
-            el('span', null, `id ${task.tid}`),
-            el('span', null, task.owner ? `归属 ${task.owner}` : '归属未标'),
-            el('span', null, `更新 ${task.updatedAt || '—'}`)
-        );
-        main.append(meta);
-        const acts = el('div', 'flow-task-acts');
-        const editBtn = el('button', 'act-btn', '改证据');
-        editBtn.setAttribute('type', 'button');
-        editBtn.title = `改这一条的证据（写回流程件的 evidence·清空＝去掉证据）·这一行当前指纹 ${task.h}`;
-        editBtn.addEventListener('click', (event) => {
-            event.stopPropagation();
-            openEvidenceEditor(main, task, onEvidence);
-        });
-        acts.append(editBtn);
-        main.append(acts);
-        const button = el('button', `flow-chip chip-${task.state} flow-flip`, stateLabels[task.state]);
-        button.setAttribute('type', 'button');
-        button.title = `点一下翻到「${stateLabels[nextState(task.state)]}」·这一行当前指纹 ${task.h}·焦点在行上时 Space 同这一钮`;
-        button.addEventListener('click', (event) => {
-            event.stopPropagation();
-            onFlip(task, nextState(task.state));
-        });
-        row.append(main, button);
-        row.addEventListener('keydown', (event) => {
-            if (event.code === 'Space') {
-                event.preventDefault();
-                onFlip(task, nextState(task.state));
-            } else if (event.code === 'KeyE') {
-                event.preventDefault();
-                openEvidenceEditor(main, task, onEvidence);
-            }
-        });
-        host.append(row);
+}
+
+/** 底部那行读数＝旧 `drawFlow()` 的 `.keys`（落档八件事·断点令牌·令牌不符·按状态分的欠账）。 */
+function renderKeys(host: HTMLElement, slice: FlowSlice): void {
+    const first = el('span');
+    first.append('落档八件事：');
+    first.append(el('b', null, String(slice.archiveEightCount)));
+    first.append(' 项 · 断点令牌：');
+    first.append(el('code', null, slice.breakpointPath === '' ? '无状态存档' : slice.breakpointPath));
+    host.append(first);
+    if (slice.tokenMismatch.length > 0) {
+        const warn = el('span');
+        warn.style.color = 'var(--warn)';
+        warn.textContent = `令牌与磁盘不符：${slice.tokenMismatch.join('；')}`;
+        host.append(warn);
     }
+    const tail = el('span');
+    tail.append('待你处理 ');
+    tail.append(el('b', null, String(slice.openTasks)));
+    tail.append(' 项 · 无证据可举证（待验收） ');
+    tail.append(el('b', null, String(slice.unknownTasks)));
+    tail.append(' 项 · 不适用 ');
+    tail.append(el('b', null, String(slice.naTasks)));
+    tail.append(' 项');
+    host.append(tail);
 }
 
 const flowPanel: PanelModule = {
@@ -183,14 +160,10 @@ const flowPanel: PanelModule = {
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-flow');
         const failure = createFetchFailure('取不到这一章的流程件', () => void loadFlow());
-        const body = el('div', 'flow-body');
-        const stepsHost = el('div', 'flow-steps');
-        const tasksHost = el('div', 'flow-tasks');
-        body.append(failure.node, stepsHost, tasksHost);
-        wrap.append(body);
-        host.append(wrap);
+        const cols = el('div', 'flowcols');
+        const keys = el('div', 'keys');
+        host.append(failure.node, cols, keys);
 
         // 屏头读数＝旧 `00-core.js:201` 那两枚胶囊（id 照旧·面板自己填值·十项③）
         const stat = ctx.statHost();
@@ -205,19 +178,15 @@ const flowPanel: PanelModule = {
 
         let chapter: string = '';
         let slice: FlowSlice | null = null;
-        let selected: number = 0;
 
         const paint = (): void => {
             if (slice === null) {
                 return;
             }
-            stepsHost.replaceChildren();
-            tasksHost.replaceChildren();
-            renderSteps(stepsHost, slice, selected, (id) => {
-                selected = id;
-                paint();
-            });
-            renderTasks(tasksHost, slice, selected, flip, editEvidence);
+            cols.replaceChildren();
+            keys.replaceChildren();
+            renderFlowCols(cols, slice, flip, openEditor);
+            renderKeys(keys, slice);
             if (stepNum !== null) {
                 stepNum.textContent = String(slice.currentStep);
             }
@@ -236,9 +205,6 @@ const flowPanel: PanelModule = {
                     timeoutAfter(8000, '取流程超时'),
                 ]);
                 failure.clear();
-                if (selected === 0 || !slice.steps.some((step) => step.id === selected)) {
-                    selected = slice.currentStep > 0 ? slice.currentStep : (slice.steps[0]?.id ?? 0);
-                }
                 paint();
             } catch (error) {
                 failure.show(error instanceof Error ? error.message : String(error));
@@ -267,7 +233,7 @@ const flowPanel: PanelModule = {
                             ctx.notify(again instanceof Error ? again.message : String(again), 'error');
                         }),
                     reload: () => void loadFlow(),
-                    anchor: () => document.querySelector(`.flow-task[data-tid="${task.tid}"]`),
+                    anchor: () => document.querySelector(`.trow[data-tid="${task.tid}"]`),
                 });
             });
         };
@@ -295,14 +261,21 @@ const flowPanel: PanelModule = {
                             ctx.notify(again instanceof Error ? again.message : String(again), 'error');
                         }),
                     reload: () => void loadFlow(),
-                    anchor: () => document.querySelector(`.flow-task[data-tid="${task.tid}"]`),
+                    anchor: () => document.querySelector(`.trow[data-tid="${task.tid}"]`),
                 });
                 return false;
             });
 
+        /** 按 E 才开证据格（旧页面没这入口·默认态不摆·不影响像素对照）。 */
+        const openEditor = (task: FlowTaskView): void => {
+            const row = cols.querySelector<HTMLElement>(`.trow[data-tid="${task.tid}"]`);
+            if (row !== null) {
+                openEvidenceEditor(row, task, editEvidence);
+            }
+        };
+
         const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
-            selected = 0;
             void loadFlow();
         });
 

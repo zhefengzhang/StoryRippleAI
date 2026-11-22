@@ -40,6 +40,9 @@ export function assembleFlowSlice(sources: FlowSliceSources): FlowSlice {
         openTasks,
         unknownTasks,
         naTasks,
+        archiveEightCount: sources.flow.archiveEight.length,
+        breakpointPath: sources.flow.breakpointRef?.path ?? '',
+        tokenMismatch: sources.flow.tokenCheck?.mismatch ?? [],
         rev: digest(sources.flow),
     };
 }

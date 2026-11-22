@@ -52,7 +52,7 @@ export const chapterFlowFileSchema = z.looseObject({
     designState: z.boolean().default(false),
     archived: z.boolean().default(false),
     archiveEvidence: z.string().default(''),
-    tokenCheck: z.looseObject({}).optional(),
+    tokenCheck: z.looseObject({ mismatch: z.array(z.string()).default([]) }).optional(),
     currentStep: z.number().int().nonnegative().default(0),
     steps: z.array(flowStepSchema).default([]),
     archiveEight: z.array(archiveEightSchema).default([]),
@@ -93,6 +93,12 @@ export const flowSliceSchema = z.object({
     openTasks: z.number().int().nonnegative(),
     unknownTasks: z.number().int().nonnegative(),
     naTasks: z.number().int().nonnegative(),
+    /** 落档八件事的条数（旧 `.keys` 那一格只数条数·九步窗不摆开它）。 */
+    archiveEightCount: z.number().int().nonnegative(),
+    /** 断点令牌指向的件（空串＝旧页面写「无状态存档」）。 */
+    breakpointPath: z.string(),
+    /** 令牌与磁盘对不上的项（旧页面在 `.keys` 里标黄）。 */
+    tokenMismatch: z.array(z.string()),
     /** 整件指纹（界面显示与补流对账用）。 */
     rev: contentHashSchema,
 });

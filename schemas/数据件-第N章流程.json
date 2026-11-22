@@ -29,7 +29,18 @@
     },
     "tokenCheck": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "mismatch": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "mismatch"
+      ],
       "additionalProperties": {}
     },
     "currentStep": {

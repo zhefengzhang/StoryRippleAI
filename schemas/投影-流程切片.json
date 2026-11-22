@@ -119,6 +119,20 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "archiveEightCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "breakpointPath": {
+      "type": "string"
+    },
+    "tokenMismatch": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "rev": {
       "type": "string",
       "pattern": "^[0-9a-f]{12}$"
@@ -133,6 +147,9 @@
     "openTasks",
     "unknownTasks",
     "naTasks",
+    "archiveEightCount",
+    "breakpointPath",
+    "tokenMismatch",
     "rev"
   ],
   "additionalProperties": false
