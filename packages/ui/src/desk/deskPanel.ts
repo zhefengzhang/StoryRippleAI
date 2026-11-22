@@ -15,6 +15,7 @@ import { createChapStrip } from '@ui/desk/deskChaps';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { deskStateKey } from '@ui/desk/deskProse';
 import { proseFaceHtml } from '@ui/desk/deskProse';
+import { createSkelFace } from '@ui/desk/deskSkel';
 
 type FaceMode = 'beat' | 'prose' | 'skel';
 
@@ -35,6 +36,7 @@ export function createDeskPanel(): PanelModule {
     let curveBox: HTMLElement | null = null;
     let curveSvg: SVGSVGElement | null = null;
     let strip: ReturnType<typeof createChapStrip> | null = null;
+    let face: ReturnType<typeof createSkelFace> | null = null;
 
     let mode: FaceMode = readMode();
     let curve = curveFromUrl() ?? localStorageGet(curveKey) === '1';
@@ -302,6 +304,10 @@ export function createDeskPanel(): PanelModule {
                 }
                 return;
             }
+            if (mode === 'skel' && face !== null && face.click(target)) {
+                paintList();
+                return;
+            }
             const bnote = attrIndex(target, '[data-bnote]', 'bnote');
             if (bnote >= 0 && beats[bnote] !== undefined) {
                 selectBeat(bnote, true);
@@ -315,10 +321,6 @@ export function createDeskPanel(): PanelModule {
             }
             if (target.closest('[data-goto-mode]') !== null) {
                 setMode('beat');
-                return;
-            }
-            if (target.closest('[data-goto-skel]') !== null) {
-                setMode('skel');
                 return;
             }
             const bed = attrIndex(target, '[data-bed]', 'bed');
@@ -335,6 +337,17 @@ export function createDeskPanel(): PanelModule {
                 return;
             }
         });
+    }
+
+    /** 骨架面实例（懒建·骨架件状态、写盘与请落候选都在它那一侧）。 */
+    function skelFace(context: UiContext): ReturnType<typeof createSkelFace> {
+        face ??= createSkelFace(context, () => chapter, beatFaceBody);
+        return face;
+    }
+
+    /** 骨架面切到「已落成的逐拍」那一支时用的卡带（旧 `skFaceHtml()` 的 `skfill`·同一套拍卡）。 */
+    function beatFaceBody(): string {
+        return beatFaceHtml({ rows: beats, selIndex, open, parasByPid, hasBody, designState, chapter });
     }
 
     function attrIndex(target: HTMLElement, selector: string, dataKey: string): number {
@@ -382,6 +395,11 @@ export function createDeskPanel(): PanelModule {
         const design = await ctx.store.loadAs('beats', { chapter, force }).catch(() => null);
         beats = design?.rows ?? [];
         designState = design?.designState ?? false;
+        // 骨架面按需取（第三面才读骨架件·其他两面不多打一次）。
+        if (mode === 'skel') {
+            await skelFace(ctx).load(force);
+        }
+        face?.setBeats(beats.length);
         const prose = hasBody ? await ctx.store.loadAs('prose', { chapter, force }).catch(() => null) : null;
         lastProse = prose;
         paras = prose?.rows ?? [];
@@ -409,9 +427,9 @@ export function createDeskPanel(): PanelModule {
             return;
         }
         if (mode === 'skel') {
-            list.innerHTML =
-                '<div class="dempty dguide"><b>骨架面在这一版还没接完。</b><span>候选与选型已在新平台可读（骨架屏 `?w=skeleton`）·台面这一面的三态（等待生成→骨架选择→待生成剧情）排在 S3 后半。</span>' +
-                '<button class="act pri" data-goto-skel="pick" type="button">去骨架屏看候选</button></div>';
+            if (ctx !== null) {
+                list.innerHTML = skelFace(ctx).html();
+            }
             return;
         }
         if (mode === 'prose') {
