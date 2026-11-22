@@ -119,31 +119,40 @@ export function createReadPanel(): PanelModule {
 
     const bar = el('div', 'rd-bar');
     const tocBtn = makeButton('rd-ctl', '目录');
+    tocBtn.id = 'rd-tocbtn';
     tocBtn.title = '目录（T）·只列已落笔的章';
     const crumb = el('div', 'rd-crumb');
     const navPrev = makeButton('rd-nav', '‹ 上一章');
     const navNext = makeButton('rd-nav', '下一章 ›');
     const aaBtn = makeButton('rd-ctl', 'Aa');
+    aaBtn.id = 'rd-aabtn';
     aaBtn.title = '字号·行距·页宽·配色（A）';
     bar.append(tocBtn, crumb, el('span', 'rd-sp'), navPrev, navNext, aaBtn);
 
+    // id 与类名照旧 `rdTocPanel()`（`99b-layer.js:5099-5105`）：`.rd-toc#rd-toc`、项 `.rd-toc-i`>`span.rd-toc-n`、空态 `.dempty`。
     const toc = el('div', 'rd-toc');
+    toc.id = 'rd-toc';
     toc.hidden = true;
     const typeset = el('div', 'rd-panel');
+    typeset.id = 'rd-panel';
     typeset.hidden = true;
     const failure = createFetchFailure('取正文失败', () => {
         void load(false);
     });
 
     const scroll = el('div', 'rd-scroll');
+    scroll.id = 'rd-scroll';
     const page = el('article', 'rd-page');
+    page.id = 'rd-page';
     scroll.append(page);
 
     const foot = el('div', 'rd-foot');
     const track = el('span', 'rd-track');
     const fill = el('i');
+    fill.id = 'rd-fill';
     track.append(fill);
     const pos = el('span', 'rd-pos', '—');
+    pos.id = 'rd-pos';
     foot.append(track, pos);
 
     panel.append(bar, toc, typeset, failure.node, scroll, foot);
@@ -240,11 +249,13 @@ export function createReadPanel(): PanelModule {
     function paintToc(): void {
         toc.replaceChildren(el('div', 'rd-p-h', '目录'));
         if (readable.length === 0) {
-            toc.append(el('div', 'panel-empty', '这本书还没有已落笔的正文。'));
+            toc.append(el('div', 'dempty', '还没有已落笔的正文。'));
             return;
         }
         for (const name of readable) {
-            const btn = makeButton(name === chapter ? 'on' : null, name);
+            const btn = makeButton(name === chapter ? 'rd-toc-i on' : 'rd-toc-i', '');
+            btn.dataset.rch = name;
+            btn.append(el('span', 'rd-toc-n', name));
             btn.addEventListener('click', () => pickChapter(name));
             toc.append(btn);
         }

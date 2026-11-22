@@ -96,6 +96,13 @@ function parseArgs(argv: readonly string[]): Args {
             .map((item) => item.trim())
             .filter((item) => item !== ''),
     };
+    // `--need` 列出这一态必须存在的元素：状态没打开就会报「个数不同」·不让 `--act` 空点一下静默过去。
+    for (const extra of (get('need', '') || '').split('|')) {
+        const sel = extra.trim();
+        if (sel !== '') {
+            args.geo.push(sel);
+        }
+    }
     if (args.old === '' || args.new === '') {
         throw new Error(
             '要 --old <url> 与 --new <url>（例：--old http://127.0.0.1:8765/studio?w=desk --new http://127.0.0.1:8766/desk）'
