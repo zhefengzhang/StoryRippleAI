@@ -5,6 +5,19 @@
  *        「重算」钮旧版走 `POST /api/studio/prose`（重算段指纹与章级统计）·新平台未迁→摆 disabled 并写明原因，不留假钮。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 
+/** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
+export function proseFaceOf(paras: readonly ProseRowView[], last: ProseSlice | null, chapter: string): ProseSlice {
+    return (
+        last ?? {
+            chapter,
+            title: '',
+            rows: [...paras],
+            stats: { chars: 0, paras: paras.length, dlg: 0, inner: 0 },
+            rev: '',
+        }
+    );
+}
+
 /** 旧 `PARA_STATE`／`pv-st` 的四态词（`''`＝待验收）。 */
 export function deskStateWord(row: ProseRowView): string {
     const st = deskStateKey(row);

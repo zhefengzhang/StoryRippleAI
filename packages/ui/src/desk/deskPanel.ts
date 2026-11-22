@@ -13,21 +13,27 @@ import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { deskStateKey } from '@ui/desk/deskProse';
-import { proseFaceHtml } from '@ui/desk/deskProse';
+import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
+import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createSkelFace } from '@ui/desk/deskSkel';
+import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
 
-type FaceMode = 'beat' | 'prose' | 'skel';
+type FaceMode = 'flow' | 'skel' | 'beat' | 'prose';
+
+/** 页签序＝负责人 2026-11-22 定的那一排（创作流程｜骨架｜剧情｜正文）；开局默认还是停在「剧情」面。 */
+const faceOrder: readonly FaceMode[] = ['flow', 'skel', 'beat', 'prose'];
 
 const modeKey = 'novel-platform:face';
-/** 曲线展开态也能从地址栏带（`?curve=on|off`）：链接能带状态分享，无头对照也能量到这一带。 */
-function curveFromUrl(): boolean | null {
-    const raw = new URLSearchParams(window.location.search).get('curve');
-    return raw === 'on' || raw === '1' ? true : raw === 'off' || raw === '0' ? false : null;
-}
 
 const curveKey = 'novel-platform:curve';
 
-const modeWords: Record<FaceMode, string> = { beat: '剧情', prose: '正文', skel: '骨架' };
+const modeWords: Record<FaceMode, string> = { flow: '创作流程', skel: '骨架', beat: '剧情', prose: '正文' };
+const modeTips: Record<FaceMode, string> = {
+    flow: '看这一章的九步流程与没归零的事务（旧平台的「创作流程」窗·已并进工作台）',
+    skel: '看这一章的骨架：候选、选型留痕、逐拍设计',
+    beat: '按拍审剧情（设计件·梗概·台本）',
+    prose: '按段审正文（锚拍·验收·批注）',
+};
 
 export function createDeskPanel(): PanelModule {
     let ctx: UiContext | null = null;
@@ -36,9 +42,10 @@ export function createDeskPanel(): PanelModule {
     let curveSvg: SVGSVGElement | null = null;
     let strip: ReturnType<typeof createChapStrip> | null = null;
     let face: ReturnType<typeof createSkelFace> | null = null;
+    let flow: ReturnType<typeof createDeskFlow> | null = null;
 
     let mode: FaceMode = readMode();
-    let curve = curveFromUrl() ?? localStorageGet(curveKey) === '1';
+    let curve = urlFlag('curve') ?? localGet(curveKey) === '1';
     let beats: readonly BeatRowView[] = [];
     let paras: readonly ProseRowView[] = [];
     let parasByPid = new Map<string, { row: ProseRowView; index: number }>();
@@ -51,33 +58,17 @@ export function createDeskPanel(): PanelModule {
     let chapter = '';
     let wired = false;
 
+    /** 开局停哪一面＝`?face=` 优先（旧写法 `?w=flow` 也算·并进工作台后旧深链照旧能用）→ 本机记的 → 默认「剧情」。 */
     function readMode(): FaceMode {
-        const fromUrl = new URLSearchParams(window.location.search).get('face') ?? '';
-        const saved = localStorageGet(modeKey) ?? '';
-        const want = fromUrl !== '' ? fromUrl : saved;
-        return want === 'prose' || want === 'skel' ? want : 'beat';
+        const fromUrl = urlParam('face') !== '' ? urlParam('face') : urlParam('w') === 'flow' ? 'flow' : '';
+        const want = fromUrl !== '' ? fromUrl : localGet(modeKey);
+        return (faceOrder as readonly string[]).includes(want) ? (want as FaceMode) : 'beat';
     }
 
-    function localStorageGet(key: string): string | null {
-        try {
-            return window.localStorage.getItem(key);
-        } catch {
-            return null;
-        }
-    }
-
-    function localStorageSet(key: string, value: string): void {
-        try {
-            window.localStorage.setItem(key, value);
-        } catch {
-            // 存不进去不影响这一屏。
-        }
-    }
-
-    /** 三面切换：页签、`body[data-mode]`（旧样式按它排）、地址栏都跟着走。 */
+    /** 四面切换：页签、`body[data-mode]`（旧样式按它排）、地址栏都跟着走。 */
     function setMode(next: FaceMode): void {
         mode = next;
-        localStorageSet(modeKey, next);
+        localSet(modeKey, next);
         const url = new URL(window.location.href);
         url.searchParams.set('face', next);
         window.history.replaceState(null, '', url);
@@ -88,7 +79,7 @@ export function createDeskPanel(): PanelModule {
 
     function setCurve(on: boolean): void {
         curve = on;
-        localStorageSet(curveKey, on ? '1' : '0');
+        localSet(curveKey, on ? '1' : '0');
         document.body.dataset.curve = on ? 'on' : 'off';
         if (curveBox !== null) {
             curveBox.hidden = !on;
@@ -353,6 +344,16 @@ export function createDeskPanel(): PanelModule {
         return face;
     }
 
+    /** 创作流程面实例（懒建·取件、翻状态与改证据都在它那一侧）。 */
+    function flowSide(context: UiContext): ReturnType<typeof createDeskFlow> {
+        flow ??= createDeskFlow(
+            context,
+            () => chapter,
+            () => paintList()
+        );
+        return flow;
+    }
+
     /** 剧情面卡上那枚「正文 N 段 ›」＝换到正文面、选中这一拍的第一段并滚进视口（旧版在卡里内嵌正文·m11298 改成跳转）。 */
     function jumpToProseOf(beatId: string): void {
         pselIndex = proseIndexOfBeat(paras, beatId);
@@ -387,7 +388,7 @@ export function createDeskPanel(): PanelModule {
         }
         const curveBtn = document.getElementById('d-curve');
         if (curveBtn !== null) {
-            curveBtn.style.display = mode === 'prose' || mode === 'skel' ? 'none' : '';
+            curveBtn.style.display = mode === 'beat' ? '' : 'none';
         }
     }
 
@@ -437,6 +438,13 @@ export function createDeskPanel(): PanelModule {
         if (list === null) {
             return;
         }
+        if (mode === 'flow') {
+            if (ctx !== null) {
+                list.replaceChildren();
+                flowSide(ctx).render(list);
+            }
+            return;
+        }
         if (mode === 'skel') {
             if (ctx !== null) {
                 const f = skelFace(ctx);
@@ -447,7 +455,7 @@ export function createDeskPanel(): PanelModule {
         }
         if (mode === 'prose') {
             list.innerHTML = proseFaceHtml({
-                slice: proseSlice(),
+                slice: proseFaceOf(paras, lastProse, chapter),
                 beatIdByPid,
                 selIndex: pselIndex,
                 hasBody,
@@ -468,28 +476,17 @@ export function createDeskPanel(): PanelModule {
     /** 正文面要的是整片（含章级统计）·这里留一份最近取到的。 */
     let lastProse: ProseSlice | null = null;
 
-    function proseSlice(): ProseSlice {
-        return (
-            lastProse ?? {
-                chapter,
-                title: '',
-                rows: [...paras],
-                stats: { chars: 0, paras: paras.length, dlg: 0, inner: 0 },
-                rev: '',
-            }
-        );
-    }
-
     const panel: PanelModule = {
         id: 'desk',
         title: '工作台',
         group: 'create',
         desc: '逐拍卡带与逐段列表（审查主屏）',
         slices: [],
-        writes: ['POST /api/review', 'POST /api/note', 'POST /api/skeleton', 'POST /api/sessreq'],
+        writes: ['POST /api/review', 'POST /api/note', 'POST /api/skeleton', 'POST /api/sessreq', 'POST /api/flowstep'],
         keymap: [
             { keys: 'Space', action: '翻选中那一拍／那一段的验收判定' },
-            { keys: '1 / 2 / 3', action: '切剧情／正文／骨架面' },
+            { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
+            { keys: 'Space / E（流程面的行焦点）', action: '翻这一条事务的状态／改这一条的证据' },
             { keys: 'C', action: '展开或收起张力曲线' },
             { keys: 'J', action: '跳到本章排序最前的待批注拍' },
             { keys: '↑ / ↓', action: '在卡带里上下选拍' },
@@ -514,11 +511,11 @@ export function createDeskPanel(): PanelModule {
             bar.className = 'dtbar';
             bar.innerHTML =
                 '<div class="dseg" role="group" aria-label="审查面">' +
-                (['beat', 'prose', 'skel'] as FaceMode[])
+                faceOrder
                     .map(
                         (key) =>
                             `<button class="dseg-b${key === mode ? ' on' : ''}" data-mode="${key}" type="button" aria-pressed="${key === mode}" ` +
-                            `title="${key === 'beat' ? '按拍审剧情（设计件·梗概·台本）' : key === 'prose' ? '按段审正文（锚拍·验收·批注）' : '看这一章的骨架：候选、选型留痕、逐拍设计'}">${modeWords[key]}</button>`
+                            `title="${modeTips[key]}">${modeWords[key]}</button>`
                     )
                     .join('') +
                 '</div>' +
@@ -586,8 +583,8 @@ export function createDeskPanel(): PanelModule {
         });
         for (const btn of document.querySelectorAll<HTMLElement>('.dseg-b')) {
             btn.addEventListener('click', () => {
-                const key = btn.dataset.mode;
-                if (key === 'beat' || key === 'prose' || key === 'skel') {
+                const key = btn.dataset.mode as FaceMode | undefined;
+                if (key !== undefined && faceOrder.includes(key)) {
                     setMode(key);
                 }
             });
