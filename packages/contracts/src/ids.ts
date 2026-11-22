@@ -13,7 +13,10 @@ export const beatIdRe = /^\d+(?:\.\d+)*$/;
 export const batchIdRe = /^\d+$/;
 export const hashRe = /^[0-9a-f]{12}$/;
 
-/** 品牌标记：只由本文件的出口函数颁发，别处不得用 `as` 造品牌（§8.3）。 */
+/** 品牌标记：只由本文件的出口函数颁发，别处不得用 `as` 造品牌（§8.3）。
+ *  下面出口里那几处 `parsed.data as X` 是本机制的必然开销，不是 zod 的限制：zod 4 的 `.brand()`
+ *  （返回同一实例·`toJSONSchema` 照常出 pattern）可以直接产出品牌类型、不需要断言；改成那种写法要动
+ *  五个类型定义与它们在 runtime／ui 的全部使用点，收益只是少 5 处 `as`，不改（裁定者实测过·m08330）。 */
 interface BrandMarker<Tag extends string> {
     readonly novelBrand: Tag;
 }

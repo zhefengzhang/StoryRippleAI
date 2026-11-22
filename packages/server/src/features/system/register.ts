@@ -18,6 +18,7 @@ export function systemHealth(ctx: ServerContext): HealthSlice {
         startedAt: ctx.startedAt,
         uptimeMs: Math.round(process.uptime() * 1000),
         rssBytes: process.memoryUsage.rss(),
+        watcher: ctx.watcher.stats(),
         staticGzip: gzipCacheStats(),
         dataCache: ctx.store.cacheStats(),
     };

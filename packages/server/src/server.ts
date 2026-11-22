@@ -6,7 +6,15 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
-import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJournal, type ProjectHandle } from '@runtime';
+import {
+    buildDataRegistry,
+    ChangeRing,
+    createDataWatcher,
+    createLogger,
+    JsonDataStore,
+    WriteJournal,
+    type ProjectHandle,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerDesign } from '@server/features/design/register';
@@ -85,11 +93,13 @@ function defaultAllowedOrigins(host: string, port: number): string[] {
 function buildContext(options: StartOptions): ServerContext {
     const logger = createLogger('server');
     const handle = options.handle;
+    const registry = buildDataRegistry(handle);
+    const ring = new ChangeRing();
     return {
         handle,
-        registry: buildDataRegistry(handle),
+        registry,
         store: new JsonDataStore(handle, logger.withScope('data')),
-        ring: new ChangeRing(),
+        ring,
         journal: new WriteJournal(handle.absOf(handle.file.events), '写回.jsonl', logger.withScope('journal')),
         logger,
         platformVersion: options.platformVersion,
@@ -97,6 +107,8 @@ function buildContext(options: StartOptions): ServerContext {
         startedAt: Date.now(),
         frameAncestors: options.frameAncestors ?? "'self'",
         allowedOrigins: options.allowedOrigins ?? defaultAllowedOrigins(options.host, options.port),
+        // 判 8：平台外改盘（AI 会话直接写章件）要能刷页面·事件仍走同一个环（不新开通道）。
+        watcher: createDataWatcher({ registry, ring, logger: logger.withScope('watcher') }),
     };
 }
 
@@ -171,6 +183,7 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
         project: ctx.handle.id,
         root: ctx.handle.rootAbs,
     });
+    ctx.watcher.start();
 
     return {
         address: () => {
@@ -178,6 +191,7 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
             return typeof current === 'object' && current !== null ? current : null;
         },
         close: async () => {
+            ctx.watcher.stop();
             for (const socket of sockets) {
                 socket.destroy();
             }

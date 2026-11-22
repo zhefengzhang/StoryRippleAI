@@ -4,6 +4,7 @@
  *        换行一律归一到 LF（与本书 LF 口径一致），JSON 数据件写法与旧基线一致（两空格缩进＋末尾换行）。 */
 import { copyFile, mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BoundedLru, sha1Hex12 } from '@runtime/core';
 
 const backoffMs: readonly number[] = [25, 50, 100, 200, 400];
 const retryableCodes: readonly string[] = ['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY'];
@@ -131,6 +132,20 @@ async function backupExisting(absPath: string, options: AtomicWriteOptions): Pro
     return backupAbs;
 }
 
+/** 自己写过的件：`absPath → 落盘那一份的内容指纹`（判 8·watcher 吞自写的唯一出处）。
+ *  在原子写这一处记（22 个调用点自动同一口径），watcher 只比不算——两侧不同尺就是 D-32 翻版。
+ *  有界：上限按写回口数量给余量（512 份·每份一个 12 位指纹），不用无界 Map。 */
+const selfWrites = new BoundedLru<string>({
+    maxEntries: 512,
+    maxBytes: 64 * 1024,
+    bytesOf: (hash: string): number => hash.length * 2,
+});
+
+/** 这一件最近一次是不是本进程自己写的（内容指纹与盘上那份比得出）。 */
+export function lastSelfWrite(absPath: string): string | null {
+    return selfWrites.get(absPath) ?? null;
+}
+
 async function renameWithRetry(tmpAbs: string, absPath: string): Promise<number> {
     let attempts = 0;
     for (;;) {
@@ -160,5 +175,6 @@ export async function atomicWriteLf(
     const tmpAbs = `${absPath}.tmp-${process.pid}-${Date.now()}`;
     await writeFile(tmpAbs, content, 'utf8');
     const attempts = await renameWithRetry(tmpAbs, absPath);
+    selfWrites.set(absPath, sha1Hex12(content));
     return { absPath, bytes: Buffer.byteLength(content, 'utf8'), attempts, backupAbs };
 }
