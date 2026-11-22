@@ -1,20 +1,14 @@
 /** 候选归一＝骨架面画得出的字段与上限（旧基线 `platform_data.py:848 _sk_option` 同口径）。
  *  使用时机：骨架切片投影时逐份候选过一遍；写回选型后回候选也走这一份。
- *  限制：一屏最多 8 份候选、单份最多 40 拍（再多负责人就比不动·防手抄进整章正文）；
- *        张力只收 0–5，候选自己没给张力就退回从拍里取；字段按上限截断，不静默丢整份。 */
+ *  限制：一屏最多 8 份候选、单份最多 40 拍（防一屏比不动）；张力只收 0–5，候选自己没给张力就退回从拍里取；
+ *        **字段文字不截断**——旧基线的读侧（`platform_data.py:840 _shell_of`）原样出候选，
+ *        评审台与逐拍面读的就是件里全文（截断只在当年的贴文本写侧通道里用·那条通道未迁）。 */
 import type { SkeletonBeatView, SkeletonOptionView } from '@contracts';
 
 /** 一屏最多摆 8 份候选（旧 `SKELETON_MAX`）。 */
 export const skeletonMaxOptions = 8;
 /** 单份候选最多留 40 拍（旧 `SKELETON_BEATS_MAX`）。 */
 export const skeletonBeatsMax = 40;
-const idMax = 12;
-const beatIdMax = 16;
-const titleMax = 120;
-const synMax = 600;
-const proseFieldMax = 800;
-const hookMax = 400;
-const riskMax = 600;
 const termMax = 40;
 const termsMax = 12;
 
@@ -27,12 +21,13 @@ function tensionOf(raw: unknown): number | null {
     return Math.max(0, Math.min(5, value));
 }
 
-function clip(value: unknown, max: number): string {
+/** 字段取字：只把字符串与数字转成文本，不截断（旧读侧原样出全文）。 */
+function text(value: unknown): string {
     if (typeof value === 'string') {
-        return value.slice(0, max);
+        return value;
     }
     if (typeof value === 'number') {
-        return String(value).slice(0, max);
+        return String(value);
     }
     return '';
 }
@@ -51,9 +46,9 @@ export function normalizeSkeletonOption(raw: unknown, index: number): SkeletonOp
         }
         const b = beat as Record<string, unknown>;
         beats.push({
-            id: clip(b.id, beatIdMax),
-            title: clip(b.title, titleMax),
-            syn: clip(b.syn, synMax),
+            id: text(b.id),
+            title: text(b.title),
+            syn: text(b.syn),
             tension: tensionOf(b.tension),
         });
         if (beats.length >= skeletonBeatsMax) {
@@ -78,23 +73,23 @@ export function normalizeSkeletonOption(raw: unknown, index: number): SkeletonOp
     const rawTerms = Array.isArray(row.newTerms) ? row.newTerms : [];
     const newTerms: string[] = [];
     for (const term of rawTerms) {
-        const text = (typeof term === 'string' ? term : clip((term as Record<string, unknown>).term, termMax)).trim();
-        if (text === '') {
+        const text2 = (typeof term === 'string' ? term : text((term as Record<string, unknown>).term)).trim();
+        if (text2 === '') {
             continue;
         }
-        newTerms.push(text.slice(0, termMax));
+        newTerms.push(text2.slice(0, termMax));
         if (newTerms.length >= termsMax) {
             break;
         }
     }
-    const rawId = clip(row.id, idMax).trim();
+    const rawId = text(row.id).trim();
     return {
         id: rawId === '' ? `A${index + 1}` : rawId,
-        title: clip(row.title, titleMax),
-        angle: clip(row.angle, proseFieldMax),
-        winBy: clip(row.winBy, proseFieldMax),
-        hook: clip(row.hook, hookMax),
-        risk: clip(row.risk, riskMax),
+        title: text(row.title),
+        angle: text(row.angle),
+        winBy: text(row.winBy),
+        hook: text(row.hook),
+        risk: text(row.risk),
         tension: filled,
         beats,
         newTerms,
