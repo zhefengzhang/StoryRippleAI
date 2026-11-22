@@ -22,7 +22,8 @@ export function eventsSince(ctx: ServerContext, since: number): EventsFeed {
 }
 
 /** SSE：每一帧一个 `changeEvent`；返回 undefined＝处理器已接管响应（路由不再写 JSON）。 */
-const subscribeFeed: GetHandler = (query, req, res, ctx) => {
+/** 事件流长连接（SSE）：导出来是为了契约表的 `usecase: 'subscribeFeed'` 能真对上（闸门 D-21）。 */
+export const subscribeFeed: GetHandler = (query, req, res, ctx) => {
     res.statusCode = 200;
     res.setHeader('content-type', 'text/event-stream; charset=utf-8');
     res.setHeader('cache-control', 'no-store');

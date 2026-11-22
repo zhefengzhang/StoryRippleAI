@@ -26,15 +26,12 @@ export async function flowSlice(ctx: ServerContext, chapterRaw: string): Promise
     if (chapter === null) {
         return null;
     }
-    const read = await ctx.store.readKind('flow', chapter);
-    const slice = assembleFlowSlice({ chapter, flow: read.value });
+    // 一次读齐两份基准（D-32 连带）：视图给投影、原物给锁——同一份件不读两遍。
+    const read = await ctx.store.readBoth('flow', chapter);
+    const slice = assembleFlowSlice({ chapter, flow: read.view });
     // 锁的取样基准＝件里原物（与写回侧同一份·判 2／D-32）：视图套过契约默认值，
     // 件里缺可选字段时两份指纹不同，页面带来的 `rev` 会永远 409。
-    const rawTasks = new Map(
-        (await ctx.store.readKindRaw('flow', chapter)).value.steps
-            .flatMap((step) => step.tasks)
-            .map((task) => [task.tid, task] as const)
-    );
+    const rawTasks = new Map(read.raw.steps.flatMap((step) => step.tasks).map((task) => [task.tid, task] as const));
     return {
         ...slice,
         steps: slice.steps.map((step) => ({

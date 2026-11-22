@@ -140,6 +140,29 @@ export class JsonDataStore {
         return { absPath: read.absPath, relPath: read.relPath, value: read.raw as DataFileValue<K>, style: read.style };
     }
 
+    /** 一次读齐两份取样基准：`raw`＝件里原物（写回落盘用·不套契约默认值）、`view`＝过契约后的视图（投影用）。
+     *  读侧与写侧同时需要两份时走这一条，不要把同一份件读两遍、解析两遍（D-32 连带的那处浪费）。
+     *  返回里带 `raw`，调用侧会改它，所以这一条也**不走缓存**。 */
+    public async readBoth<K extends JsonDataFileKind>(
+        kind: K,
+        chapter?: string
+    ): Promise<{
+        absPath: string;
+        relPath: string;
+        raw: DataFileValue<K>;
+        view: DataFileValue<K>;
+        style: JsonStyle;
+    }> {
+        const read = await this._readFresh(kind, chapter);
+        return {
+            absPath: read.absPath,
+            relPath: read.relPath,
+            raw: read.raw as DataFileValue<K>,
+            view: read.parsed as DataFileValue<K>,
+            style: read.style,
+        };
+    }
+
     private _requireKind(kind: JsonDataFileKind): void {
         if (!hasDataFileSchema(kind)) {
             throw new DataContractError(String(kind), '这一类数据件本期没有 JSON 契约（md 载体走只读文本）');

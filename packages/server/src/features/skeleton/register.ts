@@ -30,10 +30,11 @@ export async function skeletonSlice(ctx: ServerContext, chapterRaw: string): Pro
     if (chapter === null) {
         return null;
     }
-    const read = await ctx.store.readKind('skeleton', chapter);
-    const slice = assembleSkeletonSlice({ chapter, skeleton: read.value });
+    // 一次读齐两份基准（D-32 连带）：视图给投影、原物给件级锁。
+    const read = await ctx.store.readBoth('skeleton', chapter);
+    const slice = assembleSkeletonSlice({ chapter, skeleton: read.view });
     // 锁的取样基准＝件里原物（与写回侧 `digest(current)` 同一份·判 2／D-32）。
-    return { ...slice, rev: digest((await ctx.store.readKindRaw('skeleton', chapter)).value) };
+    return { ...slice, rev: digest(read.raw) };
 }
 
 /** 归一后的候选（写回结果直接回给页面·省一次重取）。 */

@@ -25,15 +25,55 @@ export interface RegistryFinding {
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
-/** 契约表里登记的处理器必须真在（调用链从表里读·§十七 2）。 */
+/** 契约表里登记的处理器必须真在（调用链从表里读·§十七 2）；用例名必须真导得出（D-21）。 */
 export function checkContractHandlers(findings: RegistryFinding[]): void {
+    const exported = collectExportedNames();
     for (const tableFile of tableFiles()) {
-        checkOneTable(tableFile, findings);
+        checkOneTable(tableFile, exported, findings);
     }
 }
 
+/** 扫 `runtime`／`server` 的源码，收集导出的函数名与常量名（零依赖·不做 AST）。
+ *  用例名写错、改名没跟上、或者根本没这一层——都在这里红。 */
+function collectExportedNames(): Set<string> {
+    const names = new Set<string>();
+    for (const pkg of ['packages/runtime/src', 'packages/server/src']) {
+        const dir = path.join(repoRoot, pkg);
+        if (!existsSync(dir)) {
+            continue;
+        }
+        for (const file of walkSourceFiles(dir)) {
+            const text = readFileSync(file, 'utf8');
+            for (const match of text.matchAll(/export (?:async )?function (\w+)/g)) {
+                names.add(match[1]!);
+            }
+            for (const match of text.matchAll(/export (?:const|class) (\w+)/g)) {
+                names.add(match[1]!);
+            }
+        }
+    }
+    return names;
+}
+
+/** 目录里的 `.ts` 源件（不跟符号链接·不钻隐藏目录）。 */
+function walkSourceFiles(dir: string): string[] {
+    const out: string[] = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.') || entry.isSymbolicLink()) {
+            continue;
+        }
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            out.push(...walkSourceFiles(abs));
+        } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+            out.push(abs);
+        }
+    }
+    return out;
+}
+
 /** 一份表体文件的处理器与用例名核对。 */
-function checkOneTable(tableFile: string, findings: RegistryFinding[]): void {
+function checkOneTable(tableFile: string, exported: ReadonlySet<string>, findings: RegistryFinding[]): void {
     const text = readFileSync(tableFile, 'utf8');
     for (const match of text.matchAll(/handler:\s*['"]([^'"]+)['"]/g)) {
         const declared = match[1]!;
@@ -47,6 +87,13 @@ function checkOneTable(tableFile: string, findings: RegistryFinding[]): void {
         const line = text.slice(0, match.index).split('\n').length;
         if (declared.length === 0) {
             findings.push({ file: tableFile, line, level: 'error', message: '契约登记缺用例名（调用链要能从表里读）' });
+        } else if (!exported.has(declared)) {
+            findings.push({
+                file: tableFile,
+                line,
+                level: 'error',
+                message: `契约登记的用例「${declared}」在 runtime／server 里没导出（写错或改名没跟上＝调用链读不通）`,
+            });
         }
     }
 }

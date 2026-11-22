@@ -124,17 +124,46 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
     }
 }
 
-/** 找出件文里的浮点字面量（最多报三个）：看的是原文不是解析后的值——`1.0` 解析后就成整数了。 */
+/** 找出件文里的浮点字面量（最多报三个）：只在**字符串外**扫——正文引文里的「他说: 1.5 倍速」不算浮点
+ *  （旧正则拿含字符串的整份原文跑·一开写正文就会误报）。看的是原文不是解析后的值——`1.0` 解析后就成整数了。 */
 function findFloatTokens(text: string): string[] {
     const found: string[] = [];
-    for (const match of text.matchAll(/[:,[]\s*(-?\d+\.\d+(?:[eE][-+]?\d+)?|-?\d+(?:\.\d+)?[eE][-+]?\d+)/g)) {
-        const token = match[1];
-        if (token !== undefined && !found.includes(token)) {
+    const numberRe = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
+    let index = 0;
+    let inString = false;
+    let escaped = false;
+    while (index < text.length) {
+        const ch = text[index]!;
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (ch === '\\') {
+                escaped = true;
+            } else if (ch === '"') {
+                inString = false;
+            }
+            index += 1;
+            continue;
+        }
+        if (ch === '"') {
+            inString = true;
+            index += 1;
+            continue;
+        }
+        numberRe.lastIndex = index;
+        const match = numberRe.exec(text);
+        if (match === null) {
+            index += 1;
+            continue;
+        }
+        const token = match[0];
+        if (/[.eE]/.test(token) && !found.includes(token)) {
             found.push(token);
+            if (found.length >= 3) {
+                break;
+            }
         }
-        if (found.length >= 3) {
-            break;
-        }
+        index += token.length;
     }
     return found;
 }

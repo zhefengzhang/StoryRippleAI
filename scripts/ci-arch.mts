@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { checkStyleTokens } from './ci-arch-css.mts';
+import { checkDependenciesField } from './ci-arch-deps.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 import { checkContractDimensions } from './ci-arch-scope.mts';
 
@@ -317,36 +318,6 @@ function checkForbiddenComments(file: string, rel: string, text: string, finding
             level: 'error',
             message: `${rel} 源码里出现豁免注释「${match[1]}」——只有配置文件与生成物允许（§7.2）`,
         });
-    }
-}
-
-/** 各包 `package.json` 的运行时依赖名单：只准 zod，且版本必须锁死（不用 ^～）。 */
-function checkDependenciesField(findings: Finding[]): void {
-    for (const pkg of ['contracts', 'runtime', 'server', 'ui', 'app-platform', 'app-plugin']) {
-        const dir = pkg.startsWith('app-') ? `apps/${pkg.slice(4)}` : `packages/${pkg}`;
-        const fileAbs = path.join(repoRoot, dir, 'package.json');
-        if (!existsSync(fileAbs)) {
-            continue;
-        }
-        const parsed = JSON.parse(readFileSync(fileAbs, 'utf8')) as { dependencies?: Record<string, string> };
-        const deps = parsed.dependencies ?? {};
-        for (const [name, version] of Object.entries(deps)) {
-            if (name !== 'zod') {
-                findings.push({
-                    file: fileAbs,
-                    line: 1,
-                    level: 'error',
-                    message: `${dir} 的运行时依赖「${name}」——运行时只有 zod 一条（裁决 ①）`,
-                });
-            } else if (!/^\d+\.\d+\.\d+$/.test(version)) {
-                findings.push({
-                    file: fileAbs,
-                    line: 1,
-                    level: 'error',
-                    message: `zod 版本必须锁死（不用 ^～）：当前「${version}」`,
-                });
-            }
-        }
     }
 }
 

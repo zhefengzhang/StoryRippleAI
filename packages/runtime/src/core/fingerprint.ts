@@ -105,7 +105,11 @@ export function sha1Hex12(text: string): string {
 
 /** 与 `json.dumps(x, ensure_ascii=False, sort_keys=True)` 同形（键按码点排序·分隔符 `", "`／`": "`·
  *  值为 `undefined` 的键跳过·数字按 Python `repr` 写法）。
- *  三处分叉都是现场难查的那种：两侧指纹不一致只会表现为「每笔写回都 409」·所以宁可在这一处一次改齐。 */
+ *  三处分叉都是现场难查的那种：两侧指纹不一致只会表现为「每笔写回都 409」·所以宁可在这一处一次改齐。
+ *  一处已知不对齐（也改不了）：`1.0`、`1e16` 这类**整值的浮点**在 `JSON.parse` 那一步就和 `1` 合成同一个
+ *  Number·信息已丢·只能渲染成 `1`；Python 侧会写 `1.0`／`1e+16`。以这一把尺为准的闸门在数据侧：
+ *  登记件里不许出现浮点字面量（`npm run audit:data` 报）。孤立代理对（截断的 emoji）不做同尺——
+ *  那种件本身不是合法 UTF-8·炸在 `JSON.parse`（数据件损坏）比炸在指纹分叉好查。 */
 export function canonicalJson(value: unknown): string {
     if (value === null) {
         return 'null';
