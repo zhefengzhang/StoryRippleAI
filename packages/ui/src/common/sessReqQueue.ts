@@ -19,6 +19,12 @@ export interface QueueRequest {
 export async function queueSessionRequest(ctx: UiContext, item: QueueRequest): Promise<boolean> {
     try {
         const slice = await ctx.store.loadAs('sessreq');
+        const dup = slice.rows.find((row) => row.kind === item.kind && row.name === item.name && row.ask === item.ask);
+        if (dup !== undefined) {
+            // 同一条请求不重复排队（实测时连点两下就会落两条一模一样的·队列不该涨垃圾）
+            ctx.notify(`这条请求已经在队列里（${item.title}）·不再重复排队`);
+            return false;
+        }
         const rest = slice.rows.map((row) => ({
             id: row.id,
             kind: row.kind,
