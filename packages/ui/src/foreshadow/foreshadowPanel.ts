@@ -218,6 +218,18 @@ export function createForeshadowPanel(): PanelModule {
                     body.replaceChildren();
                     return;
                 }
+                // 屏头读数（旧 `headFor()` 的 foresh 一项＝「条 N」）。
+                const statBox = ctx.statHost();
+                if (statBox !== null) {
+                    const pill = document.createElement('span');
+                    pill.className = 'pill';
+                    pill.append(document.createTextNode('条 '));
+                    const num = document.createElement('b');
+                    num.id = 'fcnt';
+                    num.textContent = String(slice.rows.length);
+                    pill.append(num);
+                    statBox.replaceChildren(pill);
+                }
                 const shown = slice.rows.filter(matches);
                 body.replaceChildren();
                 for (const row of shown) {

@@ -24,6 +24,8 @@ export interface UiContext {
     readonly feed: FeedClient;
     /** 当前章（跨面板共用·面板不得自己存一份）。 */
     readonly chapter: ChapterChoice;
+    /** 屏头读数槽＝旧 `00-core.js:196-213` 的 `.winhead > .stat`：屏自己把这一屏的读数胶囊填进去（没有屏头回 null）。 */
+    statHost(): HTMLElement | null;
     /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
 }

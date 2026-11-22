@@ -115,7 +115,7 @@ export function createReadPanel(): PanelModule {
     let form: ReturnType<typeof createNoteForm> | null = null;
     let selBtn: HTMLButtonElement | null = null;
 
-    const panel = el('div', 'panel panel-read');
+    const panel = el('div', 'panel-read');
 
     const bar = el('div', 'rd-bar');
     const tocBtn = makeButton('rd-ctl', '目录');

@@ -51,6 +51,8 @@ let chapterCount = 0;
 
 /** 章的读数（章表取来的一份·顶栏那三枚胶囊与状态条都从这里拿，不再各取一次）。 */
 let statusRows: readonly ChapterStatusRow[] = [];
+/** 当前屏的屏头读数槽（面板负麦填·换屏重建）。 */
+let statHost: HTMLElement | null = null;
 
 /** 右栏开合（旧 `L.railOff` 同义·默认开着·栏内容在 S2b-2 接上）。 */
 let railOn = true;
@@ -159,7 +161,7 @@ const chapterChoice: ChapterChoice = {
     },
 };
 
-const ctx: UiContext = { store, feed, chapter: chapterChoice, notify };
+const ctx: UiContext = { store, feed, chapter: chapterChoice, notify, statHost: () => statHost };
 
 let nav: ChapNav | null = null;
 
@@ -265,6 +267,7 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     section.dataset.w = panel.id;
     const body = document.createElement('div');
     body.id = 'body';
+    statHost = null;
     if (panel.noHead !== true) {
         // 旧平台屏头＝`<div class="winhead …">`（台面是 `winhead desk-head`·`99b-layer.js:1325`）：`headClass` 只补额外类名。
         const head = document.createElement('div');
@@ -274,7 +277,11 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
         } else {
             const title = document.createElement('h2');
             title.textContent = panel.title;
-            head.append(title);
+            // 旧 `00-core.js:196-213 headFor()`：屏头右边那一排读数胶囊由屏自己填（壳只给槽）。
+            const stat = document.createElement('div');
+            stat.className = 'stat';
+            head.append(title, stat);
+            statHost = stat;
         }
         section.append(head);
     }

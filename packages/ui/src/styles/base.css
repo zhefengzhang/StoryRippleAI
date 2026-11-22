@@ -1,6 +1,16 @@
 /* 创作平台壳的样式（顶栏、导航、内容区、状态条）。
    口径：令牌与纸面在 styles/tokens.css（改主题只改那一件）·这里只用声明过的变量；
    不用框架；桌面 1440×900 为主，窄屏按列堆。 */
+
+/* 阅读屏那一层：旧阅读页没有 `.panel` 卡片（`tools/web/99b-layer.js:5147` 直接把 `.rd-bar`/`.rd-panel`/`.rd-scroll` 摆进窗口），
+   所以这一层只做高度传递，不带内边距与边框。 */
+.panel-read {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
 * {
     box-sizing: border-box;
     /* 不显示滚动条（旧平台同口径：`layer.css:22-23`）·滑动照常·不给屏上占一条；
