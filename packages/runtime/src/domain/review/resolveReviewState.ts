@@ -35,11 +35,11 @@ function tailResolution(archived: boolean, openNoteCount: number, closedNoteCoun
 export interface ParaReviewInput {
     /** 当前段的正文指纹（`h`·缺时调用方现算）。 */
     currentHash: ContentHash;
-    paraEntry?: ReviewEntry;
-    beatEntry?: ReviewEntry;
+    paraEntry: ReviewEntry | null;
+    beatEntry: ReviewEntry | null;
     /** 所属拍的当前审查面指纹（拍条目的锁要比它·不比段的指纹·旧基线同一口径）。
-     *  不传＝无从判拍条目是否作旧，一律不往段上传。 */
-    beatHash?: ContentHash;
+     *  传 null＝无从判拍条目是否作旧，一律不往段上传。 */
+    beatHash: ContentHash | null;
     beatArchived: boolean;
     openNoteCount: number;
     /** 落在这一段的已收口批注数（只这一级比未收口低·旧基线 `notes` 派生）。 */
@@ -49,7 +49,7 @@ export interface ParaReviewInput {
 /** 段级生效态：显式→拍继承→归档→批注派生→待验收；指纹不符则作废并标 stale。 */
 export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution {
     const paraEntry = input.paraEntry;
-    if (paraEntry !== undefined && paraEntry.hash === input.currentHash) {
+    if (paraEntry !== null && paraEntry.hash === input.currentHash) {
         return {
             state: stateOfEntry(paraEntry),
             source: 'explicit',
@@ -62,7 +62,7 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
     const beatHash = input.beatHash;
     // 拍条目锁的是拍自己的审查面指纹：那一拍被改过就不往段上传（与旧基线 `_resolve_review` 同一口径）。
     const inherited: ReviewResolution =
-        beatEntry !== undefined && beatHash !== undefined && beatEntry.hash === beatHash
+        beatEntry !== null && beatHash !== null && beatEntry.hash === beatHash
             ? {
                   state: stateOfEntry(beatEntry),
                   source: 'beatInherit',
@@ -71,7 +71,7 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
                   lockedHash: beatEntry.hash,
               }
             : tailResolution(input.beatArchived, input.openNoteCount, input.closedNoteCount);
-    if (paraEntry === undefined) {
+    if (paraEntry === null) {
         return inherited;
     }
     return {
@@ -87,7 +87,8 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
 export interface BeatReviewInput {
     /** 当前拍的审查面指纹＝标题＋梗概＋台本（与旧基线同一把尺子）。 */
     currentHash: ContentHash;
-    entry?: ReviewEntry;
+    /** 没有显式判定＝传 null（不用可选字段·入参对象形状固定·§十七 6）。 */
+    entry: ReviewEntry | null;
     archived: boolean;
     openNoteCount: number;
     /** 落在这一拍上的已收口批注数（与段级同一级口径）。 */
@@ -97,7 +98,7 @@ export interface BeatReviewInput {
 /** 拍级生效态：显式→归档→批注派生→待验收；指纹不符则作废并标 stale。 */
 export function resolveBeatReviewState(input: BeatReviewInput): ReviewResolution {
     const entry = input.entry;
-    if (entry !== undefined && entry.hash === input.currentHash) {
+    if (entry !== null && entry.hash === input.currentHash) {
         return {
             state: stateOfEntry(entry),
             source: 'explicit',
@@ -107,7 +108,7 @@ export function resolveBeatReviewState(input: BeatReviewInput): ReviewResolution
         };
     }
     const tail = tailResolution(input.archived, input.openNoteCount, input.closedNoteCount);
-    if (entry === undefined) {
+    if (entry === null) {
         return tail;
     }
     return {

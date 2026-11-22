@@ -2,7 +2,7 @@
  *  使用时机：路由、守卫、静态托管都调这里；测试与页面只需认这一种结构。
  *  限制：这里不做业务判断，只负责状态码＋序列化＋缓存头；留痕由调用方（路由/写回管道）负责。 */
 import type { ErrorEnvelope } from '@contracts';
-import { gzipSync } from 'node:zlib';
+import { gzip } from 'node:zlib';
 import type { ServerResponse } from 'node:http';
 
 const minGzipBytes = 1024;
@@ -14,6 +14,7 @@ export function errorEnvelope(status: number, message: string): ErrorEnvelope {
 
 /** 写一个 JSON 响应（一律 `no-store`：数据件是工作现场，不留中间态）。
  *  客户端接受 gzip 且载荷够大就先压：API 响应每次都变、不进缓存，故用 level 1 换低延迟（约 70 KB 量级约 1 毫秒）。
+ *  压缩走异步（D-19）：写回与切片响应都跑在事件循环上，同步 `gzipSync` 会在大载荷上卡住同时 in-flight 的其他请求。
  *  调用侧把 `accept-encoding` 头递进来（不递就原样送）。 */
 export function sendJson(res: ServerResponse, status: number, body: unknown, acceptEncoding?: string): void {
     const text = JSON.stringify(body);
@@ -22,14 +23,21 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, acc
     res.setHeader('content-type', 'application/json; charset=utf-8');
     res.setHeader('cache-control', 'no-store');
     if ((acceptEncoding ?? '').includes('gzip') && size >= minGzipBytes) {
-        const packed = gzipSync(text, { level: 1 });
-        if (packed.length < size) {
+        gzip(text, { level: 1 }, (error, packed) => {
+            if (res.writableEnded) {
+                return;
+            }
+            if (error !== null || packed.length >= size) {
+                res.setHeader('content-length', size);
+                res.end(text);
+                return;
+            }
             res.setHeader('content-encoding', 'gzip');
             res.setHeader('vary', 'accept-encoding');
             res.setHeader('content-length', packed.length);
             res.end(packed);
-            return;
-        }
+        });
+        return;
     }
     res.setHeader('content-length', size);
     res.end(text);

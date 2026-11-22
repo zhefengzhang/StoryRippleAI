@@ -103,15 +103,17 @@ export class BoundedLru<V> {
         };
     }
 
+    /** 最早插入的键（`Map` 保持插入序）。提成私有方法而不在淘汰循环里造闭包（§十七 6·热路径不产函数对象）。 */
+    private _oldestKey(): string | undefined {
+        for (const key of this._store.keys()) {
+            return key;
+        }
+        return undefined;
+    }
+
     private _evictOverBudget(): void {
-        const oldest = (): string | undefined => {
-            for (const key of this._store.keys()) {
-                return key;
-            }
-            return undefined;
-        };
         while (this._store.size > this._maxEntries || (this._bytes > this._maxBytes && this._store.size > 1)) {
-            const key = oldest();
+            const key = this._oldestKey();
             if (key === undefined) {
                 return;
             }

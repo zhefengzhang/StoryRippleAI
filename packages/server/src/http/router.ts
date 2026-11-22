@@ -103,60 +103,84 @@ export class Router {
         if (needsPageOrigin(row.guard) && checkPageOrigin(req, res, this._ctx)) {
             return true;
         }
-        try {
-            if (getHandler !== undefined) {
-                const query = parseQuery(req, row, res);
-                if (query === null) {
-                    return true;
-                }
-                const out = await getHandler(query, req, res, this._ctx);
-                if (out !== undefined) {
-                    sendJson(res, 200, out, req.headers['accept-encoding']);
-                }
+        if (getHandler !== undefined) {
+            const query = parseQuery(req, row, res);
+            if (query === null) {
                 return true;
             }
-            if (postHandler === undefined) {
-                sendJson(
-                    res,
-                    500,
-                    errorEnvelope(500, `${row.method} ${row.route} 没挂处理器`),
-                    req.headers['accept-encoding']
-                );
+            let out: unknown;
+            try {
+                out = await getHandler(query, req, res, this._ctx);
+            } catch (error) {
+                this._failDispatch(req, res, row, pathname, error);
                 return true;
             }
-            const body = await readBody(req);
-            const parsed = row.req.safeParse(body);
-            if (!parsed.success) {
-                const detail = parsed.error.issues
-                    .map((issue) => issue.path.join('.') + '：' + issue.message)
-                    .join('；');
-                this._ctx.logger.warn('入参不合契约', { key: row.key, detail });
-                sendJson(res, 400, errorEnvelope(400, `入参不合契约：${detail}`), req.headers['accept-encoding']);
-                return true;
-            }
-            const out = await postHandler(parsed.data, req, res, this._ctx);
             if (out !== undefined) {
                 sendJson(res, 200, out, req.headers['accept-encoding']);
             }
             return true;
-        } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            // 登记里的数据件不在盘上＝404（章号不存在这类「请求本身没问题、数据没有」）；
-            // 处理器自报的客户端错误＝它给的状态码（400/409）；其余＝500。
-            const status =
-                error instanceof ClientRequestError ? error.status : error instanceof DataFileMissingError ? 404 : 500;
-            const extra = error instanceof ClientRequestError ? (error.detail ?? {}) : {};
-            this._ctx.logger.error('端点处理失败', { key: row.key, path: pathname, error: message });
-            void this._ctx.journal.append({
-                at: new Date().toISOString(),
-                route: row.key,
-                ok: false,
-                status,
-                error: message,
-            });
-            sendJson(res, status, { ...errorEnvelope(status, message), ...extra }, req.headers['accept-encoding']);
+        }
+        if (postHandler === undefined) {
+            sendJson(
+                res,
+                500,
+                errorEnvelope(500, `${row.method} ${row.route} 没挂处理器`),
+                req.headers['accept-encoding']
+            );
             return true;
         }
+        let body: unknown;
+        try {
+            body = await readBody(req);
+        } catch (error) {
+            this._failDispatch(req, res, row, pathname, error);
+            return true;
+        }
+        const parsed = row.req.safeParse(body);
+        if (!parsed.success) {
+            const detail = parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；');
+            this._ctx.logger.warn('入参不合契约', { key: row.key, detail });
+            sendJson(res, 400, errorEnvelope(400, `入参不合契约：${detail}`), req.headers['accept-encoding']);
+            return true;
+        }
+        let outPost: unknown;
+        try {
+            outPost = await postHandler(parsed.data, req, res, this._ctx);
+        } catch (error) {
+            this._failDispatch(req, res, row, pathname, error);
+            return true;
+        }
+        if (outPost !== undefined) {
+            sendJson(res, 200, outPost, req.headers['accept-encoding']);
+        }
+        return true;
+    }
+
+    /** 处理器抛错的处置：按类型折状态码＋留痕＋回信封（D-13）。
+     *  `try` 只包 `await`：发送、解析、静态头都不在里面——否则发送自身出错会被当成处理器失败，
+     *  再发一次信封（一个响应写两遍）。 */
+    private _failDispatch(
+        req: IncomingMessage,
+        res: ServerResponse,
+        row: EndpointContract,
+        pathname: string,
+        error: unknown
+    ): void {
+        const message = error instanceof Error ? error.message : String(error);
+        // 登记里的数据件不在盘上＝404（章号不存在这类「请求本身没问题、数据没有」）；
+        // 处理器自报的客户端错误＝它给的状态码（400/409）；其余＝500。
+        const status =
+            error instanceof ClientRequestError ? error.status : error instanceof DataFileMissingError ? 404 : 500;
+        const extra = error instanceof ClientRequestError ? (error.detail ?? {}) : {};
+        this._ctx.logger.error('端点处理失败', { key: row.key, path: pathname, error: message });
+        void this._ctx.journal.append({
+            at: new Date().toISOString(),
+            route: row.key,
+            ok: false,
+            status,
+            error: message,
+        });
+        sendJson(res, status, { ...errorEnvelope(status, message), ...extra }, req.headers['accept-encoding']);
     }
 }
 

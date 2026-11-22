@@ -21,12 +21,12 @@ export interface ProseRowContext {
     paraIndex: number;
     beatId: BeatId | null;
     batchId: BatchId | null;
-    /** 验收切面按 pid 取到的条目（没有＝未显式判定）。 */
-    paraEntry?: ReviewEntry;
+    /** 验收切面按 pid 取到的条目（没有＝未显式判定·传 null·不用可选字段·§十七 6）。 */
+    paraEntry: ReviewEntry | null;
     /** 所属拍的显式判定（段的第二级继承源）。 */
-    beatEntry?: ReviewEntry;
+    beatEntry: ReviewEntry | null;
     /** 所属拍的当前审查面指纹（拍条目的锁比它·不比段指纹）。 */
-    beatHash?: ContentHash;
+    beatHash: ContentHash | null;
     beatArchived: boolean;
     openNoteCount: number;
     closedNoteCount: number;
@@ -44,9 +44,10 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
     const storedHash: ContentHash | null = toContentHash(para.h);
     const resolution = resolveParaReviewState({
         currentHash,
-        ...(context.paraEntry !== undefined ? { paraEntry: context.paraEntry } : {}),
-        ...(context.beatEntry !== undefined ? { beatEntry: context.beatEntry } : {}),
-        ...(context.beatHash !== undefined ? { beatHash: context.beatHash } : {}),
+        // 三个切面条目一律按字段传（缺＝null）：不用条件展开，入参对象形状固定（§十七 6·D-06）。
+        paraEntry: context.paraEntry,
+        beatEntry: context.beatEntry,
+        beatHash: context.beatHash,
         beatArchived: context.beatArchived,
         openNoteCount: context.openNoteCount,
         closedNoteCount: context.closedNoteCount,
@@ -63,7 +64,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         reviewStale: resolution.stale,
         reviewVoidState: resolution.voidState,
         reviewLockedHash: resolution.lockedHash,
-        ownState: context.paraEntry?.state ?? null,
+        ownState: context.paraEntry === null ? null : context.paraEntry.state,
         storedHash,
         hashDrift: storedHash !== null && storedHash !== currentHash,
         openNoteCount: context.openNoteCount,

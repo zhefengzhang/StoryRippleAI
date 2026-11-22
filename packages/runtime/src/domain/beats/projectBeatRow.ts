@@ -30,7 +30,8 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
     const batchId = toBatchId(beatId.split('.')[0] ?? '');
     const resolution = resolveBeatReviewState({
         currentHash: context.entityHash,
-        ...(context.entry === undefined ? {} : { entry: context.entry }),
+        // 缺条目＝传 null（不用条件展开·入参形状固定·§十七 6·D-06）。
+        entry: context.entry ?? null,
         archived: beat.accepted !== undefined,
         openNoteCount: context.openNoteCount,
         closedNoteCount: context.closedNoteCount,

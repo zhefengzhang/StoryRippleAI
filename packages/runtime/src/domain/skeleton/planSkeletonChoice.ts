@@ -25,13 +25,19 @@ export interface SkeletonChoicePlan {
 
 /** 算出这一笔选型该怎么落。 */
 export function planSkeletonChoice(input: SkeletonChoiceInput): SkeletonChoicePlan {
-    const file = { ...input.current } as ChapterSkeletonFile & { skeletonChoice?: unknown };
     if (input.op === 'unpick') {
-        delete file.choice;
-        delete file.skeletonChoice;
-        file.updatedAt = input.at;
-        return { error: '', file, choice: null };
+        // 选型两个键（现行 `choice` 与历史键 `skeletonChoice`）一起清（旧基线只弹历史键·选了等于没选）；
+        // 重建而非 `delete`（D-12·§十七 6）。
+        const cleared: Record<string, unknown> = {};
+        for (const [name, value] of Object.entries(input.current)) {
+            if (name !== 'choice' && name !== 'skeletonChoice') {
+                cleared[name] = value;
+            }
+        }
+        cleared['updatedAt'] = input.at;
+        return { error: '', file: cleared as ChapterSkeletonFile, choice: null };
     }
+    const file = { ...input.current } as ChapterSkeletonFile & { skeletonChoice?: unknown };
     const cid = input.id.trim().slice(0, 12);
     if (cid === '') {
         return { error: 'choice 不能为空', file: input.current, choice: null };

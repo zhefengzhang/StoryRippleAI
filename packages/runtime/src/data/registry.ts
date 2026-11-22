@@ -77,6 +77,8 @@ export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
         watchedDirs: (): readonly string[] => dirs,
         chaptersOf: (kind: DataFileKind): readonly ChapterName[] => {
             const found: ChapterName[] = [];
+            // 去重用 Set（D-26）：「查在不在」不能拿数组扫·章数×六种件×目录项会退成 O(n²)。
+            const seen = new Set<string>();
             for (const item of compiled) {
                 if (item.entry.kind !== kind || item.pattern === null || !existsSync(item.dirAbs)) {
                     continue;
@@ -87,7 +89,8 @@ export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
                     }
                     const matched = item.pattern.exec(base.name);
                     const chapter = matched?.[1];
-                    if (chapter !== undefined && isChapterName(chapter) && !found.includes(chapter)) {
+                    if (chapter !== undefined && isChapterName(chapter) && !seen.has(chapter)) {
+                        seen.add(chapter);
                         found.push(chapter);
                     }
                 }

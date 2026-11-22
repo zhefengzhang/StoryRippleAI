@@ -4,7 +4,7 @@
  *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；已存在＝不动（除非 `--force`）；
  *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写一个新建件（两空格缩进＋LF）。 */
 import { existsSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 interface DataFileRow {
@@ -232,12 +232,22 @@ function main(): void {
         return;
     }
     const text = renderProjectFile(rootAbs);
-    void writeFile(target, text, 'utf8').then(() => {
-        console.log(`已生成：${target}`);
-        console.log(
-            `登记 ${dataFileRows.length} 行数据件（json ${dataFileRows.filter((row) => row.carrier === 'json').length} 行·md ${dataFileRows.filter((row) => row.carrier === 'md').length} 行）`
-        );
-    });
+    // 写登记件也要原子（D-31）：半截的 `项目.json` 会让下一次启动读不动登记（写坏的只能手删）。
+    // 这里不拉 `runtime` 的 `atomicWriteLf`：脚本跑在仓外，解析不了 `@runtime`／`@contracts` 工作区别名，
+    // 所以同一口径在脚本里写一份最小版（同名临时件＋rename）。
+    const temp = `${target}.tmp`;
+    void writeFile(temp, text, 'utf8')
+        .then(() => rename(temp, target))
+        .then(() => {
+            console.log(`已生成：${target}`);
+            console.log(
+                `登记 ${dataFileRows.length} 行数据件（json ${dataFileRows.filter((row) => row.carrier === 'json').length} 行·md ${dataFileRows.filter((row) => row.carrier === 'md').length} 行）`
+            );
+        })
+        .catch((error: unknown) => {
+            console.error(`生成失败：${String(error)}`);
+            process.exitCode = 1;
+        });
 }
 
 main();

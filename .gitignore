@@ -1,6 +1,7 @@
 node_modules/
 dist/
 tmp/
+.codegraph/
 *.log
 *.tsbuildinfo
 .DS_Store

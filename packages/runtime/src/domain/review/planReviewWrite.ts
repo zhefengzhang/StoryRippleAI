@@ -30,18 +30,22 @@ export function planReviewWrite(input: ReviewWriteInput): ReviewWritePlan {
             reason: input.kind === 'para' ? '这一段不在正文件的 pid 里' : '这一拍不在剧情件的 beats 里',
         };
     }
-    const beat: Record<string, ReviewEntry> = { ...(input.current?.beat ?? {}) };
-    const para: Record<string, ReviewEntry> = { ...(input.current?.para ?? {}) };
-    const zone = input.kind === 'beat' ? beat : para;
     const key = String(input.ident);
-    let entry: ReviewEntry | null = null;
-    let removed = false;
-    if (input.state === '') {
-        delete zone[key];
-        removed = true;
-    } else {
-        entry = { state: input.state, hash: input.entityHash, updatedAt: input.at };
-        zone[key] = entry;
+    const removed = input.state === '';
+    // 删键改成「滤掉那个键重建」（D-12·§十七 6）：`delete` 会让对象从快模式转成字典模式，
+    // 后面同形状的条目写入与指纹遍历全部去优化。
+    const rebuild = (source: Record<string, ReviewEntry>): Record<string, ReviewEntry> =>
+        removed ? Object.fromEntries(Object.entries(source).filter(([name]) => name !== key)) : { ...source };
+    const beat = rebuild(input.current?.beat ?? {});
+    const para = rebuild(input.current?.para ?? {});
+    if (removed) {
+        return { ok: true, file: { beat, para }, entry: null, removed: true };
     }
-    return { ok: true, file: { beat, para }, entry, removed };
+    const entry: ReviewEntry = { state: input.state, hash: input.entityHash, updatedAt: input.at };
+    if (input.kind === 'beat') {
+        beat[key] = entry;
+    } else {
+        para[key] = entry;
+    }
+    return { ok: true, file: { beat, para }, entry, removed: false };
 }

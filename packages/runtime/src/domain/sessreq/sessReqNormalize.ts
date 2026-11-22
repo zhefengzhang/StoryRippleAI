@@ -4,7 +4,7 @@
  *  与旧口径的一处差别：旧的对 name 跑 `safe_name`（章名归一），会把非章名（世界观条目名、资产路径）改形；
  *  这里只做 trim＋截长，章名归一交给按章取数的那一侧（`toChapterRef`）。 */
 import type { ContentHash, SessReqItem, SessReqKind, SessReqState } from '@contracts';
-import { sessReqKinds, sessReqStates } from '@contracts';
+import { isSessReqKind, sessReqStates } from '@contracts';
 import { digest } from '@runtime/core';
 
 /** 队列条目上限（旧 `viz_server.py:1414` 的 `items[:12]`）。 */
@@ -26,8 +26,9 @@ function toInt(text: unknown): number {
     return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : 0;
 }
 
+/** 种类守卫复用契约那一份（D-30）：受控词只在 `sessreqFile.ts` 里定一处，这里不再写名单也不再 `as`。 */
 function kindOf(raw: unknown): SessReqKind | null {
-    return typeof raw === 'string' && (sessReqKinds as readonly string[]).includes(raw) ? (raw as SessReqKind) : null;
+    return isSessReqKind(raw) ? raw : null;
 }
 
 function stateOf(raw: unknown): SessReqState {

@@ -25,13 +25,19 @@ export interface NoteBindPlan {
     readonly missing: number[];
 }
 
-/** 清掉三个绑定字段（件里不留空字段·旧基线 `pop` 同口径）。 */
+/** 清掉三个绑定字段（件里不留空字段·旧基线 `pop` 同口径）。
+ *  重建而不是 `delete`（D-12·§十七 6）：删属性会让对象从快模式转成字典模式，
+ *  后续同形状的写入与指纹遍历全部去优化。`exactOptionalPropertyTypes` 开着，不能拿 `undefined` 占位。 */
 function clearBinding(note: NoteRow): NoteRow {
-    const copy = { ...note } as Partial<NoteRow>;
-    delete copy.sid;
-    delete copy.stit;
-    delete copy.srole;
-    return copy as NoteRow;
+    // 重建而非 `delete`（D-12·§十七 6：删属性会让对象从快模式转字典模式）；
+    // 解构写法在仓里基线下要拿双重断言或下划线变量过关，都不如这一份直白。
+    const keep: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(note)) {
+        if (name !== 'sid' && name !== 'stit' && name !== 'srole') {
+            keep[name] = value;
+        }
+    }
+    return keep as NoteRow;
 }
 
 /** 算出改绑后的批注件（纯函数·不改入参）。 */

@@ -195,5 +195,12 @@ function compareKeysByCodePoint(a: string, b: string): number {
 
 /** 实体内容指纹（12 位·写回守卫与变更流共用一份算法）。出口处颁品牌（§8.3）。 */
 export function digest(value: unknown): ContentHash {
-    return toContentHash(sha1Hex12(typeof value === 'string' ? value : canonicalJson(value)))!;
+    const text = sha1Hex12(typeof value === 'string' ? value : canonicalJson(value));
+    const branded = toContentHash(text);
+    if (branded === null) {
+        // 不该发生：`sha1Hex12` 固定回 12 位小写十六进制。真回 null＝算法或正则被改坏，
+        // 抛错比拿 `!` 静默之接更安全（D-25·指纹分叉的表现是「每笔写回都 409」）。
+        throw new Error(`指纹不合形状：${text}`);
+    }
+    return branded;
 }

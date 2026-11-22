@@ -58,7 +58,9 @@ export function detectJsonStyle(text: string): JsonStyle {
     const crlf = (text.match(/\r\n/g) ?? []).length;
     const bareLf = (text.match(/(?<!\r)\n/g) ?? []).length;
     return {
-        indent: indent > 0 && indent <= 8 ? indent : 2,
+        // 紧凑件（单行·测不出缩进）回 0：`JSON.stringify(value, null, 0)` 就是原样的无线格式（D-28），
+        // 撑成 2 空格会把一份单行件改成多行·diff 一屏。多行件测不出缩进才按旧基线的 2 空格。
+        indent: indent > 0 && indent <= 8 ? indent : lines.length > 1 ? 2 : 0,
         trailingNewline: text.endsWith('\n'),
         eol: crlf > 0 && crlf >= bareLf ? '\r\n' : '\n',
     };
