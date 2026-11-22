@@ -24,6 +24,7 @@ export * from './sessions/planSessionBind';
 export * from './prose/assembleProseSlice';
 export * from './prose/planProseWrite';
 export * from './prose/projectProseRow';
+export * from './overview/assembleChapterStatusSlice';
 export * from './books/planBookCreate';
 export * from './prefs/assemblePrefsSlice';
 export * from './foreshadow/foreshadowTable';

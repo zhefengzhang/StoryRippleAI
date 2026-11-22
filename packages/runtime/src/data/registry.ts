@@ -30,8 +30,8 @@ function escapeForRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 章名排序：`第N章` 按 N 降序（最新的在前），`序章` 排末。 */
-function compareChapterDesc(a: string, b: string): number {
+/** 章名排序：`第N章` 按 N 降序（最新的在前），`序章` 排末；逐章清单与章况总览共用同一个排序（§十七 3）。 */
+export function compareChapterDesc(a: string, b: string): number {
     const numOf = (name: string): number => {
         const digits = /^第(\d+)章$/.exec(name)?.[1];
         return digits === undefined ? -1 : Number(digits);

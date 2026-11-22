@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "body": {
+      "type": "boolean"
+    },
+    "design": {
+      "type": "boolean"
+    },
+    "review": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "boolean"
+    },
+    "flow": {
+      "type": "boolean"
+    },
+    "state": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "body",
+    "design",
+    "review",
+    "note",
+    "flow",
+    "state"
+  ],
+  "additionalProperties": false
+}

@@ -22,5 +22,6 @@ export * from './assetFile';
 export * from './foreshadowFile';
 export * from './project';
 export * from './apiViews';
+export * from './chapterStatus';
 export * from './api';
 export * from './catalog';

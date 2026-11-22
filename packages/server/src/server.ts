@@ -16,6 +16,7 @@ import { register as registerFeed } from '@server/features/feed/register';
 import { register as registerFlow } from '@server/features/flow/register';
 import { register as registerForeshadow } from '@server/features/foreshadow/register';
 import { register as registerNotes } from '@server/features/notes/register';
+import { register as registerOverview } from '@server/features/overview/register';
 import { register as registerPrefs } from '@server/features/prefs/register';
 import { register as registerProject } from '@server/features/project/register';
 import { register as registerProse } from '@server/features/prose/register';
@@ -53,6 +54,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'system', register: registerSystem },
     { name: 'project', register: registerProject },
     { name: 'chapter', register: registerChapter },
+    { name: 'overview', register: registerOverview },
     { name: 'asset', register: registerAsset },
     { name: 'book', register: registerBook },
     { name: 'prefs', register: registerPrefs },

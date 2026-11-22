@@ -78,6 +78,7 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
             'packages/ui/src/styles/library.css',
             'packages/ui/src/styles/foreshadow.css',
             'packages/ui/src/styles/check.css',
+            'packages/ui/src/styles/overview.css',
         ],
     },
 ];

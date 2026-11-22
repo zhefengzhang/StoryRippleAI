@@ -48,6 +48,14 @@ export const healthSliceSchema = z.object({
         evictions: z.number().int().nonnegative(),
         maxEntries: z.number().int().nonnegative(),
     }),
+    /** 数据件解析缓存读数（有界 LRU·§十七 5）：只呈读数·不作结论。 */
+    dataCache: z.object({
+        entries: z.number().int().nonnegative(),
+        bytes: z.number().int().nonnegative(),
+        hits: z.number().int().nonnegative(),
+        misses: z.number().int().nonnegative(),
+        evictions: z.number().int().nonnegative(),
+    }),
 });
 export type HealthSlice = z.infer<typeof healthSliceSchema>;
 

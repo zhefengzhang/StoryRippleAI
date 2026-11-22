@@ -10,6 +10,7 @@ import {
     sliceRoutesSliceSchema,
 } from './apiViews';
 import { changeEventSchema } from './events';
+import { chapterStatusSliceSchema } from './chapterStatus';
 import { assetCardRequestSchema, assetCardViewSchema, assetListRequestSchema, assetListSliceSchema } from './assetFile';
 import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from './booksFile';
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
@@ -44,6 +45,19 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/project/register.ts',
         usecase: 'projectSlice',
         note: '项目身份＋数据件登记摘要（页面顶栏与自检面）',
+    },
+    {
+        key: 'GET /api/chapterstatus',
+        route: '/api/chapterstatus',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: chapterStatusSliceSchema,
+        writes: [],
+        slices: ['chapters'],
+        handler: 'packages/server/src/features/overview/register.ts',
+        usecase: 'chapterStatusSlice',
+        note: '章况总览＝每章段数／字数／拍数／判定分布／未收口批注／九步欠账（全部现算·不存第二份）',
     },
     {
         key: 'GET /api/chapters',

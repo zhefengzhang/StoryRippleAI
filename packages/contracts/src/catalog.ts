@@ -7,6 +7,12 @@ import { z } from 'zod';
 import { contractRowViewSchema, contractTableSliceSchema } from './apiViews';
 import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from './assetFile';
 import { booksFileSchema, booksSliceSchema, bookRowViewSchema } from './booksFile';
+import {
+    chapterFilesSchema,
+    chapterStatusRowSchema,
+    chapterStatusSliceSchema,
+    chapterStatusTotalsSchema,
+} from './chapterStatus';
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
 import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
@@ -68,6 +74,10 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '台账计数', schema: checkCountsSchema },
     { group: '投影', name: '台账来源分布', schema: checkSourceRowSchema },
     { group: '投影', name: '验收台账切片', schema: checkSliceSchema },
+    { group: '投影', name: '章况行', schema: chapterStatusRowSchema },
+    { group: '投影', name: '章况六件在位', schema: chapterFilesSchema },
+    { group: '投影', name: '章况总计', schema: chapterStatusTotalsSchema },
+    { group: '投影', name: '章况切片', schema: chapterStatusSliceSchema },
     { group: '投影', name: '复核态解析', schema: reviewResolutionSchema },
     { group: '投影', name: '资产索引行', schema: assetIndexRowSchema },
     { group: '投影', name: '资产列表切片', schema: assetListSliceSchema },
