@@ -5,6 +5,7 @@
  *        `scripts/*.mts` 是开发侧工具（不参与出码·可拿 devDependency），但仍过同一道命名与行数口径。 */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { checkStyleTokens } from './ci-arch-css.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -361,6 +362,7 @@ function main(): void {
     checkDependenciesField(findings);
     checkContractHandlers(findings);
     checkPanelRegistrations(files, findings);
+    checkStyleTokens(findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');

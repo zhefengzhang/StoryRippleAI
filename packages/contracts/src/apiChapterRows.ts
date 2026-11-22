@@ -20,7 +20,7 @@ import {
     noteStatusWriteRequestSchema,
     noteWriteResultSchema,
 } from './notes';
-import { proseSliceSchema } from './prose';
+import { proseSliceSchema, proseWriteRequestSchema, proseWriteResultSchema } from './prose';
 import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
 import { skeletonChoiceWriteRequestSchema, skeletonChoiceWriteResultSchema, skeletonSliceSchema } from './skeletonFile';
 import { stateSliceSchema } from './stateFile';
@@ -39,6 +39,19 @@ export const apiChapterRows = [
         handler: 'packages/server/src/features/prose/register.ts',
         usecase: 'proseSlice',
         note: '正文面切片＝正文件 × 剧情件拍锚 × 验收切面的投影（段指纹现算与件里 `h` 不符即作废）',
+    },
+    {
+        key: 'POST /api/para',
+        route: '/api/para',
+        method: 'POST',
+        guard: 'rev',
+        req: proseWriteRequestSchema,
+        res: proseWriteResultSchema,
+        writes: ['body'],
+        slices: ['prose', 'beats', 'check', 'chapters'],
+        handler: 'packages/server/src/features/prose/register.ts',
+        usecase: 'writeProsePara',
+        note: '正文段写回（只页面同源·按 `pid` 定位·改后重算段指纹与章级统计·并自动撑销这一段的验收判定）',
     },
     {
         key: 'GET /api/beats',

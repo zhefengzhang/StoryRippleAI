@@ -3,6 +3,8 @@
 :root {
     --bg: #f6f7f9;
     --surface: #ffffff;
+    /* 卡片里嵌一块更淡的面（机械核对长文本、引用这类「退一层」的块） */
+    --surface-2: #f2f4f7;
     --line: #e3e6ea;
     --ink: #1c2024;
     --ink-soft: #5b6570;
@@ -272,6 +274,35 @@ table.grid th {
     font-size: 12px;
     color: var(--ink-soft);
     margin: -6px 0 10px;
+}
+
+/* 就地改正文：展开在段下面的一块录入区（送出走 `POST /api/para`·带段内容指纹做 409） */
+.prose-edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 10px;
+}
+
+.prose-edit-area {
+    flex: 1 1 100%;
+    min-height: 140px;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.8;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    resize: vertical;
+}
+
+.prose-edit-area:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
 }
 
 /* 剧情面的列宽（十一列·窄屏横向滚动） */

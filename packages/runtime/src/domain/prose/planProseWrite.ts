@@ -1,0 +1,104 @@
+/** 正文段写回＝排一次「按 pid 改字／删段」的落盘计划（旧基线 `tools/viz_server.py:1449 _post_api_para` 同口径）。
+ *  使用时机：`POST /api/para` 的处理器（用例名 `writeProsePara`）。
+ *  限制：纯函数（不碰盘、不碰 http）·`rev` 比的是**这一段自己的内容指纹**（`digest(t)`·与旧基线同算法）·
+ *        改字后重算 `h` 与章级 `stats`（`recountProseStats`＝旧 `_recount` 同口径：字数按码点计·
+ *        台词标记总数·心理标记数）·`del` ＝数组移除该段（¶ 序数不补位·`pid` 才是稳定身份）·
+ *        件级 `updatedAt` 顺手刷·其余段落原样带过（键集合不变）；
+ *        「这一段有没有显式验收判定」在处理器那侧查（它才读得到验收件）。 */
+import type { ChapterProseFile, ContentHash, ParaRow, ProseStats } from '@contracts';
+import { digest } from '@runtime/core';
+
+export interface ProseWritePlanInput {
+    /** 件里原物（`readKindRaw`·不是套过默认值的投影）。 */
+    readonly current: ChapterProseFile;
+    readonly pid: string;
+    readonly text: string;
+    readonly del: boolean;
+    readonly rev: string;
+    /** 件级 `updatedAt` 要写的时刻（本地分钟精度·与旧基线同格式）。 */
+    readonly at: string;
+}
+
+export interface ProseWritePlan {
+    /** 非空＝这一笔落不下去（400／404 类·调用侧按旧基线文案回错）。 */
+    readonly error: string;
+    /** 指纹不符＝这一笔是「覆盖别人」（调用侧定：不带 `force` 就 409）。 */
+    readonly conflict: boolean;
+    /** 这一段当前的内容指纹（409 时回给页面重取用）。 */
+    readonly nowHash: string;
+    /** 排好的新件（只有 `error` 那种情款才是 `null`；冲突时也照样排出，放不放由调用侧定）。 */
+    readonly file: ChapterProseFile | null;
+    /** 改后的那一段（删段＝`null`）。 */
+    readonly para: ParaRow | null;
+    readonly stats: ProseStats;
+}
+
+/** 章级统计现算（旧基线 `viz_server.py:172 _recount` 同口径）。字数按 Unicode 码点计，与 Python `len(str)` 同尺。 */
+export function recountProseStats(rows: readonly ParaRow[]): ProseStats {
+    let chars = 0;
+    let dlg = 0;
+    let inner = 0;
+    for (const para of rows) {
+        chars += Array.from(para.t).length;
+        for (const mark of para.dlg) {
+            dlg += 1;
+            if (mark.k === 'inner') {
+                inner += 1;
+            }
+        }
+    }
+    return { chars, paras: rows.length, dlg, inner };
+}
+
+/** 排一次正文段写回：只动这一段（或移除它）＋件级 `stats`/`updatedAt`，其余段落原样带过。 */
+export function planProseWrite(input: ProseWritePlanInput): ProseWritePlan {
+    const rows = input.current.paras;
+    const target = rows.find((para) => para.pid === input.pid);
+    if (target === undefined) {
+        return {
+            error: `${input.pid} 不在这一章的正文里`,
+            conflict: false,
+            nowHash: '',
+            file: null,
+            para: null,
+            stats: recountProseStats(rows),
+        };
+    }
+    const nowHash: ContentHash = digest(target.t);
+    const conflict = input.rev !== '' && input.rev !== nowHash;
+    const index = rows.indexOf(target);
+    if (input.del) {
+        const rest = [...rows.slice(0, index), ...rows.slice(index + 1)];
+        const stats = recountProseStats(rest);
+        return {
+            error: '',
+            conflict,
+            nowHash,
+            file: { ...input.current, paras: rest, stats, updatedAt: input.at },
+            para: null,
+            stats,
+        };
+    }
+    const text = input.text.trim();
+    if (text === '') {
+        return {
+            error: '段落不能清空（要删整段请点段旁 ✕）',
+            conflict: false,
+            nowHash,
+            file: null,
+            para: null,
+            stats: recountProseStats(rows),
+        };
+    }
+    const next: ParaRow = { ...target, t: text, h: digest(text) };
+    const paras = [...rows.slice(0, index), next, ...rows.slice(index + 1)];
+    const stats = recountProseStats(paras);
+    return {
+        error: '',
+        conflict,
+        nowHash,
+        file: { ...input.current, paras, stats, updatedAt: input.at },
+        para: next,
+        stats,
+    };
+}

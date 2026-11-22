@@ -21,4 +21,5 @@ export * from './state/assembleStateSlice';
 export * from './sessions/assembleSessionsSlice';
 export * from './sessions/planSessionBind';
 export * from './prose/assembleProseSlice';
+export * from './prose/planProseWrite';
 export * from './prose/projectProseRow';

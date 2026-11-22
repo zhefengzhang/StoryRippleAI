@@ -56,13 +56,17 @@ function rowOfNode(node: Node | null): HTMLElement | null {
     return null;
 }
 
+import { handleWriteFailure } from '@ui/common/conflictBar';
+
 const prosePanel: PanelModule = {
     id: 'prose',
     title: '正文',
     slices: ['chapters'],
-    writes: ['POST /api/review', 'POST /api/note'],
+    writes: ['POST /api/review', 'POST /api/note', 'POST /api/para'],
     keymap: [
-        { keys: 'Space（段焦点）', action: '翻这一段的判定：无→通过→退回→撤销' },
+        { keys: 'Space（段焦点）', action: '翻这一段的判定：无→通过→退回→撑销' },
+        { keys: 'E（段焦点）', action: '就地改这一段正文（写回前带段指纹·改后重算指纹与章级统计）' },
+        { keys: 'D（段焦点）', action: '删这一段（两下才落盘·写前备份）' },
         { keys: '划选段里的文字', action: '起批注表单（引文与上下文自动带上·落点＝这一段）' },
     ],
 
@@ -186,16 +190,117 @@ const prosePanel: PanelModule = {
                 );
                 const acts = el('div', 'prose-acts');
                 acts.append(judgeButton(row.ownState, '这一段', judgeTitle(row), (state) => judge(row, state)));
+                const editBtn = el('button', 'act-btn', '改正文');
+                editBtn.setAttribute('type', 'button');
+                editBtn.title =
+                    '就地改这一段（只页面同源·带段内容指纹做 409·改后重算指纹与章级统计·这一段的验收判定自动撑销·AI 会话不得代写）';
+                editBtn.addEventListener('click', () => editPara(row, rowNode));
+                let armed = false;
+                const delBtn = el('button', 'act-btn act-reject', '删段');
+                delBtn.setAttribute('type', 'button');
+                delBtn.title = '从件里移除这一段（两下才落盘·写前备份·¶ 序数不补位·`pid` 才是稳定身份）';
+                delBtn.addEventListener('click', () => {
+                    if (!armed) {
+                        armed = true;
+                        delBtn.textContent = '确认删这段';
+                        return;
+                    }
+                    removePara(row, false);
+                });
+                acts.append(editBtn, delBtn);
                 meta.append(acts);
                 rowNode.append(meta, el('div', 'prose-text', row.text));
                 rowNode.addEventListener('keydown', (event) => {
                     if (event.code === 'Space') {
                         event.preventDefault();
                         judge(row, nextState(row.ownState));
+                    } else if (event.key === 'e' || event.key === 'E') {
+                        event.preventDefault();
+                        editPara(row, rowNode);
+                    } else if (event.key === 'd' || event.key === 'D') {
+                        event.preventDefault();
+                        delBtn.click();
                     }
                 });
                 body.append(rowNode);
             }
+        }
+
+        /** 就地改这一段：展开一个 textarea·送出走 `POST /api/para`（带这一段的内容指纹做 `rev`）。 */
+        function editPara(row: ProseRowView, rowNode: HTMLElement): void {
+            if (rowNode.querySelector('.prose-edit') !== null) {
+                return;
+            }
+            const box = el('div', 'prose-edit');
+            const area = document.createElement('textarea');
+            area.className = 'prose-edit-area';
+            area.value = row.text;
+            area.spellcheck = false;
+            const save = el('button', 'act-btn act-pri', '写回这一段');
+            save.setAttribute('type', 'button');
+            const cancel = el('button', 'act-btn', '取消');
+            cancel.setAttribute('type', 'button');
+            cancel.addEventListener('click', () => box.remove());
+            const send = (force: boolean): void => {
+                const text = area.value.trim();
+                if (text === '') {
+                    ctx.notify('正文不得清空——要删整段用「删段」', 'warn');
+                    return;
+                }
+                void requestApi('POST /api/para', {
+                    chapter,
+                    pid: row.paraId,
+                    text,
+                    rev: row.hash,
+                    ...(force ? { force: true } : {}),
+                })
+                    .then((result) => {
+                        box.remove();
+                        ctx.notify(
+                            `¶${row.paraIndex} 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
+                                result.reviewCleared ? '·这一段的验收判定已自动撑销' : ''
+                            }`
+                        );
+                        return loadProse();
+                    })
+                    .catch((error: unknown) => {
+                        handleWriteFailure(error, {
+                            notify: (message, level) => ctx.notify(message, level),
+                            forceRetry: () => send(true),
+                            reload: () => void loadProse(),
+                            anchor: () => rowNode,
+                        });
+                    });
+            };
+            save.addEventListener('click', () => send(false));
+            box.append(area, save, cancel);
+            rowNode.append(box);
+            area.focus();
+        }
+
+        /** 删这一段（数组移除·¶ 序数不补位·写前备份）。 */
+        function removePara(row: ProseRowView, force: boolean): void {
+            void requestApi('POST /api/para', {
+                chapter,
+                pid: row.paraId,
+                del: true,
+                rev: row.hash,
+                ...(force ? { force: true } : {}),
+            })
+                .then((result) => {
+                    ctx.notify(
+                        `¶${row.paraIndex} 已删（¶ 序数不补位·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+                    );
+                    return loadProse();
+                })
+                .catch((error: unknown) => {
+                    handleWriteFailure(error, {
+                        notify: (message, level) => ctx.notify(message, level),
+                        forceRetry: () => removePara(row, true),
+                        reload: () => void loadProse(),
+                        anchor: () => document.querySelector(`.prose-row[data-pid="${row.paraId}"]`),
+                    });
+                });
         }
 
         const loadProse = async (): Promise<void> => {

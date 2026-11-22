@@ -39,6 +39,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '作家会话与负责人（页面就地改）',
+        writeApi: 'POST /api/para',
+        note: '页面就地改一段或删一段（只页面同源·带段内容指纹做 409·改后重算段指纹与章级统计·并自动撑销该段的验收判定）',
     },
     {
         kind: 'flow',

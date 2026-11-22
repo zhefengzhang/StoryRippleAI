@@ -2,7 +2,14 @@
  *  使用时机：投影器按 pid 联验收／批注／拍归属，产出正文面一行；写回口按 pid 定位改字并重算指纹。
  *  限制：`h` 是段内容指纹（sha1 前 12 位·与旧 Python 基线同一算法）；缺 h 时读侧现算，不落盘。 */
 import { z } from 'zod';
-import { batchIdSchema, beatIdSchema, contentHashSchema, paraIdSchema, paraIndexSchema } from './ids';
+import {
+    batchIdSchema,
+    beatIdSchema,
+    chapterNameSchema,
+    contentHashSchema,
+    paraIdSchema,
+    paraIndexSchema,
+} from './ids';
 import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
 
 /** 段里的一条引号标记（旧口径真源形状：`q`＝引号序号、`sp`＝归属、`k`＝台词/心理/未判）。 */
@@ -40,8 +47,7 @@ export const chapterProseFileSchema = z.looseObject({
 });
 export type ChapterProseFile = z.infer<typeof chapterProseFileSchema>;
 
-/** 段里扫出来的一句台词（引文归属由服务端扫引号＋角色名得出）。 */
-export const dialogueScanSchema = z.object({
+/** 段里扫出来的一句台词（引文归属由服务端扫引号＋角色名得出）。 */ export const dialogueScanSchema = z.object({
     id: z.string().min(1),
     paraIndex: paraIndexSchema,
     speaker: z.string().default(''),
@@ -86,4 +92,34 @@ export const proseSliceSchema = z.object({
     /** 正文件指纹（写回守卫的 `rev`）。 */
     rev: contentHashSchema,
 });
+
+/** 正文段写回请求（旧基线 `POST /api/para` 同口径：按 `pid` 定位·`del` ＝数组移除该段·
+ *  带 `rev`＝页面读到的段内容指纹·不符 409 不盖别人的改动·只页面同源（AI 会话不得代写）。 */
+export const proseWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    pid: paraIdSchema,
+    text: z.string().default(''),
+    del: z.boolean().default(false),
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type ProseWriteRequest = z.infer<typeof proseWriteRequestSchema>;
+
+/** 写回结果：回改后的那一段（删段＝null）、重算后的章级统计，以及是否顺手撑销了这一段的验收判定。 */
+export const proseWriteResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    pid: paraIdSchema,
+    deleted: z.boolean(),
+    para: paraSchema.nullable(),
+    stats: proseStatsSchema,
+    /** 改字后这一段的验收判定自动撑销（实体变了·旧判定不再作数）。 */
+    reviewCleared: z.boolean(),
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+    /** 撑销验收判定时那张验收件的备份（没动验收件＝空串）。 */
+    reviewBackupRel: z.string().default(''),
+    forced: z.boolean().default(false),
+});
+export type ProseWriteResult = z.infer<typeof proseWriteResultSchema>;
 export type ProseSlice = z.infer<typeof proseSliceSchema>;
