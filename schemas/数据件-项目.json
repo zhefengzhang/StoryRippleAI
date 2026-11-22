@@ -51,6 +51,14 @@
             "type": "string",
             "minLength": 1
           },
+          "scope": {
+            "default": "file",
+            "type": "string",
+            "enum": [
+              "file",
+              "tree"
+            ]
+          },
           "carrier": {
             "type": "string",
             "enum": [
@@ -80,6 +88,7 @@
           "kind",
           "dir",
           "file",
+          "scope",
           "carrier",
           "role",
           "owner"

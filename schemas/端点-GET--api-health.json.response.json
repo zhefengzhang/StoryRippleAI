@@ -35,7 +35,7 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
-        "tracked": {
+        "settled": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
@@ -58,7 +58,7 @@
       },
       "required": [
         "dirs",
-        "tracked",
+        "settled",
         "external",
         "self",
         "ignored"

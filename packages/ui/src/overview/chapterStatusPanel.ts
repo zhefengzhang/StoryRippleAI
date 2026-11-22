@@ -239,6 +239,8 @@ export function createChapterStatusPanel(): PanelModule {
                 }
             });
 
+            // 订阅 `chapters` 是刻意的：`chapterstatus` 是派生片（没有任何数据件映射到它·`slicesOfDataFileByKind` 里不出现），
+            // 而任何按章数据件的写回都会刷 `chapters`——拿它做失效信号就是这一屏的正确刷新路径（B-05）。
             unsubscribe = ctx.store.subscribe('chapters', () => void refresh());
 
             void refresh();

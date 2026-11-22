@@ -32,10 +32,10 @@ export interface DataWatcherOptions {
 }
 
 export interface WatcherStats {
-    /** 实际挂上监听的登记目录数。 */
+    /** 实际挂上监听的登记目录数（`start()` 重进会重算·不翻倍）。 */
     dirs: number;
-    /** 指纹表里现在跟了多少个文件（有界）。 */
-    tracked: number;
+    /** 已结算过并记了指纹的路径数（不是「监听集合」的大小·启动时为 0·B-04）。 */
+    settled: number;
     /** 广播出去的外部改动笔数。 */
     external: number;
     /** 认出来是自己写的、已吞掉的笔数。 */
@@ -61,7 +61,7 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
     });
     const watchers: FSWatcher[] = [];
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const counters: WatcherStats = { dirs: 0, tracked: 0, external: 0, self: 0, ignored: 0 };
+    const counters: WatcherStats = { dirs: 0, settled: 0, external: 0, self: 0, ignored: 0 };
     let running = false;
 
     /** 结算一个路径：比对指纹，决定吞掉、忽略、还是广播外部改动。 */
@@ -164,24 +164,25 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
                 return;
             }
             running = true;
-            for (const dirAbs of options.registry.watchedDirs()) {
-                if (!existsSync(dirAbs)) {
+            // 重进 `start()` 不翻倍（B-04）：目录数每次重算，其余三个累加计数保留。
+            counters.dirs = 0;
+            for (const dir of options.registry.watchedDirs()) {
+                if (!existsSync(dir.dirAbs)) {
                     continue;
                 }
+                const listener = (type: string, filename: string | null): void => onEvent(type, filename, dir.dirAbs);
                 try {
-                    // Windows 支持 recursive；不支持的平台退回只扫这一层（登记目录本身就在浅层）。
-                    const handle = watch(dirAbs, { recursive: true }, (type, filename) =>
-                        onEvent(type, filename, dirAbs)
-                    );
+                    // 只有登记成 `tree` 的那一类才递归（B-03）：`dir: '.'` 这类要是递归，就把项目根几千份档与 `.git` 全挂上了。
+                    const handle = watch(dir.dirAbs, { recursive: dir.recursive }, listener);
                     watchers.push(handle);
                     counters.dirs += 1;
                 } catch {
-                    const handle = watch(dirAbs, (type, filename) => onEvent(type, filename, dirAbs));
+                    const handle = watch(dir.dirAbs, listener);
                     watchers.push(handle);
                     counters.dirs += 1;
                 }
             }
-            counters.tracked = tracked.stats().entries;
+            counters.settled = tracked.stats().entries;
             options.logger.info('扫盘 watcher 已挂上', {
                 dirs: counters.dirs,
                 debounceMs,
@@ -200,10 +201,10 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
             running = false;
         },
         stats(): WatcherStats {
-            counters.tracked = tracked.stats().entries;
+            counters.settled = tracked.stats().entries;
             return {
                 dirs: counters.dirs,
-                tracked: counters.tracked,
+                settled: counters.settled,
                 external: counters.external,
                 self: counters.self,
                 ignored: counters.ignored,

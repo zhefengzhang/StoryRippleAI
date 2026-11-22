@@ -15,6 +15,11 @@ export const dataFileEntrySchema = z.object({
     kind: z.enum(dataFileKinds),
     dir: z.string().min(1),
     file: z.string().min(1),
+    /** 这一行说的是「一个具名文件」还是「这一棵子树」（B-03）：
+     *  `file`＝只认 `dir` 的直接子文件（章件、根上的规则本体这类平铺写法）；
+     *  `tree`＝`dir` 子树内同载体的档都算这一类（`资产库/<库>/<区>/<档>.md` 这种多层的真源）。
+     *  默认 `file`；只有 `tree` 的登记才会被 watcher 递归监听（不写这一项就会把项目根也递归挂上）。 */
+    scope: z.enum(['file', 'tree']).default('file'),
     carrier: dataFileCarrierSchema,
     role: z.enum(['真源', '派生']),
     owner: z.string().default(''),

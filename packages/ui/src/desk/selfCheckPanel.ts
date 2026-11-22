@@ -58,7 +58,7 @@ function renderHealth(host: HTMLElement, health: HealthSlice): void {
     block.append(
         fieldRow(
             '扫盘 watcher（判 8）',
-            `登记目录 ${health.watcher.dirs} 个 · 在跟 ${health.watcher.tracked} 件 · 外部改动 ${health.watcher.external} 笔 · 自写吞掉 ${health.watcher.self} 笔 · 登记外忽略 ${health.watcher.ignored} 笔`
+            `登记目录 ${health.watcher.dirs} 个 · 已结算路径 ${health.watcher.settled} 条 · 外部改动 ${health.watcher.external} 笔 · 自写吞掉 ${health.watcher.self} 笔 · 登记外忽略 ${health.watcher.ignored} 笔`
         )
     );
     host.append(block);

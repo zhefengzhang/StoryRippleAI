@@ -25,6 +25,9 @@ export class FeedClient {
     /** 真的停了（页面卸载）＝不再重连。 */
     private _stopped = false;
 
+    /** 已排的重连定时器（一个就够·不堆）。 */
+    private _retryTimer: number | null = null;
+
     public constructor(handlers: FeedHandlers) {
         this._handlers = handlers;
     }
@@ -33,17 +36,24 @@ export class FeedClient {
         return this._lastSeq;
     }
 
-    /** 先补 `lastSeq` 之后的事件（覆盖断线窗口），再开 SSE 长连接。 */
+    /** 先补 `lastSeq` 之后的事件（覆盖断线窗口），再开 SSE 长连接。
+     *  补流失败（服务端还没起）也要排重连，不能只报错一次就永久不连（B-01 同源的那一半）。 */
     public async start(): Promise<void> {
         this._stopped = false;
-        const feed = await requestApi('GET /api/events', { since: this._lastSeq });
-        this._lastSeq = feed.seq;
-        if (feed.gap) {
-            this._handlers.onGap();
-        } else if (feed.events.length > 0) {
-            this._handlers.onEvents(feed.events);
+        try {
+            const feed = await requestApi('GET /api/events', { since: this._lastSeq });
+            this._lastSeq = feed.seq;
+            if (feed.gap) {
+                this._handlers.onGap();
+            } else if (feed.events.length > 0) {
+                this._handlers.onEvents(feed.events);
+            }
+        } catch (error) {
+            this._scheduleRetry();
+            throw error;
         }
-        this.stop();
+        // 只关旧连接：拿 `stop()` 关会顺手把 `_stopped` 置 true，`onerror` 里的重连就永远走不到（B-01·9016507 引入以来就是死代码）。
+        this._closeSource();
         const source = new EventSource('/api/stream');
         source.onmessage = (message: MessageEvent<string>) => {
             const event = JSON.parse(message.data) as ChangeEvent;
@@ -53,24 +63,44 @@ export class FeedClient {
             this._handlers.onEvents([event]);
         };
         source.onerror = () => {
-            source.close();
-            this._source = null;
+            this._closeSource();
             if (this._stopped) {
                 return;
             }
             // 断线不能静默：关掉旧连接、定时重连（重连会先补流再续订·中间的事件不丢）。
-            window.setTimeout(() => {
-                void this.start().catch(() => undefined);
-            }, FeedClient._retryMs);
+            this._scheduleRetry();
         };
         this._source = source;
     }
 
+    /** 真的停（页面卸载）：不再重连，并拆掉已排的重连定时器。 */
     public stop(): void {
         this._stopped = true;
+        this._closeSource();
+        if (this._retryTimer !== null) {
+            window.clearTimeout(this._retryTimer);
+            this._retryTimer = null;
+        }
+    }
+
+    /** 只关连接、不动 `_stopped`（`start()` 换连接与 `onerror` 都走这一份）。 */
+    private _closeSource(): void {
         if (this._source !== null) {
             this._source.close();
             this._source = null;
         }
+    }
+
+    /** 排一次重连（已停或已排过就不堆）。失败再回这一处，直到连上或页面卸载。 */
+    private _scheduleRetry(): void {
+        if (this._stopped || this._retryTimer !== null) {
+            return;
+        }
+        this._retryTimer = window.setTimeout(() => {
+            this._retryTimer = null;
+            void this.start().catch(() => {
+                this._scheduleRetry();
+            });
+        }, FeedClient._retryMs);
     }
 }

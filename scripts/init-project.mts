@@ -11,6 +11,8 @@ interface DataFileRow {
     kind: string;
     dir: string;
     file: string;
+    /** `file`＝只认目录的直接子文件（默认）；`tree`＝这一棵子树内同载体的档都算这一类（watcher 才递归监听）。 */
+    scope?: 'file' | 'tree';
     carrier: 'json' | 'md';
     role: '真源' | '派生';
     owner: string;
@@ -142,6 +144,9 @@ const dataFileRows: readonly DataFileRow[] = [
         kind: 'asset',
         dir: '资产库',
         file: '一X一档.md',
+        // 五库的真源在子树里（`资产库/<库>/<区>/<档>.md`·实测 1636 份），登记只写得到一个占位名：
+        // 不标 `tree` 就会被当成「目录的直接子文件」，那一类下每一次外部改动都被判成登记外（B-03）。
+        scope: 'tree',
         carrier: 'md',
         role: '真源',
         owner: '各库归属会话',
@@ -196,6 +201,9 @@ function renderProjectFile(rootAbs: string): string {
                 role: row.role,
                 owner: row.owner,
             };
+            if (row.scope !== undefined) {
+                entry.scope = row.scope;
+            }
             if (row.writeApi !== undefined) {
                 entry.writeApi = row.writeApi;
             }

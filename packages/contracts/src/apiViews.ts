@@ -49,10 +49,10 @@ export const healthSliceSchema = z.object({
     /** 常驻内存读数＝§十七 5 的现场证据入口（只呈读数·不作结论）。 */
     rssBytes: z.number().int().nonnegative(),
     /** 静态件 gzip 缓存读数（有界缓存·§十七 5）：几份、占多少、命中多少。 */
-    /** 扫盘 watcher 读数（判 8）：挂了几个登记目录、跟了多少件、广播了几笔外部改动、吞了几笔自写。 */
+    /** 扫盘 watcher 读数（判 8）：挂了几个登记目录、结算过几条路径（不是监听集大小·启动为 0）、广播了几笔外部改动、吞了几笔自写。 */
     watcher: z.object({
         dirs: z.number().int().nonnegative(),
-        tracked: z.number().int().nonnegative(),
+        settled: z.number().int().nonnegative(),
         external: z.number().int().nonnegative(),
         self: z.number().int().nonnegative(),
         ignored: z.number().int().nonnegative(),
