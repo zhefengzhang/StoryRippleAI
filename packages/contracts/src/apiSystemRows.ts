@@ -14,6 +14,7 @@ import { assetCardRequestSchema, assetCardViewSchema, assetListRequestSchema, as
 import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from './booksFile';
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
 import { projectSliceSchema } from './project';
+import { prefsSliceSchema } from './prefsFile';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
 
 export const apiSystemRows = [
@@ -177,6 +178,19 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/book/register.ts',
         usecase: 'writeBook',
         note: '建书（只页面同源·AI 会话不得代建·落四件首章子件）·切书这一版照旧未开放',
+    },
+    {
+        key: 'GET /api/prefs',
+        route: '/api/prefs',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: prefsSliceSchema,
+        writes: [],
+        slices: ['prefs'],
+        handler: 'packages/server/src/features/prefs/register.ts',
+        usecase: 'prefsSlice',
+        note: '偏好档只读投影（节＋块·文字块与表格块分形画）·旧基线 `GET /api/prefs` 同口径；整文件写回未迁',
     },
     {
         key: 'POST /api/sessions/bind',

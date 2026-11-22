@@ -4,8 +4,14 @@
 import { z } from 'zod';
 
 export const prefBlockSchema = z.looseObject({
-    kind: z.string().default(''),
+    /** 块类型（真件里是 `t`：`text`／`table`·不认识的值原样留）。
+     *  旧基线 `tools/viz_server.py:621 _get_api_prefs` 不读这一项，页面按 `t` 分形态画（`tools/web/45-prefs.js`）。 */
+    t: z.string().default(''),
+    /** `t: 'text'` 的正文（markdown 风味：`**粗**`、`> 引用`·原样保留）。 */
     text: z.string().default(''),
+    /** `t: 'table'` 的表头与行（单元格只校到标量·不猜含义）。 */
+    head: z.array(z.unknown()).optional(),
+    rows: z.array(z.array(z.unknown())).optional(),
 });
 export type PrefBlock = z.infer<typeof prefBlockSchema>;
 
@@ -23,3 +29,31 @@ export const prefsFileSchema = z.looseObject({
     sections: z.array(prefSectionSchema).default([]),
 });
 export type PrefsFile = z.infer<typeof prefsFileSchema>;
+
+/** 偏好面的一块（投影后的形态：文字块给 `text`，表格块给 `head`/`rows`，都不认识时给原文）。 */
+export const prefBlockViewSchema = z.object({
+    kind: z.enum(['text', 'table', 'other']),
+    text: z.string(),
+    head: z.array(z.string()),
+    rows: z.array(z.array(z.string())),
+});
+export type PrefBlockView = z.infer<typeof prefBlockViewSchema>;
+
+/** 偏好面的一节。 */
+export const prefSectionViewSchema = z.object({
+    title: z.string(),
+    blocks: z.array(prefBlockViewSchema),
+});
+export type PrefSectionView = z.infer<typeof prefSectionViewSchema>;
+
+/** 切片 `prefs` 的投影形状（这一屏本期只读）。 */
+export const prefsSliceSchema = z.object({
+    file: z.string(),
+    role: z.string(),
+    owner: z.string(),
+    schemaVersion: z.number().int().nullable(),
+    sections: z.array(prefSectionViewSchema),
+    blockCount: z.number().int().nonnegative(),
+    rev: z.string(),
+});
+export type PrefsSlice = z.infer<typeof prefsSliceSchema>;

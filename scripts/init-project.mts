@@ -110,7 +110,15 @@ const dataFileRows: readonly DataFileRow[] = [
         writeApi: 'POST /api/book',
         note: '页面建书（只页面同源·AI 会话不得代建）：落 `books/<目录>/章节创作/第1章×.json` 四件并把 `cur` 指过去·切书这一版未开放（旧基线同口径）',
     },
-    { kind: 'prefs', dir: '.', file: '章节创作偏好.json', carrier: 'json', role: '真源', owner: '负责人（会话沉淀）' },
+    {
+        kind: 'prefs',
+        dir: '.',
+        file: '章节创作偏好.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '负责人（会话沉淀·页面上改）',
+        note: '新平台本期只读（`GET /api/prefs` 投影）·旧平台写回口＝`POST /api/prefs`（整文件重写·无实体指纹守卫）未迁——要先定「按块写＋条目指纹」的形状',
+    },
     {
         kind: 'foreshadow',
         dir: '章节大纲',

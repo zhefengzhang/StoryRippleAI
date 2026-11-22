@@ -234,6 +234,67 @@ table.grid.table-mech {
     table-layout: auto;
 }
 
+/* 偏好屏：节与块（文字块按轻量 Markdown 画·表格块画成表） */
+.panel-prefs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.prefs-search {
+    flex: 0 1 320px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.prefs-search:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.prefs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.prefs-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.prefs-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-margin-top: 8px;
+}
+
+.prefs-sec-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.prefs-text {
+    max-width: 76em;
+}
+
+table.grid.table-prefs {
+    font-size: 13px;
+}
+
+.prefs-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
 @media (max-width: 900px) {
     .desk {
         grid-template-columns: 1fr;

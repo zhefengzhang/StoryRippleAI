@@ -24,3 +24,4 @@ export * from './prose/assembleProseSlice';
 export * from './prose/planProseWrite';
 export * from './prose/projectProseRow';
 export * from './books/planBookCreate';
+export * from './prefs/assemblePrefsSlice';

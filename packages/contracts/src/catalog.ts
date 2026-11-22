@@ -13,7 +13,7 @@ import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskVie
 import { foreshadowRowViewSchema } from './foreshadowFile';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
-import { prefsFileSchema } from './prefsFile';
+import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
 import { projectFileSchema, projectSliceSchema } from './project';
 import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './prose';
 import { chapterReviewFileSchema, reviewEntrySchema, reviewResolutionSchema } from './review';
@@ -41,6 +41,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '验收条目', schema: reviewEntrySchema },
     { group: '数据件', name: '书目', schema: booksFileSchema },
     { group: '数据件', name: '偏好', schema: prefsFileSchema },
+    { group: '投影', name: '偏好切片', schema: prefsSliceSchema },
     { group: '数据件', name: '会话分区', schema: sessionPartitionFileSchema },
     { group: '数据件', name: '会话请求', schema: sessReqFileSchema },
     { group: '投影', name: '正文行', schema: proseRowViewSchema },

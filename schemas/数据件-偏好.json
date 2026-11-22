@@ -35,17 +35,28 @@
             "items": {
               "type": "object",
               "properties": {
-                "kind": {
+                "t": {
                   "default": "",
                   "type": "string"
                 },
                 "text": {
                   "default": "",
                   "type": "string"
+                },
+                "head": {
+                  "type": "array",
+                  "items": {}
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {}
+                  }
                 }
               },
               "required": [
-                "kind",
+                "t",
                 "text"
               ],
               "additionalProperties": {}
