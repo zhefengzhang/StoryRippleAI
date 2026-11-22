@@ -17,6 +17,7 @@ import {
     sourceLabels,
     stateLabels,
 } from '@ui/common/cells';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -75,7 +76,8 @@ const prosePanel: PanelModule = {
         const bar = el('div', 'panel-bar');
         const picker = createChapterPicker('body', ctx.chapter);
         const summary = el('span', 'panel-summary');
-        bar.append(el('span', 'bar-label', '章'), picker.node, summary);
+        const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
+        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
         const hint = el('div', 'prose-hint', '划选段里的文字就能起批注；点一段后按 Space 翻这一段的判定。');
         const body = el('div', 'panel-body');
         wrap.append(bar, hint, body);
@@ -308,12 +310,16 @@ const prosePanel: PanelModule = {
                 return;
             }
             try {
-                slice = await requestApi('GET /api/prose', { chapter });
+                slice = await Promise.race([
+                    requestApi('GET /api/prose', { chapter }),
+                    timeoutAfter(8000, '取正文超时'),
+                ]);
+                failure.clear();
                 paint();
             } catch (error) {
                 slice = null;
                 paint();
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                failure.show(error instanceof Error ? error.message : String(error));
             }
         };
 

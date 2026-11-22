@@ -44,6 +44,7 @@ export function assembleBeatsSlice(sources: BeatsSliceSources): BeatsSlice {
     for (const scene of sources.design.scenes) {
         for (const beat of scene.beats) {
             const entityHash = beatReviewHash(beat);
+            const beatRev = digest(beat);
             const entry = sources.review?.beat[String(beat.id)];
             const counts = countBeatNotes(sources.notes, String(beat.id), beat.paraIds.map(String));
             const row = projectBeatRow(beat, {
@@ -51,6 +52,7 @@ export function assembleBeatsSlice(sources: BeatsSliceSources): BeatsSlice {
                 batchName: batchNames.get(String(beat.id.split('.')[0] ?? '')) ?? '',
                 ...(entry === undefined ? {} : { entry }),
                 entityHash,
+                beatRev,
                 openNoteCount: counts.open,
                 closedNoteCount: counts.closed,
             });

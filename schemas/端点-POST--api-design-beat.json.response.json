@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "file": {
+      "type": "string"
+    },
+    "beatId": {
+      "type": "string",
+      "pattern": "^\\d+(?:\\.\\d+)*$"
+    },
+    "did": {
+      "type": "string"
+    },
+    "beatRev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
+    "backupRel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "forced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "file",
+    "beatId",
+    "did",
+    "beatRev",
+    "backupRel",
+    "attempts",
+    "forced"
+  ],
+  "additionalProperties": false
+}

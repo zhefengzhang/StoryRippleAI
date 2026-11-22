@@ -31,7 +31,17 @@ const dataFileRows: readonly DataFileRow[] = [
         writeApi: 'POST /api/skeleton',
         note: '选型与撤回只页面同源；候选落件（旧基线 op=options 的兵底通道）未迁',
     },
-    { kind: 'design', dir: '章节创作', file: '{chapter}剧情.json', carrier: 'json', role: '真源', owner: '剧情总监' },
+    {
+        kind: 'design',
+        dir: '章节创作',
+        file: '{chapter}剧情.json',
+        carrier: 'json',
+        role: '真源',
+        owner: '剧情总监',
+        writeApi: 'POST /api/design/beat',
+        // 页面只改字面字段（标题／梗概／张力／在场）与台词原句（另一条＝POST /api/design/dialogue）；加拍／删拍／删句归剧情总监
+        note: '负责人在剧情面详情抽屉里改字面与台词（只页面同源·锁＝整拍指纹 409）；结构改动（加拍／删拍／删台词句）不在页面上做',
+    },
     {
         kind: 'body',
         dir: '章节创作',
@@ -40,7 +50,7 @@ const dataFileRows: readonly DataFileRow[] = [
         role: '真源',
         owner: '作家会话与负责人（页面就地改）',
         writeApi: 'POST /api/para',
-        note: '页面就地改一段或删一段（只页面同源·带段内容指纹做 409·改后重算段指纹与章级统计·并自动撑销该段的验收判定）',
+        note: '页面就地改一段或删一段（只页面同源·带段内容指纹做 409·改后重算段指纹与章级统计·并自动撤销该段的验收判定）',
     },
     {
         kind: 'flow',

@@ -131,6 +131,10 @@
       "type": "string",
       "pattern": "^[0-9a-f]{12}$"
     },
+    "beatRev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
     "openNoteCount": {
       "type": "integer",
       "minimum": 0,
@@ -165,6 +169,7 @@
     "ownState",
     "reviewLockedHash",
     "entityHash",
+    "beatRev",
     "openNoteCount",
     "closedNoteCount"
   ],

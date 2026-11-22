@@ -4,6 +4,8 @@
  *        写回只走 `POST /api/review`（kind＝beat·条目锁＝这一拍审查面指纹的现算值）；
  *        台本与梗概全文不在这一屏铺开（详情面板归 P3），这里只给计数与一行梗概。 */
 import type { BeatRowView, BeatsSlice } from '@contracts';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { createBeatDetail } from '@ui/plot/beatDetail';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import {
     el,
@@ -26,7 +28,8 @@ function judgeTitle(row: BeatRowView): string {
 function renderRows(
     host: HTMLElement,
     slice: BeatsSlice,
-    onJudge: (row: BeatRowView, state: 'ok' | 'no' | '') => void
+    onJudge: (row: BeatRowView, state: 'ok' | 'no' | '') => void,
+    onDetail: (row: BeatRowView) => void
 ): void {
     const table = el('table', 'grid');
     const head = el('tr');
@@ -39,6 +42,7 @@ function renderRows(
         el('th', null, '台本'),
         el('th', null, '¶锚'),
         el('th', null, '这一拍判定'),
+        el('th', null, '改字面与台词'),
         el('th', null, '批注'),
         el('th', null, '生效态·来源'),
         el('th', null, '梗概')
@@ -53,6 +57,12 @@ function renderRows(
         noteCellNode.append(noteCountCell(row.openNoteCount, row.closedNoteCount));
         const reviewCellNode = el('td');
         reviewCellNode.append(reviewStateCell({ ...row, hash: row.entityHash, lockedHash: row.reviewLockedHash }));
+        const detailCellNode = el('td');
+        const detailBtn = el('button', 'act-btn', '详情');
+        detailBtn.setAttribute('type', 'button');
+        detailBtn.title = `改这一拍的标题／梗概／张力／在场与台词（只页面同源·锁＝整拍指纹 ${row.beatRev}）`;
+        detailBtn.addEventListener('click', () => onDetail(row));
+        detailCellNode.append(detailBtn);
         tr.append(
             el('td', null, row.beatId),
             el('td', null, row.batchName || row.batchId),
@@ -62,6 +72,7 @@ function renderRows(
             el('td', null, String(row.dialogueCount)),
             el('td', null, String(row.paraIds.length)),
             actCellNode,
+            detailCellNode,
             noteCellNode,
             reviewCellNode,
             el('td', 'cell-text', row.syn.slice(0, 30))
@@ -70,6 +81,11 @@ function renderRows(
             if (event.code === 'Space') {
                 event.preventDefault();
                 onJudge(row, nextState(row.ownState));
+                return;
+            }
+            if (event.key === 'e' || event.key === 'E') {
+                event.preventDefault();
+                onDetail(row);
             }
         });
         table.append(tr);
@@ -81,8 +97,11 @@ const beatsPanel: PanelModule = {
     id: 'beats',
     title: '剧情',
     slices: ['chapters'],
-    writes: ['POST /api/review'],
-    keymap: [{ keys: 'Space（行焦点）', action: '翻这一拍的判定：无→通过→退回→撤销' }],
+    writes: ['POST /api/review', 'POST /api/design/beat', 'POST /api/design/dialogue'],
+    keymap: [
+        { keys: 'Space（行焦点）', action: '翻这一拍的判定：无→通过→退回→撤销' },
+        { keys: 'E（行焦点）', action: '开详情抽屉（改字面与台词）' },
+    ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-beats');
@@ -90,8 +109,10 @@ const beatsPanel: PanelModule = {
         const picker = createChapterPicker('design', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const body = el('div', 'panel-body');
-        bar.append(el('span', 'bar-label', '章'), picker.node, summary);
-        wrap.append(bar, body);
+        const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
+        const detail = createBeatDetail(ctx, () => void loadBeats());
+        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
+        wrap.append(bar, body, detail.node);
         host.append(wrap);
 
         let chapter: string = '';
@@ -107,7 +128,15 @@ const beatsPanel: PanelModule = {
                 return;
             }
             try {
-                const slice = await requestApi('GET /api/beats', { chapter });
+                summary.textContent = `${chapter} · 取这一章的拍中…`;
+                body.replaceChildren(
+                    el('div', 'panel-empty', '取这一章的拍中…（逐拍联验收切面与批注计数·都是现算的）')
+                );
+                const slice = await Promise.race([
+                    requestApi('GET /api/beats', { chapter }),
+                    timeoutAfter(8000, '取拍超时'),
+                ]);
+                failure.clear();
                 let archived = 0;
                 let voided = 0;
                 let openNotes = 0;
@@ -120,9 +149,17 @@ const beatsPanel: PanelModule = {
                     slice.designState ? '是' : '否'
                 } · 归档 ${archived} · 判定作废 ${voided} · 未收口批注 ${openNotes}`;
                 body.replaceChildren();
-                renderRows(body, slice, judge);
+                renderRows(body, slice, judge, (row) => detail.open({ chapter, row }));
+                // 地址栏带 `?beat=1.2` 时把这一拍的抽屉开着（分享链接与刷新都落回同一拍）
+                const wantBeat = new URLSearchParams(window.location.search).get('beat');
+                if (wantBeat !== null && wantBeat !== '') {
+                    const hit = slice.rows.find((row) => row.beatId === wantBeat);
+                    if (hit !== undefined) {
+                        detail.open({ chapter, row: hit });
+                    }
+                }
             } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                failure.show(error instanceof Error ? error.message : String(error));
             }
         };
 

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "beatId": {
+      "type": "string",
+      "pattern": "^\\d+(?:\\.\\d+)*$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "syn": {
+      "type": "string"
+    },
+    "tension": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "beatRev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "manner": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "storedLine": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "did",
+          "speaker",
+          "to",
+          "manner",
+          "line",
+          "storedLine"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "chapter",
+    "beatId",
+    "title",
+    "syn",
+    "tension",
+    "actors",
+    "beatRev",
+    "rows"
+  ],
+  "additionalProperties": false
+}

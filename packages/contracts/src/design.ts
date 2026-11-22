@@ -105,6 +105,8 @@ export const beatRowViewSchema = z.object({
     reviewLockedHash: contentHashSchema.nullable(),
     /** 这一拍的审查面指纹现算值（写回锁与悬停证据·与旧基线 `bhash` 同一把尺）。 */
     entityHash: contentHashSchema,
+    /** 这一拍整拍指纹现算值（字段写回的 409 锁·旧 `_rev_bad(body, digest(beat))` 同位）。 */
+    beatRev: contentHashSchema,
     openNoteCount: z.number().int().nonnegative(),
     closedNoteCount: z.number().int().nonnegative(),
 });
@@ -118,3 +120,78 @@ export const beatsSliceSchema = z.object({
     rev: contentHashSchema,
 });
 export type BeatsSlice = z.infer<typeof beatsSliceSchema>;
+
+/** 改一拍的字面（旧 `DESIGN_BEAT_FIELDS` 白名单同尺·`strictObject`＝不在白名单的字段直接拒）。
+ *  字段为空＝不写（旧回 400「name/beatId/fields 不合法」·校在 domain 的排布里，JSON Schema 装不下这一条）。 */
+export const designBeatFieldsSchema = z.strictObject({
+    title: z.string().optional(),
+    syn: z.string().optional(),
+    tension: z.number().int().min(1).max(5).optional(),
+    actors: z.array(z.string()).optional(),
+});
+export type DesignBeatFields = z.infer<typeof designBeatFieldsSchema>;
+
+/** 改一句台词（旧 `DESIGN_DLG_FIELDS` 白名单）。 */
+export const designDialogueFieldsSchema = z.strictObject({
+    line: z.string().optional(),
+    speaker: z.string().optional(),
+    to: z.string().optional(),
+    manner: z.string().optional(),
+});
+export type DesignDialogueFields = z.infer<typeof designDialogueFieldsSchema>;
+
+/** 写回入参：只改点到的字段·`rev`＝载入时拿到的整拍指纹。 */
+export const designBeatWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    beatId: beatIdSchema,
+    fields: designBeatFieldsSchema,
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type DesignBeatWriteRequest = z.infer<typeof designBeatWriteRequestSchema>;
+
+export const designDialogueWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    beatId: beatIdSchema,
+    did: z.string().min(1),
+    fields: designDialogueFieldsSchema,
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type DesignDialogueWriteRequest = z.infer<typeof designDialogueWriteRequestSchema>;
+
+/** 写回结果：新的整拍指纹（写完后界面拿它接着改下一字段·不必重取整片）。 */
+export const designWriteResultSchema = z.object({
+    ok: z.literal(true),
+    file: z.string(),
+    beatId: beatIdSchema,
+    did: z.string(),
+    beatRev: contentHashSchema,
+    backupRel: z.string().nullable(),
+    attempts: z.number().int().nonnegative(),
+    forced: z.boolean(),
+});
+export type DesignWriteResult = z.infer<typeof designWriteResultSchema>;
+
+/** 一拍的回件详情（`GET /api/beatdialogue`·台词只在改台词时按需取·不进逐拍列表）。
+ *  `line` 已把早期件里的 `text` 归一过来；件里原句另给 `storedLine`·改完能看出差异。 */
+export const beatDialogueSliceSchema = z.object({
+    chapter: chapterNameSchema,
+    beatId: beatIdSchema,
+    title: z.string(),
+    syn: z.string(),
+    tension: z.number().int().nullable(),
+    actors: z.array(z.string()),
+    beatRev: contentHashSchema,
+    rows: z.array(
+        z.object({
+            did: z.string(),
+            speaker: z.string(),
+            to: z.string(),
+            manner: z.string(),
+            line: z.string(),
+            storedLine: z.string(),
+        })
+    ),
+});
+export type BeatDialogueSlice = z.infer<typeof beatDialogueSliceSchema>;

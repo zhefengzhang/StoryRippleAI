@@ -7,6 +7,7 @@ import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -186,7 +187,8 @@ const flowPanel: PanelModule = {
         const bar = el('div', 'panel-bar');
         const picker = createChapterPicker('flow', ctx.chapter);
         const summary = el('span', 'panel-summary');
-        bar.append(el('span', 'bar-label', '章'), picker.node, summary);
+        const failure = createFetchFailure('取不到这一章的流程件', () => void loadFlow());
+        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
         const body = el('div', 'flow-body');
         const stepsHost = el('div', 'flow-steps');
         const tasksHost = el('div', 'flow-tasks');
@@ -219,13 +221,17 @@ const flowPanel: PanelModule = {
                 return;
             }
             try {
-                slice = await requestApi('GET /api/flow', { chapter });
+                slice = await Promise.race([
+                    requestApi('GET /api/flow', { chapter }),
+                    timeoutAfter(8000, '取流程超时'),
+                ]);
+                failure.clear();
                 if (selected === 0 || !slice.steps.some((step) => step.id === selected)) {
                     selected = slice.currentStep > 0 ? slice.currentStep : (slice.steps[0]?.id ?? 0);
                 }
                 paint();
             } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                failure.show(error instanceof Error ? error.message : String(error));
             }
         };
 

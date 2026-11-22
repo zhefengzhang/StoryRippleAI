@@ -8,6 +8,7 @@ import type { SkeletonChoiceWriteResult, SkeletonOptionView, SkeletonSlice } fro
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { createConflictBar } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { ApiError, requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -61,7 +62,8 @@ const panel: PanelModule = {
         const bar = el('div', 'panel-bar');
         const picker = createChapterPicker('skeleton', ctx.chapter);
         const banner = el('span', 'panel-summary');
-        bar.append(el('span', 'panel-label', '章'), picker.node, banner);
+        const failure = createFetchFailure('取不到这一章的骨架', () => void load());
+        bar.append(el('span', 'panel-label', '章'), picker.node, failure.node, banner);
         const body = el('div', 'panel-body');
         const batchBox = el('div', 'sk-batches');
         let chapter: string = ctx.chapter.current();
@@ -214,12 +216,16 @@ const panel: PanelModule = {
 
         async function load(): Promise<void> {
             try {
-                slice = await requestApi('GET /api/skeleton', { chapter });
+                slice = await Promise.race([
+                    requestApi('GET /api/skeleton', { chapter }),
+                    timeoutAfter(8000, '取骨架超时'),
+                ]);
+                failure.clear();
                 paint();
             } catch (error) {
                 slice = null;
                 paint();
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                failure.show(error instanceof Error ? error.message : String(error));
             }
         }
 

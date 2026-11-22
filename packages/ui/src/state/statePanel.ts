@@ -5,6 +5,7 @@
 import type { StateSlice } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { el } from '@ui/common/cells';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -153,7 +154,8 @@ const statePanel: PanelModule = {
         const bar = el('div', 'panel-bar');
         const picker = createChapterPicker('state', ctx.chapter);
         const summary = el('span', 'panel-summary');
-        bar.append(el('span', 'bar-label', '章'), picker.node, summary);
+        const failure = createFetchFailure('取不到这一章的状态件', () => void loadState());
+        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
         const body = el('div', 'panel-body');
         wrap.append(bar, body);
         host.append(wrap);
@@ -164,14 +166,18 @@ const statePanel: PanelModule = {
                 return;
             }
             try {
-                const slice = await requestApi('GET /api/state', { chapter });
+                const slice = await Promise.race([
+                    requestApi('GET /api/state', { chapter }),
+                    timeoutAfter(8000, '取状态超时'),
+                ]);
+                failure.clear();
                 const statusLine = slice.statusLine || '状态行未写';
                 summary.textContent = `${slice.chapter} · ${statusLine.length > 80 ? `${statusLine.slice(0, 80)}…` : statusLine} · 件更新 ${slice.updatedAt || '未标'} · 指纹 ${slice.rev}`;
                 summary.title = `${statusLine}\n件更新 ${slice.updatedAt || '未标'} · 指纹 ${slice.rev}`;
                 body.replaceChildren();
                 render(body, slice);
             } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                failure.show(error instanceof Error ? error.message : String(error));
             }
         };
 

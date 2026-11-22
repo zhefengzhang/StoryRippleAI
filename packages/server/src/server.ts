@@ -9,6 +9,7 @@ import type { AddressInfo, Socket } from 'node:net';
 import { buildDataRegistry, ChangeRing, createLogger, JsonDataStore, WriteJournal, type ProjectHandle } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
+import { register as registerDesign } from '@server/features/design/register';
 import { register as registerBook } from '@server/features/book/register';
 import { register as registerAsset } from '@server/features/asset/register';
 import { register as registerChapter } from '@server/features/chapter/register';
@@ -62,6 +63,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'foreshadow', register: registerForeshadow },
     { name: 'skeleton', register: registerSkeleton },
     { name: 'beats', register: registerBeats },
+    { name: 'design', register: registerDesign },
     { name: 'notes', register: registerNotes },
     { name: 'prose', register: registerProse },
     { name: 'flow', register: registerFlow },

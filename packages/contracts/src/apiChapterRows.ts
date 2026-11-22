@@ -5,9 +5,15 @@
  *        按章的 GET 查询一律用 `chapterRefSchema`（认 `18`／`'10'`／`第18章` 三种写法·§8.5：深链与手输链接都能落）；
  *        写回 body 仍用规范形 `chapterNameSchema`（页面发的就是规范形·不给脚本留模糊写法）。 */
 import { z } from 'zod';
-import { beatsSliceSchema } from './design';
+import {
+    beatDialogueSliceSchema,
+    beatsSliceSchema,
+    designBeatWriteRequestSchema,
+    designDialogueWriteRequestSchema,
+    designWriteResultSchema,
+} from './design';
 import { flowSliceSchema, flowWriteRequestSchema, flowWriteResultSchema } from './flow';
-import { chapterRefSchema } from './ids';
+import { beatIdSchema, chapterRefSchema } from './ids';
 import {
     noteCreateRequestSchema,
     noteCreateResultSchema,
@@ -78,6 +84,45 @@ export const apiChapterRows = [
         handler: 'packages/server/src/features/beats/register.ts',
         usecase: 'beatsSlice',
         note: '剧情面切片＝剧情件逐拍 × 验收切面 × 批注计数（拍指纹现算·锁与段同一把尺）',
+    },
+    {
+        key: 'GET /api/beatdialogue',
+        route: '/api/beatdialogue',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterRefSchema, beatId: beatIdSchema }),
+        res: beatDialogueSliceSchema,
+        writes: [],
+        slices: ['beats'],
+        handler: 'packages/server/src/features/design/register.ts',
+        usecase: 'beatDialogueSlice',
+        note: '改台词用的按需详情（台词不进逐拍列表·件里原句与归一后都给）',
+    },
+    {
+        key: 'POST /api/design/beat',
+        route: '/api/design/beat',
+        method: 'POST',
+        guard: 'rev',
+        req: designBeatWriteRequestSchema,
+        res: designWriteResultSchema,
+        writes: ['design'],
+        slices: ['beats', 'check', 'chapters', 'prose'],
+        handler: 'packages/server/src/features/design/register.ts',
+        usecase: 'writeDesignBeatFields',
+        note: '改这一拍的标题／梗概／张力／在场（白名单＝旧 DESIGN_BEAT_FIELDS 同尺·只页面同源）',
+    },
+    {
+        key: 'POST /api/design/dialogue',
+        route: '/api/design/dialogue',
+        method: 'POST',
+        guard: 'rev',
+        req: designDialogueWriteRequestSchema,
+        res: designWriteResultSchema,
+        writes: ['design'],
+        slices: ['beats', 'check', 'chapters', 'prose'],
+        handler: 'packages/server/src/features/design/register.ts',
+        usecase: 'writeDesignDialogueFields',
+        note: '改一句台词的原句／说话人／对谁说／怎么说（白名单＝旧 DESIGN_DLG_FIELDS 同尺）',
     },
     {
         key: 'GET /api/skeleton',

@@ -15,6 +15,8 @@ export interface BeatRowContext {
     readonly entry?: ReviewEntry;
     /** 这一拍的审查面指纹现算值。 */
     readonly entityHash: ContentHash;
+    /** 这一拍的整拍指纹现算值（字段写回的 409 锁）。 */
+    readonly beatRev: ContentHash;
     readonly openNoteCount: number;
     readonly closedNoteCount: number;
 }
@@ -56,6 +58,7 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
         ownState: context.entry === undefined ? null : context.entry.state,
         reviewLockedHash: resolution.lockedHash,
         entityHash: context.entityHash,
+        beatRev: context.beatRev,
         openNoteCount: context.openNoteCount,
         closedNoteCount: context.closedNoteCount,
     };
