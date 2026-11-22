@@ -174,7 +174,7 @@ function renderTasks(
 
 const flowPanel: PanelModule = {
     id: 'flow',
-    title: '流程',
+    title: '创作流程',
     slices: ['chapters'],
     writes: ['POST /api/flowstep'],
     keymap: [
