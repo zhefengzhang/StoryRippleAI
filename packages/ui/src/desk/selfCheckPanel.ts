@@ -3,6 +3,7 @@
  *  限制：只呈读数不作结论（内存是否够用由负责人判·§0.2）；对照表由服务端从契约表派生，这里不手写。 */
 import type { ContractTableSlice, HealthSlice, ProjectSlice, SliceRoutesSlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
+import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 function el(tag: string, className?: string | null, text?: string | null): HTMLElement {
@@ -41,6 +42,25 @@ function renderHealth(host: HTMLElement, health: HealthSlice): void {
     block.append(fieldRow('Node', health.node));
     block.append(fieldRow('运行时长', `${Math.round(health.uptimeMs / 1000)} 秒`));
     block.append(fieldRow('常驻内存 RSS', `${(health.rssBytes / 1024 / 1024).toFixed(1)} MB`));
+    // 有界缓存与扫盘 watcher 的读数直接上屏（§十七 5「有预算就有闸门」·负责人在页面上就能看见）。
+    block.append(
+        fieldRow(
+            '静态件 gzip 缓存',
+            `${health.staticGzip.entries}/${health.staticGzip.maxEntries} 份 · 命中 ${health.staticGzip.hits} · 未中 ${health.staticGzip.misses} · 淘汰 ${health.staticGzip.evictions}`
+        )
+    );
+    block.append(
+        fieldRow(
+            '数据件解析缓存',
+            `${health.dataCache.entries} 件 · 计费 ${(health.dataCache.bytes / 1024 / 1024).toFixed(1)} MB · 命中 ${health.dataCache.hits} · 未中 ${health.dataCache.misses} · 淘汰 ${health.dataCache.evictions}`
+        )
+    );
+    block.append(
+        fieldRow(
+            '扫盘 watcher（判 8）',
+            `登记目录 ${health.watcher.dirs} 个 · 在跟 ${health.watcher.tracked} 件 · 外部改动 ${health.watcher.external} 笔 · 自写吞掉 ${health.watcher.self} 笔 · 登记外忽略 ${health.watcher.ignored} 笔`
+        )
+    );
     host.append(block);
 }
 
@@ -159,14 +179,27 @@ const selfCheckPanel: PanelModule = {
         const wrap = el('div', 'panel-self-check');
         const grid = el('div', 'check-grid');
         const wide = el('div', 'check-wide-column');
-        wrap.append(grid, wide);
+        // 取数期间的屏内占位与失败条（与其余屏同一口径）：不给占位时这一屏在慢一点时就是一片空白·看起来像坏了。
+        const placeholder = el(
+            'div',
+            'panel-empty',
+            '取自检读数中…（项目登记·进程读数·切片对照·契约表·数据件登记·每一项都要跑一趟服务端）'
+        );
+        const failure = createFetchFailure('自检读数取不回来', () => void refresh());
+        wrap.append(failure.node, placeholder, grid, wide);
         host.append(wrap);
         const refresh = async () => {
             try {
-                const project = (await ctx.store.load('project')) as ProjectSlice;
-                const health = await requestApi('GET /api/health');
-                const routes = await requestApi('GET /api/slices');
-                const contract = await requestApi('GET /api/contract');
+                const [projectRaw, health, routes, contract] = await Promise.race([
+                    Promise.all([
+                        ctx.store.load('project'),
+                        requestApi('GET /api/health'),
+                        requestApi('GET /api/slices'),
+                        requestApi('GET /api/contract'),
+                    ]),
+                    timeoutAfter(9000, '取自检读数'),
+                ]);
+                const project = projectRaw as ProjectSlice;
                 grid.replaceChildren();
                 renderProject(grid, project);
                 renderHealth(grid, health);
@@ -174,13 +207,17 @@ const selfCheckPanel: PanelModule = {
                 wide.replaceChildren();
                 renderContractTable(wide, contract);
                 renderDataFiles(wide, project);
+                placeholder.hidden = true;
+                failure.clear();
                 const missing = contract.rows.filter((row) => !row.handlerExists).length;
                 const stats = ctx.store.stats();
                 ctx.notify(
                     `切片缓存 ${stats.entries}/${stats.max} · 事件序号 ${ctx.feed.lastSeq} · 契约 ${contract.rows.length} 条（处理器缺 ${missing} 条） · 数据件登记 ${project.dataFiles.length} 行`
                 );
             } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                const message = error instanceof Error ? error.message : String(error);
+                failure.show(message);
+                ctx.notify(message, 'error');
             }
         };
         const unsubscribe = ctx.store.subscribe('project', () => {
