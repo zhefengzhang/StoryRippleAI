@@ -1,12 +1,12 @@
 /** 台面的「剧情」面＝逐拍卡带（旧 `beatItem()`＋`dotChip()`＋`dotNote()`＋`paraBlock()` 照搬·
  *  真源 `tools/web/99b-layer.js:1540-1597`、`2195-2222`）。
  *  使用时机：台面 `.dtbar` 选到「剧情」时把卡拼进 `#d-list`。
- *  口径：卡内直接嵌这一拍的正文段（旧版同一做法·不再另开一屏对读）；
- *        台本与正文两段默认收起，点开才取（台词走 `GET /api/beatdialogue`·载荷有界）；
+ *  口径：**卡内不嵌正文段**——只给一枚跳到正文面的钮（负责人 m11298 定：「剧情页面内不应该也能看正文，
+ *        而只是提供一个跳到正文的跳转按钮即可」·旧版在卡里内嵌这一拍的 ¶ 段落·这一条按他为准）；
+ *        台本默认展开（旧版同一做法）；
  *        验收态与批注计数一律读服务端投影行，这里不重算（§十七 3）。 */
 import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
-import { deskStateKey, deskStateWord } from '@ui/desk/deskProse';
 
 /** 每拍的展开态（旧 `D.open[beatId]`）。 */
 export interface BeatFaceOpen {
@@ -90,60 +90,6 @@ function dialogueHtml(lines: readonly BeatDialogueView[]): string {
         .join('');
 }
 
-/** 段上那一段带标记的正文（旧 `20-prose.js:187 markText()` 的台面版子集：台词与锚拍与批注）。
- *  资产词标记要的是正文切片里的 `assetTerms`（旧版从设计件取·新平台未进切片）→ 这一版先不标（台账 §6.3 挂账）。 */
-function markText(row: ProseRowView, beatIds: string[]): string {
-    let out = esc(row.text);
-    for (const line of row.dialogues) {
-        const quoted = `「${line.text}」`;
-        if (!out.includes(esc(quoted))) {
-            continue;
-        }
-        const kind = line.kind === 'inner' ? 'inner' : 'dlg';
-        out = out.replace(
-            esc(quoted),
-            `<span class="mk ${kind}" data-mk="${kind}" data-spk="${esc(line.speaker)}" data-v="${esc(line.text)}">${esc(quoted)}</span>`
-        );
-    }
-    if (beatIds.length > 0) {
-        out += ` ${beatIds.map((id) => `<span class="mk beat" data-mk="beat" data-v="${esc(id)}">${esc(id)}</span>`).join(' ')}`;
-    }
-    if (row.openNoteCount + row.closedNoteCount > 0) {
-        out += ` <span class="mk note" data-mk="note" title="${row.openNoteCount} 条待处理·${row.closedNoteCount} 条已收口">❝${row.openNoteCount + row.closedNoteCount}</span>`;
-    }
-    return out;
-}
-
-/** 卡内的一段正文（旧 `paraRow()`·`20-prose.js:114`）。 */
-function paraRowHtml(row: ProseRowView, index: number, beatIds: string[]): string {
-    const st = deskStateKey(row);
-    const cls = st === 'ok' ? 'done' : st === 'proc' ? 'partial' : st === 'no' ? 'rej' : 'todo';
-    return (
-        `<div class="para" data-pi="${index}" data-pid="${row.paraId}">` +
-        `<div class="no">¶${row.paraIndex}</div>` +
-        `<div><div class="tx">${markText(row, beatIds)}</div></div>` +
-        `<div><button class="stbtn ${cls}" data-pi="${index}" title="${deskStateWord(row)}">${deskStateWord(row)}</button>` +
-        '<div class="tools">' +
-        `<button class="act" data-ed="${index}" type="button" title="打开本段改稿抽屉">✎</button>` +
-        `<button class="act dan" data-del="${index}" type="button" title="删除本段（二次确认·¶ 不漂移）">✕</button>` +
-        '</div></div></div>'
-    );
-}
-
-/** 卡内的正文一段（旧 `paraBlock()`·锚丢了要说清）。 */
-function paraBlockHtml(row: BeatRowView, args: BeatFaceArgs): string {
-    const out = row.paraIds
-        .map((pid) => {
-            const hit = args.parasByPid.get(pid);
-            if (hit === undefined) {
-                return `<div class="bi-p miss">¶${esc(pid)} 锚点丢失（这一 ¶ 不在本章正文里）</div>`;
-            }
-            return paraRowHtml(hit.row, hit.index, [row.beatId]);
-        })
-        .join('');
-    return out || '<div class="bi-p miss">这一拍还没有 ¶ 锚</div>';
-}
-
 /** 展开态：旧台面默认把台本展开（卡里直接列台词）·没手动收过就用默认。 */
 function openOf(row: BeatRowView, all: Record<string, BeatFaceOpen>): BeatFaceOpen {
     return all[row.beatId] ?? { dlg: row.dialogue.length > 0, prose: false };
@@ -179,12 +125,18 @@ function beatItem(row: BeatRowView, i: number, newBatch: boolean, args: BeatFace
         `<div class="bi-syn"><span class="synv">${esc(row.syn || '（无梗概）')}</span></div>` +
         '<div class="bi-fold">' +
         (dlgCount ? `<span data-fold="dlg">台本 <b>${dlgCount}</b></span>` : '') +
-        (args.hasBody ? `<span data-fold="prose">正文 <b>${row.paraIds.length} 段</b></span>` : '') +
+        (args.hasBody
+            ? `<button class="act bi-jp" data-jp="${esc(row.beatId)}" type="button" title="到「正文」面看这一拍的 ${row.paraIds.length} 段（剧情面不内嵌正文）">正文 <b>${row.paraIds.length} 段</b> ›</button>`
+            : '') +
         '</div>' +
         (dlgCount ? sec('dlg', dlgHtml) : '') +
-        (args.hasBody ? sec('prose', paraBlockHtml(row, args)) : '') +
         '</article>'
     );
+}
+
+/** 卡上那枚「正文 N 段 ›」的落点＝这一拍在正文切片里的第一段序号（没对上回 -1·十项⑦ m11298）。 */
+export function proseIndexOfBeat(paras: readonly ProseRowView[], beatId: string): number {
+    return paras.findIndex((row) => row.beatId === beatId);
 }
 
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路：逐拍卡＋末尾「＋ 新拍」）。 */
@@ -213,7 +165,7 @@ function beatFaceGuideHtml(args: BeatFaceArgs): string {
         );
     }
     return (
-        '<div class="dempty dguide"><b>当前剧情还未生成。</b><span>这一版还没接旧平台的骨架候选读数（`GET /api/skeleton` 已有·台面骨架面在 S3 后半接）——先到骨架面看候选。</span>' +
+        '<div class="dempty dguide"><b>当前剧情还未生成。</b><span>这一章的拍还没落进设计件——先到骨架面比候选、定一份骨架，再回来按它填拍。</span>' +
         '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
     );
 }

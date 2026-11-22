@@ -9,7 +9,7 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteFormHandle } from '@ui/common/noteCreateForm';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { beatFaceHtml } from '@ui/desk/deskBeats';
+import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
@@ -314,6 +314,11 @@ export function createDeskPanel(): PanelModule {
                 noteOnBeat(beats[bnote]);
                 return;
             }
+            const jp = target.closest<HTMLElement>('[data-jp]');
+            if (jp !== null) {
+                jumpToProseOf(String(jp.dataset['jp'] ?? ''));
+                return;
+            }
             const pnote = attrIndex(target, '[data-pnote]', 'pnote');
             if (pnote >= 0 && paras[pnote] !== undefined) {
                 noteOnPara(paras[pnote]);
@@ -343,6 +348,16 @@ export function createDeskPanel(): PanelModule {
     function skelFace(context: UiContext): ReturnType<typeof createSkelFace> {
         face ??= createSkelFace(context, () => chapter);
         return face;
+    }
+
+    /** 剧情面卡上那枚「正文 N 段 ›」＝换到正文面、选中这一拍的第一段并滚进视口（旧版在卡里内嵌正文·m11298 改成跳转）。 */
+    function jumpToProseOf(beatId: string): void {
+        pselIndex = proseIndexOfBeat(paras, beatId);
+        setMode('prose');
+        paintList();
+        const row = pselIndex >= 0 ? list?.querySelector<HTMLElement>(`.pv-row[data-pi="${pselIndex}"]`) : null;
+        row?.classList.add('sel');
+        row?.scrollIntoView({ block: 'center' });
     }
 
     function attrIndex(target: HTMLElement, selector: string, dataKey: string): number {
