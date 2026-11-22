@@ -75,6 +75,8 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
     {
         to: 'dist/app/ui.css',
         from: [
+            'packages/ui/src/styles/shell-legacy-1.css',
+            'packages/ui/src/styles/shell-legacy-2.css',
             'packages/ui/src/styles/ink.css',
             'packages/ui/src/styles/tokens.css',
             'packages/ui/src/styles/legacy-1.css',

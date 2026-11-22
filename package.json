@@ -17,6 +17,7 @@
     "ci:tsc": "tsc -p tsconfig.json --noEmit",
     "ci:arch": "node scripts/ci-arch.mts",
     "ci:schemas": "node scripts/ci-schemas.mts",
+    "ui:diff": "node scripts/ui-pixel-diff.mts",
     "ci": "npm run ci:eslint && npm run ci:fmt && npm run ci:tsc && npm run ci:arch && npm run ci:schemas",
     "schemas": "node scripts/ci-schemas.mts --write",
     "build": "node scripts/build.mts",
