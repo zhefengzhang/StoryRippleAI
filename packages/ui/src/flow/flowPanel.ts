@@ -33,6 +33,38 @@ function evidenceLabel(evidence: string): string {
     return shown.trim();
 }
 
+/** 就地改证据：写回走同一条 `POST /api/flowstep`（状态原样带过去·只换 evidence·清空＝去掉这一条的证据）。 */
+function openEvidenceEditor(
+    main: HTMLElement,
+    task: FlowTaskView,
+    onEvidence: (task: FlowTaskView, text: string) => Promise<boolean>
+): void {
+    if (main.querySelector('.flow-edit') !== null) {
+        return;
+    }
+    const box = el('div', 'flow-edit');
+    const area = document.createElement('textarea');
+    area.className = 'flow-edit-area';
+    area.value = task.evidence;
+    area.placeholder = '证据（写回流程件的 evidence·清空＝去掉这一条的证据）';
+    area.setAttribute('aria-label', `事务 ${task.tid} 的证据`);
+    const save = el('button', 'act-btn act-pri', '存进流程件');
+    save.setAttribute('type', 'button');
+    const cancel = el('button', 'act-btn', '取消');
+    cancel.setAttribute('type', 'button');
+    cancel.addEventListener('click', () => box.remove());
+    save.addEventListener('click', () => {
+        void onEvidence(task, area.value).then((ok) => {
+            if (ok) {
+                box.remove();
+            }
+        });
+    });
+    box.append(area, save, cancel);
+    main.append(box);
+    area.focus();
+}
+
 const stateLabels: Record<FlowState, string> = {
     done: '☑ 已做',
     partial: '◇ 部分',
@@ -76,7 +108,8 @@ function renderTasks(
     host: HTMLElement,
     slice: FlowSlice,
     selected: number,
-    onFlip: (task: FlowTaskView, next: FlowState) => void
+    onFlip: (task: FlowTaskView, next: FlowState) => void,
+    onEvidence: (task: FlowTaskView, text: string) => Promise<boolean>
 ): void {
     const step = slice.steps.find((candidate) => candidate.id === selected) ?? slice.steps[0];
     if (step === undefined) {
@@ -107,6 +140,16 @@ function renderTasks(
             el('span', null, `更新 ${task.updatedAt || '—'}`)
         );
         main.append(meta);
+        const acts = el('div', 'flow-task-acts');
+        const editBtn = el('button', 'act-btn', '改证据');
+        editBtn.setAttribute('type', 'button');
+        editBtn.title = `改这一条的证据（写回流程件的 evidence·清空＝去掉证据）·这一行当前指纹 ${task.h}`;
+        editBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            openEvidenceEditor(main, task, onEvidence);
+        });
+        acts.append(editBtn);
+        main.append(acts);
         const button = el('button', `flow-chip chip-${task.state} flow-flip`, stateLabels[task.state]);
         button.setAttribute('type', 'button');
         button.title = `点一下翻到「${stateLabels[nextState(task.state)]}」·这一行当前指纹 ${task.h}·焦点在行上时 Space 同这一钮`;
@@ -119,6 +162,9 @@ function renderTasks(
             if (event.code === 'Space') {
                 event.preventDefault();
                 onFlip(task, nextState(task.state));
+            } else if (event.code === 'KeyE') {
+                event.preventDefault();
+                openEvidenceEditor(main, task, onEvidence);
             }
         });
         host.append(row);
@@ -130,7 +176,10 @@ const flowPanel: PanelModule = {
     title: '流程',
     slices: ['chapters'],
     writes: ['POST /api/flowstep'],
-    keymap: [{ keys: 'Space（行焦点）', action: '翻这一条事务的状态：未做→部分→已做→待判（不适用不参与）' }],
+    keymap: [
+        { keys: 'Space（行焦点）', action: '翻这一条事务的状态：未做→部分→已做→待判（不适用不参与）' },
+        { keys: 'E（行焦点）', action: '改这一条事务的证据（evidence）' },
+    ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-flow');
@@ -159,7 +208,7 @@ const flowPanel: PanelModule = {
                 selected = id;
                 paint();
             });
-            renderTasks(tasksHost, slice, selected, flip);
+            renderTasks(tasksHost, slice, selected, flip, editEvidence);
             summary.textContent = `${slice.chapter} · 待你处理 ${slice.openTasks} · 待判 ${slice.unknownTasks} · 不适用 ${slice.naTasks} · 当前第 ${slice.currentStep} 步 · 设计已立 ${
                 slice.designState ? '是' : '否'
             } · 已入档 ${slice.archived ? '是' : '否'}`;
@@ -206,6 +255,34 @@ const flowPanel: PanelModule = {
                 });
             });
         };
+
+        /** 改证据＝同一道写回口（状态原样带过去·只换 `evidence`·带这一行指纹做 409）。 */
+        const submitEvidence = (task: FlowTaskView, text: string, force: boolean): Promise<boolean> =>
+            requestApi('POST /api/flowstep', {
+                chapter,
+                tid: task.tid,
+                state: task.state,
+                evidence: text,
+                rev: task.h,
+                ...(force ? { force: true } : {}),
+            }).then(() => {
+                ctx.notify(`事务 ${task.tid} 的证据已写回流程件`);
+                return loadFlow().then(() => true);
+            });
+
+        const editEvidence = (task: FlowTaskView, text: string): Promise<boolean> =>
+            submitEvidence(task, text, false).catch((error: unknown) => {
+                handleWriteFailure(error, {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () =>
+                        void submitEvidence(task, text, true).catch((again: unknown) => {
+                            ctx.notify(again instanceof Error ? again.message : String(again), 'error');
+                        }),
+                    reload: () => void loadFlow(),
+                    anchor: () => document.querySelector(`.flow-task[data-tid="${task.tid}"]`),
+                });
+                return false;
+            });
 
         picker.onChange((next) => {
             chapter = next;

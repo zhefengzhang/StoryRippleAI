@@ -82,6 +82,8 @@ export async function writeFlowStep(ctx: ServerContext, request: FlowWriteReques
             chapter: request.chapter,
             tid: request.tid,
             state: request.state,
+            // 证据写了多少字（不带这个字段＝本次没动证据·清空记 0）
+            ...(request.evidence !== undefined ? { evidenceChars: request.evidence.length } : {}),
             attempts: written.attempts,
             ...(forced ? { force: 'rev-mismatch' } : {}),
         },

@@ -110,6 +110,37 @@
     color: var(--ink-soft);
 }
 
+.flow-task-acts {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.flow-edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    align-items: flex-start;
+}
+
+.flow-edit-area {
+    flex: 1 1 360px;
+    min-height: 56px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.flow-edit-area:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
 .flow-chip {
     flex: 0 0 auto;
     border: 1px solid var(--line);
@@ -117,7 +148,7 @@
     padding: 3px 10px;
     font: inherit;
     font-size: 12px;
-    background: #f2f4f7;
+    background: var(--surface-2);
     color: var(--ink-soft);
 }
 
