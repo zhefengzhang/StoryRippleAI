@@ -75,3 +75,57 @@ export const reviewResolutionSchema = z.object({
     lockedHash: contentHashSchema.nullable(),
 });
 export type ReviewResolution = z.infer<typeof reviewResolutionSchema>;
+
+/** 验收台账的一行＝一个实体（段或拍）的判定切面（派生·不落盘·由正文切片与剧情切片拼出）。
+ *  使用时机：负责人整章验收时一眼看完「哪些已判、哪些作废、哪些还待判」。
+ *  限制：这里不重算生效态——只把两面已有的解析结果汇到一处（单一来源·§十七 3）。 */
+export const checkRowViewSchema = z.object({
+    kind: z.enum(['para', 'beat']),
+    /** 段＝`pid`·拍＝拍号（写回 `POST /api/review` 的 `ident` 就是它）。 */
+    ident: z.string(),
+    /** 人读定位：段＝`¶3 p3`·拍＝`1.2 标题`。 */
+    label: z.string(),
+    /** 位置坐标：段行给所属拍号（无锚＝空串）·拍行给批名。 */
+    at: z.string(),
+    /** 正文或梗概的节选（台账里能认出是哪一处·不拉全文）。 */
+    excerpt: z.string(),
+    ownState: reviewStateSchema.nullable(),
+    effectiveState: effectiveReviewStateSchema,
+    source: reviewSourceSchema,
+    stale: z.boolean(),
+    voidState: reviewStateSchema.nullable(),
+    entityHash: contentHashSchema,
+    lockedHash: contentHashSchema.nullable(),
+    updatedAt: z.string(),
+});
+export type CheckRowView = z.infer<typeof checkRowViewSchema>;
+
+/** 台账计数（一次遍历算全·界面汇总行直接用）。 */
+export const checkCountsSchema = z.object({
+    paras: z.number().int(),
+    beats: z.number().int(),
+    judgedParas: z.number().int(),
+    judgedBeats: z.number().int(),
+    pendingParas: z.number().int(),
+    pendingBeats: z.number().int(),
+    /** 条目在、但指纹不符＝作废（已改动需复核）。 */
+    voidCount: z.number().int(),
+    /** 靠设计件归档算已收的段／拍（旧口径 legacy）。 */
+    archivedParas: z.number().int(),
+    archivedBeats: z.number().int(),
+});
+export type CheckCounts = z.infer<typeof checkCountsSchema>;
+
+/** 来源分布（写成行、不用动态键）。 */
+export const checkSourceRowSchema = z.object({ source: reviewSourceSchema, count: z.number().int() });
+export type CheckSourceRow = z.infer<typeof checkSourceRowSchema>;
+
+export const checkSliceSchema = z.object({
+    chapter: chapterNameSchema,
+    rows: z.array(checkRowViewSchema),
+    counts: checkCountsSchema,
+    sourceCounts: z.array(checkSourceRowSchema),
+    /** 整片指纹＝两面切片指纹的规范指纹（界面与写回守卫都拿它做对照）。 */
+    rev: contentHashSchema,
+});
+export type CheckSlice = z.infer<typeof checkSliceSchema>;

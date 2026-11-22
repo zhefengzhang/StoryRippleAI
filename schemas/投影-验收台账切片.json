@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "para",
+              "beat"
+            ]
+          },
+          "ident": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "ownState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effectiveState": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ok",
+              "rejected",
+              "processing",
+              "legacy"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "beatInherit",
+              "legacyArchived",
+              "noteDerived",
+              "none"
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "voidState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entityHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$"
+          },
+          "lockedHash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ident",
+          "label",
+          "at",
+          "excerpt",
+          "ownState",
+          "effectiveState",
+          "source",
+          "stale",
+          "voidState",
+          "entityHash",
+          "lockedHash",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "paras": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "beats": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "judgedParas": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "judgedBeats": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "pendingParas": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "pendingBeats": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "voidCount": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "archivedParas": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "archivedBeats": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "paras",
+        "beats",
+        "judgedParas",
+        "judgedBeats",
+        "pendingParas",
+        "pendingBeats",
+        "voidCount",
+        "archivedParas",
+        "archivedBeats"
+      ],
+      "additionalProperties": false
+    },
+    "sourceCounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "beatInherit",
+              "legacyArchived",
+              "noteDerived",
+              "none"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "source",
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "chapter",
+    "rows",
+    "counts",
+    "sourceCounts",
+    "rev"
+  ],
+  "additionalProperties": false
+}

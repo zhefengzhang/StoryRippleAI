@@ -3,6 +3,7 @@
  *  限制：这里只登记，不做任何业务；面板之间的通信只走切片与事件（兄弟功能域互不 import·`ci:arch` 判红）。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { createBeatsPanel } from '@ui/plot/beatsPanel';
+import { createCheckPanel } from '@ui/review/checkPanel';
 import { createSkeletonPanel } from '@ui/design/skeletonPanel';
 import { createFlowPanel } from '@ui/flow/flowPanel';
 import { createProsePanel } from '@ui/body/prosePanel';
@@ -18,6 +19,7 @@ import { createSessionsPanel } from '@ui/sessions/sessionsPanel';
 export function registerPanels(registry: PanelRegistry): void {
     registry.add(createProsePanel());
     registry.add(createBeatsPanel());
+    registry.add(createCheckPanel());
     registry.add(createSkeletonPanel());
     registry.add(createFlowPanel());
     registry.add(createNotesPanel());

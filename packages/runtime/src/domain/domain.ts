@@ -11,6 +11,7 @@ export * from './notes/noteHitsPara';
 export * from './notes/planNoteCreate';
 export * from './notes/planNoteWrite';
 export * from './notes/planNoteReply';
+export * from './review/assembleCheckSlice';
 export * from './review/beatReviewHash';
 export * from './review/planReviewWrite';
 export * from './review/resolveReviewState';

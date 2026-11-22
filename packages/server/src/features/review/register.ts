@@ -6,12 +6,14 @@
 import type {
     ChapterDesignFile,
     ChapterProseFile,
+    CheckSlice,
     ContentHash,
     ReviewWriteRequest,
     ReviewWriteResult,
 } from '@contracts';
-import { reviewWriteRequestSchema, slicesOfDataFile } from '@contracts';
+import { reviewWriteRequestSchema, slicesOfDataFile, toChapterRef } from '@contracts';
 import {
+    assembleCheckSlice,
     atomicWriteLf,
     beatReviewHash,
     defaultJsonStyle,
@@ -21,6 +23,8 @@ import {
     renderJson,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { beatsSlice } from '@server/features/beats/register';
+import { proseSlice } from '@server/features/prose/register';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
 
@@ -109,6 +113,24 @@ export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteR
     };
 }
 
+/** 验收台账：拿两面已投影好的切片拼一片（不重算生效态·不存第二份）；
+ *  这一章连正文件与剧情件都没有＝404（界面显性报错·不静默呈空台账）。 */
+export async function checkSliceOfChapter(ctx: ServerContext, chapterRaw: string): Promise<CheckSlice | null> {
+    const chapter = toChapterRef(chapterRaw);
+    if (chapter === null) {
+        return null;
+    }
+    const hasBody = ctx.store.exists('body', chapter);
+    const hasDesign = ctx.store.exists('design', chapter);
+    if (!hasBody && !hasDesign) {
+        throw new ClientRequestError(404, `这一章还没有正文件也没有剧情件：${chapter}`);
+    }
+    const prose = hasBody ? await proseSlice(ctx, chapterRaw) : null;
+    const beats = hasDesign ? await beatsSlice(ctx, chapterRaw) : null;
+    const review = ctx.store.exists('review', chapter) ? (await ctx.store.readKind('review', chapter)).value : null;
+    return assembleCheckSlice({ chapter, prose, beats, review });
+}
+
 /** 处理器入口：body 再过一次写入契约（拿品牌与窄化·写回口宁可多校一次）。 */
 export function reviewWriteHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<ReviewWriteResult> {
     const parsed = reviewWriteRequestSchema.safeParse(body);
@@ -120,5 +142,6 @@ export function reviewWriteHandler(ctx: ServerContext, body: Record<string, unkn
 }
 
 export function register(router: Router, ctx: ServerContext): void {
+    router.get('GET /api/check', (query) => checkSliceOfChapter(ctx, query.chapter ?? ''));
     router.post('POST /api/review', (body) => reviewWriteHandler(ctx, body));
 }

@@ -21,12 +21,25 @@ import {
     noteWriteResultSchema,
 } from './notes';
 import { proseSliceSchema, proseWriteRequestSchema, proseWriteResultSchema } from './prose';
-import { reviewWriteRequestSchema, reviewWriteResultSchema } from './review';
+import { reviewWriteRequestSchema, reviewWriteResultSchema, checkSliceSchema } from './review';
 import { skeletonChoiceWriteRequestSchema, skeletonChoiceWriteResultSchema, skeletonSliceSchema } from './skeletonFile';
 import { stateSliceSchema } from './stateFile';
 import { type EndpointContract } from './apiViews';
 
 export const apiChapterRows = [
+    {
+        key: 'GET /api/check',
+        route: '/api/check',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({ chapter: chapterRefSchema }),
+        res: checkSliceSchema,
+        writes: [],
+        slices: ['check'],
+        handler: 'packages/server/src/features/review/register.ts',
+        usecase: 'checkSliceOfChapter',
+        note: '验收台账＝本章段与拍的判定汇总（由正文切片与剧情切片拼出·不重算生效态、不存第二份）',
+    },
     {
         key: 'GET /api/prose',
         route: '/api/prose',

@@ -16,7 +16,15 @@ import type { DataFileKind } from './slices';
 import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
 import { projectFileSchema, projectSliceSchema } from './project';
 import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './prose';
-import { chapterReviewFileSchema, reviewEntrySchema, reviewResolutionSchema } from './review';
+import {
+    chapterReviewFileSchema,
+    checkCountsSchema,
+    checkRowViewSchema,
+    checkSliceSchema,
+    checkSourceRowSchema,
+    reviewEntrySchema,
+    reviewResolutionSchema,
+} from './review';
 import { chapterSkeletonFileSchema, skeletonOptionViewSchema, skeletonSliceSchema } from './skeletonFile';
 import { sessReqFileSchema } from './sessreqFile';
 import { sessionPartitionFileSchema, sessionRowViewSchema, sessionsSliceSchema } from './sessionsFile';
@@ -56,6 +64,10 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '流程切片', schema: flowSliceSchema },
     { group: '投影', name: '流程步', schema: flowStepViewSchema },
     { group: '投影', name: '流程事务行', schema: flowTaskViewSchema },
+    { group: '投影', name: '台账行', schema: checkRowViewSchema },
+    { group: '投影', name: '台账计数', schema: checkCountsSchema },
+    { group: '投影', name: '台账来源分布', schema: checkSourceRowSchema },
+    { group: '投影', name: '验收台账切片', schema: checkSliceSchema },
     { group: '投影', name: '复核态解析', schema: reviewResolutionSchema },
     { group: '投影', name: '资产索引行', schema: assetIndexRowSchema },
     { group: '投影', name: '资产列表切片', schema: assetListSliceSchema },
