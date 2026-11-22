@@ -320,11 +320,9 @@ export function createReadPanel(): PanelModule {
     function paintPage(): void {
         page.replaceChildren();
         crumb.replaceChildren();
-        const title = slice?.title ?? '';
         crumb.append(el('b', null, chapter));
-        if (title !== '') {
-            crumb.append(el('span', null, title));
-        }
+        // 旧平台的章表读链里没有章标题这一字段（`tools/platform_data.py chapters()` 不带 `title`）→旧阅读页从来不出
+        // crumb 后面的那一段与页内 `.rd-cht`。新侧也不补这一行（要显示得先给章表读链补字段·那是数据链的活不是排版的活）。
         const rows: readonly ProseRowView[] = slice?.rows ?? [];
         page.append(el('h1', 'rd-ch', chapter));
         if (rows.length === 0) {
@@ -340,9 +338,6 @@ export function createReadPanel(): PanelModule {
             }
             page.append(empty);
         } else {
-            if (title !== '') {
-                page.append(el('div', 'rd-cht', title));
-            }
             for (const row of rows) {
                 const node = el('p', 'rd-p', row.text);
                 node.dataset['pid'] = row.paraId;

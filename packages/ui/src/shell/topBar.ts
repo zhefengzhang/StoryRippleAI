@@ -123,8 +123,18 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         trigger.type = 'button';
         trigger.className = `tab tdrop${active !== '' ? ' on' : ''}`;
         trigger.setAttribute('aria-haspopup', 'true');
+        trigger.setAttribute('aria-controls', 'nav-pop');
+        trigger.setAttribute('aria-expanded', 'false');
         trigger.append(document.createTextNode(label));
-        // 旧版分组钮不带当前子屏名（只一个下拉角）·带了会把 `#tabs` 拉宽（几何对平量出来的）。
+        if (active !== '') {
+            // 旧 `99b-layer.js:78-79`：分组里有当前屏时把那一屏的名字带在钮上（宽度与旧侧同一把尺）。
+            const activePanel = panels.find((panel) => panel.id === active);
+            if (activePanel !== undefined) {
+                const cur = document.createElement('em');
+                cur.textContent = `· ${activePanel.title}`;
+                trigger.append(cur);
+            }
+        }
         const caret = document.createElement('i');
         caret.className = 'car';
         caret.setAttribute('aria-hidden', 'true');
@@ -164,6 +174,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
                 openPop = pop;
                 trigger.classList.add('open');
             }
+            trigger.setAttribute('aria-expanded', String(show));
         });
         wrap.append(trigger, pop);
         return wrap;
@@ -198,6 +209,10 @@ export function createTopBar(deps: TopBarDeps): TopBar {
                 span.className = 'tgroup';
                 for (const panel of mine) {
                     const button = tabButton(panel.title, panel.id === active, panel.id);
+                    // 旧 `99b-layer.js:73`：工作台那一枚带 `new` 类（旧版把新台面标出来·样式给它一份字重）。
+                    if (panel.id === 'desk') {
+                        button.classList.add('new');
+                    }
                     if (panel.desc !== undefined && panel.desc !== '') {
                         button.title = panel.desc;
                     }
