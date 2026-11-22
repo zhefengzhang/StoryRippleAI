@@ -22,6 +22,10 @@ interface Args {
     tol: number;
     wait: number;
     outDir: string;
+    /** 取图前要跑的脚本（可多次 `--act`）：用来进子页面／开抽屉／展开目录这种状态态。 */
+    acts: string[];
+    /** 整屏差异百分比阈值（超过就退出码 1·当闸门用）。 */
+    max: number;
 }
 
 function parseArgs(argv: readonly string[]): Args {
@@ -39,6 +43,11 @@ function parseArgs(argv: readonly string[]): Args {
         tol: Number(get('tol', '24')),
         wait: Number(get('wait', '2500')),
         outDir: path.join(root, get('out', 'tmp/uidiff')),
+        acts: argv.reduce<string[]>(
+            (acc, item, index) => (item === '--act' ? [...acc, argv[index + 1] ?? ''] : acc),
+            []
+        ),
+        max: Number(get('max', '1')),
     };
     if (args.old === '' || args.new === '') {
         throw new Error(
@@ -168,6 +177,11 @@ async function shoot(url: string, outPng: string, args: Args): Promise<void> {
         await send('Page.navigate', { url });
         await loaded;
         await delay(args.wait);
+        // 状态态对照：先按 `--act` 把子页面／抽屉／展开态跑出来，再取图（两边同一串动作·不然比的是不同屏）。
+        for (const act of args.acts) {
+            await send('Runtime.evaluate', { expression: act, awaitPromise: true, returnByValue: true });
+            await delay(400);
+        }
         const shot = await send('Page.captureScreenshot', {
             format: 'png',
             captureBeyondViewport: false,
@@ -192,7 +206,7 @@ async function shoot(url: string, outPng: string, args: Args): Promise<void> {
 }
 
 /** 逐像素比：通道最大差 > 容差算不同；同时出横带分布与热图。 */
-function compare(oldImg: Image, newImg: Image, tol: number, heatPath: string): void {
+function compare(oldImg: Image, newImg: Image, tol: number, heatPath: string): number {
     const width = Math.max(oldImg.width, newImg.width);
     const height = Math.max(oldImg.height, newImg.height);
     if (oldImg.width !== newImg.width || oldImg.height !== newImg.height) {
@@ -263,6 +277,10 @@ function compare(oldImg: Image, newImg: Image, tol: number, heatPath: string): v
                 .padStart(5)}% ${bar}`
         );
     }
+    const hot = ranked.filter((row) => row.pct > 1);
+    console.log(
+        `行段超 1% 的段数：${hot.length}${hot.length > 0 ? `（超的段：${hot.map((row) => `${row.index * bandRows}-${(row.index + 1) * bandRows - 1}`).join(' ')}）` : ''}`
+    );
     console.log(`热图（旧图压暗·差异标红）：${heatPath}`);
     const cols = diffInCol
         .map((count, index) => ({ index, count: count ?? 0, pct: ((count ?? 0) / (totalInCol[index] ?? 1)) * 100 }))
@@ -278,6 +296,7 @@ function compare(oldImg: Image, newImg: Image, tol: number, heatPath: string): v
                 .padStart(5)}% ${bar}`
         );
     }
+    return (diff / total) * 100;
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -287,4 +306,8 @@ const oldPng = path.join(args.outDir, `old-${tag}.png`);
 const newPng = path.join(args.outDir, `new-${tag}.png`);
 await shoot(args.old, oldPng, args);
 await shoot(args.new, newPng, args);
-compare(decodePng(oldPng), decodePng(newPng), args.tol, path.join(args.outDir, `diff-${tag}.png`));
+const pct = compare(decodePng(oldPng), decodePng(newPng), args.tol, path.join(args.outDir, `diff-${tag}.png`));
+if (pct > args.max) {
+    console.log(`✗ 整屏差异 ${pct.toFixed(2)}% 超过阈值 ${args.max}%（这一屏没对平·退出码 1 当闸门用）`);
+    process.exitCode = 1;
+}
