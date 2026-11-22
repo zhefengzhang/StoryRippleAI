@@ -61,7 +61,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     for (const seed of plan.seeds) {
         const abs = ctx.handle.absOf(seed.relPath);
         mkdirSync(path.dirname(abs), { recursive: true });
-        await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true }));
+        await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
     }
     const regAbs = ctx.handle.dataFileOf('books');

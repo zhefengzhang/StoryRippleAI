@@ -19,6 +19,7 @@ import { isOpenNote, noteBindRequestSchema, sessionBindRequestSchema, slicesOfDa
 import {
     assembleSessionsSlice,
     atomicWriteLf,
+    BoundedLru,
     defaultJsonStyle,
     digest,
     nowStamp,
@@ -36,8 +37,25 @@ function emptyPartition(): SessionPartitionFile {
     return { schema: 'note-sessions-v1', bound: '', sessions: [], archived: [], updatedAt: '' };
 }
 
+/** 按分区聚合的批注计数缓存（判 9）：每次全量重扫所有章批注是「随章数线性增长」的那类·
+ *  键＝各章批注件的 `mtimeMs:size` 拼串（改一笔即换键·不手工失效）。 */
+const noteCountCache = new BoundedLru<Map<string, SessionCounts>>({
+    maxEntries: 4,
+    maxBytes: 1024 * 1024,
+    bytesOf: (counts) => counts.size * 128,
+});
+
 /** 全书批注按分区聚合的计数（键 `''`＝未绑定·旧基线 `sess_counts(all_notes())` 同口径）。 */
 async function noteCountsBySid(ctx: ServerContext): Promise<Map<string, SessionCounts>> {
+    const stampParts: string[] = [];
+    for (const chapter of ctx.registry.chaptersOf('note')) {
+        stampParts.push(`${chapter}=${await ctx.store.stampOf('note', chapter)}`);
+    }
+    const stamp = stampParts.join(';');
+    const cached = noteCountCache.get(stamp);
+    if (cached !== undefined) {
+        return cached;
+    }
     const counts = new Map<string, SessionCounts>();
     for (const chapter of ctx.registry.chaptersOf('note')) {
         const notes: ChapterNotesFile = (await ctx.store.readKindRaw('note', chapter)).value;
@@ -53,6 +71,7 @@ async function noteCountsBySid(ctx: ServerContext): Promise<Map<string, SessionC
             counts.set(sid, row);
         }
     }
+    noteCountCache.set(stamp, counts);
     return counts;
 }
 

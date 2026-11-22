@@ -29,17 +29,19 @@ export function toLf(text: string): string {
     return text.replace(/\r\n?/g, '\n');
 }
 
-/** 数据件的排版样式（缩进单位与末尾换行）。
+/** 数据件的排版样式（缩进单位、末尾换行、换行种类·判 5 补第三样）。
  *  写回要照件里原有的样式，不套一个固定值：本书章件在盘上是 1 空格缩进（Python `json.dumps(indent=1)`），
  *  会话请求与偏好是 2 空格——统一按 2 空格写回去会把整份文件重排·版本库 diff 成倍爆量
- *  （与「落盘不得给旧条目添默认字段」同一条口径·计划 §九）。 */
+ *  （与「落盘不得给旧条目添默认字段」同一条口径·计划 §九）。换行同理：`可视化/数据/书目.json` 是 CRLF，
+ *  无条件折成 LF 会让整份逐行 diff。 */
 export interface JsonStyle {
     indent: number;
     trailingNewline: boolean;
+    eol: '\n' | '\r\n';
 }
 
-/** 没得参照时的样式（旧 Python 基线 `json.dumps(indent=2)` 的写法）。 */
-export const defaultJsonStyle: JsonStyle = { indent: 2, trailingNewline: true };
+/** 没得参照时的样式（新建件＝旧 Python 基线的写法：2 空格＋末尾换行＋LF）。 */
+export const defaultJsonStyle: JsonStyle = { indent: 2, trailingNewline: true, eol: '\n' };
 
 /** 从件里现有文本读样式（读不出来按旧 Python 基线的写法：2 空格＋末尾换行）。 */
 export function detectJsonStyle(text: string): JsonStyle {
@@ -53,13 +55,28 @@ export function detectJsonStyle(text: string): JsonStyle {
             break;
         }
     }
-    return { indent: indent > 0 && indent <= 8 ? indent : 2, trailingNewline: text.endsWith('\n') };
+    const crlf = (text.match(/\r\n/g) ?? []).length;
+    const bareLf = (text.match(/(?<!\r)\n/g) ?? []).length;
+    return {
+        indent: indent > 0 && indent <= 8 ? indent : 2,
+        trailingNewline: text.endsWith('\n'),
+        eol: crlf > 0 && crlf >= bareLf ? '\r\n' : '\n',
+    };
 }
 
-/** 数据件的 JSON 写法（按样式缩进＋末尾 LF）。 */
+/** 按文本自己的换行种类落盘：件里是 CRLF 就维持 CRLF（否则逐行 diff），没有 CR 就一律 LF（本书 LF 口径）。 */
+export function matchWrittenEol(text: string): string {
+    if (!text.includes('\r\n')) {
+        return text.replace(/\r/g, '');
+    }
+    return text.replace(/(?<!\r)\n/g, '\r\n');
+}
+
+/** 数据件的 JSON 写法（按样式缩进＋按样式的换行种类与末尾换行）。 */
 export function renderJson(value: unknown, style: JsonStyle = defaultJsonStyle): string {
     const text = JSON.stringify(value, null, style.indent);
-    return style.trailingNewline ? `${text}\n` : text;
+    const withTail = style.trailingNewline ? `${text}\n` : text;
+    return style.eol === '\r\n' ? withTail.replace(/\n/g, '\r\n') : withTail;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -135,7 +152,7 @@ export async function atomicWriteLf(
     text: string,
     options: AtomicWriteOptions = {}
 ): Promise<AtomicWriteResult> {
-    const content = toLf(text);
+    const content = matchWrittenEol(text);
     await mkdir(path.dirname(absPath), { recursive: true });
     const backupAbs = await backupExisting(absPath, options);
     const tmpAbs = `${absPath}.tmp-${process.pid}-${Date.now()}`;

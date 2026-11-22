@@ -176,6 +176,11 @@ export class JsonDataStore {
         return { absPath, relPath, raw, parsed, style: detectJsonStyle(text) };
     }
 
+    /** 件的「改过没有」标记（`mtimeMs:size`·缺件＝'missing'）：跨请求的现算结果缓存拿它做键（判 9）。 */
+    public stampOf(kind: JsonDataFileKind, chapter?: string): Promise<string> {
+        return this._stampOf(this._handle.dataFileOf(kind, chapter));
+    }
+
     private async _stampOf(absPath: string): Promise<string> {
         try {
             const info = await stat(absPath);

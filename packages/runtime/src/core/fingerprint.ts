@@ -103,7 +103,9 @@ export function sha1Hex12(text: string): string {
     return sha1Bytes(new TextEncoder().encode(text)).slice(0, 12);
 }
 
-/** 与 `json.dumps(x, ensure_ascii=False, sort_keys=True)` 同形（键排序·分隔符 `", "`／`": "`）。 */
+/** 与 `json.dumps(x, ensure_ascii=False, sort_keys=True)` 同形（键按码点排序·分隔符 `", "`／`": "`·
+ *  值为 `undefined` 的键跳过·数字按 Python `repr` 写法）。
+ *  三处分叉都是现场难查的那种：两侧指纹不一致只会表现为「每笔写回都 409」·所以宁可在这一处一次改齐。 */
 export function canonicalJson(value: unknown): string {
     if (value === null) {
         return 'null';
@@ -119,12 +121,22 @@ export function canonicalJson(value: unknown): string {
     if (type === 'string') {
         return JSON.stringify(value);
     }
-    if (typeof value === 'number' || typeof value === 'boolean') {
-        return String(value);
+    if (typeof value === 'number') {
+        return pyNumber(value);
+    }
+    if (typeof value === 'boolean') {
+        return value ? 'true' : 'false';
     }
     if (type === 'object') {
         const source = value as Record<string, unknown>;
-        const keys = Object.keys(source).sort();
+        const keys: string[] = [];
+        for (const key of Object.keys(source)) {
+            // zod 的 `z.object` 会把缺省字段显式写成 `undefined`·Python 侧那份数据里根本没这个键。
+            if (source[key] !== undefined) {
+                keys.push(key);
+            }
+        }
+        keys.sort(compareKeysByCodePoint);
         const parts: string[] = [];
         for (const key of keys) {
             parts.push(JSON.stringify(key) + ': ' + canonicalJson(source[key]));
@@ -132,6 +144,49 @@ export function canonicalJson(value: unknown): string {
         return '{' + parts.join(', ') + '}';
     }
     return 'null';
+}
+
+/** Python `repr` 的数字写法：整数原样；非整数按 Python 的选形规则（指数 < -4 或 >= 16 走科字计数·
+ *  指数补足两位：`1e-05`、`1.5e-07`、`1e+21`·不是 JS 的 `0.00001`、`1.5e-7`）；`-0` 回 `-0.0`。
+ *  说明：JSON 里的 `1.0` 与 `1` 在 JS 侧都是整数 1、分不出来（`1e16` 这类也一样）——
+ *  所以登记件里禁浮点（`npm run audit:data` 会拦·判 4 的两手：这一处尽量同尺＋闸门不让它出现）。 */
+function pyNumber(value: number): string {
+    if (Object.is(value, -0)) {
+        return '-0.0';
+    }
+    if (Number.isInteger(value)) {
+        return String(value);
+    }
+    const scientific = value.toExponential();
+    const parts = scientific.split('e');
+    const powerText = parts[1] ?? '0';
+    const power = Number(powerText);
+    if (power < -4 || power >= 16) {
+        const negative = powerText.startsWith('-');
+        const digits = (negative ? powerText.slice(1) : powerText).padStart(2, '0');
+        return `${parts[0]}e${negative ? '-' : '+'}${digits}`;
+    }
+    return String(value);
+}
+
+/** 按码点逐点比（Python `sort_keys` 就是码点序）；JS 默认按 UTF-16 码元比·遇到屏外字符（带代理对）会排不一样。
+ *  不拆数组·直接按索引走·这是热路径（每段每拍都要算指纹）。 */
+function compareKeysByCodePoint(a: string, b: string): number {
+    if (a === b) {
+        return 0;
+    }
+    let ia = 0;
+    let ib = 0;
+    while (ia < a.length && ib < b.length) {
+        const ca = a.codePointAt(ia) ?? 0;
+        const cb = b.codePointAt(ib) ?? 0;
+        if (ca !== cb) {
+            return ca < cb ? -1 : 1;
+        }
+        ia += ca > 0xffff ? 2 : 1;
+        ib += cb > 0xffff ? 2 : 1;
+    }
+    return a.length - ia - (b.length - ib);
 }
 
 /** 实体内容指纹（12 位·写回守卫与变更流共用一份算法）。出口处颁品牌（§8.3）。 */

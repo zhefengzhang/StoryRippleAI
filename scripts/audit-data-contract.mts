@@ -124,6 +124,21 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
     }
 }
 
+/** 找出件文里的浮点字面量（最多报三个）：看的是原文不是解析后的值——`1.0` 解析后就成整数了。 */
+function findFloatTokens(text: string): string[] {
+    const found: string[] = [];
+    for (const match of text.matchAll(/[:,[]\s*(-?\d+\.\d+(?:[eE][-+]?\d+)?|-?\d+(?:\.\d+)?[eE][-+]?\d+)/g)) {
+        const token = match[1];
+        if (token !== undefined && !found.includes(token)) {
+            found.push(token);
+        }
+        if (found.length >= 3) {
+            break;
+        }
+    }
+    return found;
+}
+
 async function main(): Promise<void> {
     const args = parseArgs(process.argv.slice(2));
     const projectRoot = args.get('project');
@@ -168,13 +183,23 @@ async function main(): Promise<void> {
         for (const fileAbs of found) {
             const rel = path.relative(projectRoot, fileAbs).split(path.sep).join('/');
             counters.checked += 1;
+            const text = readFileSync(fileAbs, 'utf8');
             let raw: unknown;
             try {
-                raw = JSON.parse(readFileSync(fileAbs, 'utf8'));
+                raw = JSON.parse(text);
             } catch (error) {
                 counters.badFiles.add(rel);
                 counters.badLines.push(`${rel}｜${entry.kind}：JSON 解析失败 ${String(error)}`);
                 continue;
+            }
+            // 判 4：登记件里出现浮点数就报——`1.0` 在 JS 侧读成整数 1，两侧规范化出的字节不同，
+            // 表现是「每笔写回都 409」（现场难查）。现在真实数据里 0 个，这道闸门是防「顺手存个 1.0」。
+            const floatTokens = findFloatTokens(text);
+            if (floatTokens.length > 0) {
+                counters.badFiles.add(rel);
+                counters.badLines.push(
+                    `${rel}｜${entry.kind}：登记件里有浮点数（跨语言指纹会分叉）：${floatTokens.join('、')}`
+                );
             }
             const parsed = schema.safeParse(raw);
             if (parsed.success === false) {
@@ -187,7 +212,9 @@ async function main(): Promise<void> {
     for (const [key, row] of rows.slice(0, showAll ? rows.length : 24)) {
         console.log(`✗ ${key} ×${row.count}｜${row.message}｜例 ${row.sample}`);
     }
-    if (showAll || counters.registryIssues > 0) {
+    // 解析失败与浮点这类只进 `badLines`（不进按契约问题归类的聚合表）·有就要看得见，
+    // 不然闸门报了却不印（`--full` 之外的默认输出会漏掉它们）。
+    if (showAll || counters.badLines.length > 0 || counters.registryIssues > 0) {
         for (const line of counters.badLines) {
             console.log(`  ${line}`);
         }

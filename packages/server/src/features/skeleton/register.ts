@@ -31,7 +31,9 @@ export async function skeletonSlice(ctx: ServerContext, chapterRaw: string): Pro
         return null;
     }
     const read = await ctx.store.readKind('skeleton', chapter);
-    return assembleSkeletonSlice({ chapter, skeleton: read.value });
+    const slice = assembleSkeletonSlice({ chapter, skeleton: read.value });
+    // 锁的取样基准＝件里原物（与写回侧 `digest(current)` 同一份·判 2／D-32）。
+    return { ...slice, rev: digest((await ctx.store.readKindRaw('skeleton', chapter)).value) };
 }
 
 /** 归一后的候选（写回结果直接回给页面·省一次重取）。 */

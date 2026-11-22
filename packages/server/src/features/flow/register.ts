@@ -27,7 +27,21 @@ export async function flowSlice(ctx: ServerContext, chapterRaw: string): Promise
         return null;
     }
     const read = await ctx.store.readKind('flow', chapter);
-    return assembleFlowSlice({ chapter, flow: read.value });
+    const slice = assembleFlowSlice({ chapter, flow: read.value });
+    // 锁的取样基准＝件里原物（与写回侧同一份·判 2／D-32）：视图套过契约默认值，
+    // 件里缺可选字段时两份指纹不同，页面带来的 `rev` 会永远 409。
+    const rawTasks = new Map(
+        (await ctx.store.readKindRaw('flow', chapter)).value.steps
+            .flatMap((step) => step.tasks)
+            .map((task) => [task.tid, task] as const)
+    );
+    return {
+        ...slice,
+        steps: slice.steps.map((step) => ({
+            ...step,
+            tasks: step.tasks.map((task) => ({ ...task, h: flowTaskHash(rawTasks.get(task.tid) ?? task) })),
+        })),
+    };
 }
 
 /** 翻一条事务状态（旧基线 `set_flowstep` 同口径·守卫与写盘在这里）。 */
