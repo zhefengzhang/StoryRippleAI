@@ -69,7 +69,8 @@ function aliasPlugin(external: readonly string[] = []): { name: string; setup(bu
  *  样式顺序：`ink`＝旧平台纸墨令牌与纸面（逐像素移植·与旧件逐字节相同）→`tokens`＝新平台侧别名与补齐→
  *  `legacy-1/2/3`＝旧 `layer.css` 的三段（逐像素移植·拼回与旧件逐字节相同·拆件不重排不改一个字节）→
  *  再往后才是新平台自己写的几件（过渡期里它们还盖在旧样式上面·每一屏对照完就把那一屏的自家规则摘掉）。
- *  交付仍是一份 `ui.css`——中心文件不随功能增长（§十七 1）·拼接顺序＝令牌在前、窄屏覆盖仍在后。 */
+ *  交付仍是一份 `ui.css`——中心文件不随功能增长（§十七 1）·拼接顺序照旧平台那一份的层叠次序
+ *  （外壳 CSS → `layer.css` 三段 → `ink.css`·ink 在后压住前两组·自家功能件排最后）。 */
 const staticRows: readonly { from: string | readonly string[]; to: string }[] = [
     { from: 'packages/ui/index.html', to: 'dist/index.html' },
     {
@@ -77,11 +78,11 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
         from: [
             'packages/ui/src/styles/shell-legacy-1.css',
             'packages/ui/src/styles/shell-legacy-2.css',
-            'packages/ui/src/styles/ink.css',
             'packages/ui/src/styles/tokens.css',
             'packages/ui/src/styles/legacy-1.css',
             'packages/ui/src/styles/legacy-2.css',
             'packages/ui/src/styles/legacy-3.css',
+            'packages/ui/src/styles/ink.css',
             'packages/ui/src/styles/base.css',
             'packages/ui/src/styles/bridge.css',
             'packages/ui/src/styles/review.css',
