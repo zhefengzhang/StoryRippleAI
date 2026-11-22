@@ -138,11 +138,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         trigger.className = `tab tdrop${active !== '' ? ' on' : ''}`;
         trigger.setAttribute('aria-haspopup', 'true');
         trigger.append(document.createTextNode(label));
-        if (active !== '') {
-            const cur = document.createElement('em');
-            cur.textContent = `· ${panels.find((panel) => panel.id === active)?.title ?? ''}`;
-            trigger.append(cur);
-        }
+        // 旧版分组钮不带当前子屏名（只一个下拉角）·带了会把 `#tabs` 拉宽（几何对平量出来的）。
         const caret = document.createElement('i');
         caret.className = 'car';
         caret.setAttribute('aria-hidden', 'true');

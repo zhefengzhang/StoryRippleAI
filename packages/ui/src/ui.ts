@@ -263,18 +263,22 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     const section = document.createElement('section');
     section.className = 'win on';
     section.dataset.w = panel.id;
-    const head = document.createElement('div');
-    head.className = panel.headClass ?? 'winhead';
-    if (panel.renderHead !== undefined) {
-        panel.renderHead(head);
-    } else {
-        const title = document.createElement('h2');
-        title.textContent = panel.title;
-        head.append(title);
-    }
     const body = document.createElement('div');
     body.id = 'body';
-    section.append(head, body);
+    if (panel.noHead !== true) {
+        // 旧平台屏头＝`<div class="winhead …">`（台面是 `winhead desk-head`·`99b-layer.js:1325`）：`headClass` 只补额外类名。
+        const head = document.createElement('div');
+        head.className = panel.headClass === undefined ? 'winhead' : `winhead ${panel.headClass}`;
+        if (panel.renderHead !== undefined) {
+            panel.renderHead(head);
+        } else {
+            const title = document.createElement('h2');
+            title.textContent = panel.title;
+            head.append(title);
+        }
+        section.append(head);
+    }
+    section.append(body);
     stage.replaceChildren(section);
     panel.mount(body, ctx);
     current = panel;

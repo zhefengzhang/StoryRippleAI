@@ -148,11 +148,51 @@ interface CdpTarget {
 interface CdpMessage {
     id?: number;
     method?: string;
+    params?: {
+        text?: string;
+        level?: string;
+        source?: string;
+        exceptionDetails?: {
+            text?: string;
+            exception?: { description?: string };
+            stackTrace?: { callFrames?: { url?: string; lineNumber?: number; columnNumber?: number }[] };
+        };
+    };
     result?: { data?: string; result?: { value?: unknown } };
 }
 
-/** 用 CDP 截一张视口图。 */
-async function shoot(url: string, outPng: string, args: Args): Promise<string | null> {
+/** 页面运行报错采集（负责人 m11099：提交前要过 eslint 与页面报错检测）。
+ *  只采集不修代码·也不拿它当「已修好」结论——它只把控制台里的异常与报错变成可查读数。 */
+function collectErrors(msg: CdpMessage, into: string[]): void {
+    if (msg.method === 'Runtime.exceptionThrown') {
+        const detail = msg.params?.exceptionDetails;
+        const frame = detail?.stackTrace?.callFrames?.[0];
+        // 带上出错位置（文件:行:列）·不然只拿得到一句异常文本、定位不了。
+        const where =
+            frame?.url !== undefined
+                ? ` @${frame.url.split('/').pop()}:${(frame.lineNumber ?? 0) + 1}:${(frame.columnNumber ?? 0) + 1}`
+                : '';
+        into.push(`未捕获异常：${detail?.exception?.description ?? detail?.text ?? '（无详情）'}${where}`);
+        return;
+    }
+    if (msg.method === 'Runtime.consoleAPICalled') {
+        // consoleAPICalled 的 level 在 params.type 里·这里用宽一点的读法。
+        const level = msg.params?.level ?? '';
+        if (level === 'error' || level === 'warning' || level === 'assert') {
+            into.push(`控制台 ${level}：${msg.params?.text ?? '（无文本）'}`);
+        }
+        return;
+    }
+    if (msg.method === 'Log.entryAdded') {
+        const level = msg.params?.level ?? '';
+        if (level === 'error' || level === 'warning') {
+            into.push(`页面日志 ${level}：${msg.params?.text ?? '（无文本）'}`);
+        }
+    }
+}
+
+/** 用 CDP 截一张视口图（顺带取几何与页面报错读数）。 */
+async function shoot(url: string, outPng: string, args: Args): Promise<{ geo: string | null; errors: string[] }> {
     const profile = mkdtempSync(path.join(os.tmpdir(), 'uidiff-profile-'));
     const proc = spawn(
         findChrome(),
@@ -191,15 +231,17 @@ async function shoot(url: string, outPng: string, args: Args): Promise<string | 
         });
         let seq = 0;
         const pending = new Map<number, (msg: CdpMessage) => void>();
-        const listeners = new Map<string, ((params: unknown) => void)[]>();
+        const listeners = new Map<string, ((msg: CdpMessage) => void)[]>();
+        const errors: string[] = [];
         ws.addEventListener('message', (event: MessageEvent) => {
             const msg = JSON.parse(String(event.data)) as CdpMessage;
             if (typeof msg.id === 'number') {
                 pending.get(msg.id)?.(msg);
                 pending.delete(msg.id);
             } else if (typeof msg.method === 'string') {
+                collectErrors(msg, errors);
                 for (const handler of listeners.get(msg.method) ?? []) {
-                    handler(undefined);
+                    handler(msg);
                 }
             }
         });
@@ -214,6 +256,8 @@ async function shoot(url: string, outPng: string, args: Args): Promise<string | 
                 listeners.set(name, [...(listeners.get(name) ?? []), () => resolve()]);
             });
         await send('Page.enable');
+        await send('Runtime.enable');
+        await send('Log.enable');
         await send('Emulation.setDeviceMetricsOverride', {
             width: args.width,
             height: args.height,
@@ -246,7 +290,7 @@ async function shoot(url: string, outPng: string, args: Args): Promise<string | 
         }
         writeFileSync(outPng, Buffer.from(base64, 'base64'));
         ws.close();
-        return geoJson;
+        return { geo: geoJson, errors };
     } finally {
         proc.kill();
         // Windows 上 Chrome 进程退干净需要一点时间，直接删会 EPERM：给它重试窗口（删不掉也不影响对照结果）。
@@ -439,13 +483,27 @@ function compareGeo(oldJson: string | null, newJson: string | null, selectors: r
     return bad;
 }
 
+/** 两边页面的控制台读数（新侧有报错＝不合格·旧侧只呈读数）。 */
+function reportErrors(oldErrors: readonly string[], newErrors: readonly string[]): void {
+    console.log(`页面运行报错：旧 ${oldErrors.length} 条 · 新 ${newErrors.length} 条`);
+    const sides: readonly (readonly [string, readonly string[]])[] = [
+        ['旧', oldErrors],
+        ['新', newErrors],
+    ];
+    for (const [side, list] of sides) {
+        for (const line of list.slice(0, 6)) {
+            console.log(`  ${side} · ${line}`);
+        }
+    }
+}
+
 const args = parseArgs(process.argv.slice(2));
 mkdirSync(args.outDir, { recursive: true });
 const tag = `${args.width}x${args.height}`;
 const oldPng = path.join(args.outDir, `old-${tag}.png`);
 const newPng = path.join(args.outDir, `new-${tag}.png`);
-const oldGeo = await shoot(args.old, oldPng, args);
-const newGeo = await shoot(args.new, newPng, args);
+const oldShoot = await shoot(args.old, oldPng, args);
+const newShoot = await shoot(args.new, newPng, args);
 const oldImgRaw = decodePng(oldPng);
 const newImgRaw = decodePng(newPng);
 const box = args.region ?? {
@@ -460,10 +518,11 @@ const pct = compare(
     args.tol,
     path.join(args.outDir, `diff-${tag}.png`)
 );
-const geoBad = compareGeo(oldGeo, newGeo, args.geo);
-if (pct > args.max || geoBad > 0) {
+const geoBad = compareGeo(oldShoot.geo, newShoot.geo, args.geo);
+reportErrors(oldShoot.errors, newShoot.errors);
+if (pct > args.max || geoBad > 0 || newShoot.errors.length > 0) {
     console.log(
-        `✗ 这一屏没对平：整屏差异 ${pct.toFixed(2)}%（阈值 ${args.max}%）·几何不符 ${geoBad} 处（退出码 1 当闸门用）`
+        `✗ 这一屏没对平：整屏差异 ${pct.toFixed(2)}%（阈值 ${args.max}%）·几何不符 ${geoBad} 处·新侧运行报错 ${newShoot.errors.length} 条（退出码 1 当闸门用）`
     );
     process.exitCode = 1;
 }

@@ -466,6 +466,8 @@ export function createReadPanel(): PanelModule {
     return {
         id: 'read',
         title: '阅读',
+        // 旧平台阅读屏没有屏头（只有一条 `.rd-bar` 在屏内）。
+        noHead: true,
         // 正文与章清单都是按章取（面板自己走 store·不把带章号的切片登记成预取片）。
         slices: [],
         writes: ['POST /api/note'],

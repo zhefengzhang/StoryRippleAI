@@ -51,6 +51,9 @@ export interface PanelModule {
     /** 不在顶栏列出（仍可深链直达）：合成屏（工作台三面）把成员面收进自己的页签里。 */
     readonly navHidden?: boolean;
 
+    /** 这一屏没有屏头（旧平台阅读屏就是直接进 `#body`·只有一条 `.rd-bar` 在屏内）。 */
+    readonly noHead?: boolean;
+
     mount(host: HTMLElement, ctx: UiContext): void;
 
     /** 屏头类名（旧平台台面屏头是 `.winhead.desk-head`·只放选章条）。不填＝`.winhead`。 */
