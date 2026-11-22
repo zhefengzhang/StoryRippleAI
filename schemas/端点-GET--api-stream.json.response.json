@@ -21,6 +21,7 @@
         "state",
         "notes",
         "sessions",
+        "sessreq",
         "assets",
         "foreshadow",
         "library",

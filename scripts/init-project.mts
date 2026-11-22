@@ -86,8 +86,7 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '平台',
-        // 写回口尚未迁到新平台（旧平台＝`POST /api/sessreq`）。
-        note: '旧平台写回口＝POST /api/sessreq（未迁）',
+        writeApi: 'POST /api/sessreq',
     },
     {
         kind: 'noteSession',

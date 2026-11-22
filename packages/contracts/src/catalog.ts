@@ -32,7 +32,7 @@ import {
     reviewResolutionSchema,
 } from './review';
 import { chapterSkeletonFileSchema, skeletonOptionViewSchema, skeletonSliceSchema } from './skeletonFile';
-import { sessReqFileSchema } from './sessreqFile';
+import { sessReqCountsSchema, sessReqFileSchema, sessReqRowViewSchema, sessReqSliceSchema } from './sessreqFile';
 import { sessionPartitionFileSchema, sessionRowViewSchema, sessionsSliceSchema } from './sessionsFile';
 import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
 
@@ -58,6 +58,9 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '偏好切片', schema: prefsSliceSchema },
     { group: '数据件', name: '会话分区', schema: sessionPartitionFileSchema },
     { group: '数据件', name: '会话请求', schema: sessReqFileSchema },
+    { group: '投影', name: '会话请求行', schema: sessReqRowViewSchema },
+    { group: '投影', name: '会话请求计数', schema: sessReqCountsSchema },
+    { group: '投影', name: '会话请求切片', schema: sessReqSliceSchema },
     { group: '投影', name: '正文行', schema: proseRowViewSchema },
     { group: '投影', name: '正文切片', schema: proseSliceSchema },
     { group: '投影', name: '拍行', schema: beatRowViewSchema },

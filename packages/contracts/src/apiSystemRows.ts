@@ -18,6 +18,7 @@ import { projectSliceSchema } from './project';
 import { prefsSliceSchema } from './prefsFile';
 import { foreshadowSliceSchema, foreshadowWriteRequestSchema, foreshadowWriteResultSchema } from './foreshadowFile';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
+import { sessReqSliceSchema, sessReqWriteRequestSchema, sessReqWriteResultSchema } from './sessreqFile';
 
 export const apiSystemRows = [
     {
@@ -32,6 +33,32 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/system/register.ts',
         usecase: 'systemHealth',
         note: '进程读数（含 rssBytes）·只作现场证据',
+    },
+    {
+        key: 'GET /api/sessreq',
+        route: '/api/sessreq',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: sessReqSliceSchema,
+        writes: [],
+        slices: ['sessreq'],
+        handler: 'packages/server/src/features/sessreq/register.ts',
+        usecase: 'sessReqSlice',
+        note: '页面交给会话去落的件的台账·等的回件到没到现算（不存第二份）',
+    },
+    {
+        key: 'POST /api/sessreq',
+        route: '/api/sessreq',
+        method: 'POST',
+        guard: 'rev',
+        req: sessReqWriteRequestSchema,
+        res: sessReqWriteResultSchema,
+        writes: ['sessreq'],
+        slices: ['sessreq', 'chapters'],
+        handler: 'packages/server/src/features/sessreq/register.ts',
+        usecase: 'writeSessReqQueue',
+        note: '整份替换（页面是这一件的唯一写入方·AI 会话不得代写）·同内容不重写·队列指纹不符回 409',
     },
     {
         key: 'GET /api/project',

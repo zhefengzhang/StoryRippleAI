@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "items": {
+      "maxItems": 24,
+      "type": "array",
+      "items": {}
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "items",
+    "rev",
+    "force"
+  ],
+  "additionalProperties": false
+}

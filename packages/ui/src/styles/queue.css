@@ -1,0 +1,184 @@
+/* 会话请求屏＝台账行一块一块（页面交给创作会话去落的件·回件到没到是现算的派生态） */
+
+.panel-sessreq {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* 汇总行的读数各自成块：窄屏下换行落在读数之间（不把「队列指纹 3f2a…」拆到两行） */
+.panel-sessreq .panel-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+
+.sq-stat {
+    white-space: nowrap;
+}
+
+.sq-search {
+    flex: 0 0 auto;
+    width: 220px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+
+/* 加一条的表单：一行控件排开，窄屏换行 */
+/* `hidden` 属性会被下面的 `display: flex` 盖掉（CSS 优先级高于 UA 的 `[hidden]`）——显式让位 */
+.sq-form[hidden] {
+    display: none;
+}
+
+.sq-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.sq-form-kind,
+.sq-form-name,
+.sq-form-title,
+.sq-form-expect,
+.sq-form-expectid {
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+}
+
+.sq-form-name {
+    width: 150px;
+}
+
+.sq-form-title {
+    width: 150px;
+}
+
+.sq-form-expect {
+    flex: 1 1 200px;
+    min-width: 160px;
+}
+
+.sq-form-expectid {
+    width: 150px;
+}
+
+.sq-body {
+    display: flex;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sq-row {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+/* 行头与详情各占左格·动作钮在右格垂直居中（不要拖到第三行、把行顶高） */
+.sq-head,
+.sq-detail {
+    grid-column: 1;
+    min-width: 0;
+}
+
+.sq-row:focus,
+.sq-row:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.sq-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sq-kind {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.sq-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.sq-chip {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.chip-sent {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.chip-manual {
+    border-color: var(--warn);
+    color: var(--warn);
+}
+
+.chip-bad {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.chip-met {
+    border-color: var(--ok);
+    color: var(--ok);
+}
+
+.sq-at {
+    flex: 0 0 auto;
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sq-detail {
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.sq-acts {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+}

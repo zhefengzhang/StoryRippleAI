@@ -3,6 +3,7 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
+      "default": 1,
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -17,6 +18,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "id": {
+            "default": "",
+            "type": "string"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -26,7 +31,8 @@
               "world",
               "asset",
               "skel",
-              "choice"
+              "choice",
+              "design"
             ]
           },
           "name": {
@@ -38,27 +44,85 @@
             "type": "string"
           },
           "at": {
+            "default": 0,
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
           },
           "state": {
+            "default": "sent",
+            "type": "string",
+            "enum": [
+              "sent",
+              "manual",
+              "failed",
+              "timeout"
+            ]
+          },
+          "base": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expect": {
+            "default": "",
+            "type": "string"
+          },
+          "expectId": {
+            "default": "",
+            "type": "string"
+          },
+          "sid": {
+            "default": "",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "type": "string"
+          },
+          "ask": {
+            "default": "",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "type": "string"
+          },
+          "who": {
             "default": "",
             "type": "string"
           }
         },
         "required": [
+          "id",
           "kind",
           "name",
           "title",
           "at",
-          "state"
+          "state",
+          "base",
+          "expect",
+          "expectId",
+          "sid",
+          "note",
+          "ask",
+          "reason",
+          "who"
         ],
         "additionalProperties": {}
       }
     }
   },
   "required": [
+    "schemaVersion",
     "updatedAt",
     "items"
   ],
