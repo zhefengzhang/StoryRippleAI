@@ -193,7 +193,8 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
             ...(force ? { force: true } : {}),
         }).then(() => {
             ctx.notify(`事务 ${task.tid} → ${stateLabels[next]}（已写回流程件）`);
-            return load(true);
+            // 写回后必须重取＋重画：不重画就只当没反府·再点一下拿的是旧指纹→必撞 409（负责人 m12576 报的那条）。
+            return load(true).then(() => onData());
         });
     }
 
@@ -225,7 +226,10 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
             ...(force ? { force: true } : {}),
         }).then(() => {
             ctx.notify(`事务 ${task.tid} 的证据已写回流程件`);
-            return load(true).then(() => true);
+            return load(true).then(() => {
+                onData();
+                return true;
+            });
         });
     }
 
