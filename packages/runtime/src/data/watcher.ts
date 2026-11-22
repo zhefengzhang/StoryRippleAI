@@ -67,9 +67,16 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
     /** 结算一个路径：比对指纹，决定吞掉、忽略、还是广播外部改动。 */
     const settle = (absPath: string): void => {
         timers.delete(absPath);
+        // 目录不是数据件：Windows 在子档新建/改名时会连报一条「父目录 change」，
+        // 跟着计入 `ignored` 会把读数弄成看不出真对不上的那些，这里直接不收。
+        if (isDirectory(absPath)) {
+            return;
+        }
         const kind: DataFileKind | null = options.registry.kindOf(absPath);
         if (kind === null) {
             counters.ignored += 1;
+            // 登记目录里出现认不出的路径 = 登记与扫描口径对不上，留一行可查（不静默）。
+            options.logger.info('登记外，忽略', { path: absPath });
             return;
         }
         const stamp = stampOf(absPath);
@@ -91,10 +98,12 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
         // 先比再判 previous，否则本进程第一次写某件会被当成外部改动刷第二遍。
         if (sameContentAsOurWrite(absPath)) {
             counters.self += 1;
+            options.logger.debug('扫盘看到自写，已吞', { path: absPath, kind });
             return;
         }
         publish(kind, 'external');
         counters.external += 1;
+        options.logger.info('扫盘认到外部改动', { path: absPath, kind });
     };
 
     /** 内容指纹与落盘那一刻记下的那一份比（同一处算·这一处比）。 */
@@ -146,6 +155,15 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
         schedule(path.join(dirAbs, filename));
     };
 
+    /** 目录事件不算数据件改动（Windows 报子档变动时会带一条父目录 change）。 */
+    const isDirectory = (absPath: string): boolean => {
+        try {
+            return statSync(absPath).isDirectory();
+        } catch {
+            return false;
+        }
+    };
+
     const stampOf = (absPath: string): string | null => {
         try {
             const stat = statSync(absPath);
@@ -176,10 +194,17 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
                     const handle = watch(dir.dirAbs, { recursive: dir.recursive }, listener);
                     watchers.push(handle);
                     counters.dirs += 1;
+                    options.logger.info('挂上监听', { dir: dir.dirAbs, recursive: dir.recursive });
                 } catch {
-                    const handle = watch(dir.dirAbs, listener);
-                    watchers.push(handle);
-                    counters.dirs += 1;
+                    // 递归监听起不来（平台或权限差异）：退回单层并显性记一笔，别静默少挂（§0.2 ②）。
+                    try {
+                        const handle = watch(dir.dirAbs, listener);
+                        watchers.push(handle);
+                        counters.dirs += 1;
+                        options.logger.warn('递归监听没起来，退回单层监听', { dir: dir.dirAbs });
+                    } catch {
+                        options.logger.warn('这一登记目录没挂上监听', { dir: dir.dirAbs });
+                    }
                 }
             }
             counters.settled = tracked.stats().entries;

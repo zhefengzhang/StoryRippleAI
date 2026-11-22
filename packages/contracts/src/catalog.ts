@@ -17,6 +17,7 @@ import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './
 import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
 import { foreshadowRowViewSchema } from './foreshadowFile';
+import { libraryCountRowSchema, libraryFileViewSchema, libraryRowSchema, librarySliceSchema } from './libraryFile';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
 import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
@@ -85,6 +86,10 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '资产索引行', schema: assetIndexRowSchema },
     { group: '投影', name: '资产列表切片', schema: assetListSliceSchema },
     { group: '投影', name: '资产卡', schema: assetCardViewSchema },
+    { group: '投影', name: '文库行', schema: libraryRowSchema },
+    { group: '投影', name: '文库计数', schema: libraryCountRowSchema },
+    { group: '投影', name: '文库切片', schema: librarySliceSchema },
+    { group: '投影', name: '文库单文', schema: libraryFileViewSchema },
     { group: '投影', name: '伏笔行', schema: foreshadowRowViewSchema },
     { group: '投影', name: '书目切片', schema: booksSliceSchema },
     { group: '投影', name: '书目行', schema: bookRowViewSchema },

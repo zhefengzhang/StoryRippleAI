@@ -18,6 +18,7 @@ export const sliceKeys = [
     'assets',
     'foreshadow',
     'prefs',
+    'library',
 ] as const;
 export type SliceKey = (typeof sliceKeys)[number];
 
@@ -68,13 +69,14 @@ const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     books: ['books', 'chapters'],
     prefs: ['prefs'],
     asset: ['assets'],
-    /** md 载体（世界观／规则／索引／标准）的读器未迁（P3／P4）→ 暂无切片可刷；
-     *  端点与切片同批加，不加只能广播事件的空名（判 6）。 */
-    worldview: [],
+    /** md 载体（世界观／规则本体／规则索引／写作标准库）接文库切片（生产端点＝`GET /api/library`）。
+     *  判 6 摘掉空映射时立的口径是「端点与切片同批加」——这一批就是那一批：watcher 认出这四类被平台外改过，
+     *  现在真能刷到屏上（否则就是「写回生效但页面不刷」那种看起来做完了的缺口）。 */
+    worldview: ['library'],
     foreshadow: ['foreshadow'],
-    rules: [],
-    ruleIndex: [],
-    standard: [],
+    rules: ['library'],
+    ruleIndex: ['library'],
+    standard: ['library'],
 };
 
 /** 改这一类数据件该刷哪些切片（服务端 publish 与页面 store 读同一份）。 */

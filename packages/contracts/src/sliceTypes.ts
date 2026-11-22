@@ -9,6 +9,7 @@ import type { ChapterStatusSlice } from './chapterStatus';
 import type { BeatsSlice } from './design';
 import type { FlowSlice } from './flow';
 import type { ForeshadowSlice } from './foreshadowFile';
+import type { LibrarySlice } from './libraryFile';
 import type { NotesSlice } from './notes';
 import type { PrefsSlice } from './prefsFile';
 import type { ProjectSlice } from './project';
@@ -36,4 +37,5 @@ export interface SliceTypeMap {
     assets: AssetListSlice;
     foreshadow: ForeshadowSlice;
     prefs: PrefsSlice;
+    library: LibrarySlice;
 }

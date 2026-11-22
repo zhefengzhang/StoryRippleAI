@@ -16,6 +16,12 @@ import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from 
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
 import { projectSliceSchema } from './project';
 import { prefsSliceSchema } from './prefsFile';
+import {
+    libraryFileRequestSchema,
+    libraryFileViewSchema,
+    libraryRequestSchema,
+    librarySliceSchema,
+} from './libraryFile';
 import { foreshadowSliceSchema, foreshadowWriteRequestSchema, foreshadowWriteResultSchema } from './foreshadowFile';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
 import { sessReqSliceSchema, sessReqWriteRequestSchema, sessReqWriteResultSchema } from './sessreqFile';
@@ -195,6 +201,35 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/asset/register.ts',
         usecase: 'assetCard',
         note: '点开一份资产档才读全文（带全文指纹 rev）·越界与不在资产库前缀＝拒（按 path 取单档·不是切片生产者）',
+    },
+    {
+        key: 'GET /api/library',
+        scope: 'project',
+        route: '/api/library',
+        method: 'GET',
+        guard: 'none',
+        req: libraryRequestSchema,
+        res: librarySliceSchema,
+        writes: [],
+        slices: ['library'],
+        handler: 'packages/server/src/features/library/register.ts',
+        usecase: 'librarySlice',
+        note: 'md 载体清单（世界观设定／四份规则本体／规则索引／写作标准库）·只给索引（标题行·尺寸·mtime）·筛与分页在服务端',
+    },
+    {
+        key: 'GET /api/libraryfile',
+        scope: 'project',
+        route: '/api/libraryfile',
+        method: 'GET',
+        guard: 'none',
+        req: libraryFileRequestSchema,
+        res: libraryFileViewSchema,
+        writes: [],
+        // 单文读取不是切片生产者（C-03）：`library` 只由 `GET /api/library` 出。
+        slices: [],
+        handler: 'packages/server/src/features/library/register.ts',
+        usecase: 'libraryFile',
+        note: '点开一份 md 才读全文（带全文指纹 rev·写回时带它做 409）·范内＝登记里的 md 载体目录',
     },
     {
         key: 'GET /api/sessions',

@@ -21,6 +21,7 @@ export * from './booksFile';
 export * from './sessreqFile';
 export * from './assetFile';
 export * from './foreshadowFile';
+export * from './libraryFile';
 export * from './project';
 export * from './apiViews';
 export * from './chapterStatus';

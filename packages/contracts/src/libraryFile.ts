@@ -1,0 +1,77 @@
+/** md 载体读链（世界观设定／规则本体／规则索引／写作标准库）＝文库切片的形状（§十七 2·判 6）。
+ *  使用时机：`GET /api/library`（清单）与 `GET /api/libraryfile`（点开一份才读全文）；
+ *            这四类在 `slicesOfDataFileByKind` 里原先都是 `[]`——watcher 认出外部改动也没片可刷（判 8 落地后
+ *            核查会话指出这是「写回生效但页面不刷」的那一格），这一片把它们接上。
+ *  限制：单文读取不是切片生产者（C-03·`slices: []`）；资产库另有一屏（`assets` 片）不进这一片；
+ *        写回（改一份 md／删一份 md）不在本文件里，见 §九 的写回口径。 */
+import { z } from 'zod';
+import { contentHashSchema } from './ids';
+
+/** 文库覆盖的 md 种类＝登记里除 `asset`／`foreshadow` 之外的 md 载体（那两类各有自己的屏与切片）。 */
+export const libraryKinds = ['worldview', 'rules', 'ruleIndex', 'standard'] as const;
+export type LibraryKind = (typeof libraryKinds)[number];
+
+/** 种类守卫（筛选参数先过这一关）。 */
+export function isLibraryKind(raw: unknown): raw is LibraryKind {
+    return typeof raw === 'string' && (libraryKinds as readonly string[]).includes(raw);
+}
+
+/** 清单行：只给索引（标题行与字数点开才读·§十七 5 索引与正文分离）。 */
+export const libraryRowSchema = z.object({
+    /** 项目内相对路径（posix 写法·也是单文读取的入参）。 */
+    path: z.string().min(1),
+    kind: z.enum(libraryKinds),
+    /** 文件名（不带目录）。 */
+    name: z.string().min(1),
+    /** 一级与二级标题（最多 40 条·给「这一份里有什么」的可见索引）。 */
+    heads: z.array(z.string()),
+    size: z.number().int().nonnegative(),
+    mtimeMs: z.number().int().nonnegative(),
+});
+export type LibraryRow = z.infer<typeof libraryRowSchema>;
+
+/** 按种类的计数写成行（不写成动态键·§十七 3）。 */
+export const libraryCountRowSchema = z.object({
+    kind: z.enum(libraryKinds),
+    count: z.number().int().nonnegative(),
+});
+export type LibraryCountRow = z.infer<typeof libraryCountRowSchema>;
+
+export const librarySliceSchema = z.object({
+    ok: z.literal(true),
+    rows: z.array(libraryRowSchema),
+    /** 筛后总数（分页前）。 */
+    total: z.number().int().nonnegative(),
+    /** 全库按种类的计数（不受筛影响）。 */
+    counts: z.array(libraryCountRowSchema),
+    /** 清单指纹＝路径＋尺寸＋mtime 的现算值（写回与外部改动的对照用）。 */
+    rev: contentHashSchema,
+});
+export type LibrarySlice = z.infer<typeof librarySliceSchema>;
+
+export const libraryRequestSchema = z.object({
+    kind: z.enum(libraryKinds).optional(),
+    /** 按名称与标题筛（服务端筛·旧基线同口径）。 */
+    q: z.string().default(''),
+    offset: z.coerce.number().int().nonnegative().default(0),
+    limit: z.coerce.number().int().positive().max(1000).default(200),
+});
+/** 校过之后的服务端形（`z.coerce` 的**入参**是 `unknown`·这里要的是带默认值的输出形）。 */
+export type LibraryRequest = z.infer<typeof libraryRequestSchema>;
+
+/** 单文全文（点开才读）。`rev`＝全文指纹·写回时要带这一份做 409（判 2）。 */
+export const libraryFileViewSchema = z.object({
+    path: z.string().min(1),
+    kind: z.enum(libraryKinds),
+    text: z.string(),
+    lines: z.number().int().nonnegative(),
+    /** 正文字节数（不含 BOM·与清单行同一把尺）。 */
+    size: z.number().int().nonnegative(),
+    /** 件首有没有 BOM（本书 md 载体有的带·落盘要原样留着）。 */
+    bom: z.boolean(),
+    rev: contentHashSchema,
+});
+export type LibraryFileView = z.infer<typeof libraryFileViewSchema>;
+
+export const libraryFileRequestSchema = z.object({ path: z.string().min(1) });
+export type LibraryFileRequest = z.infer<typeof libraryFileRequestSchema>;

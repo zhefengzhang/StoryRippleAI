@@ -17,6 +17,7 @@ import { createStatePanel } from '@ui/state/statePanel';
 import { createNotesPanel } from '@ui/notes/notesPanel';
 import { createSessionsPanel } from '@ui/sessions/sessionsPanel';
 import { createSessReqPanel } from '@ui/sessreq/sessReqPanel';
+import { createLibraryPanel } from '@ui/library/libraryPanel';
 
 export function registerPanels(registry: PanelRegistry): void {
     registry.add(createProsePanel());
@@ -30,6 +31,7 @@ export function registerPanels(registry: PanelRegistry): void {
     registry.add(createSessionsPanel());
     registry.add(createSessReqPanel());
     registry.add(createAssetsPanel());
+    registry.add(createLibraryPanel());
     registry.add(createBooksPanel());
     registry.add(createPrefsPanel());
     registry.add(createForeshadowPanel());

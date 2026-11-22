@@ -30,6 +30,11 @@ export const consoleSink: LogSink = (record) => {
     }
     if (record.level === 'warn') {
         console.warn(formatScope(record.scope) + record.message, record.fields);
+        return;
+    }
+    // info 也落日志：启动与生命周期读数（挂了几个监听·刷了哪一片）是现场诊断要看的（§0.2 ②）·debug 不落。
+    if (record.level === 'info') {
+        console.info(formatScope(record.scope) + record.message, record.fields);
     }
 };
 

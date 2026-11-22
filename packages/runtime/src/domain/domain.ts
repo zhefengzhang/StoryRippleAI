@@ -35,3 +35,4 @@ export * from './design/assembleBeatDialogue';
 export * from './design/planDesignBeatWrite';
 export * from './design/planDesignDialogueWrite';
 export * from './design/rawBeatLookup';
+export * from './library/assembleLibrarySlice';

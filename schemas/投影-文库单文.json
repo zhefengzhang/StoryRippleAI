@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "worldview",
+        "rules",
+        "ruleIndex",
+        "standard"
+      ]
+    },
+    "text": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "bom": {
+      "type": "boolean"
+    },
+    "rev": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "path",
+    "kind",
+    "text",
+    "lines",
+    "size",
+    "bom",
+    "rev"
+  ],
+  "additionalProperties": false
+}
