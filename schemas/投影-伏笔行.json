@@ -23,10 +23,15 @@
       "enum": [
         "open",
         "advancing",
-        "closed"
+        "closed",
+        "voided"
       ]
     },
     "payoff": {
+      "default": "",
+      "type": "string"
+    },
+    "h": {
       "default": "",
       "type": "string"
     }
@@ -37,7 +42,8 @@
     "setup",
     "progress",
     "state",
-    "payoff"
+    "payoff",
+    "h"
   ],
   "additionalProperties": false
 }

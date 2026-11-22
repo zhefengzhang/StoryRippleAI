@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^F-\\d+$"
+          },
+          "content": {
+            "default": "",
+            "type": "string"
+          },
+          "setup": {
+            "default": "",
+            "type": "string"
+          },
+          "progress": {
+            "default": "",
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "advancing",
+              "closed",
+              "voided"
+            ]
+          },
+          "payoff": {
+            "default": "",
+            "type": "string"
+          },
+          "h": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "setup",
+          "progress",
+          "state",
+          "payoff",
+          "h"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "open": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "advancing": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "closed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "voided": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "skippedLines": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "rev": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "file",
+    "rows",
+    "open",
+    "advancing",
+    "closed",
+    "voided",
+    "skippedLines",
+    "rev"
+  ],
+  "additionalProperties": false
+}

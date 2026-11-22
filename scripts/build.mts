@@ -66,7 +66,7 @@ function aliasPlugin(external: readonly string[] = []): { name: string; setup(bu
 }
 
 /** 静态件拷贝表：`from` 可以给一份，也可以给多份（多份按声明顺序拼成一份交付件）。
- *  样式按功能域拆源件（`base`＝壳层与公共控件·`review`＝流程/状态/批注这类审阅与写回面·`library`＝骨架/会话/资产与 Markdown），
+ *  样式按功能域拆源件（`base`＝壳层与公共控件·`review`＝流程/状态/批注这类审阅与写回面·`library`＝骨架/会话/资产/书目/偏好与 Markdown·`foreshadow`＝伏笔面），
  *  交付仍是一份 `ui.css`——中心文件不随功能增长（§十七 1）·拼接顺序＝历史顺序（窄屏覆盖仍在后）。 */
 const staticRows: readonly { from: string | readonly string[]; to: string }[] = [
     { from: 'packages/ui/index.html', to: 'dist/index.html' },
@@ -76,6 +76,7 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
             'packages/ui/src/styles/base.css',
             'packages/ui/src/styles/review.css',
             'packages/ui/src/styles/library.css',
+            'packages/ui/src/styles/foreshadow.css',
         ],
     },
 ];

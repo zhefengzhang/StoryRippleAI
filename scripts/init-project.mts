@@ -126,6 +126,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'md',
         role: '真源',
         owner: '剧情总监',
+        writeApi: 'POST /api/foreshadow',
+        note: '页面翻标记／改条目文本／删一行（只页面同源·带那一行的指纹做 409·只改那一行其余字节原样）',
     },
     {
         kind: 'asset',

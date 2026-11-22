@@ -15,6 +15,7 @@ import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from 
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
 import { projectSliceSchema } from './project';
 import { prefsSliceSchema } from './prefsFile';
+import { foreshadowSliceSchema, foreshadowWriteRequestSchema, foreshadowWriteResultSchema } from './foreshadowFile';
 import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
 
 export const apiSystemRows = [
@@ -191,6 +192,32 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/prefs/register.ts',
         usecase: 'prefsSlice',
         note: '偏好档只读投影（节＋块·文字块与表格块分形画）·旧基线 `GET /api/prefs` 同口径；整文件写回未迁',
+    },
+    {
+        key: 'GET /api/foreshadow',
+        route: '/api/foreshadow',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: foreshadowSliceSchema,
+        writes: [],
+        slices: ['foreshadow'],
+        handler: 'packages/server/src/features/foreshadow/register.ts',
+        usecase: 'foreshadowSlice',
+        note: '伏笔账按列位解析（编号｜内容｜埋设位置｜当前进度｜回收指向）＋四态计数',
+    },
+    {
+        key: 'POST /api/foreshadow',
+        route: '/api/foreshadow',
+        method: 'POST',
+        guard: 'rev',
+        req: foreshadowWriteRequestSchema,
+        res: foreshadowWriteResultSchema,
+        writes: ['foreshadow'],
+        slices: ['foreshadow'],
+        handler: 'packages/server/src/features/foreshadow/register.ts',
+        usecase: 'writeForeshadow',
+        note: '翻标记／改条目文本／删一行（只页面同源·行指纹做 409·只动那一行·其余字节原样）',
     },
     {
         key: 'POST /api/sessions/bind',

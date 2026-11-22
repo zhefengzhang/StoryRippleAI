@@ -410,6 +410,7 @@ table.grid th {
 .bar-label {
     color: var(--ink-soft);
     font-size: 13px;
+    white-space: nowrap;
 }
 
 .chapter-picker {
