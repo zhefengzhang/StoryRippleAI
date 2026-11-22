@@ -2,7 +2,7 @@
  *  使用时机：导航选到「流程」时挂载；章名清单与其他面板共用同一个选择器（`common/chapterPicker`）。
  *  限制：这里只呈读数与翻状态（九步流程的事务状态只由负责人在页面上翻·AI 会话不改·§0.2）；
  *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
- *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待判·不适用不参与轮转）。 */
+ *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待验收·不适用不参与轮转）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -70,7 +70,7 @@ const stateLabels: Record<FlowState, string> = {
     done: '☑ 已做',
     partial: '◇ 部分',
     todo: '☐ 未做',
-    unknown: '? 待判',
+    unknown: '☐ 待验收',
     na: '— 不适用',
 };
 
@@ -178,7 +178,7 @@ const flowPanel: PanelModule = {
     slices: ['chapters'],
     writes: ['POST /api/flowstep'],
     keymap: [
-        { keys: 'Space（行焦点）', action: '翻这一条事务的状态：未做→部分→已做→待判（不适用不参与）' },
+        { keys: 'Space（行焦点）', action: '翻这一条事务的状态：未做→部分→已做→待验收（不适用不参与）' },
         { keys: 'E（行焦点）', action: '改这一条事务的证据（evidence）' },
     ],
 
@@ -211,7 +211,7 @@ const flowPanel: PanelModule = {
                 paint();
             });
             renderTasks(tasksHost, slice, selected, flip, editEvidence);
-            summary.textContent = `${slice.chapter} · 待你处理 ${slice.openTasks} · 待判 ${slice.unknownTasks} · 不适用 ${slice.naTasks} · 当前第 ${slice.currentStep} 步 · 设计已立 ${
+            summary.textContent = `${slice.chapter} · 待你处理 ${slice.openTasks} · 待验收 ${slice.unknownTasks} · 不适用 ${slice.naTasks} · 当前第 ${slice.currentStep} 步 · 设计已立 ${
                 slice.designState ? '是' : '否'
             } · 已入档 ${slice.archived ? '是' : '否'}`;
         };

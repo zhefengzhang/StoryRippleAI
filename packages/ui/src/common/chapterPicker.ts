@@ -39,7 +39,14 @@ export function createChapterPicker(
             handlers.push(handler);
         },
         load: async (onEmpty) => {
+            // 清单没回来之前不给一个空下拉：先挂一条说清在等什么（开屏不静默）。
+            const pending = document.createElement('option');
+            pending.textContent = '（取章清单中…）';
+            pending.value = '';
+            pending.disabled = true;
+            select.append(pending);
             const list = await store.loadAs('chapters', { params: { kind } });
+            select.replaceChildren();
             if (list.chapters.length === 0) {
                 if (onEmpty !== undefined) {
                     onEmpty(`登记里没有带章号占位的数据件种类「${kind}」`);

@@ -1,4 +1,4 @@
-/** 验收台账＝本章「哪些已判、哪些作废、哪些还待判」一眼看完（第十二屏·派生·不存第二份）。
+/** 验收台账＝本章「哪些已判、哪些作废、哪些还待验收」一眼看完（第十二屏·派生·不存第二份）。
  *  使用时机：整章验收与清账时（§0.3 验收流程）·正文面与剧情面的判定在这里汇成一张表。
  *  限制：生效态不在这里重算——服务端由正文切片与剧情切片拼出（单一来源·§十七 3）；
  *        判定钮写回走同一条 `POST /api/review`（只页面同源·条目锁实体指纹·§8.3）；
@@ -18,7 +18,7 @@ const filterLabels: Record<CheckFilter, string> = {
     all: '全部',
     judged: '已判',
     void: '作废待复核',
-    pending: '待判',
+    pending: '待验收',
     archived: '归档继承',
 };
 
@@ -213,8 +213,8 @@ export function createCheckPanel(): PanelModule {
                 const c = slice.counts;
                 const parts = [
                     slice.chapter,
-                    `段 ${c.paras}（已判 ${c.judgedParas}·待判 ${c.pendingParas}·归档 ${c.archivedParas}）`,
-                    `拍 ${c.beats}（已判 ${c.judgedBeats}·待判 ${c.pendingBeats}·归档 ${c.archivedBeats}）`,
+                    `段 ${c.paras}（已判 ${c.judgedParas}·待验收 ${c.pendingParas}·归档 ${c.archivedParas}）`,
+                    `拍 ${c.beats}（已判 ${c.judgedBeats}·待验收 ${c.pendingBeats}·归档 ${c.archivedBeats}）`,
                     `判定作废 ${c.voidCount}`,
                     ...slice.sourceCounts.map((row) => `${shortSourceLabels[row.source] ?? row.source} ${row.count}`),
                     `屏上 ${shown.length} 处`,

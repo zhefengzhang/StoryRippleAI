@@ -16,7 +16,7 @@
 }
 
 .flow-step:hover {
-    background: #eceff3;
+    background: var(--layer2);
 }
 
 .flow-step.active {
@@ -154,35 +154,35 @@
 
 .flow-flip {
     cursor: pointer;
-    border-color: #c9cfd7;
+    border-color: var(--line2);
 }
 
 .flow-flip:hover {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(47, 111, 235, 0.12);
+    box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .chip-done {
-    background: #e8f5ee;
+    background: var(--tint-ok);
     color: var(--ok);
-    border-color: #cfe8da;
+    border-color: var(--line-ok);
 }
 
 .chip-partial {
-    background: #fdf3e2;
+    background: var(--tint-warn);
     color: var(--warn);
-    border-color: #f2e2c6;
+    border-color: var(--line-warn);
 }
 
 .chip-todo {
-    background: #f2f4f7;
+    background: var(--wash2);
     color: var(--ink-soft);
 }
 
 .chip-unknown {
-    background: #eef2fe;
+    background: var(--tint-accent);
     color: var(--accent);
-    border-color: #d9e3fb;
+    border-color: var(--line-accent);
 }
 
 .chip-na {
@@ -375,7 +375,7 @@ table.grid.table-prefs {
 .filter-chip.active {
     border-color: var(--accent);
     color: var(--accent);
-    background: rgba(47, 111, 235, 0.08);
+    background: var(--wash);
 }
 
 .note-row {
@@ -464,7 +464,7 @@ table.grid.table-prefs {
     border-radius: 6px;
     padding: 5px 8px;
     font: inherit;
-    background: #ffffff;
+    background: var(--field);
     color: var(--ink);
 }
 
@@ -508,15 +508,15 @@ table.grid.table-prefs {
     font-size: 13px;
 }
 
-/* 主行动作（收口这一条＝这一屏最主要的动作·给它一层重色）。 */
+/* 主行动作（这一屏最主要的动作）：朱印描边·不堆重色（旧平台 `.act.pri` 同一档）。 */
 .act-btn.act-pri {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #ffffff;
+    background: transparent;
+    border-color: var(--seal);
+    color: var(--seal);
 }
 
 .act-btn.act-pri:hover {
-    background: #2a63d6;
+    background: var(--seal-soft);
 }
 
 /* 写回 409 后那道「已提醒过·仍要写入」（旧平台同一道）。 */

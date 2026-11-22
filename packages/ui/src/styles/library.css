@@ -260,7 +260,7 @@
     padding: 6px 10px;
     border: 1px solid var(--error);
     border-radius: 8px;
-    background: #fdecea;
+    background: var(--tint-todo);
     color: var(--error);
     font-size: 13px;
 }
@@ -407,7 +407,7 @@
 
 .asset-row.active {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(47, 111, 235, 0.15);
+    box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .asset-title {
@@ -470,7 +470,7 @@
 .md-body code {
     font-family: var(--mono);
     font-size: 12.5px;
-    background: #f3f5f8;
+    background: var(--layer2);
     padding: 1px 4px;
     border-radius: 4px;
 }
@@ -523,7 +523,7 @@
 .md-code {
     font-family: var(--mono);
     font-size: 12.5px;
-    background: #f3f5f8;
+    background: var(--layer2);
     padding: 10px 12px;
     border-radius: 8px;
     white-space: pre-wrap;
@@ -547,7 +547,7 @@
 }
 
 .md-table th {
-    background: #f3f5f8;
+    background: var(--layer2);
 }
 
 .md-link {

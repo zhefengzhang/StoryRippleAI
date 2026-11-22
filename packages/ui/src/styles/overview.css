@@ -80,7 +80,7 @@ table.grid.table-chapterstatus tbody tr:focus-visible {
     white-space: nowrap;
 }
 
-/* 欠账类列的非零值（待判／作废／未收口批注／九步待处理）标橙·一眼看出该去哪一章 */
+/* 欠账类列的非零值（待验收／作废／未收口批注／九步待处理）标橙·一眼看出该去哪一章 */
 .cs-warn {
     text-align: right;
     color: var(--warn);

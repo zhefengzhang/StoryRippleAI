@@ -83,7 +83,7 @@ export const reviewResolutionSchema = z.object({
 export type ReviewResolution = z.infer<typeof reviewResolutionSchema>;
 
 /** 验收台账的一行＝一个实体（段或拍）的判定切面（派生·不落盘·由正文切片与剧情切片拼出）。
- *  使用时机：负责人整章验收时一眼看完「哪些已判、哪些作废、哪些还待判」。
+ *  使用时机：负责人整章验收时一眼看完「哪些已判、哪些作废、哪些还待验收」。
  *  限制：这里不重算生效态——只把两面已有的解析结果汇到一处（单一来源·§十七 3）。 */
 export const checkRowViewSchema = z.object({
     kind: z.enum(['para', 'beat']),

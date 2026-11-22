@@ -171,7 +171,9 @@ const prosePanel: PanelModule = {
 
         function paint(): void {
             if (slice === null) {
-                body.replaceChildren();
+                body.replaceChildren(
+                    el('div', 'panel-empty', '取这一章的正文中…（每段指纹现算·验收生效态也是现切的）')
+                );
                 return;
             }
             let drift = 0;

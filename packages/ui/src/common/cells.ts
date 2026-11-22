@@ -14,12 +14,13 @@ export function el(tag: string, className?: string | null, text?: string | null)
     return node;
 }
 
-/** 生效态中文（派生态与显式态共用一张表）。 */
+/** 生效态中文：显式态那一档一字不差照旧平台那张表（`PARA_STATE`：☐ 待验收／◇ 处理中／☑ 已验收／✗ 驳回）·
+ *  派生态（归档继承）另给一档。 */
 export const stateLabels: Record<string, string> = {
-    pending: '待验收',
-    ok: '通过',
-    rejected: '退回',
-    processing: '处理中',
+    pending: '☐ 待验收',
+    ok: '☑ 已验收',
+    rejected: '✗ 驳回',
+    processing: '◇ 处理中',
     legacy: '归档继承',
 };
 

@@ -60,7 +60,7 @@ export function createChapterStatusPanel(): PanelModule {
             const bar = el('div', 'panel-bar');
             const debtChip = el('button', 'filter-chip', '只看有欠账的章');
             debtChip.setAttribute('type', 'button');
-            debtChip.title = '欠账＝还有待判或作废的判定、未收口批注，或九步没清完';
+            debtChip.title = '欠账＝还有待验收或作废的判定、未收口批注，或九步没清完';
             const search = document.createElement('input');
             search.type = 'search';
             search.className = 'cs-search';
@@ -153,13 +153,13 @@ export function createChapterStatusPanel(): PanelModule {
                     '字数',
                     '剧情',
                     '已判',
-                    '待判',
+                    '待验收',
                     '作废',
                     '归档',
                     '未收口批注',
                     '已收口批注',
                     '九步待处理',
-                    '九步待判',
+                    '九步待验收',
                     '状态件汇总',
                     '六件在位',
                 ]) {
@@ -205,7 +205,7 @@ export function createChapterStatusPanel(): PanelModule {
                         `字数 ${t.chars}`,
                         `拍 ${t.beats}`,
                         `已判 ${t.judged}`,
-                        `待判 ${t.pending}`,
+                        `待验收 ${t.pending}`,
                         `判定作废 ${t.voidCount}`,
                         `未收口批注 ${t.openNotes}`,
                         `九步欠账 ${t.flowOpen}`,
