@@ -284,7 +284,18 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             deps.liveClick();
         });
         const ai = aiButton(deps);
-        toolsHost.append(fsCtl, zoomCtl, live, ai);
+        // 显示钮（旧 `99b-layer.js:2544-2550`）：点一下才把顶栏那两组字号／缩放控件显出来（`#tools.showctl`）。
+        const ctl = document.createElement('button');
+        ctl.type = 'button';
+        ctl.className = 'act aab';
+        ctl.id = 'ctlbtn';
+        ctl.textContent = 'Aa';
+        ctl.title = '显示：字号与页面缩放';
+        ctl.addEventListener('click', () => {
+            toolsHost.classList.toggle('showctl');
+            ctl.classList.toggle('on');
+        });
+        toolsHost.append(fsCtl, zoomCtl, live, ai, ctl);
         setRailState();
     }
 
@@ -312,7 +323,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
 
     function render(): void {
         if (brandSub !== null) {
-            brandSub.textContent = `novel-platform · v${deps.version()}`;
+            brandSub.textContent = 'novel-creator · studio v1';
         }
         const book = document.getElementById('bkbtn');
         if (book !== null) {
