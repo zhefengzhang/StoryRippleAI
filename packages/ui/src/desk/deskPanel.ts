@@ -341,13 +341,8 @@ export function createDeskPanel(): PanelModule {
 
     /** 骨架面实例（懒建·骨架件状态、写盘与请落候选都在它那一侧）。 */
     function skelFace(context: UiContext): ReturnType<typeof createSkelFace> {
-        face ??= createSkelFace(context, () => chapter, beatFaceBody);
+        face ??= createSkelFace(context, () => chapter);
         return face;
-    }
-
-    /** 骨架面切到「已落成的逐拍」那一支时用的卡带（旧 `skFaceHtml()` 的 `skfill`·同一套拍卡）。 */
-    function beatFaceBody(): string {
-        return beatFaceHtml({ rows: beats, selIndex, open, parasByPid, hasBody, designState, chapter });
     }
 
     function attrIndex(target: HTMLElement, selector: string, dataKey: string): number {
@@ -399,7 +394,7 @@ export function createDeskPanel(): PanelModule {
         if (mode === 'skel') {
             await skelFace(ctx).load(force);
         }
-        face?.setBeats(beats.length);
+        face?.setBeats(beats);
         const prose = hasBody ? await ctx.store.loadAs('prose', { chapter, force }).catch(() => null) : null;
         lastProse = prose;
         paras = prose?.rows ?? [];

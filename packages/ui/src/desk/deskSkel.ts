@@ -5,7 +5,7 @@
  *        写盘只有两条（选定／撤回）且只页面同源（`POST /api/skeleton`·带骨架件指纹·409 走共用冲突提示条）；
  *        「请落候选」与「按选定填拍」走会话请求队列（不代写创作事实）；投递出口在插件侧半（P5）没接→状态记「转人工」；
  *        「把会话里的候选贴进来」这条通道未迁（要不要留这个双写入口等负责人裁）·卡照常摆但钮禁点并写明原因，不留假完成。 */
-import type { SkeletonChoiceWriteResult, SkeletonOptionView, SkeletonSlice } from '@contracts';
+import type { BeatRowView, SkeletonChoiceWriteResult, SkeletonOptionView, SkeletonSlice } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import type { UiContext } from '@ui/common/panelSlot';
 import { queueSessionRequest } from '@ui/common/sessReqQueue';
@@ -22,6 +22,10 @@ interface SkelState {
     /** 这一面看评审还是已落成的逐拍（旧 `skFaceHtml()` 的 `v`＝pick|fill）。 */
     faceView: 'pick' | 'fill';
     faceViewSet: boolean;
+    /** 设计件里已落成的拍（旧 `beats()`·用来对骨架拍落没落）。 */
+    design: readonly BeatRowView[];
+    /** 还没落成的骨架拍数（旧 `fillPlan().length`·决定 `skbar` 第二枚钮文案与要不要出条）。 */
+    unfilledCount: number;
     /** 取件失败的原文（看得见·不静默换空屏）。 */
     lastError: string;
 }
@@ -30,6 +34,7 @@ interface SkelHooks {
     pick(id: string): void;
     unpick(): void;
     requireOptions(): void;
+    refToChat(): void;
 }
 
 function optionOf(slice: SkeletonSlice, id: string): SkeletonOptionView | null {
@@ -70,11 +75,119 @@ function rowHtml(label: string, value: string): string {
     return value === '' ? '' : `<div class="sbk2-f"><i>${esc(label)}</i><span>${esc(value)}</span></div>`;
 }
 
-function sparkHtml(values: readonly number[]): string {
-    return `<span class="sbk2-spark">${values
-        .slice(0, 40)
-        .map((value) => `<i style="--w:${Math.round((Math.max(0, Math.min(5, value)) / 5) * 100)}%"></i>`)
-        .join('')}</span>`;
+/** 张力条（旧 `sparkHtml(tens, big)` 同一把尺：只画前 26 拍·`--h` 按 10＋n×18）。 */
+function sparkHtml(values: readonly number[], big: boolean = false): string {
+    const v = values.slice(0, 26);
+    if (v.length === 0) {
+        return `<span class="spark none${big ? ' big' : ''}" title="这份候选没给逐拍张力"></span>`;
+    }
+    return (
+        `<span class="spark${big ? ' big' : ''}" aria-hidden="true">` +
+        v
+            .map((x) => `<i style="--h:${Math.round(10 + Math.max(0, Math.min(5, Number(x) || 0)) * 18)}%"></i>`)
+            .join('') +
+        '</span>'
+    );
+}
+
+/** 旧 `beatKey()`：只留数字字母与汉字·小写（拿标题兜底对上设计件里的拍）。 */
+function beatKey(text: string): string {
+    return text.replace(/[^\u4e00-\u9fa50-9A-Za-z]/g, '').toLowerCase();
+}
+
+interface FillRow {
+    id: string;
+    did: string;
+    done: boolean;
+    title: string;
+    syn: string;
+    tension: number;
+}
+
+/** 「逐拍剧情」的行＝选定候选自带的全部拍对上设计件里的拍号（旧 `fillRows()` 同一套匹配：整号·尾号·标题）。 */
+function planRows(state: SkelState): FillRow[] {
+    const slice = state.slice;
+    const cid = slice?.choice?.id ?? '';
+    if (slice === null || cid === '') {
+        return [];
+    }
+    const sk = slice.options.find((item) => item.id === cid)?.beats ?? [];
+    if (sk.length === 0) {
+        return [];
+    }
+    const byKey = new Map<string, string>();
+    for (const row of state.design) {
+        byKey.set(row.beatId, row.beatId);
+        byKey.set(row.beatId.split('.').pop() ?? row.beatId, row.beatId);
+        const key = beatKey(row.title);
+        if (key !== '') {
+            byKey.set('t' + key, row.beatId);
+        }
+    }
+    const allDone = state.design.length >= sk.length;
+    return sk.map((beat) => {
+        const did =
+            byKey.get(beat.id) ??
+            byKey.get(beat.id.split('.').pop() ?? beat.id) ??
+            byKey.get('t' + beatKey(beat.title)) ??
+            '';
+        return {
+            id: beat.id,
+            did,
+            done: allDone || did !== '',
+            title: beat.title,
+            syn: beat.syn,
+            tension: beat.tension ?? 0,
+        };
+    });
+}
+
+/** 引用钮（旧 `aiBtnHtml()` 同一枚 svg）：把这一拍引到会话框。 */
+function aiBtnHtml(id: string): string {
+    return (
+        `<button class="act bi-ai" data-ai="${esc(id)}" type="button" title="把 ${esc(id)} 引用到会话框·直接说要怎么生成" aria-label="把 ${esc(id)} 引用到会话框">` +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M21 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4.5 4V6.5A2.5 2.5 0 0 1 6 4h12.5A2.5 2.5 0 0 1 21 6.5z"/></svg>AI</button>'
+    );
+}
+
+/** 逐拍剧情那一屏（旧 `fillBeatsHtml()`）：骨架里全部拍都列·没落成的给「创建剧情」·落成的给引用钮。 */
+function fillFaceHtml(state: SkelState): string {
+    const rows = planRows(state);
+    const cid = state.slice?.choice?.id ?? '';
+    const miss = rows.filter((row) => !row.done).length;
+    let h =
+        '<div class="dfill-h"><b>按选定骨架 ' +
+        esc(cid) +
+        '·共 ' +
+        rows.length +
+        ' 拍·' +
+        (miss > 0 ? `还缺 ${miss} 拍` : `已落成 ${rows.length} 拍`) +
+        '</b><span>骨架里已有梗概；没落成的逐拍把剧情与台本交给会话写，落成的可以直接点「AI」把这一拍引用到会话框接着提要求。</span>' +
+        (miss > 0 ? '<button class="act" data-fillall="1" type="button">整章交给会话补齐</button>' : '') +
+        '</div>';
+    for (const row of rows) {
+        const dots = Array.from(
+            { length: 5 },
+            (_unused, index) => `<i${index < row.tension ? ' class="on"' : ''}></i>`
+        ).join('');
+        const shown = row.done && row.did !== '' ? row.did : row.id;
+        h +=
+            `<div class="bitem fill${row.done ? ' done' : ''}" data-fillid="${esc(row.id)}">` +
+            '<header class="bi-h"><span class="bi-id">' +
+            esc(shown) +
+            '</span>' +
+            `<h4 class="bi-ti">${esc(row.title === '' ? '（骨架没给标题）' : row.title)}</h4>` +
+            `<span class="bi-tens" title="骨架给的张力 ${row.tension}/5">${dots}</span>` +
+            (row.done ? '<span class="bi-land">已落成</span>' : '') +
+            '<span class="bi-acts">' +
+            aiBtnHtml(shown) +
+            (row.done ? '' : `<button class="act pri" data-fill="${esc(row.id)}" type="button">创建剧情</button>`) +
+            '</span></header>' +
+            (row.syn === '' ? '' : `<div class="bi-syn"><span class="synv">${esc(row.syn)}</span></div>`) +
+            '</div>';
+    }
+    return h;
 }
 
 /** 骨架件里没有候选＝两张卡（旧 `sbEmptyHtml()`·贴文本那条通道这一版没接）。 */
@@ -173,7 +286,7 @@ function bodyHtml(state: SkelState): string {
             ? `<div class="sbk2-terms">${option.newTerms.map((term) => `<span>${esc(term)}</span>`).join('')}</div>`
             : '') +
         (option.tension.length > 0
-            ? `<div class="sbk2-tens"><i>张力</i>${sparkHtml(option.tension)}<em>峰 ${st.peak} · 均 ${st.avg}</em></div>`
+            ? `<div class="sbk2-tens"><i>张力</i>${sparkHtml(option.tension, true)}<em>峰 ${st.peak} · 均 ${st.avg}</em></div>`
             : '') +
         beats +
         acts +
@@ -207,7 +320,7 @@ function cmpHtml(state: SkelState): string {
     );
 }
 
-export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody: () => string) {
+export function createSkelFace(ctx: UiContext, chapterOf: () => string) {
     const state: SkelState = {
         slice: null,
         beatsCount: 0,
@@ -216,6 +329,8 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody
         view: 'list',
         faceView: 'pick',
         faceViewSet: false,
+        design: [],
+        unfilledCount: 0,
         lastError: '',
     };
 
@@ -286,19 +401,63 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody
         });
     }
 
+    /** 逐拍剧情：把没落成的那一拍交给会话（旧 `fillBeatDialog()` 走对话框·这一版直接进会话请求队列）。 */
+    async function askFillBeat(bid: string): Promise<void> {
+        const row = planRows(state).find((item) => item.id === bid);
+        if (row === undefined) {
+            return;
+        }
+        await queueSessionRequest(ctx, {
+            kind: 'beat',
+            name: chapterOf(),
+            title: `补拍 ${row.did !== '' ? row.did : row.id}`,
+            ask:
+                `请按已选定骨架 ${state.slice?.choice?.id ?? ''} 把这一拍的剧情梗概与台本写进设计件：${row.id}` +
+                `${row.title === '' ? '' : ' ' + row.title}（骨架给的梗概＝${row.syn === '' ? '没给' : row.syn}）`,
+            expect: `设计件里有 ${row.id} 这一拍`,
+        });
+    }
+
+    /** 整章交给会话补齐（旧 `designAsk()` 同一段话·只列前 12 拍）。 */
+    async function askFillAll(): Promise<void> {
+        const miss = planRows(state).filter((row) => !row.done);
+        if (miss.length === 0) {
+            return;
+        }
+        const cid = state.slice?.choice?.id ?? '';
+        await queueSessionRequest(ctx, {
+            kind: 'design',
+            name: chapterOf(),
+            title: `按骨架 ${cid} 补齐 ${miss.length} 拍`,
+            ask:
+                `请按已选定骨架 ${cid}，把这些拍的剧情梗概与台本写进设计件：` +
+                miss
+                    .slice(0, 12)
+                    .map((row) => `${row.id}${row.title === '' ? '' : ' ' + row.title}`)
+                    .join('、') +
+                (miss.length > 12 ? `…（共 ${miss.length} 拍）` : '') +
+                '。设计件里的拍按本章的批与拍编号（1.1、2.1…），顺序与标题对上骨架那一份就行。',
+            expect: '设计件补齐缺的拍',
+        });
+    }
+
     const hooks: SkelHooks = {
         pick: (id) => void writeSkel('choose', id),
         unpick: () => void writeSkel('unpick', ''),
         requireOptions: () => void askSkeletonOptions(),
+        refToChat: () =>
+            ctx.notify('把某一拍引用到会话框这条通道在插件侧半（P5）没接·可以先点「创建剧情」进会话请求队列', 'info'),
     };
 
     return {
         load,
-        setBeats(count: number): void {
-            state.beatsCount = count;
-            // 旧口径：已落成逐拍的默认看逐拍（`fill`），没落成才进评审台（`pick`）·手动切过就不再跟着改。
+        setBeats(rows: readonly BeatRowView[]): void {
+            state.design = rows;
+            state.beatsCount = rows.length;
+            state.unfilledCount = planRows(state).filter((row) => !row.done).length;
+            // 旧口径（`sbViewOf`）：选定已落账、骨架自带拍＝默认落到逐拍那一栅·手动切过就不再跟着改。
             if (!state.faceViewSet) {
-                state.faceView = count > 0 ? 'fill' : 'pick';
+                state.faceView = state.unfilledCount > 0 || rows.length > 0 ? 'fill' : 'pick';
             }
         },
         html(): string {
@@ -317,15 +476,19 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody
                 `<button class="act${state.view === 'cmp' ? ' on' : ''}" data-sbmode="cmp" type="button">对比 ${
                     slice.options.length
                 }</button></div>`;
+            const cid = slice.choice?.id ?? '';
             const bar =
-                '<div class="skbar"><span>骨架评审＝候选由剧情总监出、选型只由负责人判（每章一次）·选定后由剧情总监按它填拍。</span>' +
-                '<div class="sbk2-switch" role="group" aria-label="这一面看什么">' +
-                `<button class="act${state.faceView === 'pick' ? ' on' : ''}" data-skview="pick" type="button">骨架评审</button>` +
-                `<button class="act${state.faceView === 'fill' ? ' on' : ''}" data-skview="fill" type="button">${
-                    state.beatsCount > 0 ? `骨架详情 ${state.beatsCount}` : `待生成剧情 ${state.beatsCount}`
-                }</button></div></div>`;
+                slice.options.length === 0 || (cid === '' && state.unfilledCount === 0)
+                    ? ''
+                    : '<div class="skbar"><span>' +
+                      (state.faceView === 'fill' ? '' : '这里比候选、选一份；选完切到右边那栅逐拍生成剧情') +
+                      '</span><div class="sbk2-switch" role="group" aria-label="骨架面视图">' +
+                      `<button class="act${state.faceView === 'pick' ? ' on' : ''}" data-skview="pick" type="button" aria-pressed="${state.faceView === 'pick'}">骨架选择</button>` +
+                      `<button class="act${state.faceView === 'fill' ? ' on' : ''}" data-skview="fill" type="button" aria-pressed="${state.faceView === 'fill'}">${
+                          state.unfilledCount > 0 ? `待生成剧情 ${state.unfilledCount}` : `骨架详情 ${state.beatsCount}`
+                      }</button></div></div>`;
             if (state.faceView === 'fill') {
-                return `<div class="skface" data-skface="1">${bar}<div class="skfill">${fillBody()}</div></div>`;
+                return `${bar}<div class="skfill">${fillFaceHtml(state)}</div>`;
             }
             const head =
                 `<div class="sbk2-h"><span class="sbk2-badge ${badge.cls}">${esc(badge.text)}</span>` +
@@ -341,7 +504,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody
                     : state.view === 'cmp' && slice.options.length > 1
                       ? cmpHtml(state)
                       : bodyHtml(state);
-            return `<div class="skface" data-skface="1">${bar}<div class="sbk2" data-sbk2="1">${head}${look}${body}</div></div>`;
+            return `${bar}<div class="sbk2" data-sbk2="1">${head}${look}${body}</div>`;
         },
         /** 返回 true＝这一击已由骨架面处理（调用侧重画）。 */
         click(target: Element): boolean {
@@ -386,6 +549,19 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, fillBody
             }
             if (near('[data-sbunpick]') !== null) {
                 hooks.unpick();
+                return true;
+            }
+            const fillOne = near('[data-fill]');
+            if (fillOne !== null) {
+                void askFillBeat(String(fillOne.dataset['fill'] ?? ''));
+                return true;
+            }
+            if (near('[data-fillall]') !== null) {
+                void askFillAll();
+                return true;
+            }
+            if (near('[data-ai]') !== null) {
+                hooks.refToChat();
                 return true;
             }
             if (near('[data-sbreq]') !== null) {
