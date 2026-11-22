@@ -6,7 +6,6 @@ import type { StateSlice } from '@contracts';
 import { createChapterPicker } from '@ui/common/chapterPicker';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
-import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 function block(title: string, hint?: string): HTMLElement {
@@ -152,7 +151,7 @@ const statePanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-state');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker('state', ctx.chapter);
+        const picker = createChapterPicker(ctx.store, 'state', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的状态件', () => void loadState());
         bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
@@ -167,7 +166,7 @@ const statePanel: PanelModule = {
             }
             try {
                 const slice = await Promise.race([
-                    requestApi('GET /api/state', { chapter }),
+                    ctx.store.loadAs('state', { chapter, force: true }),
                     timeoutAfter(8000, '取状态超时'),
                 ]);
                 failure.clear();

@@ -9,11 +9,21 @@
     "title": {
       "default": "",
       "type": "string"
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
     "sid",
-    "title"
+    "title",
+    "rev",
+    "force"
   ],
   "additionalProperties": false
 }

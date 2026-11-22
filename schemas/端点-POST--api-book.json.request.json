@@ -19,11 +19,21 @@
         "type": "string"
       },
       "additionalProperties": {}
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
     "op",
-    "title"
+    "title",
+    "rev",
+    "force"
   ],
   "additionalProperties": false
 }

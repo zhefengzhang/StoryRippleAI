@@ -6,6 +6,7 @@
  *        品牌类型只由出口函数颁发，别处不得用 `as` 造品牌；一层一个具名入口，不用 `index.ts`（§7.4）。 */
 export * from './ids';
 export * from './slices';
+export * from './sliceTypes';
 export * from './events';
 export * from './review';
 export * from './prose';

@@ -26,6 +26,7 @@ import type { ServerContext } from '@server/context';
 import { beatsSlice } from '@server/features/beats/register';
 import { proseSlice } from '@server/features/prose/register';
 import { ClientRequestError } from '@server/http/errors';
+import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 
 /** 当前实体指纹（段＝正文现算·拍＝标题＋梗概＋台本）。找不到实体回空串。 */
@@ -56,6 +57,8 @@ async function entityHashOf(ctx: ServerContext, request: ReviewWriteRequest): Pr
 /** 写入一条判定（`state` 空＝撤销删键）·返回写入读数（页面据此就地刷新那一格）。 */
 export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteRequest): Promise<ReviewWriteResult> {
     const entityHash = await entityHashOf(ctx, request);
+    // 判 2：这一格的锁＝实体当前指纹（段＝正文文字·拍＝拍评审指纹）·不符又没强写＝409。
+    const forced = guardRev('这一格判定', request.rev, entityHash, request.force);
     const rawReview = ctx.store.exists('review', request.chapter)
         ? await ctx.store.readKindRaw('review', request.chapter)
         : null;
@@ -93,6 +96,7 @@ export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteR
             ident: request.ident,
             state: request.state,
             attempts: written.attempts,
+            force: forced,
         },
     });
     for (const slice of slicesOfDataFile('review')) {
@@ -110,6 +114,7 @@ export async function writeReviewEntry(ctx: ServerContext, request: ReviewWriteR
         entityHash,
         attempts: written.attempts,
         backupRel: written.backupAbs === null ? null : ctx.handle.relOf(written.backupAbs),
+        forced,
     };
 }
 

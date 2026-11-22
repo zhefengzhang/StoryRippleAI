@@ -55,12 +55,16 @@
         ],
         "additionalProperties": false
       }
+    },
+    "rev": {
+      "type": "string"
     }
   },
   "required": [
     "cur",
     "file",
-    "rows"
+    "rows",
+    "rev"
   ],
   "additionalProperties": false
 }

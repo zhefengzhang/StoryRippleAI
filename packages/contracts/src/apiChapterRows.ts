@@ -35,6 +35,7 @@ import { type EndpointContract } from './apiViews';
 export const apiChapterRows = [
     {
         key: 'GET /api/check',
+        scope: 'chapter',
         route: '/api/check',
         method: 'GET',
         guard: 'none',
@@ -48,6 +49,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/prose',
+        scope: 'chapter',
         route: '/api/prose',
         method: 'GET',
         guard: 'none',
@@ -61,6 +63,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/para',
+        scope: 'chapter',
         route: '/api/para',
         method: 'POST',
         guard: 'rev',
@@ -74,6 +77,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/beats',
+        scope: 'chapter',
         route: '/api/beats',
         method: 'GET',
         guard: 'none',
@@ -87,6 +91,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/beatdialogue',
+        scope: 'chapter',
         route: '/api/beatdialogue',
         method: 'GET',
         guard: 'none',
@@ -100,6 +105,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/design/beat',
+        scope: 'chapter',
         route: '/api/design/beat',
         method: 'POST',
         guard: 'rev',
@@ -113,6 +119,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/design/dialogue',
+        scope: 'chapter',
         route: '/api/design/dialogue',
         method: 'POST',
         guard: 'rev',
@@ -126,6 +133,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/skeleton',
+        scope: 'chapter',
         route: '/api/skeleton',
         method: 'GET',
         guard: 'none',
@@ -139,6 +147,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/skeleton',
+        scope: 'chapter',
         route: '/api/skeleton',
         method: 'POST',
         guard: 'rev',
@@ -152,6 +161,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/flow',
+        scope: 'chapter',
         route: '/api/flow',
         method: 'GET',
         guard: 'none',
@@ -165,6 +175,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/flowstep',
+        scope: 'chapter',
         route: '/api/flowstep',
         method: 'POST',
         guard: 'rev',
@@ -178,6 +189,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/state',
+        scope: 'chapter',
         route: '/api/state',
         method: 'GET',
         guard: 'none',
@@ -191,6 +203,7 @@ export const apiChapterRows = [
     },
     {
         key: 'GET /api/notes',
+        scope: 'chapter',
         route: '/api/notes',
         method: 'GET',
         guard: 'none',
@@ -204,6 +217,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/note/status',
+        scope: 'chapter',
         route: '/api/note/status',
         method: 'POST',
         guard: 'rev',
@@ -217,6 +231,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/note/edit',
+        scope: 'chapter',
         route: '/api/note/edit',
         method: 'POST',
         guard: 'rev',
@@ -230,6 +245,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/note',
+        scope: 'chapter',
         route: '/api/note',
         method: 'POST',
         guard: 'pageOrigin',
@@ -243,6 +259,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/note/delete',
+        scope: 'chapter',
         route: '/api/note/delete',
         method: 'POST',
         guard: 'rev',
@@ -256,6 +273,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/note/reply',
+        scope: 'chapter',
         route: '/api/note/reply',
         method: 'POST',
         guard: 'ownerSign',
@@ -269,6 +287,7 @@ export const apiChapterRows = [
     },
     {
         key: 'POST /api/review',
+        scope: 'chapter',
         route: '/api/review',
         method: 'POST',
         guard: 'pageOrigin',

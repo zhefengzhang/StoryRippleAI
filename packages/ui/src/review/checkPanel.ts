@@ -74,7 +74,7 @@ export function createCheckPanel(): PanelModule {
         mount(host: HTMLElement, ctx: UiContext): void {
             const wrap = el('div', 'panel-check');
             const bar = el('div', 'panel-bar');
-            const picker = createChapterPicker('body', ctx.chapter);
+            const picker = createChapterPicker(ctx.store, 'body', ctx.chapter);
             const filterBox = el('div', 'filter-group');
             const search = document.createElement('input');
             search.type = 'search';
@@ -117,6 +117,8 @@ export function createCheckPanel(): PanelModule {
                     kind: row.kind,
                     ident: row.ident,
                     state,
+                    // 判 2：锁＝台账行上带的实体现值指纹（与正文／剧情两面同一把尺）。
+                    rev: row.entityHash,
                     ...(force ? { force: true } : {}),
                 }).then(() => {
                     ctx.notify(`${row.label} → ${state === '' ? '撤销（交回继承链）' : stateLabels[state]}`);
@@ -230,7 +232,7 @@ export function createCheckPanel(): PanelModule {
                 summary.textContent = `${chapter} · 取台账中…`;
                 try {
                     slice = await Promise.race([
-                        requestApi('GET /api/check', { chapter }),
+                        ctx.store.loadAs('check', { chapter, force: true }),
                         timeoutAfter(8000, '取验收台账超时'),
                     ]);
                     paint();

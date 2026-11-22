@@ -209,6 +209,9 @@
     },
     "backupRel": {
       "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -216,7 +219,8 @@
     "chapter",
     "note",
     "attempts",
-    "backupRel"
+    "backupRel",
+    "forced"
   ],
   "additionalProperties": false
 }

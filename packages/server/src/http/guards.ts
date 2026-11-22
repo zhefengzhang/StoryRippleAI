@@ -1,39 +1,73 @@
 /** 页面同源守卫＝写回与判定类端点的门（只接受页面本身提交·AI 会话不得冒充负责人·与旧基线同一口径）。
  *  使用时机：契约表里 `guard: 'pageOrigin'` 或 `'rev'` 的端点在派发前过这里。
- *  限制：本地服务只走 http，同源判定按 `Origin` 对 `http://<host>`；无 `Origin` 时看 `Referer`；
- *        两个都没有＝不带页面信号的脚本（curl／会话里的请求）·一律拒（旧基线 `_from_page` 同口径：
- *        要看到页面信号才算·不然这道门只能拦住乱写的浏览器、拦不住本地脚本）；
+ *  限制（判 3）：启动时算好的允许源名单是凭据·**不信 `Host` 头**（那是客户端写的·
+ *        旧写法 `origin === 'http://' + host` 只要脚本带两个匹配的假头就能过）；
+ *        协议从 socket 或 `x-forwarded-proto` 推·不写死 http；
  *        拒绝必留痕＋日志（禁静默·§九）。 */
 import type { ServerContext } from '@server/context';
 import { errorEnvelope, sendJson } from '@server/http/respond';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Socket } from 'node:net';
 
-/** 这一笔是不是页面同源提交（要带页面信号：同源 `Origin` 或同源 `Referer`）。 */
-export function isPageOrigin(req: IncomingMessage): boolean {
-    const host = req.headers.host;
-    if (typeof host !== 'string' || host.length === 0) {
+/** 页面用的协议：本机直连看 socket（`http` 的 socket 没有 `encrypted` 这个属性·按 TLS 套接字形状判），
+ *  经反向代理看 `x-forwarded-proto`。 */
+function pageScheme(req: IncomingMessage): 'http' | 'https' {
+    const forwarded = req.headers['x-forwarded-proto'];
+    if (typeof forwarded === 'string' && forwarded.split(',')[0]?.trim() === 'https') {
+        return 'https';
+    }
+    const secure = (req.socket as Socket & { encrypted?: boolean }).encrypted === true;
+    return secure ? 'https' : 'http';
+}
+
+/** 这一笔是不是页面同源提交（判 3·三段判）：
+ *  ① `sec-fetch-site` 说这是跨站＝直接拒；
+ *  ② 有 `Origin` 就要落在启动时算出的允许源名单里（协议也要对）；
+ *  ③ 只有 `Referer` 时同样比对；两个都没有＝不带页面信号的脚本·一律拒。
+ *  说明：`sec-fetch-site: same-origin` 只当旁证、不单独放行——脚本能随手写这个头·单独放行反而把门松了。 */
+export function isPageOrigin(req: IncomingMessage, allowedOrigins: readonly string[]): boolean {
+    const site = req.headers['sec-fetch-site'];
+    if (typeof site === 'string' && site !== 'same-origin' && site !== 'none') {
         return false;
     }
-    const sameOrigin = `http://${host}`;
-    const origin = req.headers.origin;
-    if (typeof origin === 'string') {
-        return origin === sameOrigin;
+    const scheme = pageScheme(req);
+    if (
+        !matchesOrigin(req.headers.origin, allowedOrigins, scheme) &&
+        !matchesReferer(req.headers.referer, allowedOrigins, scheme)
+    ) {
+        return false;
     }
-    const referer = req.headers.referer;
-    if (typeof referer === 'string' && referer !== '') {
-        try {
-            return new URL(referer).origin === sameOrigin;
-        } catch {
-            return false;
-        }
+    return true;
+}
+
+/** `Origin` 头：有就要在名单里；没有（脚本）＝不算页面信号。 */
+function matchesOrigin(value: string | undefined, allowedOrigins: readonly string[], scheme: string): boolean {
+    if (typeof value !== 'string' || value === '') {
+        return false;
     }
-    // 无 `Origin` 也无 `Referer`：浏览器同源 POST 必带 `Origin`，不带页面信号的只可能是脚本。
-    return false;
+    return originInList(value, allowedOrigins, scheme);
+}
+
+/** `Referer` 头：只有它时同样比对（浏览器同源 POST 必带 `Origin`·只带 Referer 的是导航类请求）。 */
+function matchesReferer(value: string | undefined, allowedOrigins: readonly string[], scheme: string): boolean {
+    if (typeof value !== 'string' || value === '') {
+        return false;
+    }
+    return originInList(value, allowedOrigins, scheme);
+}
+
+function originInList(value: string, allowedOrigins: readonly string[], scheme: string): boolean {
+    try {
+        const parsed = new URL(value);
+        return parsed.protocol === `${scheme}:` && allowedOrigins.includes(parsed.origin);
+    } catch {
+        return false;
+    }
 }
 
 /** 不是页面同源＝写 403 信封并返回 true（调用方据此结束派发）。 */
 export function checkPageOrigin(req: IncomingMessage, res: ServerResponse, ctx: ServerContext): boolean {
-    if (isPageOrigin(req)) {
+    if (isPageOrigin(req, ctx.allowedOrigins)) {
         return false;
     }
     const fields = {

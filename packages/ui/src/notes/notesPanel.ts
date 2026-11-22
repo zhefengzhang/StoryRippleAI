@@ -46,7 +46,7 @@ const panel: PanelModule = {
         { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const picker = createChapterPicker('note', ctx.chapter);
+        const picker = createChapterPicker(ctx.store, 'note', ctx.chapter);
         const wrap = el('div', 'panel-notes');
         const bar = el('div', 'panel-bar');
         bar.append(el('span', 'panel-label', '章'), picker.node);
@@ -136,7 +136,7 @@ const panel: PanelModule = {
             summary.textContent = `${chapter} · 取批注中…`;
             try {
                 const slice = await Promise.race([
-                    requestApi('GET /api/notes', { chapter }),
+                    ctx.store.loadAs('notes', { chapter, force: true }),
                     timeoutAfter(8000, '取本章批注超时'),
                 ]);
                 rows = slice.rows;
@@ -195,6 +195,8 @@ const panel: PanelModule = {
                 return false;
             }
             try {
+                // 判 2：新建是往这份批注件里追加·锁＝件的现值指纹（本屏已取过·从 store 拿）。
+                const notesRev = (await ctx.store.loadAs('notes', { chapter })).rev;
                 const result = await requestApi('POST /api/note', {
                     chapter,
                     target: draft.target,
@@ -207,6 +209,7 @@ const panel: PanelModule = {
                     path: draft.path,
                     pid: draft.pid,
                     ...(draft.paraId === undefined ? {} : { paraId: draft.paraId }),
+                    rev: notesRev,
                 });
                 ctx.notify(`批注 #${result.note.id} 已落盘（新建只页面同源·id＝本章最大值＋1）`);
                 await loadNotes();
@@ -266,7 +269,14 @@ const panel: PanelModule = {
         /** 追加一条方案往来（只追加·不盖别人的回复·旧基线 `POST /api/notes/reply` 同口径）。 */
         async function replyRow(row: NoteRowView, by: string, text: string): Promise<void> {
             try {
-                const result = await requestApi('POST /api/note/reply', { chapter, noteId: row.id, by, text });
+                const result = await requestApi('POST /api/note/reply', {
+                    chapter,
+                    noteId: row.id,
+                    by,
+                    text,
+                    // 判 2：往来只动这一条条目·锁＝条目指纹（与状态／正文／删除同一把尺）。
+                    rev: row.h,
+                });
                 ctx.notify(
                     `批注 #${row.id} 已回一条（rid ${result.reply.rid}·署名 ${by}·写前已备份 ${
                         result.backupRel === '' ? '无' : result.backupRel

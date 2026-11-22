@@ -106,6 +106,9 @@
         ],
         "additionalProperties": false
       }
+    },
+    "rev": {
+      "type": "string"
     }
   },
   "required": [
@@ -113,7 +116,8 @@
     "ws",
     "file",
     "unbound",
-    "rows"
+    "rows",
+    "rev"
   ],
   "additionalProperties": false
 }

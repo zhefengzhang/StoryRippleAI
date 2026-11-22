@@ -10,6 +10,7 @@ import type {
     NoteCreateResult,
     NoteDeleteResult,
     NoteReplyResult,
+    NoteRow,
     NoteRowView,
     NotesSlice,
     NoteWriteResult,
@@ -23,6 +24,7 @@ import {
     toChapterRef,
 } from '@contracts';
 import type { ServerContext } from '@server/context';
+import { digest, noteHash } from '@runtime';
 import { ClientRequestError } from '@server/http/errors';
 import { isPageOrigin } from '@server/http/guards';
 import type { Router } from '@server/http/router';
@@ -36,12 +38,21 @@ export async function notesSlice(ctx: ServerContext, chapterRaw: string): Promis
         return null;
     }
     if (!ctx.store.exists('note', chapter)) {
-        return { chapter, rows: [], open: 0, closed: 0 };
+        return { chapter, rows: [], open: 0, closed: 0, rev: digest([]) };
     }
     const items: ChapterNotesFile = (await ctx.store.readKind('note', chapter)).value;
-    const rows: NoteRowView[] = items.map((note) => toView(note, chapter));
+    // 锁用件里原物（不是套上契约默认值的视图）·追加型与条目型写回都拿它对账·判 2：
+    // 视图上的 `h` 必须与写侧同一把尺——件里缺可选字段时（旧条目没写 `updated`/`replies`），
+    // 套上默认值的视图与件里原物指纹不同，会把页面自己带的 `rev` 顶成永远 409。
+    const rawItems: ChapterNotesFile = (await ctx.store.readKindRaw('note', chapter)).value;
+    const rawById = new Map<number, NoteRow>(rawItems.map((row) => [row.id, row]));
+    const rawRev = digest(rawItems);
+    const rows: NoteRowView[] = items.map((note) => ({
+        ...toView(note, chapter),
+        h: noteHash(rawById.get(note.id) ?? note),
+    }));
     const open = rows.filter((row) => row.open).length;
-    return { chapter, rows, open, closed: rows.length - open };
+    return { chapter, rows, open, closed: rows.length - open, rev: rawRev };
 }
 
 /** 处理器入口：body 再过一次写入契约（拿品牌与窄化·写回口宁可多校一次）。 */
@@ -101,7 +112,7 @@ function replyHandler(
             `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
         );
     }
-    return replyNote(ctx, parsed.data, isPageOrigin(req));
+    return replyNote(ctx, parsed.data, isPageOrigin(req, ctx.allowedOrigins));
 }
 
 export function register(router: Router, ctx: ServerContext): void {

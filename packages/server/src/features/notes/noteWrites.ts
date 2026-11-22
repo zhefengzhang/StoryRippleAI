@@ -23,6 +23,7 @@ import { slicesOfDataFile } from '@contracts';
 import {
     atomicWriteLf,
     defaultJsonStyle,
+    digest,
     nowStamp,
     noteHash,
     planNoteCreate,
@@ -34,6 +35,7 @@ import {
 } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
+import { guardRev } from '@server/http/revGuard';
 import { toView } from './noteView';
 
 /** 一笔批注写回要改的东西（状态与正文共用同一条链）。 */
@@ -181,6 +183,8 @@ export async function createNote(ctx: ServerContext, request: NoteCreateRequest)
         ? await ctx.store.readKindRaw('note', request.chapter)
         : null;
     const current: ChapterNotesFile = rawCreate === null ? [] : rawCreate.value;
+    // 判 2：新建是往件里追加·锁＝这份件的现值指纹（`GET /api/notes` 切片上的 `rev`）。
+    const forcedCreate = guardRev('这份批注件', request.rev, digest(current), request.force);
     const paras = request.target === 'para' ? await parasOf(ctx, request.chapter) : [];
     const assetExists = request.target === 'asset' ? fileInProject(ctx, request.path) : false;
     const plan = planNoteCreate({ current, paras, assetExists, input: request, at: nowStamp() });
@@ -199,6 +203,7 @@ export async function createNote(ctx: ServerContext, request: NoteCreateRequest)
             chapter: request.chapter,
             target: request.target,
             id: note.id,
+            force: forcedCreate,
         },
         rawCreate === null ? defaultJsonStyle : rawCreate.style
     );
@@ -208,6 +213,7 @@ export async function createNote(ctx: ServerContext, request: NoteCreateRequest)
         note: toView(note, request.chapter),
         attempts: written.attempts,
         backupRel: written.backupRel,
+        forced: forcedCreate,
     };
 }
 
@@ -288,6 +294,10 @@ export async function replyNote(
     }
     const rawReply = await ctx.store.readKindRaw('note', request.chapter);
     const current: ChapterNotesFile = rawReply.value;
+    // 判 2：回复只动这一条条目·锁＝条目指纹（与状态／正文／删除三道同一把尺·界面行上的 `h`）。
+    const hitReply = current.find((row) => row.id === request.noteId);
+    const forcedReply =
+        hitReply === undefined ? false : guardRev('这条批注', request.rev, noteHash(hitReply), request.force);
     const plan = planNoteReply({
         current,
         id: request.noteId,
@@ -317,6 +327,7 @@ export async function replyNote(
             rid: reply.rid,
             by: request.by,
             chars: reply.text.length,
+            force: forcedReply,
         },
         rawReply.style
     );
@@ -328,5 +339,6 @@ export async function replyNote(
         note: toView(touched, request.chapter),
         attempts: written.attempts,
         backupRel: written.backupRel,
+        forced: forcedReply,
     };
 }

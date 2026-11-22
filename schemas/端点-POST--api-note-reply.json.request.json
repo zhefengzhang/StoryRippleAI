@@ -23,13 +23,23 @@
       "type": "integer",
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
     "chapter",
     "noteId",
     "by",
-    "text"
+    "text",
+    "rev",
+    "force"
   ],
   "additionalProperties": false
 }

@@ -233,7 +233,7 @@ export function createForeshadowPanel(): PanelModule {
             async function refresh(): Promise<void> {
                 try {
                     slice = await Promise.race([
-                        requestApi('GET /api/foreshadow', {}),
+                        ctx.store.loadAs('foreshadow', { force: true }),
                         timeoutAfter(8000, '取伏笔账超时'),
                     ]);
                     failure.clear();

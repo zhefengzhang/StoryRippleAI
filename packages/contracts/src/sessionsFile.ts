@@ -59,6 +59,8 @@ export const sessionsSliceSchema = z.object({
     file: z.string(),
     unbound: sessionCountsSchema,
     rows: z.array(sessionRowViewSchema),
+    /** 这份分区件的现值指纹（写回时要带回去·判 2）。 */
+    rev: z.string(),
 });
 export type SessionsSlice = z.infer<typeof sessionsSliceSchema>;
 
@@ -67,6 +69,9 @@ export type SessionsSlice = z.infer<typeof sessionsSliceSchema>;
 export const sessionBindRequestSchema = z.object({
     sid: z.string().default(''),
     title: z.string().default(''),
+    /** 判 2：绑定的锁＝这份会话分区件的现值指纹（从 `GET /api/sessions` 的 `rev` 带回来）。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type SessionBindRequest = z.infer<typeof sessionBindRequestSchema>;
 
@@ -77,5 +82,6 @@ export const sessionBindResultSchema = z.object({
     rel: z.string(),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
+    forced: z.boolean(),
 });
 export type SessionBindResult = z.infer<typeof sessionBindResultSchema>;

@@ -24,13 +24,23 @@
         "no",
         ""
       ]
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
     "chapter",
     "kind",
     "ident",
-    "state"
+    "state",
+    "rev",
+    "force"
   ],
   "additionalProperties": false
 }

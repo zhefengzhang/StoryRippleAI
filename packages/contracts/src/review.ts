@@ -26,6 +26,10 @@ export const reviewWriteRequestSchema = z.object({
     kind: reviewZoneSchema,
     ident: z.string().min(1),
     state: z.enum(['ok', 'no', '']),
+    /** 判 2（写回协议统一）：`rev`＝这一格当前的实体指纹（段＝正文文字指纹·拍＝拍评审指纹）·
+     *  与盘上不符即 409（两个标签页点判定不再静默覆盖）；`force`＝已提醒过仍要写入。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type ReviewWriteRequest = z.infer<typeof reviewWriteRequestSchema>;
 
@@ -44,6 +48,8 @@ export const reviewWriteResultSchema = z.object({
     /** 原子写重试次数（NTFS 偶发占用·现场可读）。 */
     attempts: z.number().int().nonnegative(),
     backupRel: z.string().nullable(),
+    /** 带 `force` 强写过＝回 true（留痕里同步记·界面要看得见）。 */
+    forced: z.boolean(),
 });
 export type ReviewWriteResult = z.infer<typeof reviewWriteResultSchema>;
 

@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { checkStyleTokens } from './ci-arch-css.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
+import { checkContractDimensions } from './ci-arch-scope.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -362,6 +363,7 @@ function main(): void {
     checkDependenciesField(findings);
     checkContractHandlers(findings);
     checkPanelRegistrations(files, findings);
+    checkContractDimensions(findings);
     checkStyleTokens(findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');

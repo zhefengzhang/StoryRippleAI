@@ -75,6 +75,8 @@ export const notesSliceSchema = z.object({
     rows: z.array(noteRowViewSchema),
     open: z.number().int().nonnegative(),
     closed: z.number().int().nonnegative(),
+    /** 这份批注件的现值指纹（新建／改绑等追加型写回要带回去·判 2）。 */
+    rev: z.string(),
 });
 export type NotesSlice = z.infer<typeof notesSliceSchema>;
 
@@ -129,6 +131,9 @@ export const noteCreateRequestSchema = z.object({
     sid: z.string().default(''),
     stit: z.string().default(''),
     srole: z.string().default(''),
+    /** 判 2：新建是往件里追加·锁＝这份批注件的现值指纹（从 `GET /api/notes` 的 `rev` 带回来）。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type NoteCreateRequest = z.infer<typeof noteCreateRequestSchema>;
 
@@ -139,6 +144,7 @@ export const noteCreateResultSchema = z.object({
     note: noteRowViewSchema,
     attempts: z.number().int().positive(),
     backupRel: z.string(),
+    forced: z.boolean(),
 });
 export type NoteCreateResult = z.infer<typeof noteCreateResultSchema>;
 
@@ -180,6 +186,9 @@ export const noteBindRequestSchema = z.object({
     sid: z.string().default(''),
     stit: z.string().default(''),
     srole: z.string().default(''),
+    /** 判 2：批量改绑的锁＝这份批注件的现值指纹。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type NoteBindRequest = z.infer<typeof noteBindRequestSchema>;
 
@@ -192,6 +201,7 @@ export const noteBindResultSchema = z.object({
     sid: z.string(),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
+    forced: z.boolean(),
 });
 export type NoteBindResult = z.infer<typeof noteBindResultSchema>;
 
@@ -204,6 +214,9 @@ export const noteReplyRequestSchema = z.object({
     text: z.string().min(1),
     /** 回复哪一条回复（`rid`·不给＝直接回这条批注本身）。 */
     inReplyTo: z.number().int().positive().optional(),
+    /** 判 2：回复的锁＝这一条批注条目的现值指纹（`GET /api/notes` 行上的 `hash`）。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type NoteReplyRequest = z.infer<typeof noteReplyRequestSchema>;
 
@@ -216,5 +229,6 @@ export const noteReplyResultSchema = z.object({
     note: noteRowViewSchema,
     attempts: z.number().int().positive(),
     backupRel: z.string(),
+    forced: z.boolean(),
 });
 export type NoteReplyResult = z.infer<typeof noteReplyResultSchema>;

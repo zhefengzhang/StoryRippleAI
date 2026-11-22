@@ -36,6 +36,8 @@ export const booksSliceSchema = z.object({
     /** 书目登记件在项目里的路径（界面要说「这一份在哪」）。 */
     file: z.string(),
     rows: z.array(bookRowViewSchema),
+    /** 登记件现值指纹（写回时要带回去·判 2）。 */
+    rev: z.string(),
 });
 export type BooksSlice = z.infer<typeof booksSliceSchema>;
 
@@ -45,6 +47,9 @@ export const bookWriteRequestSchema = z.object({
     op: z.enum(['create', 'switch']),
     title: z.string().default(''),
     meta: z.record(z.string(), z.unknown()).optional(),
+    /** 判 2：建书是往书目登记里追加·锁＝这份登记件的现值指纹（从 `GET /api/books` 的 `rev` 带回来）。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
 });
 export type BookWriteRequest = z.infer<typeof bookWriteRequestSchema>;
 
@@ -58,5 +63,6 @@ export const bookWriteResultSchema = z.object({
     seeded: z.array(z.string()),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
+    forced: z.boolean(),
 });
 export type BookWriteResult = z.infer<typeof bookWriteResultSchema>;

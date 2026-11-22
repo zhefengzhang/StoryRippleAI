@@ -23,6 +23,7 @@ import { sessReqSliceSchema, sessReqWriteRequestSchema, sessReqWriteResultSchema
 export const apiSystemRows = [
     {
         key: 'GET /api/health',
+        scope: 'project',
         route: '/api/health',
         method: 'GET',
         guard: 'none',
@@ -36,6 +37,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/sessreq',
+        scope: 'project',
         route: '/api/sessreq',
         method: 'GET',
         guard: 'none',
@@ -49,6 +51,7 @@ export const apiSystemRows = [
     },
     {
         key: 'POST /api/sessreq',
+        scope: 'project',
         route: '/api/sessreq',
         method: 'POST',
         guard: 'rev',
@@ -62,6 +65,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/project',
+        scope: 'project',
         route: '/api/project',
         method: 'GET',
         guard: 'none',
@@ -75,19 +79,21 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/chapterstatus',
+        scope: 'project',
         route: '/api/chapterstatus',
         method: 'GET',
         guard: 'none',
         req: z.object({}),
         res: chapterStatusSliceSchema,
         writes: [],
-        slices: ['chapters'],
+        slices: ['chapterstatus'],
         handler: 'packages/server/src/features/overview/register.ts',
         usecase: 'chapterStatusSlice',
         note: '章况总览＝每章段数／字数／拍数／判定分布／未收口批注／九步欠账（全部现算·不存第二份）',
     },
     {
         key: 'GET /api/chapters',
+        scope: 'project',
         route: '/api/chapters',
         method: 'GET',
         guard: 'none',
@@ -101,6 +107,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/slices',
+        scope: 'project',
         route: '/api/slices',
         method: 'GET',
         guard: 'none',
@@ -114,6 +121,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/contract',
+        scope: 'project',
         route: '/api/contract',
         method: 'GET',
         guard: 'none',
@@ -127,6 +135,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/events',
+        scope: 'project',
         route: '/api/events',
         method: 'GET',
         guard: 'none',
@@ -145,6 +154,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/stream',
+        scope: 'project',
         route: '/api/stream',
         method: 'GET',
         guard: 'none',
@@ -158,6 +168,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/assets',
+        scope: 'project',
         route: '/api/assets',
         method: 'GET',
         guard: 'none',
@@ -171,6 +182,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/asset',
+        scope: 'project',
         route: '/api/asset',
         method: 'GET',
         guard: 'none',
@@ -184,6 +196,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/sessions',
+        scope: 'project',
         route: '/api/sessions',
         method: 'GET',
         guard: 'none',
@@ -197,6 +210,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/books',
+        scope: 'project',
         route: '/api/books',
         method: 'GET',
         guard: 'none',
@@ -210,6 +224,7 @@ export const apiSystemRows = [
     },
     {
         key: 'POST /api/book',
+        scope: 'project',
         route: '/api/book',
         method: 'POST',
         guard: 'pageOrigin',
@@ -223,6 +238,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/prefs',
+        scope: 'project',
         route: '/api/prefs',
         method: 'GET',
         guard: 'none',
@@ -236,6 +252,7 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/foreshadow',
+        scope: 'project',
         route: '/api/foreshadow',
         method: 'GET',
         guard: 'none',
@@ -249,6 +266,7 @@ export const apiSystemRows = [
     },
     {
         key: 'POST /api/foreshadow',
+        scope: 'project',
         route: '/api/foreshadow',
         method: 'POST',
         guard: 'rev',
@@ -262,6 +280,7 @@ export const apiSystemRows = [
     },
     {
         key: 'POST /api/sessions/bind',
+        scope: 'project',
         route: '/api/sessions/bind',
         method: 'POST',
         guard: 'pageOrigin',
@@ -275,6 +294,7 @@ export const apiSystemRows = [
     },
     {
         key: 'POST /api/note/bind',
+        scope: 'chapter',
         route: '/api/note/bind',
         method: 'POST',
         guard: 'pageOrigin',

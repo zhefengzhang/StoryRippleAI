@@ -26,6 +26,14 @@
     "srole": {
       "default": "",
       "type": "string"
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
@@ -33,7 +41,9 @@
     "ids",
     "sid",
     "stit",
-    "srole"
+    "srole",
+    "rev",
+    "force"
   ],
   "additionalProperties": false
 }

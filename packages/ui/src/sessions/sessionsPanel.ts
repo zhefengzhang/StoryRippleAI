@@ -59,7 +59,9 @@ const panel: PanelModule = {
 
         async function bind(sid: string, title: string): Promise<void> {
             try {
-                const result = await requestApi('POST /api/sessions/bind', { sid, title });
+                // 判 2：绑定只改这份分区件·锁＝件的现值指纹（本屏切片的 `rev`）。
+                const partitionRev = (await ctx.store.loadAs('sessions')).rev;
+                const result = await requestApi('POST /api/sessions/bind', { sid, title, rev: partitionRev });
                 ctx.store.invalidate(['sessions']);
                 ctx.notify(
                     sid === ''
@@ -76,7 +78,7 @@ const panel: PanelModule = {
         async function gather(row: SessionRowView): Promise<void> {
             const chapter = ctx.chapter.current();
             try {
-                const notes = await requestApi('GET /api/notes', { chapter });
+                const notes = await ctx.store.loadAs('notes', { chapter, force: true });
                 const ids = notes.rows.filter((note) => note.sid === '').map((note) => note.id);
                 if (ids.length === 0) {
                     ctx.notify(`${chapter} 没有未绑定的批注`, 'warn');
@@ -88,6 +90,8 @@ const panel: PanelModule = {
                     sid: row.sid,
                     stit: row.title === '' ? row.sid : row.title,
                     srole: row.role,
+                    // 判 2：批量改绑的锁＝这份批注件的现值指纹。
+                    rev: notes.rev,
                 });
                 const missingText = result.missing.length === 0 ? '' : `·${result.missing.length} 个 id 不在本章件里`;
                 ctx.notify(

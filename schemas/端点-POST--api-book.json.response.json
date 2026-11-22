@@ -31,6 +31,9 @@
     },
     "backupRel": {
       "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -41,7 +44,8 @@
     "firstChapter",
     "seeded",
     "attempts",
-    "backupRel"
+    "backupRel",
+    "forced"
   ],
   "additionalProperties": false
 }

@@ -81,6 +81,9 @@
         "string",
         "null"
       ]
+    },
+    "forced": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -94,7 +97,8 @@
     "entry",
     "entityHash",
     "attempts",
-    "backupRel"
+    "backupRel",
+    "forced"
   ],
   "additionalProperties": false
 }

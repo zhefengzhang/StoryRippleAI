@@ -17,6 +17,7 @@
               "project",
               "books",
               "chapters",
+              "chapterstatus",
               "skeleton",
               "beats",
               "prose",
@@ -28,7 +29,6 @@
               "sessreq",
               "assets",
               "foreshadow",
-              "library",
               "prefs"
             ]
           },

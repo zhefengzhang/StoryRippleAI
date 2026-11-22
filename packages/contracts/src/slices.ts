@@ -5,6 +5,7 @@ export const sliceKeys = [
     'project',
     'books',
     'chapters',
+    'chapterstatus',
     'skeleton',
     'beats',
     'prose',
@@ -16,7 +17,6 @@ export const sliceKeys = [
     'sessreq',
     'assets',
     'foreshadow',
-    'library',
     'prefs',
 ] as const;
 export type SliceKey = (typeof sliceKeys)[number];
@@ -67,19 +67,15 @@ const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     noteSession: ['sessions', 'notes'],
     books: ['books', 'chapters'],
     prefs: ['prefs'],
-    asset: ['assets', 'library'],
-    worldview: ['library'],
+    asset: ['assets'],
+    /** md 载体（世界观／规则／索引／标准）的读器未迁（P3／P4）→ 暂无切片可刷；
+     *  端点与切片同批加，不加只能广播事件的空名（判 6）。 */
+    worldview: [],
     foreshadow: ['foreshadow'],
-    rules: ['library'],
-    ruleIndex: ['library'],
-    standard: ['library'],
+    rules: [],
+    ruleIndex: [],
+    standard: [],
 };
-
-/** 旧 REGISTRY（`tools/platform_data.py`）的种类名 → 本表种类名：P3 移植按这一张桥接改名，不留两套叫法。 */
-export const legacyKindRows = [{ legacy: 'note-session', kind: 'noteSession' }] as const satisfies readonly {
-    legacy: string;
-    kind: DataFileKind;
-}[];
 
 /** 改这一类数据件该刷哪些切片（服务端 publish 与页面 store 读同一份）。 */
 export function slicesOfDataFile(kind: DataFileKind): readonly SliceKey[] {

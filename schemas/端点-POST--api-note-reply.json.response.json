@@ -266,6 +266,9 @@
     },
     "backupRel": {
       "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -275,7 +278,8 @@
     "reply",
     "note",
     "attempts",
-    "backupRel"
+    "backupRel",
+    "forced"
   ],
   "additionalProperties": false
 }

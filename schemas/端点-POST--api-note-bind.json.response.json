@@ -36,6 +36,9 @@
     },
     "backupRel": {
       "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -45,7 +48,8 @@
     "missing",
     "sid",
     "attempts",
-    "backupRel"
+    "backupRel",
+    "forced"
   ],
   "additionalProperties": false
 }

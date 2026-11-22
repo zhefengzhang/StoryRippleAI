@@ -3,7 +3,7 @@
  *  限制：这里只生成控件与取清单，不取切片数据；无正文的章标出来但不作默认（避免开屏空白）。 */
 import type { DataFileKind } from '@contracts';
 import type { ChapterChoice } from '@ui/common/panelSlot';
-import { requestApi } from '@ui/common/requestApi';
+import type { SliceStore } from '@ui/common/store';
 
 export interface ChapterPicker {
     /** 挂进面板栏里的节点。 */
@@ -16,7 +16,11 @@ export interface ChapterPicker {
     load(onEmpty?: (reason: string) => void): Promise<string>;
 }
 
-export function createChapterPicker(kind: DataFileKind = 'body', shared?: ChapterChoice): ChapterPicker {
+export function createChapterPicker(
+    store: SliceStore,
+    kind: DataFileKind = 'body',
+    shared?: ChapterChoice
+): ChapterPicker {
     const select = document.createElement('select');
     select.className = 'chapter-picker';
     let current: string = '';
@@ -35,7 +39,7 @@ export function createChapterPicker(kind: DataFileKind = 'body', shared?: Chapte
             handlers.push(handler);
         },
         load: async (onEmpty) => {
-            const list = await requestApi('GET /api/chapters', { kind });
+            const list = await store.loadAs('chapters', { params: { kind } });
             if (list.chapters.length === 0) {
                 if (onEmpty !== undefined) {
                     onEmpty(`登记里没有带章号占位的数据件种类「${kind}」`);

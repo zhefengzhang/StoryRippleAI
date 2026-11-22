@@ -20,6 +20,7 @@ import {
     assembleSessionsSlice,
     atomicWriteLf,
     defaultJsonStyle,
+    digest,
     nowStamp,
     planNoteBind,
     planSessionBind,
@@ -27,6 +28,7 @@ import {
 } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
+import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 
 /** 缺登记件时的空壳（旧基线 `load_sessions` 同口径：读不到就给空清单·不报错）。 */
@@ -62,10 +64,13 @@ export async function sessionsSlice(ctx: ServerContext): Promise<SessionsSlice> 
             file: emptyPartition(),
             relPath: ctx.handle.relOf(ctx.handle.dataFileOf('noteSession')),
             counts,
+            rev: digest(emptyPartition()),
         });
     }
     const read = await ctx.store.readKind('noteSession');
-    return assembleSessionsSlice({ file: read.value, relPath: read.relPath, counts });
+    // 锁用件里原物（不套契约默认值）·两处写回拿它对账·判 2。
+    const rawRev = digest((await ctx.store.readKindRaw('noteSession')).value);
+    return assembleSessionsSlice({ file: read.value, relPath: read.relPath, counts, rev: rawRev });
 }
 
 /** 一笔写回的收尾（留痕＋按登记发事件）。 */
@@ -90,6 +95,8 @@ export async function bindSession(ctx: ServerContext, request: SessionBindReques
     const relPath = ctx.handle.relOf(absPath);
     const rawSession = ctx.store.exists('noteSession') ? await ctx.store.readKindRaw('noteSession') : null;
     const current: SessionPartitionFile = rawSession === null ? emptyPartition() : rawSession.value;
+    // 判 2：绑定只改这一份分区件·锁＝件的现值指纹（`GET /api/sessions` 切片上的 `rev`）。
+    const forcedBind = guardRev('这份会话分区件', request.rev, digest(current), request.force);
     const style = rawSession === null ? defaultJsonStyle : rawSession.style;
     const plan = planSessionBind({ current, sid: request.sid, title: request.title, at: nowStamp() });
     if (plan.error !== '') {
@@ -109,6 +116,7 @@ export async function bindSession(ctx: ServerContext, request: SessionBindReques
         {
             bound: plan.bound,
             attempts: written.attempts,
+            force: forcedBind,
         }
     );
     return {
@@ -118,6 +126,7 @@ export async function bindSession(ctx: ServerContext, request: SessionBindReques
         rel: relPath,
         attempts: written.attempts,
         backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        forced: forcedBind,
     };
 }
 
@@ -130,6 +139,8 @@ export async function bindNotes(ctx: ServerContext, request: NoteBindRequest): P
     }
     const rawNotes = await ctx.store.readKindRaw('note', request.chapter);
     const current: ChapterNotesFile = rawNotes.value;
+    // 判 2：改绑是批量改这份件里的若干条·锁＝件的现值指纹。
+    const forcedNoteBind = guardRev('这份批注件', request.rev, digest(current), request.force);
     const plan = planNoteBind({
         current,
         ids: request.ids,
@@ -152,7 +163,13 @@ export async function bindNotes(ctx: ServerContext, request: NoteBindRequest): P
         'note',
         plan.bound.map((id) => String(id)),
         [...slicesOfDataFile('note'), 'sessions'],
-        { chapter: request.chapter, sid: request.sid.trim(), bound: plan.bound.length, attempts: written.attempts }
+        {
+            chapter: request.chapter,
+            sid: request.sid.trim(),
+            bound: plan.bound.length,
+            attempts: written.attempts,
+            force: forcedNoteBind,
+        }
     );
     return {
         ok: true,
@@ -162,6 +179,7 @@ export async function bindNotes(ctx: ServerContext, request: NoteBindRequest): P
         sid: request.sid.trim(),
         attempts: written.attempts,
         backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        forced: forcedNoteBind,
     };
 }
 

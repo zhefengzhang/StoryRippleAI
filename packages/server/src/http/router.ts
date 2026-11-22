@@ -191,10 +191,24 @@ function parseQuery(req: IncomingMessage, row: EndpointContract, res: ServerResp
     return out;
 }
 
+/** 请求体体积上限（判 7）：这是全库唯一「客户端说要多少内存就给多少」的一处——
+ *  其余每处都上了 `BoundedLru`。最大的一件数据件是 74 KB·这里留两个数量级余量。 */
+const maxBodyBytes = 8 * 1024 * 1024;
+
 async function readBody(req: IncomingMessage): Promise<unknown> {
     const chunks: Buffer[] = [];
+    let received = 0;
     for await (const chunk of req) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string));
+        const piece = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
+        received += piece.length;
+        if (received > maxBodyBytes) {
+            req.destroy();
+            throw new ClientRequestError(
+                413,
+                `请求体超过 ${Math.floor(maxBodyBytes / (1024 * 1024))} MB 上限（写回口不接这么大体·已断流）`
+            );
+        }
+        chunks.push(piece);
     }
     const text = Buffer.concat(chunks).toString('utf8');
     if (text.length === 0) {

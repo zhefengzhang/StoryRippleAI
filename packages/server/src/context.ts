@@ -17,4 +17,6 @@ export interface ServerContext {
     readonly startedAt: number;
     /** 页面可以嵌进哪些宿主（CSP `frame-ancestors`·默认只允许同源）。 */
     readonly frameAncestors: string;
+    /** 允许写回的页面源（判 3）：启动时由 `--host`／`--port` 现算·不从请求头里推（`Host` 是客户端写的）。 */
+    readonly allowedOrigins: readonly string[];
 }

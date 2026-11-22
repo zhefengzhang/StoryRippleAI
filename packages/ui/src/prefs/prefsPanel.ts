@@ -7,7 +7,6 @@ import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { renderMarkdown } from '@ui/common/markdown';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { requestApi } from '@ui/common/requestApi';
 
 /** 一块里可搜的文本（正文＋表头＋单元格拼一行）。 */
 function haystack(block: PrefBlockView): string {
@@ -133,7 +132,10 @@ export function createPrefsPanel(): PanelModule {
 
             async function refresh(): Promise<void> {
                 try {
-                    slice = await Promise.race([requestApi('GET /api/prefs', {}), timeoutAfter(8000, '取偏好档超时')]);
+                    slice = await Promise.race([
+                        ctx.store.loadAs('prefs', { force: true }),
+                        timeoutAfter(8000, '取偏好档超时'),
+                    ]);
                     failure.clear();
                     paint();
                 } catch (error) {

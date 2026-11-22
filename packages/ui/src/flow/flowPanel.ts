@@ -185,7 +185,7 @@ const flowPanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-flow');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker('flow', ctx.chapter);
+        const picker = createChapterPicker(ctx.store, 'flow', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的流程件', () => void loadFlow());
         bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
@@ -222,7 +222,7 @@ const flowPanel: PanelModule = {
             }
             try {
                 slice = await Promise.race([
-                    requestApi('GET /api/flow', { chapter }),
+                    ctx.store.loadAs('flow', { chapter, force: true }),
                     timeoutAfter(8000, '取流程超时'),
                 ]);
                 failure.clear();

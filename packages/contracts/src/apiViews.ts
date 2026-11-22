@@ -7,6 +7,9 @@ import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
 
 export type HttpMethod = 'GET' | 'POST';
 
+/** 端点归属范围＝按项目还是按章（判 1）。 */
+export type EndpointScope = 'project' | 'chapter';
+
 /** `pageOrigin`＝只接受页面同源提交（AI 会话不得冒充负责人写判定与状态）；`rev`＝还要带实体指纹做 409 冲突检查。 */
 /** 守卫类型：`none`＝无守卫；`pageOrigin`＝只页面同源；`rev`＝同源之外处理器内再校实体指纹（不符 409）；
  *  `ownerSign`＝只有署「负责人」时才要求页面同源（AI 会话可署自己角色名写回复·旧基线 `_post_api_notes_reply` 同口径）。 */
@@ -18,6 +21,12 @@ export interface EndpointContract {
     readonly key: string;
     readonly route: string;
     readonly method: HttpMethod;
+    /**
+     * 这一行是按项目取数还是按章取数（判 1·D-01／D-02 的根）。
+     * `ci:arch` 拿生成物 `schemas/端点-*.request.json` 里有没有 `chapter` 字段对账；
+     * `ui/common/store.ts` 据此决定取数要不要带 `chapter`——不把「这片按章」的知识散回各个面板。
+     */
+    readonly scope: EndpointScope;
     readonly guard: GuardKind;
     /** GET＝query·POST＝body。 */
     readonly req: z.ZodType;

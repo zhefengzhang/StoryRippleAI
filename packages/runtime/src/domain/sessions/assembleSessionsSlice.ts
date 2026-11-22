@@ -27,6 +27,8 @@ export interface SessionsSliceSources {
     readonly relPath: string;
     /** 按 `sid` 聚合的批注计数（键 `''`＝未绑定）。 */
     readonly counts: ReadonlyMap<string, SessionCounts>;
+    /** 这份登记件的现值指纹（写回锁·由调用侧算好递进来·这里不读盘）。 */
+    readonly rev: string;
 }
 
 /** 拼出会话分区切片（纯装配·不读盘不写盘）。 */
@@ -101,5 +103,6 @@ export function assembleSessionsSlice(sources: SessionsSliceSources): SessionsSl
         file: sources.relPath,
         unbound: countsOf(sources.counts, ''),
         rows: [...rows, ...archivedRows],
+        rev: sources.rev,
     };
 }

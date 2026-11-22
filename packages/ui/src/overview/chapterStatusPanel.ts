@@ -5,7 +5,6 @@
 import type { ChapterStatusRow, ChapterStatusSlice } from '@contracts';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { el } from '@ui/common/cells';
-import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 /** 只呈「有事情要做」的章：判定没判完、批注没收口、九步没清完，任一即算欠账。 */
@@ -222,7 +221,7 @@ export function createChapterStatusPanel(): PanelModule {
                 body.replaceChildren(el('div', 'panel-empty', '取章况中…（每一章的读数都是现算的·不存第二份）'));
                 try {
                     slice = await Promise.race([
-                        requestApi('GET /api/chapterstatus', {}),
+                        ctx.store.loadAs('chapterstatus', { force: true }),
                         timeoutAfter(12000, '取章况超时'),
                     ]);
                     paint();

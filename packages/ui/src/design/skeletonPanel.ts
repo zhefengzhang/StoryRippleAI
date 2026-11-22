@@ -60,7 +60,7 @@ const panel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-skeleton');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker('skeleton', ctx.chapter);
+        const picker = createChapterPicker(ctx.store, 'skeleton', ctx.chapter);
         const banner = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的骨架', () => void load());
         bar.append(el('span', 'panel-label', '章'), picker.node, failure.node, banner);
@@ -217,7 +217,7 @@ const panel: PanelModule = {
         async function load(): Promise<void> {
             try {
                 slice = await Promise.race([
-                    requestApi('GET /api/skeleton', { chapter }),
+                    ctx.store.loadAs('skeleton', { chapter, force: true }),
                     timeoutAfter(8000, '取骨架超时'),
                 ]);
                 failure.clear();

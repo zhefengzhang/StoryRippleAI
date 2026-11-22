@@ -145,7 +145,10 @@ export function createBooksPanel(): PanelModule {
 
             async function refresh(): Promise<void> {
                 try {
-                    slice = await Promise.race([requestApi('GET /api/books', {}), timeoutAfter(8000, '取书目超时')]);
+                    slice = await Promise.race([
+                        ctx.store.loadAs('books', { force: true }),
+                        timeoutAfter(8000, '取书目超时'),
+                    ]);
                     paint();
                 } catch (error) {
                     ctx.notify(error instanceof Error ? error.message : String(error), 'error');
@@ -156,7 +159,13 @@ export function createBooksPanel(): PanelModule {
             async function submit(): Promise<void> {
                 create.disabled = true;
                 try {
-                    const result = await requestApi('POST /api/book', { op: 'create', title: title.value });
+                    // 判 2：建书是往书目登记里追加·锁＝登记件的现值指纹。
+                    const regRev = (await ctx.store.loadAs('books', { force: true })).rev;
+                    const result = await requestApi('POST /api/book', {
+                        op: 'create',
+                        title: title.value,
+                        rev: regRev,
+                    });
                     ctx.notify(
                         `已建《${result.created}》·首章四件已落（${result.seeded.length} 份）·书目登记写回前已备份 ${
                             result.backupRel === '' ? '无' : result.backupRel

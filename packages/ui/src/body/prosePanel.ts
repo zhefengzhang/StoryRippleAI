@@ -74,7 +74,7 @@ const prosePanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-prose');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker('body', ctx.chapter);
+        const picker = createChapterPicker(ctx.store, 'body', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
         bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
@@ -87,13 +87,22 @@ const prosePanel: PanelModule = {
         let slice: ProseSlice | null = null;
         let form: NoteFormHandle | null = null;
 
-        /** 写一条判定·写完靠事件回流重取这一片（不自己猜结果）。 */
+        /** 写一条判定（带这一段的实体指纹·两个标签页不互相盖·409 走共用冲突提示条）。 */
         const judge = (row: ProseRowView, state: 'ok' | 'no' | ''): void => {
-            void requestApi('POST /api/review', { chapter, kind: 'para', ident: row.paraId, state })
-                .then(() => loadProse())
-                .catch((error: unknown) => {
-                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-                });
+            const body = { chapter, kind: 'para' as const, ident: row.paraId, state, rev: row.hash };
+            const send = (force: boolean): void => {
+                void requestApi('POST /api/review', force ? { ...body, force: true } : body)
+                    .then(() => loadProse())
+                    .catch((error: unknown) => {
+                        handleWriteFailure(error, {
+                            notify: (message, level) => ctx.notify(message, level),
+                            forceRetry: () => send(true),
+                            reload: () => void loadProse(),
+                            anchor: () => null,
+                        });
+                    });
+            };
+            send(false);
         };
 
         /** 提交表单里那条批注（落点已由划选填好·也可手改）。 */
@@ -103,6 +112,8 @@ const prosePanel: PanelModule = {
                 return false;
             }
             try {
+                // 判 2：新建是往这份批注件里追加·锁＝件的现值指纹（从 `notes` 切片现取）。
+                const notesRev = (await ctx.store.loadAs('notes', { chapter, force: true })).rev;
                 const result = await requestApi('POST /api/note', {
                     chapter,
                     target: draft.target,
@@ -115,6 +126,7 @@ const prosePanel: PanelModule = {
                     path: draft.path,
                     pid: draft.pid,
                     ...(draft.paraId === undefined ? {} : { paraId: draft.paraId }),
+                    rev: notesRev,
                 });
                 ctx.notify(
                     `批注 #${result.note.id} 已落盘（只页面同源·这一段多了 ${result.note.open ? '一条未收口' : '一条'}）`
@@ -311,7 +323,7 @@ const prosePanel: PanelModule = {
             }
             try {
                 slice = await Promise.race([
-                    requestApi('GET /api/prose', { chapter }),
+                    ctx.store.loadAs('prose', { chapter, force: true }),
                     timeoutAfter(8000, '取正文超时'),
                 ]);
                 failure.clear();

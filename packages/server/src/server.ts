@@ -42,6 +42,8 @@ export interface StartOptions {
     readonly platformRootAbs: string;
     /** CSP `frame-ancestors`（插件把页面嵌进宿主侧栏时要放开到宿主源）。 */
     readonly frameAncestors?: string;
+    /** 允许写回的页面源（判 3）：不填＝由 `host`／`port` 现算；插件宿主要进来时在这里加一条。 */
+    readonly allowedOrigins?: readonly string[];
 }
 
 /** 起好的服务实例：读地址、优雅关闭、拿上下文（watcher 与写回管道共用同一份底座）。 */
@@ -74,6 +76,12 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'feed', register: registerFeed },
 ];
 
+/** 启动时算出允许源（判 3）：`--host`／`--port` 现算·`0.0.0.0` 这类监听面也给出本机常用回环名。 */
+function defaultAllowedOrigins(host: string, port: number): string[] {
+    const names = new Set<string>([host, 'localhost', '127.0.0.1', '[::1]']);
+    return [...names].map((name) => `http://${name}:${port}`);
+}
+
 function buildContext(options: StartOptions): ServerContext {
     const logger = createLogger('server');
     const handle = options.handle;
@@ -88,6 +96,7 @@ function buildContext(options: StartOptions): ServerContext {
         platformRootAbs: options.platformRootAbs,
         startedAt: Date.now(),
         frameAncestors: options.frameAncestors ?? "'self'",
+        allowedOrigins: options.allowedOrigins ?? defaultAllowedOrigins(options.host, options.port),
     };
 }
 

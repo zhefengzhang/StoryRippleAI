@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import { apiChapterRows } from './apiChapterRows';
 import { apiSystemRows } from './apiSystemRows';
-import type { SliceRouteRow } from './apiViews';
+import type { EndpointScope, SliceRouteRow } from './apiViews';
 import type { SliceKey } from './slices';
 
 const apiRows = [...apiSystemRows, ...apiChapterRows];
@@ -50,14 +50,25 @@ export function sliceRouteRows(): readonly SliceRouteRow[] {
     return rows;
 }
 
-/** 切片→取数端点（由本表派生·页面 store 据此取数·§十七 2）。没有取数端点的切片＝null（面板自己判要不要取）。 */
-export function routeKeyForSlice(slice: SliceKey): ApiRouteKey | null {
+/** 切片→取数端点与其归属范围（判 1）。面板只说「我要这一片」，要不要带 `chapter` 由本表说。 */
+export interface SliceSource {
+    readonly key: ApiRouteKey;
+    readonly scope: EndpointScope;
+}
+
+/** 切片→取数端点与范围（由本表派生·§十七 2）。没有取数端点的切片＝null。 */
+export function sliceSourceOf(slice: SliceKey): SliceSource | null {
     for (const row of apiRows) {
         if (row.method === 'GET' && row.slices.some((candidate) => candidate === slice)) {
-            return row.key;
+            return { key: row.key, scope: row.scope };
         }
     }
     return null;
+}
+
+/** 切片→取数端点（旧入口·由 `sliceSourceOf` 派生·不再单独扫表）。 */
+export function routeKeyForSlice(slice: SliceKey): ApiRouteKey | null {
+    return sliceSourceOf(slice)?.key ?? null;
 }
 
 /** 错误响应＝统一信封（界面必显性报错·禁静默·§11.5）。 */

@@ -185,15 +185,16 @@ const panel: PanelModule = {
 
         async function load(append: boolean): Promise<AssetListSlice | null> {
             const offset = append && slice !== null ? slice.items.length : 0;
+            const params: Record<string, string> = { name, offset: String(offset), limit: String(pageSize) };
+            if (isAssetLib(lib)) {
+                params['lib'] = lib;
+            }
+            if (isAssetArea(area)) {
+                params['area'] = area;
+            }
             try {
                 const got = await Promise.race([
-                    requestApi('GET /api/assets', {
-                        ...(isAssetLib(lib) ? { lib } : {}),
-                        ...(isAssetArea(area) ? { area } : {}),
-                        name,
-                        offset,
-                        limit: pageSize,
-                    }),
+                    ctx.store.loadAs('assets', { params, force: true }),
                     timeoutAfter(8000, '取清单超时'),
                 ]);
                 if (append && slice !== null) {

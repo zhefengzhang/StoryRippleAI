@@ -237,7 +237,10 @@ export function createSessReqPanel(): PanelModule {
 
             async function refresh(): Promise<void> {
                 try {
-                    slice = await Promise.race([requestApi('GET /api/sessreq', {}), timeoutAfter(8000, '取队列超时')]);
+                    slice = await Promise.race([
+                        ctx.store.loadAs('sessreq', { force: true }),
+                        timeoutAfter(8000, '取队列超时'),
+                    ]);
                     failure.clear();
                     paint();
                 } catch (error) {
