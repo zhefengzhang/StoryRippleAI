@@ -108,3 +108,18 @@ export function noteCountCell(open: number, closed: number): HTMLElement {
     }
     return el('span', 'cell-note', '—');
 }
+
+/** 章的排列序（旧平台那一排：序章打头·其余按章号升序·认不出的排最后）。
+ *  章表与台面选章条都用这一序；`GET /api/chapterstatus` 的行序是章况屏自己的降序口径·别混用。 */
+export function chapterOrder(chapter: string): number {
+    if (chapter === '序章') {
+        return 0;
+    }
+    const hit = /^第(\d+)章$/.exec(chapter);
+    return hit === null ? 9999 : Number(hit[1]);
+}
+
+/** 按 `chapterOrder` 升序排一份副本。 */
+export function sortChapters<T>(rows: readonly T[], nameOf: (row: T) => string): T[] {
+    return [...rows].sort((a, b) => chapterOrder(nameOf(a)) - chapterOrder(nameOf(b)));
+}

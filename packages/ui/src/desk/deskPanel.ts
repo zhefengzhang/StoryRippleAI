@@ -19,6 +19,12 @@ import { proseFaceHtml } from '@ui/desk/deskProse';
 type FaceMode = 'beat' | 'prose' | 'skel';
 
 const modeKey = 'novel-platform:face';
+/** 曲线展开态也能从地址栏带（`?curve=on|off`）：链接能带状态分享，无头对照也能量到这一带。 */
+function curveFromUrl(): boolean | null {
+    const raw = new URLSearchParams(window.location.search).get('curve');
+    return raw === 'on' || raw === '1' ? true : raw === 'off' || raw === '0' ? false : null;
+}
+
 const curveKey = 'novel-platform:curve';
 
 const modeWords: Record<FaceMode, string> = { beat: '剧情', prose: '正文', skel: '骨架' };
@@ -31,7 +37,7 @@ export function createDeskPanel(): PanelModule {
     let strip: ReturnType<typeof createChapStrip> | null = null;
 
     let mode: FaceMode = readMode();
-    let curve = localStorageGet(curveKey) === '1';
+    let curve = curveFromUrl() ?? localStorageGet(curveKey) === '1';
     let beats: readonly BeatRowView[] = [];
     let paras: readonly ProseRowView[] = [];
     let parasByPid = new Map<string, { row: ProseRowView; index: number }>();

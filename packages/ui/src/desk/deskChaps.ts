@@ -4,6 +4,7 @@
  *        章名在条上只留号（序章＝「序」·其余去掉「第」「章」）；当前章加 `on` 并把条滚到中间；
  *        竖轮当横轮用（旧版同一处理·滚到头交回页面）。 */
 import type { ChapterStatusRow } from '@contracts';
+import { sortChapters } from '@ui/common/cells';
 
 export interface ChapStripHandlers {
     pick(chapter: string): void;
@@ -109,17 +110,9 @@ export function createChapStrip(
     return { render };
 }
 
-/** 章条里的顺序＝旧版那一排（序章→第1章→…升序）·不按章况切片的降序摆。 */
+/** 章条里的顺序＝旧版那一排（序章→第1章→…升序）·不按章况切片的降序摆（共用口径在 `common/cells`）。 */
 function ordered(rows: readonly ChapterStatusRow[]): ChapterStatusRow[] {
-    return [...rows].sort((a, b) => chapterOrder(a.chapter) - chapterOrder(b.chapter));
-}
-
-function chapterOrder(chapter: string): number {
-    if (chapter === '序章') {
-        return 0;
-    }
-    const hit = /^第(\d+)章$/.exec(chapter);
-    return hit === null ? 9999 : Number(hit[1]);
+    return sortChapters(rows, (row) => row.chapter);
 }
 
 /** 下一枚章号（旧 `nextChapName()`：现有最大章号＋1）。 */

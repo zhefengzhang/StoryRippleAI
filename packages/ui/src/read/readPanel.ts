@@ -480,8 +480,18 @@ export function createReadPanel(): PanelModule {
             chapter = nextCtx.chapter.current();
             host.append(panel);
             applyRd();
-            void loadChapters();
-            void load(false);
+            // 章清单先到：当前章没正文时不空屏，自动落到最近有正文的一章并在提示里说明（负责人 m10822 报的「阅读页看不到内容」）。
+            void loadChapters().then(() => {
+                if (chapter !== '' && !readable.includes(chapter)) {
+                    const near = readable[readable.length - 1];
+                    if (near !== undefined) {
+                        ctx?.notify(`${chapter} 还没有正文，已切到最近有正文的：${near}`, 'info');
+                        pickChapter(near);
+                        return;
+                    }
+                }
+                void load(false);
+            });
             unsubscribe = nextCtx.store.subscribe('prose', () => {
                 void load(true);
             });
@@ -524,7 +534,9 @@ export function createReadPanel(): PanelModule {
                 form.node.remove();
                 form = null;
             }
-            panel.replaceChildren();
+            // 这一屏的条与页结构是建一份常驻的（`.rd-bar`/`.rd-toc`/`.rd-panel`/`.rd-scroll`）：
+            // 卸载时不能把它清空——清了就变成「阅读 → 工作台 → 阅读」再进来什么都没有（负责人 m10844 报的那条）。
+            // 宿体（`#body`）由壳在换屏时整块丢掉，这里只收尾交互件。
             ctx = null;
         },
     };

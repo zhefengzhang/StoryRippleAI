@@ -2,6 +2,7 @@
  *  使用时机：壳装配时挂进 `#nav`；章的读数走 `chapterstatus` 切片（章序按章号升序·与旧章表一致）。
  *  限制：只呈读数与切章入口；「下一处未结」的落点由壳定（批注收进右栏前＝进「批注」屏筛）。 */
 import type { ChapterStatusRow } from '@contracts';
+import { sortChapters } from '@ui/common/cells';
 import type { UiContext } from '@ui/common/panelSlot';
 
 export interface ChapNav {
@@ -44,7 +45,7 @@ export function createChapNav(ctx: UiContext, onJumpNext?: () => void): ChapNav 
         const title = document.createElement('h4');
         title.textContent = '章';
         host.append(title);
-        for (const row of rows) {
+        for (const row of sortChapters(rows, (item) => item.chapter)) {
             const line = document.createElement('div');
             line.className = `chap${row.chapter === ctx.chapter.current() ? ' on' : ''}`;
             line.dataset.ch = row.chapter;

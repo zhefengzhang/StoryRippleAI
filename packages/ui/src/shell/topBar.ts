@@ -121,6 +121,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
     const toolsHost = document.getElementById('tools');
     const brandSub = document.getElementById('brandSub');
     let openPop: HTMLElement | null = null;
+    let bookWired = false;
 
     function closePop(): void {
         if (openPop !== null) {
@@ -353,6 +354,14 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             path.setAttribute('d', 'M4.6 6.4 8 9.8l3.4-3.4');
             caret.append(path);
             book.replaceChildren(ic, name, caret);
+            if (!bookWired) {
+                bookWired = true;
+                // 旧平台那一排入口里没有「书目」标签·建书与书目清单从这一枚书胶囊进（旧 `paintBookBtn()` 点开就是书目菜单）。
+                book.title = '当前书与书目·新建一本书在「书目」屏里（切书需每本书一个会话·待 P6）';
+                book.addEventListener('click', () => {
+                    deps.pick('books');
+                });
+            }
         }
         renderTabs();
         renderTools();
