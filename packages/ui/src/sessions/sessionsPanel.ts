@@ -28,7 +28,8 @@ function messageOf(error: unknown): string {
 }
 
 const panel: PanelModule = {
-    id: 'sessions',
+    // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`sess` 会话管理）·切片名不改。
+    id: 'sess',
     title: '会话',
     slices: ['sessions'],
     writes: ['POST /api/sessions/bind', 'POST /api/note/bind'],

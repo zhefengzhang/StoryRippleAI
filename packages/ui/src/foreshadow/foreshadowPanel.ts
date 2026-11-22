@@ -41,7 +41,8 @@ export function createForeshadowPanel(): PanelModule {
     let word = '';
 
     const panel: PanelModule = {
-        id: 'foreshadow',
+        // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`foresh`）·深链 `?w=foresh` 与旧版一致；切片名不改。
+        id: 'foresh',
         title: '伏笔',
         slices: ['foreshadow'],
         writes: ['POST /api/foreshadow'],
