@@ -32,7 +32,8 @@ export interface AiRail {
 }
 
 export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
-    let mode: RailMode = 'note';
+    // 负责人 m11298：进平台时右栏默认停在「对话」（不是批注列表）；批注页签随时可切。
+    let mode: RailMode = 'create';
     let scope: RailScope = 'ch';
     let sessions: SessionsSlice | null = null;
     let rows: NoteRowView[] = [];

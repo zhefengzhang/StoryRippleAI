@@ -53,20 +53,6 @@ function tabButton(label: string, active: boolean, id?: string): HTMLButtonEleme
     return button;
 }
 
-function pill(label: string, value: string, warn: boolean = false): HTMLElement {
-    const box = document.createElement('span');
-    box.className = `pill${warn ? ' warn' : ''}`;
-    if (value === '') {
-        box.textContent = label;
-        return box;
-    }
-    box.append(document.createTextNode(`${label} `));
-    const val = document.createElement('b');
-    val.textContent = value;
-    box.append(val);
-    return box;
-}
-
 function ctlButton(label: string, title: string, onClick: () => void): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -234,12 +220,8 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             return;
         }
         toolsHost.replaceChildren();
-        const name = deps.chapterName();
-        toolsHost.append(
-            pill(name === '' ? '未选章' : `${name} · ${deps.chapterStage()}`, ''),
-            pill('拍', String(deps.beats())),
-            pill('待处理批注', String(deps.openNotes()), deps.openNotes() > 0)
-        );
+        // 负责人 m11298：顶栏右上角不再显「第N章·已写／拍 N／待处理批注 N」三枚胶囊。
+        // 章与拍的读数只留在底栏与右侧栏（需要时看那里），顶栏只留显示控件与事件胶囊。
         const fsCtl = document.createElement('span');
         fsCtl.className = 'uictl';
         fsCtl.setAttribute('role', 'group');
