@@ -15,7 +15,11 @@ export function errorEnvelope(status: number, message: string): ErrorEnvelope {
 /** 写一个 JSON 响应（一律 `no-store`：数据件是工作现场，不留中间态）。
  *  客户端接受 gzip 且载荷够大就先压：API 响应每次都变、不进缓存，故用 level 1 换低延迟（约 70 KB 量级约 1 毫秒）。
  *  压缩走异步（D-19）：写回与切片响应都跑在事件循环上，同步 `gzipSync` 会在大载荷上卡住同时 in-flight 的其他请求。
- *  调用侧把 `accept-encoding` 头递进来（不递就原样送）。 */
+ *  调用侧把 `accept-encoding` 头递进来（不递就原样送）。
+ *  **调完 `sendJson` 不得再碰 `res`**（不再改头、不再 write／end）：压缩走异步、在回调里才落笔，两边同时动一个响应就是竞争。
+ *  回调开头判 `res.writableEnded` 只是防「已写完又被写」的堆叠，不是允许事后改写。
+ *  现调用侧全部在 `sendJson` 后直接 return（`server.ts` 的 404／405、`router.ts` 各分支与 `_failDispatch`、`guards.ts` 的 `checkPageOrigin`）；
+ *  SSE 处理器不走这一函数（自己 `writeHead`＋`res.write`）。 */
 export function sendJson(res: ServerResponse, status: number, body: unknown, acceptEncoding?: string): void {
     const text = JSON.stringify(body);
     const size = Buffer.byteLength(text);
