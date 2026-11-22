@@ -26,7 +26,39 @@ interface Args {
     acts: string[];
     /** 整屏差异百分比阈值（超过就退出码 1·当闸门用）。 */
     max: number;
+    /** 只比一块区域（`x,y,w,h`）：子页面与右栏这种局部对照用·避免整屏百分比把局部差异洗淡。 */
+    region: { x: number; y: number; w: number; h: number } | null;
+    /** 几何对照的选择器（布局位置与大小比例·负责人 m11009 要求）。 */
+    geo: string[];
 }
+
+/** 默认选择器表：壳层六块＋工作台＋右栏＋阅读页的关键块（两边同名才能比·对不上本身就是差异）。 */
+const defaultGeo = [
+    '.top',
+    '#tabs',
+    '#tools',
+    '.brand',
+    '.bkbtn',
+    '.wrap',
+    '#nav',
+    '#stage',
+    '#airail',
+    '#status',
+    '.winhead',
+    '.chapstrip',
+    '.cchip',
+    '.dtbar',
+    '.dseg',
+    '#d-list',
+    '.bitem',
+    '.ar-h',
+    '.ar-list',
+    '.nitem',
+    '.ar-ai',
+    '.rd-bar',
+    '.rd-toc',
+    '.rd-page',
+];
 
 function parseArgs(argv: readonly string[]): Args {
     const get = (name: string, fallback: string): string => {
@@ -48,6 +80,21 @@ function parseArgs(argv: readonly string[]): Args {
             []
         ),
         max: Number(get('max', '1')),
+        region: (() => {
+            const hitRegion = /^(\d+),(\d+),(\d+),(\d+)$/.exec(get('region', ''));
+            return hitRegion === null
+                ? null
+                : {
+                      x: Number(hitRegion[1]),
+                      y: Number(hitRegion[2]),
+                      w: Number(hitRegion[3]),
+                      h: Number(hitRegion[4]),
+                  };
+        })(),
+        geo: (get('geo', defaultGeo.join('|')) || '')
+            .split('|')
+            .map((item) => item.trim())
+            .filter((item) => item !== ''),
     };
     if (args.old === '' || args.new === '') {
         throw new Error(
@@ -101,11 +148,11 @@ interface CdpTarget {
 interface CdpMessage {
     id?: number;
     method?: string;
-    result?: { data?: string };
+    result?: { data?: string; result?: { value?: unknown } };
 }
 
 /** 用 CDP 截一张视口图。 */
-async function shoot(url: string, outPng: string, args: Args): Promise<void> {
+async function shoot(url: string, outPng: string, args: Args): Promise<string | null> {
     const profile = mkdtempSync(path.join(os.tmpdir(), 'uidiff-profile-'));
     const proc = spawn(
         findChrome(),
@@ -182,6 +229,12 @@ async function shoot(url: string, outPng: string, args: Args): Promise<void> {
             await send('Runtime.evaluate', { expression: act, awaitPromise: true, returnByValue: true });
             await delay(400);
         }
+        let geoJson: string | null = null;
+        if (args.geo.length > 0) {
+            const res = await send('Runtime.evaluate', { expression: geoScript(args.geo), returnByValue: true });
+            const value = res.result?.result?.value;
+            geoJson = typeof value === 'string' ? value : null;
+        }
         const shot = await send('Page.captureScreenshot', {
             format: 'png',
             captureBeyondViewport: false,
@@ -193,6 +246,7 @@ async function shoot(url: string, outPng: string, args: Args): Promise<void> {
         }
         writeFileSync(outPng, Buffer.from(base64, 'base64'));
         ws.close();
+        return geoJson;
     } finally {
         proc.kill();
         // Windows 上 Chrome 进程退干净需要一点时间，直接删会 EPERM：给它重试窗口（删不掉也不影响对照结果）。
@@ -203,6 +257,22 @@ async function shoot(url: string, outPng: string, args: Args): Promise<void> {
             // 临时 profile 没删掉只是占个临时目录·不影响这一轮对照。
         }
     }
+}
+
+/** 按区域裁一块（局部对照用）。 */
+function crop(img: Image, x: number, y: number, w: number, h: number): Image {
+    const out = Buffer.alloc(w * h * 4);
+    for (let row = 0; row < h; row += 1) {
+        for (let col = 0; col < w; col += 1) {
+            const src = ((y + row) * img.width + (x + col)) * 4;
+            const dst = (row * w + col) * 4;
+            out[dst] = img.data[src] ?? 0;
+            out[dst + 1] = img.data[src + 1] ?? 0;
+            out[dst + 2] = img.data[src + 2] ?? 0;
+            out[dst + 3] = 255;
+        }
+    }
+    return { width: w, height: h, data: out };
 }
 
 /** 逐像素比：通道最大差 > 容差算不同；同时出横带分布与热图。 */
@@ -299,15 +369,101 @@ function compare(oldImg: Image, newImg: Image, tol: number, heatPath: string): n
     return (diff / total) * 100;
 }
 
+/** 在页面里取每个选择器的盒子与字体／颜色（位置用视口坐标·整数）。 */
+function geoScript(selectors: readonly string[]): string {
+    return `(() => {
+        const out = {};
+        for (const sel of ${JSON.stringify(selectors)}) {
+            out[sel] = Array.from(document.querySelectorAll(sel)).slice(0, 24).map((el) => {
+                const r = el.getBoundingClientRect();
+                const cs = getComputedStyle(el);
+                return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), fs: cs.fontSize, color: cs.color, bg: cs.backgroundColor };
+            });
+        }
+        return JSON.stringify(out);
+    })()`;
+}
+
+interface GeoBox {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    fs: string;
+    color: string;
+    bg: string;
+}
+
+type GeoMap = Record<string, GeoBox[]>;
+
+/** 几何对照：同一个选择器在两边的个数、位置、宽高、字号、颜色逐项比·对不上就点名。 */
+function compareGeo(oldJson: string | null, newJson: string | null, selectors: readonly string[]): number {
+    if (oldJson === null || newJson === null) {
+        console.log('几何对照：两边没取到几何数据（跳过）');
+        return 0;
+    }
+    const a = JSON.parse(oldJson) as GeoMap;
+    const b = JSON.parse(newJson) as GeoMap;
+    let bad = 0;
+    for (const sel of selectors) {
+        const la = a[sel] ?? [];
+        const lb = b[sel] ?? [];
+        if (la.length === 0 && lb.length === 0) {
+            console.log(`  - ${sel}：两边都没有这个元素（选择器不存在·这一项比不了）`);
+            bad += 1;
+            continue;
+        }
+        if (la.length !== lb.length) {
+            console.log(`  ✗ ${sel}：个数不同 旧 ${la.length} / 新 ${lb.length}`);
+            bad += 1;
+            continue;
+        }
+        const n = Math.min(la.length, 6);
+        for (let i = 0; i < n; i += 1) {
+            const x = la[i]!;
+            const y = lb[i]!;
+            const dx = y.x - x.x;
+            const dy = y.y - x.y;
+            const dw = y.w - x.w;
+            const dh = y.h - x.h;
+            const wpct = x.w > 0 ? (Math.abs(dw) / x.w) * 100 : Math.abs(dw);
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2 || wpct > 2 || x.fs !== y.fs || x.color !== y.color) {
+                console.log(
+                    `  ✗ ${sel}[${i}] 位移 ${dx},${dy} · 宽差 ${dw}px(${wpct.toFixed(1)}%) · 高差 ${dh}px · 字号 ${x.fs}/${y.fs} · 色 ${x.color}/${y.color}`
+                );
+                bad += 1;
+            }
+        }
+    }
+    console.log(`几何对照（位置与大小比例）：不符 ${bad} 处`);
+    return bad;
+}
+
 const args = parseArgs(process.argv.slice(2));
 mkdirSync(args.outDir, { recursive: true });
 const tag = `${args.width}x${args.height}`;
 const oldPng = path.join(args.outDir, `old-${tag}.png`);
 const newPng = path.join(args.outDir, `new-${tag}.png`);
-await shoot(args.old, oldPng, args);
-await shoot(args.new, newPng, args);
-const pct = compare(decodePng(oldPng), decodePng(newPng), args.tol, path.join(args.outDir, `diff-${tag}.png`));
-if (pct > args.max) {
-    console.log(`✗ 整屏差异 ${pct.toFixed(2)}% 超过阈值 ${args.max}%（这一屏没对平·退出码 1 当闸门用）`);
+const oldGeo = await shoot(args.old, oldPng, args);
+const newGeo = await shoot(args.new, newPng, args);
+const oldImgRaw = decodePng(oldPng);
+const newImgRaw = decodePng(newPng);
+const box = args.region ?? {
+    x: 0,
+    y: 0,
+    w: Math.min(oldImgRaw.width, newImgRaw.width),
+    h: Math.min(oldImgRaw.height, newImgRaw.height),
+};
+const pct = compare(
+    crop(oldImgRaw, box.x, box.y, box.w, box.h),
+    crop(newImgRaw, box.x, box.y, box.w, box.h),
+    args.tol,
+    path.join(args.outDir, `diff-${tag}.png`)
+);
+const geoBad = compareGeo(oldGeo, newGeo, args.geo);
+if (pct > args.max || geoBad > 0) {
+    console.log(
+        `✗ 这一屏没对平：整屏差异 ${pct.toFixed(2)}%（阈值 ${args.max}%）·几何不符 ${geoBad} 处（退出码 1 当闸门用）`
+    );
     process.exitCode = 1;
 }
