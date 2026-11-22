@@ -5,7 +5,7 @@
  *        文案与悬停格式来自 `common/cells`（与剧情面共用一份·界面不得各写一份）；
  *        全文摊开是为了「读得下去、划得中」——早先按表格列截断到 28 字，读一段要看两屏，审查用不了。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
-import { createChapterPicker } from '@ui/common/chapterPicker';
+import { resolveChapter } from '@ui/common/chapterResolve';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteDraft, NoteFormHandle } from '@ui/common/noteCreateForm';
 import {
@@ -74,14 +74,20 @@ const prosePanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-prose');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker(ctx.store, 'body', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
-        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
+        bar.append(failure.node, summary);
         const hint = el('div', 'prose-hint', '划选段里的文字就能起批注；点一段后按 Space 翻这一段的判定。');
         const body = el('div', 'panel-body');
         wrap.append(bar, hint, body);
         host.append(wrap);
+        // 屏头读数＝旧 `00-core.js:199` 那枚胶囊（id 照旧·面板自己填值·十项③）
+        const stat = ctx.statHost();
+        let paraNum: HTMLElement | null = null;
+        if (stat !== null) {
+            stat.innerHTML = '<span class="pill">段落 <b id="ppcount">—</b></span>';
+            paraNum = stat.querySelector<HTMLElement>('#ppcount');
+        }
 
         let chapter: string = '';
         let slice: ProseSlice | null = null;
@@ -187,6 +193,9 @@ const prosePanel: PanelModule = {
                 openNotes += row.openNoteCount;
             }
             summary.textContent = `${slice.chapter} ${slice.title} · 段 ${slice.rows.length} · 指纹漂移 ${drift} · 判定作废 ${voided} · 通过 ${passed} · 未收口批注 ${openNotes}`;
+            if (paraNum !== null) {
+                paraNum.textContent = String(slice.rows.length);
+            }
             body.replaceChildren();
             if (slice.rows.length === 0) {
                 body.append(el('div', 'panel-empty', '这一章还没有正文段（正文件里没有段落）'));
@@ -337,16 +346,18 @@ const prosePanel: PanelModule = {
             }
         };
 
-        picker.onChange((next) => {
+        const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
             void loadProse();
         });
 
         void (async () => {
             try {
-                chapter = await picker.load((reason) => {
-                    summary.textContent = reason;
-                });
+                chapter = await resolveChapter(ctx.store, 'body', ctx.chapter);
+                if (chapter === '') {
+                    ctx.notify('登记里没有一份带章正文（`{chapter}正文.json`）', 'warn');
+                    return;
+                }
                 await loadProse();
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
@@ -358,6 +369,7 @@ const prosePanel: PanelModule = {
         });
         prosePanel.unmount = () => {
             unsubscribe();
+            onChapter();
         };
     },
 };

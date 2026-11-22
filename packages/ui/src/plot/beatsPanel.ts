@@ -1,5 +1,5 @@
 /** 剧情面板＝按章读逐拍切片（M1 的「拍区」验收在新架构上的对应面·契约→服务端→页面的第二条真数据链）。
- *  使用时机：导航选到「剧情」时挂载；章名清单与正文面共用同一个选择器（`common/chapterPicker`）。
+ *  使用时机：导航选到「剧情」时挂载（深链 `?w=beats`）；章跟着壳里的当前章走——旧平台这一屏没有自己的选章控件（十项⑥ m11298）。
  *  限制：只呈读数不作结论（骨架选型与逐拍审查归负责人·剧情设计归剧情总监·§0.2）；
  *        写回只走 `POST /api/review`（kind＝beat·条目锁＝这一拍审查面指纹的现算值）；
  *        台本与梗概全文不在这一屏铺开（详情面板归 P3），这里只给计数与一行梗概。 */
@@ -7,7 +7,7 @@ import type { BeatRowView, BeatsSlice } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { createBeatDetail } from '@ui/plot/beatDetail';
-import { createChapterPicker } from '@ui/common/chapterPicker';
+import { resolveChapter } from '@ui/common/chapterResolve';
 import {
     el,
     judgeButton,
@@ -107,12 +107,11 @@ const beatsPanel: PanelModule = {
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-beats');
         const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker(ctx.store, 'design', ctx.chapter);
         const summary = el('span', 'panel-summary');
         const body = el('div', 'panel-body');
         const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
         const detail = createBeatDetail(ctx, () => void loadBeats());
-        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
+        bar.append(failure.node, summary);
         wrap.append(bar, body, detail.node);
         host.append(wrap);
 
@@ -174,16 +173,18 @@ const beatsPanel: PanelModule = {
             }
         };
 
-        picker.onChange((next) => {
+        const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
             void loadBeats();
         });
 
         void (async () => {
             try {
-                chapter = await picker.load((reason) => {
-                    summary.textContent = reason;
-                });
+                chapter = await resolveChapter(ctx.store, 'design', ctx.chapter);
+                if (chapter === '') {
+                    ctx.notify('登记里没有一份带设计件的章（`{chapter}剧情.json`）', 'warn');
+                    return;
+                }
                 await loadBeats();
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
@@ -195,6 +196,7 @@ const beatsPanel: PanelModule = {
         });
         beatsPanel.unmount = () => {
             unsubscribe();
+            onChapter();
         };
     },
 };

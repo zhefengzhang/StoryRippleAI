@@ -1,10 +1,10 @@
 /** 流程面板＝本章九步流程的事务状态（旧平台「九步窗」在新架构上的对应面·第三条真数据链＋第二条写回链）。
- *  使用时机：导航选到「流程」时挂载；章名清单与其他面板共用同一个选择器（`common/chapterPicker`）。
+ *  使用时机：导航选到「流程」时挂载；章跟着壳里的当前章走（旧平台这一屏没有自己的选章控件·十项⑥ m11298）。
  *  限制：这里只呈读数与翻状态（九步流程的事务状态只由负责人在页面上翻·AI 会话不改·§0.2）；
  *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
  *        翻状态的轮转序与旧页面同一套（未做→部分→已做→待验收·不适用不参与轮转）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
-import { createChapterPicker } from '@ui/common/chapterPicker';
+import { resolveChapter } from '@ui/common/chapterResolve';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
@@ -184,17 +184,24 @@ const flowPanel: PanelModule = {
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-flow');
-        const bar = el('div', 'panel-bar');
-        const picker = createChapterPicker(ctx.store, 'flow', ctx.chapter);
-        const summary = el('span', 'panel-summary');
         const failure = createFetchFailure('取不到这一章的流程件', () => void loadFlow());
-        bar.append(el('span', 'bar-label', '章'), picker.node, failure.node, summary);
         const body = el('div', 'flow-body');
         const stepsHost = el('div', 'flow-steps');
         const tasksHost = el('div', 'flow-tasks');
-        body.append(stepsHost, tasksHost);
-        wrap.append(bar, body);
+        body.append(failure.node, stepsHost, tasksHost);
+        wrap.append(body);
         host.append(wrap);
+
+        // 屏头读数＝旧 `00-core.js:201` 那两枚胶囊（id 照旧·面板自己填值·十项③）
+        const stat = ctx.statHost();
+        let stepNum: HTMLElement | null = null;
+        let openNum: HTMLElement | null = null;
+        if (stat !== null) {
+            stat.innerHTML =
+                '<span class="pill">当前第 <b id="curstep">—</b> 步</span><span class="pill warn">未归零事务 <b id="flowopen">0</b> 项</span>';
+            stepNum = stat.querySelector<HTMLElement>('#curstep');
+            openNum = stat.querySelector<HTMLElement>('#flowopen');
+        }
 
         let chapter: string = '';
         let slice: FlowSlice | null = null;
@@ -211,9 +218,12 @@ const flowPanel: PanelModule = {
                 paint();
             });
             renderTasks(tasksHost, slice, selected, flip, editEvidence);
-            summary.textContent = `${slice.chapter} · 待你处理 ${slice.openTasks} · 待验收 ${slice.unknownTasks} · 不适用 ${slice.naTasks} · 当前第 ${slice.currentStep} 步 · 设计已立 ${
-                slice.designState ? '是' : '否'
-            } · 已入档 ${slice.archived ? '是' : '否'}`;
+            if (stepNum !== null) {
+                stepNum.textContent = String(slice.currentStep);
+            }
+            if (openNum !== null) {
+                openNum.textContent = String(slice.openTasks);
+            }
         };
 
         const loadFlow = async (): Promise<void> => {
@@ -290,7 +300,7 @@ const flowPanel: PanelModule = {
                 return false;
             });
 
-        picker.onChange((next) => {
+        const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
             selected = 0;
             void loadFlow();
@@ -298,9 +308,11 @@ const flowPanel: PanelModule = {
 
         void (async () => {
             try {
-                chapter = await picker.load((reason) => {
-                    summary.textContent = reason;
-                });
+                chapter = await resolveChapter(ctx.store, 'flow', ctx.chapter);
+                if (chapter === '') {
+                    ctx.notify('登记里没有按章号的流程件（`{chapter}流程.json`）', 'warn');
+                    return;
+                }
                 await loadFlow();
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
@@ -312,6 +324,7 @@ const flowPanel: PanelModule = {
         });
         flowPanel.unmount = () => {
             unsubscribe();
+            onChapter();
         };
     },
 };

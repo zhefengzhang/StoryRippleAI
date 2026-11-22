@@ -483,7 +483,7 @@ export function createDeskPanel(): PanelModule {
         group: 'create',
         desc: '逐拍卡带与逐段列表（审查主屏）',
         slices: [],
-        writes: ['POST /api/review', 'POST /api/note'],
+        writes: ['POST /api/review', 'POST /api/note', 'POST /api/skeleton', 'POST /api/sessreq'],
         keymap: [
             { keys: 'Space', action: '翻选中那一拍／那一段的验收判定' },
             { keys: '1 / 2 / 3', action: '切剧情／正文／骨架面' },

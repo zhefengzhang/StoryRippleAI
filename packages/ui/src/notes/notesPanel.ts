@@ -6,7 +6,7 @@
  *        409 后给「已提醒过·仍要写入」那一道钮（强写也在留痕里记一笔）；
  *        改会话绑定在这一屏做（归到绑定会话／退回未绑定·绑定本身在「会话」那屏）。 */
 import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
-import { createChapterPicker } from '@ui/common/chapterPicker';
+import { resolveChapter } from '@ui/common/chapterResolve';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import { renderNoteRow, targetKind } from './noteRows';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -46,10 +46,8 @@ const panel: PanelModule = {
         { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const picker = createChapterPicker(ctx.store, 'note', ctx.chapter);
         const wrap = el('div', 'panel-notes');
         const bar = el('div', 'panel-bar');
-        bar.append(el('span', 'panel-label', '章'), picker.node);
         const addBtn = el('button', 'act-btn', '＋加批注');
         addBtn.setAttribute('type', 'button');
         addBtn.title = '手写一条批注（落点可指到段／拍／批／整章／资产档·只页面同源·id＝本章最大值＋1）';
@@ -60,6 +58,13 @@ const panel: PanelModule = {
         const targetBox = el('div', 'filter-group');
         const summary = el('span', 'panel-summary', '加载中…');
         const body = el('div', 'panel-body');
+        // 屏头读数＝旧 `00-core.js:202` 那枚胶囊（id 照旧·面板自己填值·十项③）
+        const stat = ctx.statHost();
+        let diskNum: HTMLElement | null = null;
+        if (stat !== null) {
+            stat.innerHTML = '<span class="pill">磁盘 <b id="diskcnt">0</b></span>';
+            diskNum = stat.querySelector<HTMLElement>('#diskcnt');
+        }
         let chapter: string = ctx.chapter.current();
         let statusFilter: NoteStatus | '' = '';
         let targetFilter: string = '';
@@ -130,6 +135,9 @@ const panel: PanelModule = {
             }
             const open = rows.filter((row) => row.open).length;
             summary.textContent = `${chapter} · 批注 ${rows.length} · 未收口 ${open} · 已收口 ${rows.length - open} · 屏上 ${shown.length} 条`;
+            if (diskNum !== null) {
+                diskNum.textContent = String(rows.length);
+            }
         };
 
         async function loadNotes(): Promise<void> {
@@ -363,16 +371,14 @@ const panel: PanelModule = {
             area.focus();
         }
 
-        picker.onChange((next) => {
+        const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
             void loadNotes();
         });
         paintChips();
         void (async () => {
             try {
-                chapter = await picker.load((reason) => {
-                    summary.textContent = reason;
-                });
+                chapter = await resolveChapter(ctx.store, 'note', ctx.chapter);
                 await loadNotes();
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
@@ -383,6 +389,7 @@ const panel: PanelModule = {
         });
         panel.unmount = () => {
             unsubscribe();
+            onChapter();
         };
         host.append(wrap);
         wrap.append(bar, statusBox, targetBox, summary, body);

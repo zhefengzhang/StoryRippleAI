@@ -3,24 +3,19 @@
  *  限制：这里只登记（含顶栏归属组、一句说明、要不要列在顶栏），不做任何业务；
  *        面板之间的通信只走切片与事件（兄弟功能域互不 import·`ci:arch` 判红）。
  *  顶栏口径（像素级对齐·负责人 m09720）：只列旧平台有的入口——工作台、阅读、创作事实▾（世界观／规则库／标准库／
- *  资产／伏笔／偏好）、创作流程。旧平台没有的屏（验收台账／章况／批注／状态／会话／会话请求／书目／自检）标
- *  `hideFromNav`：深链 `?w=…` 照旧可达（批注与会话下一批按旧平台收进右侧常驻栏）。 */
+ *  资产／伏笔／偏好）、创作流程。旧平台没有的屏（验收台账／章况／状态／自检／骨架屏）按负责人 m11051 只删界面——
+ *  切片与端点保留；批注／会话／会话请求／书目四屏待与旧子页面同批收（旧平台收在右侧常驻栏与书胶囊里）。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { hideFromNav, place } from '@ui/common/panelSlot';
 import { createDeskPanel } from '@ui/desk/deskPanel';
 import { createReadPanel } from '@ui/read/readPanel';
 import { createBeatsPanel } from '@ui/plot/beatsPanel';
-import { createCheckPanel } from '@ui/review/checkPanel';
-import { createChapterStatusPanel } from '@ui/overview/chapterStatusPanel';
-import { createSkeletonPanel } from '@ui/design/skeletonPanel';
 import { createFlowPanel } from '@ui/flow/flowPanel';
 import { createProsePanel } from '@ui/body/prosePanel';
 import { createAssetsPanel } from '@ui/assets/assetsPanel';
 import { createBooksPanel } from '@ui/books/booksPanel';
 import { createPrefsPanel } from '@ui/prefs/prefsPanel';
 import { createForeshadowPanel } from '@ui/foreshadow/foreshadowPanel';
-import { createSelfCheckPanel } from '@ui/desk/selfCheckPanel';
-import { createStatePanel } from '@ui/state/statePanel';
 import { createNotesPanel } from '@ui/notes/notesPanel';
 import { createSessionsPanel } from '@ui/sessions/sessionsPanel';
 import { createSessReqPanel } from '@ui/sessreq/sessReqPanel';
@@ -33,11 +28,7 @@ export function registerPanels(registry: PanelRegistry): void {
     // 三面已收进工作台页签：顶栏不再单列（深链 `?w=prose` 这类照旧能进）。
     registry.add(hideFromNav(place(createProsePanel(), 'create', '纸面读正文·划选起批注·逐段判定')));
     registry.add(hideFromNav(place(createBeatsPanel(), 'create', '逐拍规格与台本·按批分组')));
-    registry.add(hideFromNav(place(createSkeletonPanel(), 'create', '选型与候选（选型只由负责人判）')));
-    registry.add(hideFromNav(place(createCheckPanel(), 'affairs', '本章段与拍的验收生效态一眼看完')));
-    registry.add(hideFromNav(place(createChapterStatusPanel(), 'affairs', '逐章读数汇总（派生·不存第二份）')));
     registry.add(hideFromNav(place(createNotesPanel(), 'affairs', '批注与方案往来（旧平台收在右侧栏）')));
-    registry.add(hideFromNav(place(createStatePanel(), 'affairs', '断点令牌·未闭合·审查与验收')));
     // 旧平台「创作事实」里是三个入口·共用文库这一份实现（id 照旧写法 world／rules／standards）。
     registry.add(
         place(
@@ -63,5 +54,4 @@ export function registerPanels(registry: PanelRegistry): void {
     registry.add(hideFromNav(place(createSessionsPanel(), 'affairs', '会话分区与绑定（旧平台收在右侧栏）')));
     registry.add(hideFromNav(place(createSessReqPanel(), 'affairs', '交给会话的请求队列')));
     registry.add(hideFromNav(place(createBooksPanel(), 'affairs', '书目登记与建书（旧平台是顶栏那颗书胶囊）')));
-    registry.add(hideFromNav(place(createSelfCheckPanel(), 'affairs', '契约表·数据件登记·运行读数（开发侧屏）')));
 }
