@@ -1,8 +1,8 @@
 /** 协议层＝页面↔插件那三条（＋这一批多的代发回执）与「随消息发出」的那一段文本形状（纯逻辑·不碰 DOM）。
  *  消息表（两边一字不差·旧 `client.js:11-15` 与旧页面 `tools/web/95-embed.js` 对照）：
- *    页→父 `{src:'plotflow', type:'flow:ready'}`／`{type:'flow:add', noteId, loc, quote, note, field, did, beatId, sceneId, paraId, ch, target}`／`{type:'flow:status', ch}`
+ *    页→父 `{src:'plotflow', type:'flow:ready'}`／`{type:'flow:add', noteId, loc, quote, note, field, did, beatId, sceneId, paraId, ch, target}`／`{type:'flow:status', ch}`／`{type:'flow:ask', askId, sid, refs, text}`／`{type:'flow:sessions:sync'}`（页面点「刷新会话清单」：要插件现在扫一遍宿主目录再上报）
  *    页→父 `{src:'plotflow', type:'flow:api:done', id, ok, data|error}`（这一批新增·代发回执）
- *    父→页 `{src:'dsh-novel-creator', type:'flow:key', key}`／`{type:'flow:locate', ch, beatId, did, field, sceneId, assetPath, paraId, target}`／`{type:'flow:sessions'}`／`{type:'flow:api', id, key, input}`
+ *    父→页 `{src:'dsh-novel-creator', type:'flow:key', key}`／`{type:'flow:locate', ch, beatId, did, field, sceneId, assetPath, paraId, target}`／`{type:'flow:sessions'}`／`{type:'flow:sessions:done', ok, count, touched, reason}`／`{type:'flow:api', id, key, input}`
  *  限制：只认我们页面发的、结构完整的消息；`postMessage` 的 targetOrigin 未知时不投递（不回落 `'*'`）。 */
 import type { FlowMessage, SessionRecord } from './types';
 
@@ -119,6 +119,9 @@ export function parseFlowMessage(data: unknown, allowedOrigin: string, eventOrig
     }
     if (body['type'] === 'flow:status') {
         return { kind: 'status', ch: textOf(body['ch']) };
+    }
+    if (body['type'] === 'flow:sessions:sync') {
+        return { kind: 'sessync' };
     }
     if (body['type'] === 'flow:api:done') {
         const rawError = body['error'];

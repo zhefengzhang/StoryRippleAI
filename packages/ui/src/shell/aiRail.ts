@@ -36,6 +36,8 @@ export interface AiRailDeps {
     embedded(): boolean;
     /** 接这一屏的插件报的版本（`embed.bridgeVer()`·没听到握手＝空串）。 */
     bridgeVer(): string;
+    /** 要插件现在扫一遍宿主会话目录再上报（那枚刷新钮·`false`＝这一屏没插件桥）。 */
+    sessync(): boolean;
 }
 
 export interface AiRail {
@@ -167,13 +169,51 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         'M13 8a5 5 0 1 1-1.6-3.7',
         'M13.2 2.6v3.2H10',
     ]);
+    /* 刷新会话清单：这一屏自己重取只能拿到「插件上一次上报的那份」——真源在宿主那份会话目录里，
+       只有插件能扫到。所以这一钮先要插件现在扫一遍再上报（`flow:sessions:sync`），它报完回 `flow:sessions`（重取）
+       与 `flow:sessions:done`（成／败与条数）。没插件桥、插件不回话、报不上，都说得出原因，不把空转说成刷新过了。 */
+    let sessPending = false;
+    let sessTimer = 0;
+    function sessSettle(ok: boolean, why: string, count: number): void {
+        if (!sessPending) {
+            return;
+        }
+        sessPending = false;
+        if (sessTimer !== 0) {
+            window.clearTimeout(sessTimer);
+            sessTimer = 0;
+        }
+        sessRefresh.classList.remove('on');
+        if (!ok) {
+            ctx.notify(`会话清单没刷新成：${why}`, 'warn');
+            return;
+        }
+        ctx.notify(
+            count === 0 ? '会话清单已重取（这份＝插件上一次上报的）' : `会话清单已刷新 · 插件报了 ${count} 条`,
+            'info'
+        );
+    }
     sessRefresh.addEventListener('click', () => {
+        if (sessPending) {
+            return;
+        }
+        sessPending = true;
+        sessRefresh.classList.add('on');
+        const asked = deps.sessync();
         void ctx.store
             .load('sessions', { force: true })
             .then(() => refresh())
             .catch((error: unknown) => {
-                ctx.notify(`刷新会话清单失败：${error instanceof Error ? error.message : String(error)}`, 'error');
+                ctx.notify(`重取会话清单失败：${error instanceof Error ? error.message : String(error)}`, 'error');
             });
+        if (!asked) {
+            sessSettle(true, '', 0);
+            ctx.notify('这一屏没嵌在会话标签里（没有插件桥）：扫不到宿主新会话·只重取了登记里那份', 'warn');
+            return;
+        }
+        sessTimer = window.setTimeout(() => {
+            sessSettle(false, '插件 8 秒没回这一笔（接这一屏的插件是旧版或没重载）·只重取了登记里那份', 0);
+        }, 8000);
     });
     aiHead.append(bound, sessRefresh);
     const sessRow = el('div', 'ar-sess');
@@ -513,11 +553,16 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         },
         onFlow(event: FlowEvent): void {
             if (event.type === 'sessions') void refresh();
+            else if (event.type === 'sessions:done') sessSettle(event.ok, event.reason, event.count);
             else ask.onFlow(event);
         },
         destroy(): void {
             document.removeEventListener('keydown', onKey);
             ask.destroy();
+            if (sessTimer !== 0) {
+                window.clearTimeout(sessTimer);
+                sessTimer = 0;
+            }
         },
     };
 }

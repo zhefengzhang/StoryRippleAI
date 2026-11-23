@@ -544,14 +544,13 @@ async function boot(): Promise<void> {
             setRail(!railOn);
         },
         reveal: () => {
-            if (!railOn) {
-                setRail(true);
-            }
+            if (!railOn) setRail(true);
         },
         locate: (chapter, beatId) => gotoFace({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
         askOut: (item) => embed?.ask(item) ?? false,
         embedded: () => embed?.embedded ?? false,
         bridgeVer: () => embed?.bridgeVer() ?? '',
+        sessync: () => embed?.sessync() ?? false,
     });
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）。
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）·推回来的都走 `onFlow`。

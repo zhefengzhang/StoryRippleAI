@@ -1,8 +1,8 @@
 /** 嵌入协议（页面侧）＝会话侧插件把这一页嵌进 DSH 宿主页的标签里·两侧只走 `postMessage`。
  *  口径照旧平台的 `tools/web/95-embed.js`（三件事）：① URL 认 `?embed=1` 与 `?parent=<编码后的父源>`；
  *  ② 只向那一个父源发（`ev.origin !== parent` 一律拒·缺父源就整个不开这一层），消息体带 `src:'plotflow'`；
- *  ③ 收 `flow:key`／`flow:sessions`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`，
- *     发 `flow:ready`／`flow:add`／`flow:status`／`flow:ask`。
+ *  ③ 收 `flow:key`／`flow:sessions`／`flow:sessions:done`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`，
+ *     发 `flow:ready`／`flow:add`／`flow:status`／`flow:ask`／`flow:sessions:sync`。
  *  这一批多一条：`flow:api`＝插件要写的东西交给页面代发（插件在宿主页里直发平台属跨站·判 3 的同源守卫会拒），
  *  回体走 `flow:api:done`；落点在 `./embedProxy`（一张认得的键表）。
  *  归口：`flow:add`＝「页面划选 → 交给会话」那一条链（右栏「交给 AI」的引用·`ctx.cite()` 接进来）；
@@ -65,14 +65,15 @@ export interface FlowAskItem {
     text: string;
 }
 
-/** 插件推回页面的回信（投递回执／会话回话／那一轮结束／会话清单变了）＋握手（这一层不解释状态·只把形状收拢）。 */
+/** 插件推回页面的回信（投递回执／会话回话／那一轮结束／会话清单变了与刷新的成・败）＋握手（这一层不解释状态·只把形状收拢）。 */
 export type FlowEvent =
     | { type: 'hello'; ver: string; sid: string }
     | { type: 'ask:sent'; askId: string; sid: string }
     | { type: 'ask:fail'; askId: string; sid: string; reason: string }
     | { type: 'reply'; sid: string; text: string; at: number }
     | { type: 'replyEnd'; sid: string; got: number }
-    | { type: 'sessions' };
+    | { type: 'sessions' }
+    | { type: 'sessions:done'; ok: boolean; count: number; touched: number; reason: string };
 
 export interface EmbedDeps {
     readonly ctx: UiContext;
@@ -95,6 +96,8 @@ export interface Embed {
     status(chapter: string): void;
     /** 一笔处理请求交给会话（右栏「交给 AI」的出口·`false`＝这一屏没嵌在会话标签里·发不出去）。 */
     ask(item: FlowAskItem): boolean;
+    /** 要插件现在扫一遍宿主会话目录再上报（右栏那枚刷新钮·`false`＝这一屏没插件桥）。 */
+    sessync(): boolean;
     /** 接这一屏的插件报的版本（`flow:hello`·没听到＝空串：投递没回执时要把这一句说出来）。 */
     bridgeVer(): string;
     destroy(): void;
@@ -221,6 +224,16 @@ export function createEmbed(deps: EmbedDeps): Embed {
             deps.onFlow({ type: 'sessions' });
             return;
         }
+        if (type === 'flow:sessions:done') {
+            deps.onFlow({
+                type: 'sessions:done',
+                ok: body['ok'] === true,
+                count: Number(body['count']) || 0,
+                touched: Number(body['touched']) || 0,
+                reason: textOf(body['reason']),
+            });
+            return;
+        }
         if (type === 'flow:hello') {
             helloVer = textOf(body['ver']);
             deps.onFlow({ type: 'hello', ver: helloVer, sid: textOf(body['sid']) });
@@ -320,6 +333,13 @@ export function createEmbed(deps: EmbedDeps): Embed {
                 .slice(0, 8)
                 .map((row) => ({ path: row.path, words: row.words || 0, kind: row.kind }));
             post({ type: 'flow:ask', askId: item.askId, sid: item.sid, refs, text: item.text });
+            return true;
+        },
+        sessync(): boolean {
+            if (!embedded || destroyed) {
+                return false;
+            }
+            post({ type: 'flow:sessions:sync' });
             return true;
         },
         bridgeVer(): string {

@@ -206,16 +206,27 @@ export function setNotePending(sid: string, number: number, note: string): void 
     }
 }
 
-/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒·只报同一工作区下没归档的会话）。 */
-export async function reportSessions(sid: string): Promise<number> {
+/** 上报的结果（页面点「刷新会话清单」时要看得见：多少条、为什么没成）。 */
+export interface ReportOutcome {
+    ok: boolean;
+    /** 扫到的会话条数（上报体里的）。 */
+    count: number;
+    /** 这一笔改到几条（平台回体里的 `touched`）。 */
+    touched: number;
+    reason: string;
+}
+
+/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒·只报同一工作区下没归档的会话）。
+ *  `force`＝页面点名要刷新（跳过节流：手点这一枚就是要现在扫一遍）。上报完回嵌页一句 `flow:sessions`。 */
+export async function reportSessions(sid: string, force?: boolean): Promise<ReportOutcome> {
     const now = Date.now();
-    if (now - lastSessReport < 4000) {
-        return 0;
+    if (!force && now - lastSessReport < 4000) {
+        return { ok: false, count: 0, touched: 0, reason: '刚上报过（4 秒内不重复报）' };
     }
     lastSessReport = now;
     const dir = hostDirectory(sid);
     if (dir.items.length === 0 && dir.archived.length === 0) {
-        return 0;
+        return { ok: false, count: 0, touched: 0, reason: '宿主会话目录这会儿扫不到东西（插件没拿到宿主那份清单）' };
     }
     try {
         // replace：本次上报就是这本书的完整会话清单（其余会话属于别的工作区，不该出现在「交给」里）。
@@ -227,16 +238,15 @@ export async function reportSessions(sid: string): Promise<number> {
         })) as { touched?: number } | null;
         // 上报完告诉嵌页：登记件变了，去重取清单（否则页面一开始只能显裸会话 id）。
         postToPage({ type: 'flow:sessions' });
-        return Number(out?.touched) || 0;
+        return { ok: true, count: dir.items.length, touched: Number(out?.touched) || 0, reason: '' };
     } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
         try {
-            console.warn(
-                '[novel-creator] 会话分区上报失败：' + (error instanceof Error ? error.message : String(error))
-            );
+            console.warn('[novel-creator] 会话分区上报失败：' + reason);
         } catch {
             /* 没有 console 环境就算了 */
         }
-        return 0;
+        return { ok: false, count: dir.items.length, touched: 0, reason };
     }
 }
 

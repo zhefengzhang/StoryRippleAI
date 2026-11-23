@@ -1,6 +1,7 @@
 /** 会话区标签「小说创作平台」＝内嵌新平台页面（旧 `client.js:1050-1200` 那一份·四个槽里的第一个）。
  *  这一处还是页面消息的唯一入口：`flow:ready`（回会话分键）／`flow:add`（划选批注·确认即入册）／
- *  `flow:status`（批注账变了→重拉本会话分区）／`flow:ask`（页面点名投递）／`flow:api:done`（这一批多的代发回执）。
+ *  `flow:status`（批注账变了→重拉本会话分区）／`flow:ask`（页面点名投递）／`flow:sessions:sync`（页面点「刷新会话清单」
+ *  →现在扫一遍宿主目录再上报）／`flow:api:done`（这一批多的代发回执）。
  *  限制：只认这一页那一源（源不符就报警不处理）；`postMessage` 的 targetOrigin 未知时不投递；
  *        卸载时注销 `message` 监听与补发定时器（§四）。 */
 import { takeApiReply, postToPage } from './bridge';
@@ -20,7 +21,7 @@ import {
     readyMs,
 } from './protocol';
 import { lsKeys, lsSet, setFlowFrame, setLastSrc, subscribe, flowFrame } from './state';
-import { pushSyncAllowed, syncFlowAnnotations, delivLog } from './writes';
+import { pushSyncAllowed, syncFlowAnnotations, delivLog, reportSessions } from './writes';
 import type { ViewProps } from './types';
 
 interface Toast {
@@ -177,6 +178,28 @@ export function FlowView(props: ViewProps): unknown {
                     return;
                 }
                 void syncFlowAnnotations(sid);
+                return;
+            }
+            if (msg.kind === 'sessync') {
+                // 页面点「刷新会话清单」：现在扫一遍宿主目录并上报（上报完回 `flow:sessions` 让页面重取·这一句只把成／败与条数说回去）。
+                const sid = sessionId || currentSessionId();
+                void (async () => {
+                    const out = await reportSessions(sid, true);
+                    postToPage({
+                        type: 'flow:sessions:done',
+                        ok: out.ok,
+                        count: out.count,
+                        touched: out.touched,
+                        reason: out.reason,
+                    });
+                    if (!out.ok) {
+                        try {
+                            console.warn('[novel-creator] 会话清单刷新没成：' + out.reason);
+                        } catch {
+                            /* 没有 console 环境就算了 */
+                        }
+                    }
+                })();
                 return;
             }
             const targetSid = sessionId || currentSessionId();
