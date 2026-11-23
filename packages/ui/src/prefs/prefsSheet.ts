@@ -144,6 +144,8 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     });
     head.append(title, pathLabel);
     const tabButtons = new Map<PrefsTab, HTMLButtonElement>();
+    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组页签）。
+    const footTabs = new Map<PrefsTab, HTMLButtonElement>();
     const body = document.createElement('div');
     body.className = 'sb';
     body.id = 'ps-body';
@@ -192,7 +194,17 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
         b.addEventListener('click', () => paintTab(tab));
         tabButtons.set(tab, b);
         head.append(b);
+        const f = document.createElement('button');
+        f.className = 'act';
+        f.type = 'button';
+        f.id = `ps-t-${tab}`;
+        f.dataset.ptab = tab;
+        f.textContent = label;
+        f.addEventListener('click', () => paintTab(tab));
+        footTabs.set(tab, f);
+        foot.append(f);
     }
+    foot.append(footClose);
     const close = document.createElement('button');
     close.className = 'act';
     close.type = 'button';
@@ -210,6 +222,9 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     function paintTab(tab: PrefsTab): void {
         current = tab;
         for (const [name, b] of tabButtons) {
+            b.classList.toggle('on', name === tab);
+        }
+        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';

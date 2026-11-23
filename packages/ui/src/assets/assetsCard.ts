@@ -75,6 +75,7 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     path.id = 'acpath';
     head.append(title, path);
     const tabButtons = new Map<SheetTab, HTMLButtonElement>();
+    const footTabs = new Map<SheetTab, HTMLButtonElement>();
     for (const [tab, label] of tabLabels) {
         const b = button('act', label);
         b.dataset.atab = tab;
@@ -109,6 +110,15 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         document.createTextNode('（二次确认＋备份＋事件日志）')
     );
     foot.append(save, del, note);
+    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组）
+    for (const [tab, label] of tabLabels) {
+        const f = button('act', label);
+        f.id = `ac-t-${tab}`;
+        f.dataset.atab = tab;
+        f.addEventListener('click', () => paintTab(tab));
+        footTabs.set(tab, f);
+        foot.append(f);
+    }
     // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
     const footClose = button('act', '收起 ✕');
     footClose.id = 'ac-close2';
@@ -143,6 +153,9 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     function paintTab(tab: SheetTab): void {
         currentTab = tab;
         for (const [name, b] of tabButtons) {
+            b.classList.toggle('on', name === tab);
+        }
+        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';

@@ -55,6 +55,7 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     pathLabel.id = 'ds-path';
     head.append(title, pathLabel);
     const tabs = new Map<DocTab, HTMLButtonElement>();
+    const footTabs = new Map<DocTab, HTMLButtonElement>();
     for (const [tab, label] of [
         ['read', '阅读'],
         ['raw', '原文'],
@@ -93,6 +94,19 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         Object.assign(document.createElement('code'), { textContent: 'POST /api/fileop' })
     );
     foot.append(save, del, anchor, note);
+    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组）
+    for (const [tab, label] of [
+        ['read', '阅读'],
+        ['raw', '原文'],
+        ['edit', '编辑'],
+    ] as const) {
+        const f = button('act', label);
+        f.id = `ds-t-${tab}`;
+        f.dataset.dtab = tab;
+        f.addEventListener('click', () => paintTab(tab));
+        footTabs.set(tab, f);
+        foot.append(f);
+    }
     // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
     const footClose = button('act', '收起 ✕');
     footClose.id = 'ds-close2';
@@ -128,6 +142,9 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     function paintTab(tab: DocTab): void {
         current = tab;
         for (const [name, b] of tabs) {
+            b.classList.toggle('on', name === tab);
+        }
+        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';
