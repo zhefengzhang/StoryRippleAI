@@ -57,6 +57,7 @@ export async function writePrefsBlocks(ctx: ServerContext, request: PrefsWriteRe
     }
     const plan = planPrefsWrite({
         current: parsed.data,
+        rawFile: raw.value,
         sections: request.sections,
         blockRevs: request.blockRevs,
         rev: request.rev,

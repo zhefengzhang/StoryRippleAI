@@ -24,7 +24,7 @@ function cellText(value: unknown): string {
 }
 
 function blockView(block: PrefBlock, rawBlock: unknown): PrefBlockView {
-    const h = prefBlockHash((rawBlock ?? block) as PrefBlock);
+    const h = prefBlockHash(rawBlock ?? block);
     if (block.t === 'table' && block.rows !== undefined) {
         return {
             kind: 'table',
