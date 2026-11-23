@@ -7,6 +7,7 @@
 import type { PrefBlockView, PrefSectionView } from '@contracts';
 import { renderInline } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
+import { makeResizable } from '@ui/common/sheetResize';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -133,6 +134,7 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     handle.className = 'rz';
     handle.id = 'prefs-rz';
     handle.title = '拖宽';
+    makeResizable(handle, sheet, 460, 1000);
     const head = document.createElement('div');
     head.className = 'sh';
     const title = Object.assign(document.createElement('span'), { className: 'dt', id: 'ps-title' });

@@ -3,7 +3,7 @@
  *  口径：四面不是四个面板，同一屏里的四种排法（旧 `D.mode`＝flow|beat|prose|skel·`body[data-mode]` 跟着走）；
  *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。
  *  分工：点击路由在 `desk/deskClick.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
- *        键位在 `desk/deskKeys.ts`·骨架面在 `desk/deskSkel.ts`＋`desk/deskSkelView.ts`·流程面在 `desk/deskFlow.ts`；
+ *        键位在 `desk/deskKeys.ts`·改稿抽屉在 `desk/deskEditSheet.ts`·骨架面在 `desk/deskSkel.ts`＋`desk/deskSkelView.ts`·流程面在 `desk/deskFlow.ts`；
  *        这一件只管：当前面、曲线、重取与画。 */
 import type { BeatRowView, ProseRowView, ProseSlice } from '@contracts';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -11,6 +11,7 @@ import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { wireDeskList } from '@ui/desk/deskClick';
+import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
@@ -51,6 +52,7 @@ export function createDeskPanel(): PanelModule {
     let flow: ReturnType<typeof createDeskFlow> | null = null;
     let writes: ReturnType<typeof createDeskWrites> | null = null;
     let keys: ReturnType<typeof createDeskKeys> | null = null;
+    let editSheet: ReturnType<typeof createDeskEditSheet> | null = null;
     let offChapter: (() => void) | null = null;
 
     let mode: FaceMode = readMode();
@@ -379,7 +381,14 @@ export function createDeskPanel(): PanelModule {
         slices: [],
         // 认章：换章时壳不拆屏，这一屏自己 `reload` 重取（拆屏会让 `#d-list` 空一帧＝换章闪一下）
         chapterLocal: true,
-        writes: ['POST /api/review', 'POST /api/note', 'POST /api/skeleton', 'POST /api/sessreq', 'POST /api/flowstep'],
+        writes: [
+            'POST /api/review',
+            'POST /api/note',
+            'POST /api/skeleton',
+            'POST /api/sessreq',
+            'POST /api/flowstep',
+            'POST /api/para',
+        ],
         keymap: [
             { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
             { keys: 'Space', action: '翻选中那一拍／那一段的验收判定（骨架面不绑·选型走两步确认）' },
@@ -387,6 +396,7 @@ export function createDeskPanel(): PanelModule {
             { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
             { keys: 'C', action: '展开或收起张力曲线' },
             { keys: 'J', action: '下一处待处理批注（从选中那一拍起·循环）' },
+            { keys: '✎（正文段）·Ctrl+S／Esc', action: '开改稿抽屉·把抽屉里那一笔写回这一段·收起抽屉' },
             { keys: 'Space / E（流程面的行焦点）', action: '翻这一条事务的状态／改这一条的证据' },
         ],
         headClass: 'desk-head',
@@ -466,10 +476,19 @@ export function createDeskPanel(): PanelModule {
                     toggleFold: (beatId, key) => toggleFold(beatId, key),
                     setMode: (next) => setMode(next),
                     jumpToProseOf: (beatId) => jumpToProseOf(beatId),
+                    openEdit: (at) => editSheet?.open(at),
                     repaint: () => paintList(),
                 });
             }
             wireBar();
+            // 改稿抽屉（旧 `#pedit`·骨架 `platform_page.py:389-394`）：挂在屏外·写回走 `POST /api/para`
+            editSheet = createDeskEditSheet({
+                ctx: () => ctx,
+                chapter: () => chapter,
+                rows: () => paras,
+                reload: () => void reload(true),
+            });
+            document.body.append(editSheet.element);
             keys ??= createDeskKeys({
                 rowCount: () => sel.count(),
                 selIndex: () => sel.index(),
@@ -498,6 +517,8 @@ export function createDeskPanel(): PanelModule {
         },
         unmount: () => {
             keys?.detach();
+            editSheet?.destroy();
+            editSheet = null;
             offChapter?.();
             offChapter = null;
             curveRo?.disconnect();

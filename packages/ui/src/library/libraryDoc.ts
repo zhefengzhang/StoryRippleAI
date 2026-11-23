@@ -4,6 +4,7 @@
  *  限制：写回与删节（`POST /api/mdedit`／`POST /api/fileop`）未迁（台账 §4 D），两个钮按旧 ink 层那句同样式显性报「没有这个写接口」；
  *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import { renderMarkdown } from '@ui/common/markdown';
+import { makeResizable } from '@ui/common/sheetResize';
 import type { UiContext } from '@ui/common/panelSlot';
 
 type DocTab = 'read' | 'raw' | 'edit';
@@ -48,6 +49,7 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     handle.className = 'rz';
     handle.id = 'doc-rz';
     handle.title = '拖宽';
+    makeResizable(handle, sheet, 460, 1000);
     const head = div('sh');
     const title = div('dt');
     title.id = 'ds-title';

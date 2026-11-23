@@ -4,6 +4,7 @@
  *        选中就地贴 class（`desk/deskSelect.ts`）·不整块重画：重画会丢滚动位置、还会把正在划的字清掉；
  *        正在划字与表单里不抢选中；没接的动作摆 disabled 并写明原因，不留假完成（台账 §4 口径）。 */
 import type { BeatRowView, ProseRowView } from '@contracts';
+import { mkDialog } from '@ui/common/mkDialog';
 import type { UiContext } from '@ui/common/panelSlot';
 import { queueSessionRequest } from '@ui/common/sessReqQueue';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
@@ -27,6 +28,8 @@ export interface DeskClickDeps {
     toggleFold(beatId: string, key: 'dlg' | 'prose'): void;
     setMode(mode: DeskFace): void;
     jumpToProseOf(beatId: string): void;
+    /** 正文面段上的 ✎＝开旧那张 `#pedit` 改稿抽屉（`desk/deskEditSheet.ts`）。 */
+    openEdit(index: number): void;
     repaint(): void;
 }
 
@@ -87,23 +90,43 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         }
         const newBeat = target.closest('[data-newbeat]');
         if (newBeat !== null) {
-            void queueSessionRequest(ctx, {
-                kind: 'beat',
-                name: ctx.chapter.current(),
-                title: `排下一张拍（${ctx.chapter.current()}）`,
-                ask: `请在「${ctx.chapter.current()}」按现有的批与场景接着排下一张拍（先给梗概与台本）`,
-                expect: '设计件里多出下一张拍',
+            // 旧 `newBeatDialog()`（`99b-layer.js:3567`）：先给一句话标题·再把请求送进会话
+            mkDialog({
+                title: '新建一张拍',
+                sub: '拍骨架交剧情总监会话按工序建：这里只把标题带给它。',
+                placeholder: '这张拍要发生什么（一句话当标题）',
+                ok: '交给会话',
+                emptyTip: '给这张拍一句话标题',
+                notify: (message, level) => ctx.notify(message, level),
+                onOk: (text) =>
+                    queueSessionRequest(ctx, {
+                        kind: 'beat',
+                        name: ctx.chapter.current(),
+                        title: text,
+                        ask: `请在「${ctx.chapter.current()}」按现有的批与场景接着排下一张拍「${text}」（先给梗概与台本）`,
+                        expect: '本章多出一拍',
+                    }),
             });
             return;
         }
         const newPara = target.closest('[data-newpara]');
         if (newPara !== null) {
-            void queueSessionRequest(ctx, {
-                kind: 'para',
-                name: ctx.chapter.current(),
-                title: `落下一段正文（${ctx.chapter.current()}）`,
-                ask: `请在「${ctx.chapter.current()}」按已落成的拍接着往下落正文段（没写完的拍接着写）`,
-                expect: '正文件里多出下一段',
+            // 旧 `newParaDialog()`（`99b-layer.js:3581`）：先给一句开头·落笔归作家会话
+            mkDialog({
+                title: '新建一段正文',
+                sub: '落笔归作家会话：这里只把开头带给它。',
+                placeholder: '（可选）先写一句开头',
+                ok: '交给会话',
+                emptyTip: '先给这一段一句话开头',
+                notify: (message, level) => ctx.notify(message, level),
+                onOk: (text) =>
+                    queueSessionRequest(ctx, {
+                        kind: 'para',
+                        name: ctx.chapter.current(),
+                        title: text.slice(0, 30),
+                        ask: `请在「${ctx.chapter.current()}」正文新增一段，开头：「${text}」（按已落成的拍接着写）`,
+                        expect: '本章正文多出一段',
+                    }),
             });
             return;
         }
@@ -143,7 +166,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         }
         const pedit = attrIndex(target, '[data-pedit]', 'pedit');
         if (pedit >= 0 && paras[pedit] !== undefined) {
-            ctx.notify('改正文段的抽屉在 S7 接（旧 `#pedit` 改稿抽屉）·这一版可用正文面的「改正文」', 'info');
+            deps.openEdit(pedit);
             return;
         }
         // 点到卡／行本身＝选中这一条（三面都有落点）：表单里与正在划字时不抢

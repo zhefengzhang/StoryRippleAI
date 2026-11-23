@@ -7,6 +7,7 @@
 import type { AssetCardView, ProseSlice } from '@contracts';
 import { renderMarkdown } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
+import { makeResizable } from '@ui/common/sheetResize';
 import { requestApi } from '@ui/common/requestApi';
 
 type SheetTab = 'read' | 'edit' | 'ledger' | 'ref' | 'hist';
@@ -68,6 +69,7 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     handle.className = 'rz';
     handle.id = 'ac-rz';
     handle.title = '拖宽';
+    makeResizable(handle, sheet, 460, 1000);
     const head = div('sh');
     const title = div('dt');
     title.id = 'actitle';
