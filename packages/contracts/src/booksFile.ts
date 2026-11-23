@@ -46,6 +46,8 @@ export type BooksSlice = z.infer<typeof booksSliceSchema>;
 export const bookWriteRequestSchema = z.object({
     op: z.enum(['create', 'switch']),
     title: z.string().default(''),
+    /** 切书的目标书 id（旧基线 `switchBook()` 带的那一个·这一版服务端不批·字段先把旧口径接住）。 */
+    id: z.string().default(''),
     meta: z.record(z.string(), z.unknown()).optional(),
     /** 判 2：建书是往书目登记里追加·锁＝这份登记件的现值指纹（从 `GET /api/books` 的 `rev` 带回来）。 */
     rev: z.string().default(''),

@@ -1,7 +1,9 @@
 /** 顶栏＝旧平台那一排（真源 `tools/web/00-core.js:133-136 renderTabs()`＋`:150-165 renderTools()`，再叠 `tools/web/99b-layer.js:2529-2569` 的覆盖：会话控件挪进右栏、顶栏只留全局项＋`#ai-btn`）。
  *  使用时机：壳装配时建一个；`render()` 重画 `#tabs` 与 `#tools`；读数变了（当前章／未收口批注／同步时刻／右栏开合）只调对应 setter。
  *  限制：导航项全部来自面板注册表（加一屏＝注册表加一行·这里不写死标签）；`#tabs` 与 `#tools` 是骨架里现成的容器，本文件不造外壳。 */
+import type { BookRowView } from '@contracts';
 import type { PanelModule, PanelRegistry } from '@ui/common/panelSlot';
+import { createBookPop } from '@ui/shell/bookPop';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -14,8 +16,16 @@ export interface TopBarDeps {
     activeId(): string;
     pick(id: string): void;
     version(): string;
-    /** 当前书名（旧顶栏品牌旁那一枚书胶囊·切书待 P6）。 */
+    /** 当前书名（旧顶栏品牌旁那一枚书胶囊·点开就是书库菜单）。 */
     bookLabel(): string;
+    /** 书库菜单里的每一本（书目登记＋扫盘现算的章数）。 */
+    bookRows(): readonly BookRowView[];
+    /** 当前书 id（菜单里标「在写」的那一本）。 */
+    bookCur(): string;
+    /** 菜单里点非当前书那一行＝切书（旧 `switchBook()`）。 */
+    switchBook(id: string): void;
+    /** 菜单末尾那一行「新建作品」＝开旧那张 `.nbk-card` 卡片。 */
+    newBook(): void;
     /** 当前章名（空＝还没定章）。 */
     chapterName(): string;
     /** 当前章的状态词（设计态／入档／已写／未落笔）。 */
@@ -108,6 +118,13 @@ export function createTopBar(deps: TopBarDeps): TopBar {
     const brandSub = document.getElementById('brandSub');
     let openPop: HTMLElement | null = null;
     let bookWired = false;
+    /** 书胶囊点开的「书库」菜单（旧 `bookPop()`）：开合与切书都在这一处·菜单里不取数。 */
+    const bookPop = createBookPop({
+        rows: () => deps.bookRows(),
+        cur: () => deps.bookCur(),
+        switchTo: (id) => deps.switchBook(id),
+        newBook: () => deps.newBook(),
+    });
 
     function closePop(): void {
         if (openPop !== null) {
@@ -360,10 +377,11 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             book.replaceChildren(ic, name, caret);
             if (!bookWired) {
                 bookWired = true;
-                // 旧平台那一排入口里没有「书目」标签·建书与书目清单从这一枚书胶囊进（旧 `paintBookBtn()` 点开就是书目菜单）。
-                book.title = '当前书与书目·新建一本书在「书目」屏里（切书需每本书一个会话·待 P6）';
-                book.addEventListener('click', () => {
-                    deps.pick('books');
+                // 旧平台那一排入口里没有「书目」标签·建书与书目清单从这一枚书胶囊进（旧 `ensureBookBtn()` `:2615`：点开就是书库菜单）。
+                book.title = '书库：切换书 / 新建书';
+                book.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    bookPop.toggle(book);
                 });
             }
         }

@@ -13,6 +13,10 @@
       "default": "",
       "type": "string"
     },
+    "id": {
+      "default": "",
+      "type": "string"
+    },
     "meta": {
       "type": "object",
       "propertyNames": {
@@ -32,6 +36,7 @@
   "required": [
     "op",
     "title",
+    "id",
     "rev",
     "force"
   ],

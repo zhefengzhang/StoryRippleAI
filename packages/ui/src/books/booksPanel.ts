@@ -4,8 +4,8 @@
 import type { BookRowView, BooksSlice } from '@contracts';
 import { el } from '@ui/common/cells';
 import { timeoutAfter } from '@ui/common/fetchFailure';
+import { openNewBookCard } from '@ui/common/newBookCard';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { requestApi } from '@ui/common/requestApi';
 
 /** 已知 meta 键的中文标（不认识的书也排得开：没登记过的键原样呈 `键 值`）。 */
 const metaLabels: Readonly<Record<string, string>> = {
@@ -84,7 +84,7 @@ export function createBooksPanel(): PanelModule {
         title: '书目',
         slices: ['books'],
         writes: ['POST /api/book'],
-        keymap: [{ keys: 'N', action: '焦点到书名输入（建一本新书）' }],
+        keymap: [{ keys: 'N', action: '打开「新建作品」卡片' }],
 
         mount(host: HTMLElement, ctx: UiContext): void {
             const wrap = el('div', 'panel-books');
@@ -92,19 +92,23 @@ export function createBooksPanel(): PanelModule {
             const summary = el('span', 'panel-summary');
             bar.append(el('span', 'bar-label', '书目登记'), summary);
 
+            /** 旧 `openNewBook()`：建书不是屏里一张内联表单·而是那张作品信息卡片（封面配色·分类·标签·主角名）。 */
+            function openCard(): void {
+                openNewBookCard({
+                    notify: (message, level) => ctx.notify(message, level),
+                    revOf: async () => (await ctx.store.loadAs('books', { force: true })).rev,
+                    onCreated: () => void refresh(),
+                });
+            }
+
             const form = el('div', 'books-form');
-            const title = document.createElement('input');
-            title.type = 'text';
-            title.className = 'books-title';
-            title.placeholder = '新书名（至少 2 个字·非法字符换成 -）';
             const create = document.createElement('button');
             create.type = 'button';
             create.className = 'act-btn act-pri';
-            create.textContent = '建一本新书';
+            create.textContent = '＋ 新建作品';
             create.title =
-                '建一本新书：落首章四件（剧情／骨架／正文／状态）并把当前书指过去·只页面同源（AI 会话不得代建）';
+                '填作品信息·自带第1章（旧那张 `.nbk-card` 卡片）：落首章四件（剧情／骨架／正文／状态）并把当前书指过去·只页面同源（AI 会话不得代建）';
             form.append(
-                title,
                 create,
                 el('span', 'books-hint', '切书需要每本书一个项目会话·这一版暂未开放（书目与骨架已登记）')
             );
@@ -155,56 +159,14 @@ export function createBooksPanel(): PanelModule {
                 }
             }
 
-            let armed = false;
-            async function submit(): Promise<void> {
-                create.disabled = true;
-                try {
-                    // 判 2：建书是往书目登记里追加·锁＝登记件的现值指纹。
-                    const regRev = (await ctx.store.loadAs('books', { force: true })).rev;
-                    const result = await requestApi('POST /api/book', {
-                        op: 'create',
-                        title: title.value,
-                        rev: regRev,
-                    });
-                    ctx.notify(
-                        `已建《${result.created}》·首章四件已落（${result.seeded.length} 份）·书目登记写回前已备份 ${
-                            result.backupRel === '' ? '无' : result.backupRel
-                        }·注意：当前书指针已指过去，但这一版各屏仍读根目录（切书未开放）`
-                    );
-                    title.value = '';
-                    await refresh();
-                } catch (error) {
-                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-                } finally {
-                    armed = false;
-                    create.disabled = false;
-                    create.textContent = '建一本新书';
-                }
-            }
-
             create.addEventListener('click', () => {
-                if (title.value.trim().length < 2) {
-                    ctx.notify('书名至少 2 个字', 'warn');
-                    return;
-                }
-                if (!armed) {
-                    armed = true;
-                    create.textContent = `确认建《${title.value.trim()}》（当前书会指过去）`;
-                    return;
-                }
-                void submit();
-            });
-
-            title.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter') {
-                    create.click();
-                }
+                openCard();
             });
 
             function onKey(event: KeyboardEvent): void {
                 if ((event.key === 'n' || event.key === 'N') && event.target === document.body) {
                     event.preventDefault();
-                    title.focus();
+                    openCard();
                 }
             }
 

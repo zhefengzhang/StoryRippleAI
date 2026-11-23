@@ -3,9 +3,10 @@
  *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长·§十七 1）；
  *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
-import type { ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
+import type { BooksSlice, ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
 import { toChapterRef } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
+import { openNewBookCard } from '@ui/common/newBookCard';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
 import { registerPanels } from '@ui/register';
@@ -17,6 +18,7 @@ import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
+import { requestApi } from '@ui/common/requestApi';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
@@ -45,8 +47,11 @@ const statusLine = createStatusLine();
 
 let platformVersion = '0.1.0';
 
-/** 当前书名（顶栏品牌旁那一枚胶囊·切书待 P6）。 */
+/** 当前书名（顶栏品牌旁那一枚胶囊·点开就是书库菜单）。 */
 let bookLabel = '';
+
+/** 书目切片（壳在启动时取一份·书胶囊点开的菜单与建书后的重取都用这一份·面板不各自再取）。 */
+let booksSlice: BooksSlice | null = null;
 
 let chapterCount = 0;
 
@@ -225,6 +230,10 @@ const topBar = createTopBar({
     },
     version: () => platformVersion,
     bookLabel: () => bookLabel,
+    bookRows: () => booksSlice?.rows ?? [],
+    bookCur: () => booksSlice?.cur ?? '',
+    switchBook: (id) => void switchBook(id),
+    newBook: () => openNewBookCard({ notify, revOf: booksRev, onCreated: () => void refreshBooks() }),
     chapterName: () => rememberedChapter,
     chapterStage: () => stageWord(currentRow()),
     beats: () => currentRow()?.beats ?? 0,
@@ -275,6 +284,40 @@ function renderStatus(): void {
         keymap: current?.keymap ?? [],
         runtime: display.label(),
     });
+}
+
+/** 书目登记里的当前书指针与每一本（建书与切书都要带那份登记件的现值指纹·判 2）。 */
+async function booksRev(): Promise<string> {
+    const slice = await store.loadAs('books', { force: true });
+    booksSlice = slice;
+    bookLabel = slice.rows.find((row) => row.cur)?.title ?? '';
+    return slice.rev;
+}
+
+/** 建书／切书之后重取书目（顶栏胶囊与书库菜单跟着走）。 */
+async function refreshBooks(): Promise<void> {
+    try {
+        booksSlice = await store.loadAs('books', { force: true });
+        bookLabel = booksSlice.rows.find((row) => row.cur)?.title ?? '';
+    } catch (error) {
+        notify(error instanceof Error ? `取书目失败：${error.message}` : '取书目失败', 'error');
+    }
+    topBar.render();
+}
+
+/** 书库菜单里点非当前书那一行＝切书（旧 `switchBook()`·服务端不批就显性报那句）。 */
+async function switchBook(id: string): Promise<void> {
+    try {
+        const rev = await booksRev();
+        const out = await requestApi('POST /api/book', { op: 'switch', id, rev });
+        await refreshBooks();
+        if (out.firstChapter !== '') {
+            chapterChoice.set(out.firstChapter);
+        }
+        notify(`已切到「${out.id}」`, 'info');
+    } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), 'warn');
+    }
 }
 
 /** 章表与顶栏胶囊用的读数：一次取齐，别的地方只引用。 */
@@ -470,8 +513,8 @@ async function boot(): Promise<void> {
         notify(error instanceof Error ? `取不到项目登记：${error.message}` : '取不到项目登记', 'error');
     }
     try {
-        const books = await store.loadAs('books');
-        bookLabel = books.rows.find((row) => row.cur)?.title ?? '';
+        booksSlice = await store.loadAs('books');
+        bookLabel = booksSlice.rows.find((row) => row.cur)?.title ?? '';
     } catch {
         // 书目读不到就不填顶栏那一枚胶囊·不拦启动。
     }
