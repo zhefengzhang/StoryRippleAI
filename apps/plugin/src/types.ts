@@ -7,6 +7,8 @@
 /** cordis 客户端半拿到的宿主上下文（旧件里直接用的那几个面·按可见面宽松认）。 */
 export interface HostContext {
     get(name: string): unknown;
+    /** 插件在 `inject` 里声明了 `slots` 之后，宿主会给这一份带作用域的 slots 面（注册时现取它，不是 mount 时取死的那一份）。 */
+    slots?: SlotsService;
     inject?(names: readonly string[], setup: () => unknown): (() => void) | null;
     effect?(cleanup: () => void, label: string): void;
     logger?: {
@@ -209,7 +211,7 @@ export interface SlotEntry {
     registrant?: string;
     inject?: (sessionId: string) => Record<string, unknown>;
     component?: (props: Record<string, unknown>) => unknown;
-    options?: { key?: string };
+    options?: { key?: string; id?: string; name?: string };
 }
 
 /** 现场读数挂的宿主全局名（旧件同名·在宿主目录开控制台能看到·名字是宿主的·不归本仓命名基线管）。 */
@@ -219,6 +221,8 @@ export interface DiagnosticsWindow extends Window {
     __novelCreatorBadges?: () => unknown;
     __novelCreatorSeat?: unknown;
     __novelCreatorPending?: () => unknown;
+    /** 槽台账现场读数：`inject` 工厂跑了几遍、注册报过什么、台账里现在有哪些条目。 */
+    __novelCreatorReg?: Record<string, unknown>;
     __novelCreatorRows?: () => unknown;
     __novelFoldCount?: number;
 }

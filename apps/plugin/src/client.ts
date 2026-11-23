@@ -12,7 +12,7 @@ import { domFoldClose, foldDomPass, foldStats } from './fold';
 import { FlowView } from './flowView';
 import { installNoticeTarget, uninstallNoticeTarget } from './host';
 import { PendingBar, RailHandle } from './rail';
-import { dockId, handleId, viewId } from './protocol';
+import { registerSlots } from './slots';
 import { patchComposer, seatDomPass, seatKeyStop, seatKeyWatch, seatUndo } from './seat';
 import { ensureStyles } from './styles';
 import { setReact } from './react';
@@ -161,7 +161,11 @@ function mark(state: string, extra?: Record<string, unknown>): void {
 }
 
 function mount(ctx: HostContext): (() => void) | null {
-    const slots = slotsOf(ctx);
+    const directSlots = ctx.slots;
+    const slots =
+        directSlots && typeof directSlots.inject === 'function' && typeof directSlots.register === 'function'
+            ? directSlots
+            : slotsOf(ctx);
     try {
         chatStart();
     } catch {
@@ -171,50 +175,7 @@ function mount(ctx: HostContext): (() => void) | null {
         return null;
     }
     try {
-        const offView =
-            slots.inject('conversation.view', () =>
-                slots.register(
-                    {
-                        name: 'conversation.view',
-                        id: viewId,
-                        order: 43,
-                        label: () => '小说创作平台',
-                        inject: (sessionId: string) => ({ sessionId }),
-                    },
-                    FlowView
-                )
-            ) ?? null;
-        const offDock =
-            slots.inject('conversation.input.dock', () =>
-                slots.register(
-                    { name: 'conversation.input.dock', id: dockId, order: 12, registrant: 'dsh-novel-creator' },
-                    PendingBar
-                )
-            ) ?? null;
-        const offHandle =
-            slots.inject('conversation.input.left', () =>
-                slots.register(
-                    { name: 'conversation.input.left', id: handleId, order: 20, label: () => '批注' },
-                    RailHandle
-                )
-            ) ?? null;
-        reg.handle = typeof offHandle === 'function';
-        if (!reg.handle) {
-            try {
-                console.warn('dsh-novel-creator: input.left entry not registered:', offHandle);
-            } catch {
-                /* 没有 console 环境就算了 */
-            }
-        }
-        reg.view = typeof offView === 'function';
-        reg.dock = typeof offDock === 'function';
-        if (!reg.dock) {
-            try {
-                console.warn('dsh-novel-creator: input.dock entry not registered:', offDock);
-            } catch {
-                /* 没有 console 环境就算了 */
-            }
-        }
+        const offSlots = registerSlots(ctx, slots, { view: FlowView, dock: PendingBar, handle: RailHandle });
         const offBar = patchComposer(slots);
         // seam 归 dsh-sidenote 用；本插件不再往 `conversation.user.text.node` 里注册（重复注册抛错会拆掉别人的条目），
         // 折叠由 `foldDomPass` 这一层做（两种协议块都认）。
@@ -253,9 +214,7 @@ function mount(ctx: HostContext): (() => void) | null {
         } catch {
             /* 发送位起不来不拦注册 */
         }
-        const offs = [offView, offDock, offHandle, offBar].filter(
-            (off): off is () => void => typeof off === 'function'
-        );
+        const offs = [offSlots, offBar].filter((off): off is () => void => typeof off === 'function');
         if (offs.length === 0) {
             return null;
         }
@@ -334,13 +293,14 @@ function mountView(ctx: HostContext): void {
 }
 
 interface PluginClient {
-    inject: never[];
+    /** 声明要注入的服务：`slots` 必须在这里声明，Cordis 才会给带作用域的 `ctx.slots`（不声明就只能 `ctx.get('slots')` 碰运气）。 */
+    inject: string[];
     apply(ctx: HostContext): void;
 }
 
 function createPlugin(): PluginClient {
     return {
-        inject: [],
+        inject: ['slots'],
         apply(ctx: HostContext): void {
             try {
                 if (typeof window !== 'undefined') {
