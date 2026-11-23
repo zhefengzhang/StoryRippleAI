@@ -134,6 +134,9 @@ export interface PrefsSheet {
     /** 挂进 `document.body` 的那张 `.sheet`（未开＝`display:none`）。 */
     readonly element: HTMLElement;
     open(section: PrefSectionView, sections: readonly PrefSectionView[], file: PrefsFileRead): void;
+    /** 开抽屉并定页签（不传＝阅读）。旧 `openPrefs(i, tab)` 每次开都 `prefsTab(tab || 'read')`·
+     *  卡上那一下就叫 `openPrefs(sec, 'read')`——不能留上次的页签，否则上次停在编辑·下次开卡就看到整份件。 */
+    open(section: PrefSectionView, sections: readonly PrefSectionView[], file: PrefsFileRead, tab?: PrefsTab): void;
     close(): void;
     /** 拆屏用：摘掉自己的全局键位与节点。 */
     destroy(): void;
@@ -174,7 +177,6 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
     foot.append(save, msg);
     sheet.append(handle, head, body, foot);
 
-    let current: PrefsTab = 'read';
     let section: PrefSectionView = { title: '', blocks: [] };
     let sections: readonly PrefSectionView[] = [];
     let file: PrefsFileRead = { raw: '', rev: '', path: '章节创作偏好.json' };
@@ -262,7 +264,6 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
     };
 
     function paintTab(tab: PrefsTab): void {
-        current = tab;
         for (const [name, b] of tabButtons) {
             b.classList.toggle('on', name === tab);
         }
@@ -362,12 +363,13 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
 
     return {
         element: sheet,
-        open(next: PrefSectionView, all: readonly PrefSectionView[], nextFile: PrefsFileRead): void {
+        open(next: PrefSectionView, all: readonly PrefSectionView[], nextFile: PrefsFileRead, tab?: PrefsTab): void {
             section = next;
             sections = all;
             file = nextFile;
             sheet.classList.add('on');
-            paintTab(current === 'hist' ? 'read' : current);
+            // 旧 `openPrefs` 末行 `prefsTab(tab || 'read')`：每次开都按调用方指定的页签，不髒上次的。
+            paintTab(tab ?? 'read');
         },
         close(): void {
             sheet.classList.remove('on');

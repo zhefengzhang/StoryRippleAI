@@ -126,7 +126,9 @@ export function createPrefsPanel(): PanelModule {
                 cols.className = 'cols prefs';
                 const file = { raw: slice.raw, rev: slice.rev, path: slice.file };
                 slice.sections.forEach((section, index) => {
-                    cols.append(cardNode(section, index, () => sheet.open(section, slice?.sections ?? [], file)));
+                    cols.append(
+                        cardNode(section, index, () => sheet.open(section, slice?.sections ?? [], file, 'read'))
+                    );
                 });
                 host.append(cols);
             }
