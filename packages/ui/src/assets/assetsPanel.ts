@@ -1,40 +1,20 @@
-/** 资产面＝五库三区的清单与单档全文（旧平台「资产库」那一面的对应面·本期只读）。
- *  使用时机：导航选到「资产」时挂载；筛（库／区／名称）与分页都在服务端，页面只呈结果。
- *  限制：清单不含正文（点开一份才读全文·服务端有界 LRU）；写资产档与整文件删除归档本期未迁（P3 后半）·
- *        所以这一屏不摆写回钮；md 用轻量渲染（只换形状不改字）。 */
-import type { AssetIndexRow, AssetListSlice, AssetCardView } from '@contracts';
-import { isAssetArea, isAssetLib } from '@contracts';
+/** 资产窗＝五库的卡片网格（点卡即开）＋列表视图，两者都走虚拟画布（`assetsGrid.ts`）。
+ *  DOM 照旧平台 `tools/web/30-assets.js:9-58`：`#body` 里一条 `.srcbar`（库／区／视图三组 `.sbtn` ＋ 现场读数 `.pill#agridinfo`）
+ *  ＋一个 `#alist`（卡片＝`.vwrap`、列表＝`.scroll`）；屏头两枚胶囊＝旧 `00-core.js:207` 的「档 N」与「视图 卡片／列表」。
+ *  点卡开的是旧那张 `#acard` 抽屉（`assetsCard.ts`），不是屏内的一栏读窗。
+ *  限制：清单走切片（`ctx.store.loadAs('assets', { params })`·每页 300·滚到底续取），卡面全文走直调（C-03）；
+ *        不把 `assets` 写进面板 `slices`（否则每次进屏先扫 1,636 份·C-02）——面板自己取、自己订阅（C-01）；
+ *        写回与删档（`POST /api/assetfile`／`POST /api/fileop`）未迁（台账 §4 D），抽屉里按旧口径显性报「没有这个写接口」。 */
+import { isAssetArea, isAssetLib, type AssetIndexRow, type AssetListSlice } from '@contracts';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
-import { renderMarkdown } from '@ui/common/markdown';
-import { el } from '@ui/common/cells';
-import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { createVirtualList, type VirtualList } from '@ui/common/virtualList';
+import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
+import { createAssetSheet } from '@ui/assets/assetsCard';
 
 const pageSize = 300;
 
-const libChoices: readonly (readonly [string, string])[] = [
-    ['', '五库全部'],
-    ['角色库', '角色库'],
-    ['种族库', '种族库'],
-    ['组织库', '组织库'],
-    ['场景库', '场景库'],
-    ['道具库', '道具库'],
-];
-
-const areaChoices: readonly (readonly [string, string])[] = [
-    ['', '三区全部'],
-    ['已入文', '已入文'],
-    ['待入文', '待入文'],
-    ['候选', '候选'],
-];
-
-function sizeLabel(bytes: number): string {
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
-    return `${(bytes / 1024).toFixed(1)} KB`;
-}
+const libChoices: readonly string[] = ['角色库', '种族库', '组织库', '场景库', '道具库'];
+const areaChoices: readonly string[] = ['已入文', '待入文', '候选'];
 
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -44,148 +24,109 @@ const panel: PanelModule = {
     id: 'assets',
     title: '资产',
     slices: [],
-    keymap: [
-        { keys: 'F', action: '焦点到名称过滤框' },
-        { keys: 'Enter', action: '打开焦点那一行的资产档全文' },
-    ],
-    mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-assets');
-        const bar = el('div', 'panel-bar');
-        const libBox = el('div', 'filter-group');
-        const areaBox = el('div', 'filter-group');
-        const search = document.createElement('input');
-        search.type = 'search';
-        search.className = 'sess-search';
-        search.placeholder = '按名称过滤（服务端筛）';
-        const summary = el('span', 'panel-summary', '加载中…');
-        const body = el('div', 'assets-body');
-        const list = el('div', 'assets-list');
-        const read = el('div', 'assets-read');
-        const failure = createFetchFailure('取不到资产清单', () => void load(false));
-        bar.append(libBox, areaBox, search, failure.node, summary);
 
+    mount(host: HTMLElement, ctx: UiContext): void {
         let lib = '';
         let area = '';
-        let name = '';
+        let view: AssetView = 'card';
         let slice: AssetListSlice | null = null;
-        let selected = '';
+        let fetching = false;
 
-        function chip(label: string, on: boolean, onPick: () => void, group: HTMLElement): void {
-            const button = el('button', on ? 'filter-chip active' : 'filter-chip', label);
-            button.setAttribute('type', 'button');
-            button.addEventListener('click', () => {
-                onPick();
-                void load(false);
-            });
-            group.append(button);
+        const srcbar = document.createElement('div');
+        srcbar.className = 'srcbar';
+        const info = document.createElement('span');
+        info.className = 'pill';
+        info.id = 'agridinfo';
+        info.textContent = '网格';
+
+        const list = document.createElement('div');
+        list.className = view === 'card' ? 'vwrap' : 'scroll';
+        list.id = 'alist';
+
+        const failure = createFetchFailure('取不到资产清单', () => void load(false));
+        srcbar.append(failure.node, info);
+
+        const grid = createAssetGrid(list, () => view);
+        const sheet = createAssetSheet(ctx);
+        document.body.append(sheet.element);
+
+        // 屏头两枚胶囊＝旧 `00-core.js:207`（档 N／视图）·面板自己填值。
+        const stat = ctx.statHost();
+        let countNum: HTMLElement | null = null;
+        let viewWord: HTMLElement | null = null;
+        if (stat !== null) {
+            stat.innerHTML =
+                '<span class="pill">档 <b id="acnt">0</b></span><span class="pill">视图 <b id="aview">卡片</b></span>';
+            countNum = stat.querySelector<HTMLElement>('#acnt');
+            viewWord = stat.querySelector<HTMLElement>('#aview');
+        }
+        function paintPills(): void {
+            if (countNum === null || slice === null) {
+                return;
+            }
+            countNum.textContent = `${slice.total}${lib === '' && area === '' ? '' : '（筛后）'}`;
+            if (viewWord !== null) {
+                viewWord.textContent = view === 'card' ? '卡片' : '列表';
+            }
+        }
+
+        function sbtn(label: string, on: boolean): HTMLButtonElement {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = on ? 'sbtn on' : 'sbtn';
+            b.textContent = label;
+            return b;
         }
 
         function paintChips(): void {
-            libBox.replaceChildren();
-            areaBox.replaceChildren();
-            for (const [value, label] of libChoices) {
-                chip(label, lib === value, () => (lib = value), libBox);
+            const nodes: Node[] = [];
+            nodes.push(sbtn('全部库', lib === ''));
+            for (const name of libChoices) {
+                nodes.push(sbtn(name, lib === name));
             }
-            for (const [value, label] of areaChoices) {
-                chip(label, area === value, () => (area = value), areaBox);
+            nodes.push(sbtn('全部区', area === ''));
+            for (const name of areaChoices) {
+                nodes.push(sbtn(name, area === name));
             }
-        }
-
-        async function openCard(path: string): Promise<void> {
-            selected = path;
-            paintList();
-            // 卡面路径写进地址栏（不刷新）：刷新保持这一档、别的屏能链到某一档。
-            const url = new URL(window.location.href);
-            url.searchParams.set('path', path);
-            window.history.replaceState(null, '', url);
-            read.replaceChildren(el('div', 'assets-read-head', '读全文中…'));
-            try {
-                const card: AssetCardView = await Promise.race([
-                    requestApi('GET /api/asset', { path }),
-                    timeoutAfter(6000, '取这一档全文超时'),
-                ]);
-                paintCard(card);
-            } catch (error) {
-                read.replaceChildren(el('div', 'cell-warn', `读不出这一份：${messageOf(error)}`));
-            }
-        }
-
-        function paintCard(card: AssetCardView): void {
-            read.replaceChildren();
-            const head = el('div', 'assets-read-head');
-            head.append(
-                el('span', 'assets-read-title', card.path.split('/').pop() ?? card.path),
-                el('span', 'assets-read-meta', `${card.path} · ${card.carrier} · 指纹 ${card.rev}`)
-            );
-            read.append(head);
-            if (card.carrier === 'json' && card.fields !== null) {
-                const pre = el('pre', 'md-code', JSON.stringify(card.fields, null, 2));
-                read.append(pre);
-                return;
-            }
-            const box = el('div', 'md-body');
-            renderMarkdown(box, card.text);
-            read.append(box);
-        }
-
-        function renderRow(row: AssetIndexRow): HTMLElement {
-            const line = el('div', row.path === selected ? 'asset-row active' : 'asset-row');
-            line.tabIndex = 0;
-            line.dataset.path = row.path;
-            line.append(
-                el('span', 'asset-title', row.title),
-                el('span', 'asset-meta', `${row.lib} · ${row.area} · ${sizeLabel(row.sizeBytes)}`)
-            );
-            line.addEventListener('click', () => void openCard(row.path));
-            line.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    void openCard(row.path);
+            const cards = sbtn('卡片', view === 'card');
+            cards.style.marginLeft = 'auto';
+            const rows = sbtn('列表', view === 'list');
+            nodes.push(cards, rows);
+            srcbar.replaceChildren(...nodes, failure.node, info);
+            for (const node of nodes) {
+                if (!(node instanceof HTMLButtonElement)) {
+                    continue;
                 }
-            });
-            return line;
-        }
-
-        const vlist: VirtualList<AssetIndexRow> = createVirtualList<AssetIndexRow>(list, {
-            render: (row) => renderRow(row),
-            // 重画后把屏上真实行数带进汇总行＝虚拟化的现场读数。
-            onRender: () => paintSummary(),
-        });
-
-        function paintList(): void {
-            if (slice === null) {
-                vlist.setItems([]);
-                vlist.setFooter(null);
-                return;
+                const label = node.textContent ?? '';
+                node.onclick = () => {
+                    if (label === '卡片' || label === '列表') {
+                        view = label === '卡片' ? 'card' : 'list';
+                        list.className = view === 'card' ? 'vwrap' : 'scroll';
+                        grid.reset();
+                        paintChips();
+                        paintPills();
+                        grid.paint(slice === null ? [] : slice.items);
+                        info.textContent = grid.info();
+                        return;
+                    }
+                    if (label === '全部库') {
+                        lib = '';
+                    } else if (label === '全部区') {
+                        area = '';
+                    } else if (libChoices.includes(label)) {
+                        lib = label;
+                    } else {
+                        area = label;
+                    }
+                    // 筛选走服务端：重新取数再重画（不重新取数就会「点筛选钮没反应」）
+                    void load(false);
+                };
             }
-            if (slice.items.length === 0) {
-                vlist.setItems([]);
-                vlist.setFooter(el('div', 'panel-empty', '没有符合条件的资产档。'));
-                return;
-            }
-            vlist.setItems(slice.items);
-            if (slice.items.length < slice.total) {
-                const more = el('button', 'act-btn', `加载更多（还有 ${slice.total - slice.items.length} 档）`);
-                more.setAttribute('type', 'button');
-                more.addEventListener('click', () => void load(true));
-                vlist.setFooter(more);
-            } else {
-                vlist.setFooter(null);
-            }
-        }
-
-        function paintSummary(): void {
-            if (slice === null) {
-                return;
-            }
-            summary.textContent = `命中 ${slice.total} 档 · 已取 ${slice.items.length} · 每页 ${slice.limit} · 屏上 ${vlist.renderedCount()} 行${
-                selected === '' ? '' : ` · 已开 ${selected.split('/').pop()}`
-            }`;
         }
 
         async function load(append: boolean): Promise<AssetListSlice | null> {
             const offset = append && slice !== null ? slice.items.length : 0;
-            const params: Record<string, string> = { name, offset: String(offset), limit: String(pageSize) };
+            const params: Record<string, string> = { offset: String(offset), limit: String(pageSize) };
             if (isAssetLib(lib)) {
                 params['lib'] = lib;
             }
@@ -197,15 +138,18 @@ const panel: PanelModule = {
                     ctx.store.loadAs('assets', { params, force: true }),
                     timeoutAfter(8000, '取清单超时'),
                 ]);
-                if (append && slice !== null) {
-                    slice = { ...slice, items: [...slice.items, ...got.items], total: got.total };
-                } else {
-                    slice = got;
-                }
+                slice =
+                    append && slice !== null
+                        ? { ...slice, items: [...slice.items, ...got.items], total: got.total }
+                        : got;
                 failure.clear();
+                if (!append) {
+                    grid.reset();
+                }
                 paintChips();
-                paintList();
-                paintSummary();
+                paintPills();
+                grid.paint(slice.items);
+                info.textContent = grid.info();
             } catch (error) {
                 failure.show(messageOf(error));
                 ctx.notify(messageOf(error), 'error');
@@ -213,29 +157,85 @@ const panel: PanelModule = {
             return slice;
         }
 
-        let timer = 0;
-        search.addEventListener('input', () => {
-            window.clearTimeout(timer);
-            timer = window.setTimeout(() => {
-                name = search.value.trim();
-                void load(false);
-            }, 250);
-        });
-        wrap.addEventListener('keydown', (event) => {
-            if ((event.key === 'f' || event.key === 'F') && event.target === document.body) {
-                event.preventDefault();
-                search.focus();
+        function loadMore(): void {
+            if (fetching || slice === null || slice.items.length >= slice.total) {
+                return;
             }
+            fetching = true;
+            void load(true).finally(() => {
+                fetching = false;
+            });
+        }
+
+        let raf = 0;
+        list.addEventListener(
+            'scroll',
+            () => {
+                if (raf === 0) {
+                    raf = window.requestAnimationFrame(() => {
+                        raf = 0;
+                        grid.paint(slice === null ? [] : slice.items);
+                        info.textContent = grid.info();
+                    });
+                }
+                if (list.scrollTop + list.clientHeight > list.scrollHeight - 1400) {
+                    loadMore();
+                }
+            },
+            { passive: true }
+        );
+
+        /** 卡／行上的 ✎ 与 🗑（旧 `handleOps(e,'asset')`）：✎ 开抽屉的编辑页签，🗑 走二次确认＋入文即锁守卫。 */
+        let armedDelete = '';
+        list.addEventListener('click', (event: MouseEvent) => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            const edit = target.closest<HTMLElement>('[data-edit="asset"]');
+            if (edit !== null) {
+                event.stopPropagation();
+                const path = edit.dataset.path ?? '';
+                if (path !== '') {
+                    sheet.open(path, path.split('/').pop() ?? path, 'edit');
+                }
+                return;
+            }
+            const del = target.closest<HTMLElement>('[data-delop="asset"]');
+            if (del !== null) {
+                event.stopPropagation();
+                const path = del.dataset.path ?? '';
+                if (del.dataset.area === '已入文') {
+                    ctx.notify('守卫：入文即锁——已入文区的档不得删。要撤它先改正文引用或转候选', 'warn');
+                    return;
+                }
+                if (armedDelete !== path) {
+                    armedDelete = path;
+                    del.textContent = '确认删?';
+                    ctx.notify('删除要二次确认：写前归档 tmp/备份/删除/·引用未闭合会拦住·可撤销', 'warn');
+                    return;
+                }
+                armedDelete = '';
+                del.textContent = '🗑';
+                ctx.notify('服务端还没有「fileop」这个写接口 · 这一版先只读', 'warn');
+                return;
+            }
+            const card = target.closest<HTMLElement>('[data-apath]');
+            if (card === null) {
+                return;
+            }
+            const path = card.dataset.apath ?? '';
+            const name =
+                (slice?.items.find((row) => row.path === path)?.title ?? '') !== ''
+                    ? (slice?.items.find((row) => row.path === path)?.title ?? '')
+                    : (path.split('/').pop() ?? path);
+            sheet.open(path, name);
         });
 
         paintChips();
-        read.append(el('div', 'assets-read-empty', '左边点一档，这里读全文（清单不带正文·点开才读盘）。'));
-        host.append(wrap);
-        wrap.append(bar, body);
-        body.append(list, read);
-        void (async () => {
-            // 深链先开卡（不等清单）：`/assets?path=资产库/角色库/角色库总则.md` 一进来就读那一档。
-            // 同时把筛选对齐到那一档的库与区，不然大清单里看不到选中的那一行。
+        host.append(srcbar, list);
+
+        void (async (): Promise<void> => {
             const wanted = new URLSearchParams(window.location.search).get('path');
             if (wanted !== null && wanted !== '') {
                 const parts = wanted.split('/');
@@ -245,20 +245,19 @@ const panel: PanelModule = {
                 if (isAssetArea(parts[2])) {
                     area = parts[2];
                 }
-                void openCard(wanted);
+                sheet.open(wanted, parts[parts.length - 1] ?? wanted);
             }
             const after = await load(false);
             if (wanted !== null && wanted !== '') {
-                const index = after === null ? -1 : after.items.findIndex((row) => row.path === wanted);
+                const index = after === null ? -1 : after.items.findIndex((row: AssetIndexRow) => row.path === wanted);
                 if (index >= 0) {
-                    vlist.scrollToIndex(index);
+                    const pitch = view === 'card' ? 106 : 34;
+                    list.scrollTop = Math.floor(index / 3) * pitch;
                 }
             }
         })();
 
-        // 判 8 的闭环：`asset: ['assets']` 广播到这一片时，这一屏要重取清单（C-02：以前没人订阅 `assets`，
-        // 平台外新建／改名／删档 watcher 认出来了也上不了屏）。不改成 `slices: ['assets']`——那会让壳每次进屏
-        // 先打一次 `GET /api/assets`（1,636 份全扫·白烧）。
+        // 判 8 的闭环：平台外新建／改名／删档 watcher 认出来了要上屏——面板自己订阅 `assets`（壳不预取·C-02）。
         let reloadTimer: number | null = null;
         const unsubscribeAssets = ctx.store.subscribe('assets', () => {
             if (reloadTimer !== null) {
@@ -272,13 +271,17 @@ const panel: PanelModule = {
         });
 
         panel.unmount = () => {
-            unsubscribeAssets();
             if (reloadTimer !== null) {
                 window.clearTimeout(reloadTimer);
                 reloadTimer = null;
             }
-            vlist.destroy();
-            window.clearTimeout(timer);
+            unsubscribeAssets();
+            if (raf !== 0) {
+                window.cancelAnimationFrame(raf);
+                raf = 0;
+            }
+            sheet.close();
+            sheet.element.remove();
         };
     },
 };

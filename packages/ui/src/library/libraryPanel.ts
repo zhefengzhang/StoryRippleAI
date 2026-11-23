@@ -1,135 +1,175 @@
-/** 文库屏＝md 载体的浏览（世界观设定／四份规则本体／规则索引／写作标准库）。
- *  旧平台顶栏「创作事实」里是三个入口（世界观／规则库／标准库）·这一份实现按种类各出一个入口（id 照旧平台的写法：world／rules／standards）。
- *  这一屏补的是判 6 摘掉空映射时缺的那条链：四类 md 载体原先没有切片可刷，watcher 认出平台外改动也刷不到页面
- *  （核查会话第三轮的提醒：写回生效但页面不刷＝看起来做完了型缺口）。
- *  限制：本期只读（写一份 md 与整文件删除归档在下一批·要带实体指纹）；
+/** 世界观／规则库／标准库＝同一份读器的三个筛子（旧平台顶栏「创作事实」里那三个入口共用 `drawLibrary`）。
+ *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:2-45`：`#body` 里一个 `.cols`，
+ *  每份 md 一个 `.panel`：组标题 `.panel h3` ＋ 每个标题行一条 `.kv`（`:行号` ＋ 标题 ＋ 悬停的 ✎／🗑）。
+ *  组标题按旧 ink 层（`99b-layer.js:4801-4810`）收路径：只剩路径的标题整条收起（世界观那一屏），带路径 chip 的只摘 chip（规则库）。
+ *  点一行开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
+ *  三份的差别只有筛子与每份取多少标题行：world＝一份取 60 条、rules＝四份本体＋一份索引各 12 条、standards＝每份 6 条·一页 120 份带「加载更多」。
+ *  限制：本期只读（写一份 md／删一节在台账 §4 D 待迁·要带实体指纹）；
  *        清单走切片（`ctx.store.loadAs('library', { params })`）、单文不是切片走直调（C-03）；
- *        不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02 的教训）；订阅与注销成对（C-01）。 */
-import {
-    isLibraryKind,
-    libraryKinds,
-    type LibraryFileView,
-    type LibraryKind,
-    type LibraryRow,
-    type LibrarySlice,
-} from '@contracts';
+ *        不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02）——面板自己取、自己订阅（C-01）。
+ *  数据缺口（已提请负责人判）：切片的 `heads` 只有标题文本（≤40 条·不带行号、不带 `#` 前缀），
+ *        旧基线给的是 `{line,title}`（title＝行原文·含 `#`），三份的取数上限也不同（60／12／6）——
+ *        这一版先把 `.kv` 的行号列留空、标题按现有文本画，等 `heads` 补上行号再一并对平。 */
+import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
-import { renderMarkdown } from '@ui/common/markdown';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
 
-const kindLabels: Record<LibraryKind, string> = {
-    worldview: '世界观设定',
-    rules: '规则本体',
-    ruleIndex: '规则索引',
-    standard: '写作标准库',
-};
+/** 旧 `platform_data.py:1115-1116`：规则库那五份根文档的固定序（四份本体在前·规则索引速查表在最后）。 */
+const rulesOrder: readonly string[] = [
+    '仙管所写作陷阱库.md',
+    '仙管所写作语义库.md',
+    '仙管所写作参考经验.md',
+    '仙管所写作风格指南.md',
+    '规则索引速查表.md',
+];
 
-function sizeLabel(bytes: number): string {
-    return bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
+/** 旧 `library()` 里每份取的标题行数上限。 */
+const headCapByPanel: Record<string, number> = { world: 60, rules: 12, standards: 6 };
+
+/** 组标题：旧 `library()` 给规则库的是短名（去掉「仙管所写作」前缀与 `.md`），标准库是文件名去 `.md`，世界观是整条路径。 */
+function panelLabel(row: LibraryRow, panelId: string): string {
+    const base = row.path.split('/').pop() ?? row.path;
+    if (panelId === 'world') {
+        return row.path;
+    }
+    if (panelId === 'rules') {
+        return base.replace(/^仙管所写作/, '').replace(/\.md$/, '');
+    }
+    return base.replace(/\.md$/, '');
 }
 
-function timeLabel(ms: number): string {
-    if (ms <= 0) {
-        return '时刻不明';
-    }
-    const date = new Date(ms);
-    const pad = (value: number): string => String(value).padStart(2, '0');
-    return date.getFullYear() === new Date().getFullYear()
-        ? `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-        : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+/** 只剩路径的组标题要收起（旧 `skinLibPaths()` 的判据）。 */
+function looksLikePath(label: string): boolean {
+    return label.includes('/') || /\.md$/i.test(label);
 }
 
 interface LibraryPanelOptions {
     /** 面板 id＝导航与深链的键（旧平台的入口名：world／rules／standards）。 */
     readonly id?: string;
     readonly title?: string;
-    /** 这一屏限定的种类（多于一类才给「全部」页签）。 */
+    /** 这一屏限定的种类（三个入口各自的筛子）。 */
     readonly kinds?: readonly LibraryKind[];
+}
+
+/** 一条标题行（旧 `rows()`：`.kv` ＝ `<b>:行号</b>` ＋ `<span data-open>` ＋ 悬停的 `.ops`）。 */
+function kvNode(path: string, line: number, title: string): HTMLElement {
+    const row = el('div', 'kv');
+    row.append(el('b', null, line > 0 ? `:${line}` : ''));
+    const label = el('span', null, title);
+    label.dataset.open = line > 0 ? `${path}|${line}` : path;
+    label.style.cursor = 'pointer';
+    row.append(label);
+    const ops = el('span', 'ops');
+    const edit = document.createElement('button');
+    edit.className = 'act';
+    edit.type = 'button';
+    edit.dataset.edit = 'md';
+    edit.dataset.path = path;
+    edit.dataset.key = line > 0 ? `${path}|${line}` : path;
+    edit.title = '就地改';
+    edit.textContent = '✎';
+    const del = document.createElement('button');
+    del.className = 'act dan';
+    del.type = 'button';
+    del.dataset.delop = 'md';
+    del.dataset.path = path;
+    del.dataset.key = line > 0 ? `${path}|${line}` : path;
+    del.title = '删除（二次确认）';
+    del.textContent = '🗑';
+    ops.append(edit, del);
+    row.append(ops);
+    return row;
 }
 
 function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     const allowedKinds: readonly LibraryKind[] = options.kinds ?? libraryKinds;
     const panelId = options.id ?? 'library';
     const panelTitle = options.title ?? '文库';
+    const headCap = headCapByPanel[panelId] ?? 6;
+    const panelPage = panelId === 'standards' ? 120 : 400;
+
     let host: HTMLElement | null = null;
     let ctx: UiContext | null = null;
-    let slice: LibrarySlice | null = null;
-    let file: LibraryFileView | null = null;
-    let kindFilter: LibraryKind | '' = allowedKinds.length === 1 ? (allowedKinds[0] ?? '') : '';
-    let word = '';
+    let rows: LibraryRow[] = [];
+    let shown = 0;
     let unsubscribe: (() => void) | null = null;
     let refreshTimer: number | null = null;
-    let onKey: ((event: KeyboardEvent) => void) | null = null;
+    let armedDelete = '';
+    let openDocSheet: DocSheet | null = null;
 
-    const panel = el('div', 'panel panel-library');
-    const bar = el('div', 'panel-bar');
-    const summary = el('div', 'panel-summary', `选一份${panelTitle}的文档来读`);
-    const chips = el('div', 'lib-chips');
-    const search = document.createElement('input');
-    search.className = 'lib-search';
-    search.type = 'search';
-    search.placeholder = '按文件名或标题筛';
+    const cols = el('div', 'cols');
     const failure = createFetchFailure('取文库失败', () => {
         void load(false);
     });
-    bar.append(summary, chips, search, failure.node);
 
-    const body = el('div', 'lib-body');
-    const list = el('div', 'lib-list');
-    const reader = el('div', 'lib-reader');
-    reader.append(
-        el(
-            'div',
-            'panel-empty',
-            '左边选一份，或把路径写在地址栏的 `?path=` 上（这一屏只读·要改请直接改盘上的文件，改完这里会跟着刷）'
-        )
-    );
-    body.append(list, reader);
-    panel.append(bar, body);
-
-    // 种类页签：全部＋契约点名的四类（顺序与 `libraryKinds` 同一份）
-    const kindChips: { node: HTMLElement; kind: LibraryKind | '' }[] = [];
-    const addChip = (kind: LibraryKind | '', label: string): void => {
-        const chip = el('button', 'chip', label);
-        chip.setAttribute('type', 'button');
-        chip.addEventListener('click', () => {
-            kindFilter = kind;
-            paintChips();
-            void load(true);
-        });
-        kindChips.push({ node: chip, kind });
-        chips.append(chip);
-    };
-    // 种类页签：限定多于一类时才给「全部」（只有一类时页签就是多余的）。
-    if (allowedKinds.length > 1) {
-        addChip('', '全部');
-    }
-    for (const kind of allowedKinds) {
-        addChip(kind, kindLabels[kind]);
-    }
-    function paintChips(): void {
-        for (const entry of kindChips) {
-            entry.node.classList.toggle('on', entry.kind === kindFilter);
+    function sortRows(merged: LibraryRow[]): LibraryRow[] {
+        if (panelId !== 'rules') {
+            return merged;
         }
+        const rankOf = (row: LibraryRow): number => {
+            const base = row.path.split('/').pop() ?? row.path;
+            const index = rulesOrder.indexOf(base);
+            return index < 0 ? rulesOrder.length : index;
+        };
+        return [...merged].sort((a, b) => rankOf(a) - rankOf(b));
     }
-    paintChips();
 
-    search.addEventListener('input', () => {
-        word = search.value.trim();
-        void load(true);
-    });
-
-    function params(): Record<string, string> {
-        const out: Record<string, string> = { offset: '0', limit: '400' };
-        if (kindFilter !== '') {
-            out['kind'] = kindFilter;
+    function paint(): void {
+        cols.replaceChildren();
+        const page = rows.slice(0, shown);
+        for (const row of page) {
+            const panelBox = el('div', 'panel');
+            const label = panelLabel(row, panelId);
+            const heading = el('h3', null, label);
+            if (looksLikePath(label)) {
+                heading.style.display = 'none';
+            }
+            panelBox.append(heading);
+            for (const head of row.heads.slice(0, headCap)) {
+                panelBox.append(kvNode(row.path, 0, head));
+            }
+            cols.append(panelBox);
         }
-        if (word !== '') {
-            out['q'] = word;
+        if (shown < rows.length) {
+            const more = el('div', 'panel');
+            more.style.display = 'grid';
+            more.style.placeItems = 'center';
+            more.style.minHeight = '120px';
+            const btn = el('button', 'stbtn', `加载更多·当前 ${shown}/${rows.length}`);
+            btn.setAttribute('type', 'button');
+            btn.id = 'std-more';
+            btn.addEventListener('click', () => {
+                shown = Math.min(shown + panelPage, rows.length);
+                paint();
+            });
+            more.append(btn);
+            cols.append(more);
         }
-        return out;
+        if (rows.length === 0) {
+            cols.append(el('div', 'empty', `这一屏没有对得上的 md（${panelTitle}）`));
+        }
+        // 屏头读数＝旧 `00-core.js:204-206`：world／standards＝「条目 N」（标题行数）·rules＝「本体 N」（份数）。
+        const stat = ctx?.statHost() ?? null;
+        if (stat !== null) {
+            if (panelId === 'rules') {
+                stat.innerHTML = '<span class="pill">本体 <b id="rulecnt">0</b></span>';
+                const num = stat.querySelector<HTMLElement>('#rulecnt');
+                if (num !== null) {
+                    num.textContent = String(rows.length);
+                }
+            } else {
+                const pillId = panelId === 'world' ? 'worldcnt' : 'stdcnt';
+                stat.innerHTML = `<span class="pill">条目 <b id="${pillId}">0</b></span>`;
+                const num = stat.querySelector<HTMLElement>(`#${pillId}`);
+                if (num !== null) {
+                    // 旧 `drawLibrary`：world 那枚＝这一份的标题行数·standards 那枚＝份数（`ALL.length`）。
+                    num.textContent = String(panelId === 'world' ? (rows[0]?.heads.length ?? 0) : rows.length);
+                }
+            }
+        }
     }
 
     async function load(force: boolean): Promise<void> {
@@ -137,13 +177,21 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             return;
         }
         try {
-            const next = await Promise.race([
-                ctx.store.loadAs('library', { params: params(), force }),
-                timeoutAfter(9000, '取文库清单超时'),
-            ]);
-            slice = next;
+            const parts: LibrarySlice[] = [];
+            for (const kind of allowedKinds) {
+                parts.push(
+                    await Promise.race([
+                        ctx.store.loadAs('library', { params: { kind, offset: '0', limit: '400' }, force }),
+                        timeoutAfter(9000, '取文库清单超时'),
+                    ])
+                );
+            }
+            rows = sortRows(parts.flatMap((part) => part.rows));
+            if (shown === 0) {
+                shown = Math.min(panelPage, rows.length);
+            }
             failure.clear();
-            paintList();
+            paint();
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             failure.show(message);
@@ -151,121 +199,81 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         }
     }
 
-    function paintList(): void {
-        if (slice === null) {
+    async function openDoc(path: string, line: number): Promise<void> {
+        const docSheet = openDocSheet;
+        if (docSheet === null || path === '') {
             return;
         }
-        list.replaceChildren();
-        if (slice.rows.length === 0) {
-            list.append(el('div', 'panel-empty', '没有对得上的文件（换个词，或换一类）'));
-        }
-        for (const row of slice.rows) {
-            list.append(rowNode(row));
-        }
-        const counts = slice.counts
-            .filter((entry) => entry.count > 0 && allowedKinds.includes(entry.kind))
-            .map((entry) => `${kindLabels[entry.kind]} ${entry.count}`)
-            .join(' · ');
-        summary.textContent =
-            `命中 ${slice.total} 份 · 屏上 ${slice.rows.length} · ${counts} · 清单指纹 ${slice.rev}` +
-            (file === null ? '' : ` · 已读 ${file.path}`);
-    }
-
-    function rowNode(row: LibraryRow): HTMLElement {
-        const node = el('button', 'lib-row');
-        node.setAttribute('type', 'button');
-        node.classList.toggle('on', file?.path === row.path);
-        const head = el('div', 'lib-row-head');
-        head.append(el('span', 'lib-kind', kindLabels[row.kind]), el('span', 'lib-name', row.name));
-        const meta = el(
-            'div',
-            'lib-meta',
-            `${sizeLabel(row.size)} · ${timeLabel(row.mtimeMs)} · 标题 ${row.heads.length} 条`
-        );
-        const sub = row.heads.slice(0, 3).join(' / ');
-        node.append(head, meta, sub === '' ? el('span') : el('div', 'lib-sub', sub));
-        node.title = `${row.path}\n${row.heads.slice(0, 12).join('\n')}`;
-        node.addEventListener('click', () => {
-            void openFile(row.path);
-        });
-        return node;
-    }
-
-    async function openFile(path: string): Promise<void> {
-        if (ctx === null) {
-            return;
-        }
-        reader.replaceChildren(el('div', 'panel-empty', `读 ${path} 中…`));
+        docSheet.open({ path, text: '' }, line);
         try {
-            // 单文不是切片生产者（C-03）：这一条走直调，切片只由 `GET /api/library` 出。
-            const next = await Promise.race([
+            const file = await Promise.race([
                 requestApi('GET /api/libraryfile', { path }),
                 timeoutAfter(8000, '取这一份全文超时'),
             ]);
-            file = next;
-            failure.clear();
-            paintReader();
-            paintList();
-            const url = new URL(window.location.href);
-            url.searchParams.set('path', path);
-            window.history.replaceState(null, '', url);
+            docSheet.open({ path: file.path, text: file.text }, line);
         } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            file = null;
-            failure.show(message);
-            reader.replaceChildren(el('div', 'panel-empty', `读不出来：${message}`));
+            docSheet.open({ path, text: `读不出来：${error instanceof Error ? error.message : String(error)}` }, line);
         }
     }
 
-    function paintReader(): void {
-        if (file === null) {
-            return;
-        }
-        reader.replaceChildren();
-        const head = el('div', 'lib-file-head');
-        head.append(
-            el('span', 'lib-kind', kindLabels[file.kind]),
-            el('span', 'lib-file-name', file.path),
-            el(
-                'span',
-                'lib-file-meta',
-                `${sizeLabel(file.size)} · ${file.lines} 行${file.bom ? ' · 带 BOM' : ''} · 全文指纹 ${file.rev}`
-            )
-        );
-        const prose = el('div', 'lib-md md-body');
-        renderMarkdown(prose, file.text);
-        reader.append(head, prose);
-    }
-
-    return {
+    const panel: PanelModule = {
         id: panelId,
         title: panelTitle,
         // 不把 `library` 写进这里：进屏就全库扫一遍不划算（C-02 同一口径）——面板自己取、自己订阅。
         slices: [],
-        keymap: [
-            { keys: '/ 或 F', action: '/＝跳到筛选框 · F＝重取清单' },
-            { keys: '点击／回车', action: '读一份全文' },
-        ],
-        mount(nextHost, nextCtx) {
+
+        mount(nextHost: HTMLElement, nextCtx: UiContext) {
             host = nextHost;
             ctx = nextCtx;
-            host.append(panel);
-            // 本屏键位（登记在 `keymap` 里的那两条·在这屏内真生效）
-            onKey = (event: KeyboardEvent): void => {
-                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+            // 旧 `createDocSheet` 需要一个 `UiContext`·这里补上（写回未迁·只用来显性报错）
+            const docSheet = createDocSheet(nextCtx);
+            openDocSheet = docSheet;
+            host.append(failure.node, cols);
+            document.body.append(docSheet.element);
+
+            cols.addEventListener('click', (event: MouseEvent) => {
+                const target = event.target;
+                if (!(target instanceof Element)) {
                     return;
                 }
-                if (event.key === '/') {
-                    event.preventDefault();
-                    search.focus();
-                } else if (event.key.toLowerCase() === 'f') {
-                    event.preventDefault();
-                    void load(true);
+                const edit = target.closest<HTMLElement>('[data-edit="md"]');
+                if (edit !== null) {
+                    event.stopPropagation();
+                    const key = edit.dataset.key ?? edit.dataset.path ?? '';
+                    const [path = '', rawLine = ''] = key.split('|');
+                    void openDoc(path, Number(rawLine) || 0);
+                    return;
                 }
-            };
-            document.addEventListener('keydown', onKey);
+                const del = target.closest<HTMLElement>('[data-delop="md"]');
+                if (del !== null) {
+                    event.stopPropagation();
+                    const key = del.dataset.key ?? del.dataset.path ?? '';
+                    if (armedDelete !== key) {
+                        armedDelete = key;
+                        del.textContent = '确认删?';
+                        nextCtx.notify('删除要二次确认：写前备份 tmp/备份/·事件日志登记·可撤销', 'warn');
+                        return;
+                    }
+                    armedDelete = '';
+                    del.textContent = '🗑';
+                    nextCtx.notify('服务端还没有「mdedit」这个写接口 · 这一版先只读', 'warn');
+                    return;
+                }
+                const row = target.closest<HTMLElement>('.kv') ?? target.closest<HTMLElement>('[data-open]');
+                if (row === null) {
+                    return;
+                }
+                const holder = row.querySelector<HTMLElement>('[data-open]') ?? row;
+                const raw = holder.dataset.open ?? '';
+                if (raw === '') {
+                    return;
+                }
+                const [path = '', lineRaw = ''] = raw.split('|');
+                void openDoc(path, Number(lineRaw) || 0);
+            });
+
             // 平台外改过 md（watcher 认出）→ 清单跟着刷（这一屏存在的意义就在这条链上）
-            unsubscribe = ctx.store.subscribe('library', () => {
+            unsubscribe = nextCtx.store.subscribe('library', () => {
                 if (refreshTimer !== null) {
                     window.clearTimeout(refreshTimer);
                 }
@@ -275,34 +283,31 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 }, 250);
             });
             const wanted = new URLSearchParams(window.location.search).get('path');
-            if (wanted !== null && wanted !== '') {
-                void openFile(wanted);
-            }
-            const kindParam = new URLSearchParams(window.location.search).get('kind');
-            if (isLibraryKind(kindParam)) {
-                kindFilter = kindParam;
-                paintChips();
-            }
-            void load(false);
-        },
-        unmount() {
-            if (unsubscribe !== null) {
-                unsubscribe();
-                unsubscribe = null;
-            }
-            if (onKey !== null) {
-                document.removeEventListener('keydown', onKey);
-                onKey = null;
-            }
-            if (refreshTimer !== null) {
-                window.clearTimeout(refreshTimer);
-                refreshTimer = null;
-            }
-            host?.replaceChildren();
-            host = null;
-            ctx = null;
+            void load(false).then(() => {
+                if (wanted !== null && wanted !== '') {
+                    void openDoc(wanted, Number(new URLSearchParams(window.location.search).get('line')) || 0);
+                }
+            });
+            panel.unmount = () => {
+                if (unsubscribe !== null) {
+                    unsubscribe();
+                    unsubscribe = null;
+                }
+                if (refreshTimer !== null) {
+                    window.clearTimeout(refreshTimer);
+                    refreshTimer = null;
+                }
+                docSheet.close();
+                docSheet.element.remove();
+                openDocSheet = null;
+                host?.replaceChildren();
+                host = null;
+                ctx = null;
+            };
         },
     };
+
+    return panel;
 }
 
 export { createLibraryPanel };
