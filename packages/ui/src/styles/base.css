@@ -484,3 +484,80 @@ body[data-win='desk'][data-mode='flow'] .flowcols {
     row-gap: 18px;
     grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
 }
+
+/* 书库菜单行尾的删书钮（新规则·旧基线那一屏没这一枚）：默认不显形、绝对定位不占行内排布——
+   逐字节件 `legacy-2.css:99-106` 的 `.bkrow` 本身带 `position:relative`，所以这一枚挂在哪都不动原来的排布。
+   只有带删钮的那几行（`.bkrow-del`）会动：悬停或键盘聚焦到那一行时行尾让出 38px、🗑 才现身；
+   按下第一下变成「确认删?」并收起行内读数与标记，第二下才落盘。主书那一行不给删钮·排布一字不动。 */
+.bkdel {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--line2);
+    border-radius: var(--r1);
+    background: var(--on);
+    color: var(--ink3);
+    font: inherit;
+    font-size: var(--fs1);
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 0.18s,
+        color 0.18s,
+        border-color 0.18s,
+        background 0.18s;
+}
+
+.bkrow-del:hover,
+.bkrow-del:focus-within {
+    padding-right: 38px;
+}
+
+.bkrow-del:hover .bkdel,
+.bkrow-del:focus-within .bkdel {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 悬停时行内的章数读数收起：名字不被挤成「切书…」，🗑 落在它腾出来的那一块上（标记留在原位）。 */
+.bkrow-del:hover span,
+.bkrow-del:focus-within span {
+    display: none;
+}
+
+.bkdel:hover {
+    color: var(--error);
+    border-color: var(--line-todo);
+    background: var(--tint-todo);
+}
+
+.bkrow:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 1px;
+}
+
+/* 已点过第一下的那一行：钮摊开成「确认删?」，行尾让出更宽的一块、「在写／新」标记也收起，
+   免得被摊开的钮压在底下（这一态只在二次确认的当口在·落盘与否看得清比读数在不在重要）。 */
+.bkdel.armed {
+    width: auto;
+    padding: 0 8px;
+    color: var(--error);
+    border-color: var(--line-todo);
+    background: var(--tint-todo);
+}
+
+.bkrow.armed {
+    padding-right: 104px;
+}
+
+.bkrow.armed .bkflag {
+    display: none;
+}

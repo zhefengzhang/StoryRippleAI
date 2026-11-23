@@ -234,7 +234,8 @@ const topBar = createTopBar({
     bookRows: () => booksSlice?.rows ?? [],
     bookCur: () => booksSlice?.cur ?? '',
     switchBook: (id) => void switchBook(id),
-    newBook: () => openNewBookCard({ notify, revOf: booksRev, onCreated: () => void refreshBooks() }),
+    removeBook: (id) => void deleteBook(id),
+    newBook: () => openNewBookCard({ notify, revOf: booksRev, onCreated: (title) => createdBook(title) }),
     chapterName: () => rememberedChapter,
     chapterStage: () => stageWord(currentRow()),
     beats: () => currentRow()?.beats ?? 0,
@@ -295,15 +296,15 @@ async function booksRev(): Promise<string> {
     return slice.rev;
 }
 
-/** 建书／切书之后重取书目（顶栏胶囊与书库菜单跟着走）。 */
-async function refreshBooks(): Promise<void> {
+/** 「新建作品」卡片建成之后：建书也把登记里的 `cur` 指到新那一本（服务端句柄跟着换目录＋监听重挂），
+ *  页上同样清掉本机章号、整页重载到工作台（同切书／删书那两条）——不重载就还挂着上一本的章·章级件两头对不上。 */
+function createdBook(title: string): void {
     try {
-        booksSlice = await store.loadAs('books', { force: true });
-        bookLabel = booksSlice.rows.find((row) => row.cur)?.title ?? '';
-    } catch (error) {
-        notify(error instanceof Error ? `取书目失败：${error.message}` : '取书目失败', 'error');
+        window.localStorage.removeItem('novel-platform:c');
+    } catch {
+        // 清不掉就算了：重载后按新书的章清单重认（新书只带它自带的那一章）。
     }
-    topBar.render();
+    window.location.assign(`/desk?nb=${encodeURIComponent(title)}`);
 }
 
 /** 书库菜单里点非当前书那一行＝切书（旧 `switchBook()`＋`resetToBook()`：切完书内状态清零、重拉这一本的章表、回工作台）。
@@ -320,6 +321,25 @@ async function switchBook(id: string): Promise<void> {
         }
         const label = out.switched === '' ? out.id : out.switched;
         window.location.assign(`/desk?sw=${encodeURIComponent(label)}`);
+    } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), 'warn');
+    }
+}
+
+/** 书库菜单行尾那枚 🗑＝删书（旧基线没这一钮·负责人 2026-11-23 要）：登记里摘掉这一本，
+ *  整本目录归档进 `tmp/备份/删除/<书目录>`（不销毁·可撤销·与条目删除同一口径）。锁＝这份登记件的现值指纹（判 2）。
+ *  删完同样整页重载：上一本的书内状态不留在页上（同切书那一条）；删的是当前书时服务端把 `cur` 移到剩下第一本。 */
+async function deleteBook(id: string): Promise<void> {
+    try {
+        const rev = await booksRev();
+        const out = await requestApi('POST /api/book', { op: 'delete', id, rev });
+        try {
+            window.localStorage.removeItem('novel-platform:c');
+        } catch {
+            // 清不掉就算了：重载后按新书的章清单重认。
+        }
+        const label = out.removed === '' ? out.id : out.removed;
+        window.location.assign(`/desk?rm=${encodeURIComponent(label)}`);
     } catch (error) {
         notify(error instanceof Error ? error.message : String(error), 'warn');
     }
@@ -475,6 +495,16 @@ async function boot(): Promise<void> {
     const switched = urlParam('sw');
     if (switched !== '') {
         notify(`已切到「${switched}」`, 'info');
+    }
+    // 删书也是整页重载：说一句删了哪一本、归档到哪（可撤销）。
+    const removedBook = urlParam('rm');
+    if (removedBook !== '') {
+        notify(`已删掉「${removedBook}」（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
+    }
+    // 建书也是整页重载（卡片上那句「《X》· 作者 · 频道·题材」随页重挂没了·这一句接上）。
+    const newTitle = urlParam('nb');
+    if (newTitle !== '') {
+        notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
     }
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
     watchTopBarHeight();

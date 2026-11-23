@@ -26,6 +26,8 @@ export interface TopBarDeps {
     switchBook(id: string): void;
     /** 菜单末尾那一行「新建作品」＝开旧那张 `.nbk-card` 卡片。 */
     newBook(): void;
+    /** 菜单行尾那枚 🗑＝删书（二次确认后才会发）。 */
+    removeBook(id: string): void;
     /** 当前章名（空＝还没定章）。 */
     chapterName(): string;
     /** 当前章的状态词（设计态／入档／已写／未落笔）。 */
@@ -124,6 +126,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         cur: () => deps.bookCur(),
         switchTo: (id) => deps.switchBook(id),
         newBook: () => deps.newBook(),
+        removeBook: (id) => deps.removeBook(id),
     });
 
     function closePop(): void {
