@@ -2,7 +2,7 @@
  *  使用时机：顶栏「工作台」进来的默认屏（旧版默认面也是这一屏）。
  *  口径：四面不是四个面板，同一屏里的四种排法（旧 `D.mode`＝flow|beat|prose|skel·`body[data-mode]` 跟着走）；
  *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。
- *  分工：点击路由在 `desk/deskClick.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
+ *  分工：页签条与「待处理批注」胶囊在 `desk/deskBar.ts`·点击路由在 `desk/deskClick.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
  *        键位在 `desk/deskKeys.ts`·改稿抽屉在 `desk/deskEditSheet.ts`·骨架面在 `desk/deskSkel.ts`＋`desk/deskSkelView.ts`·流程面在 `desk/deskFlow.ts`；
  *        这一件只管：当前面、曲线、重取与画。 */
 import type { BeatRowView, ProseRowView, ProseSlice } from '@contracts';
@@ -11,6 +11,8 @@ import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { wireDeskList } from '@ui/desk/deskClick';
+import { createDeskBar, faceOrder } from '@ui/desk/deskBar';
+import type { DeskBar } from '@ui/desk/deskBar';
 import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { createDeskFlow } from '@ui/desk/deskFlow';
@@ -25,20 +27,7 @@ import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
 
 type FaceMode = DeskFace;
 
-/** 页签序＝负责人 2026-11-22 定的那一排（创作流程｜骨架｜剧情｜正文）；开局默认还是停在「剧情」面。 */
-const faceOrder: readonly FaceMode[] = ['flow', 'skel', 'beat', 'prose'];
-
-const modeKey = 'novel-platform:face';
-
 const curveKey = 'novel-platform:curve';
-
-const modeWords: Record<FaceMode, string> = { flow: '创作流程', skel: '骨架', beat: '剧情', prose: '正文' };
-const modeTips: Record<FaceMode, string> = {
-    flow: '看这一章的九步流程与没归零的事务（旧平台的「创作流程」窗·已并进工作台）',
-    skel: '看这一章的骨架：候选、选型留痕、逐拍设计',
-    beat: '按拍审剧情（设计件·梗概·台本）',
-    prose: '按段审正文（锚拍·验收·批注）',
-};
 
 export function createDeskPanel(): PanelModule {
     let ctx: UiContext | null = null;
@@ -57,7 +46,8 @@ export function createDeskPanel(): PanelModule {
     let offChapter: (() => void) | null = null;
     let offStatus: (() => void) | null = null;
 
-    let mode: FaceMode = readMode();
+    let bar: DeskBar | null = null;
+    let mode: FaceMode = 'beat';
     let curve = urlFlag('curve') ?? localGet(curveKey) === '1';
     let beats: readonly BeatRowView[] = [];
     let paras: readonly ProseRowView[] = [];
@@ -90,23 +80,9 @@ export function createDeskPanel(): PanelModule {
     /** 落那一拍（深链 `?beat=` 与「定位」共用一段）·见 `desk/deskLocate.ts`。 */
     const landing = createBeatLanding({ beats: () => beats, sel });
 
-    /** 开局停哪一面＝`?face=` 优先（旧写法 `?w=flow` 也算·并进工作台后旧深链照旧能用）→ 本机记的 → 默认「剧情」。 */
-    function readMode(): FaceMode {
-        const fromUrl = urlParam('face') !== '' ? urlParam('face') : urlParam('w') === 'flow' ? 'flow' : '';
-        const want = fromUrl !== '' ? fromUrl : localGet(modeKey);
-        return (faceOrder as readonly string[]).includes(want) ? (want as FaceMode) : 'beat';
-    }
-
-    /** 四面切换：页签、`body[data-mode]`（旧样式按它排）、地址栏都跟着走。 */
+    /** 四面切换：页签选中态、`body[data-mode]`（旧样式按它排）、本机与地址栏都在 `desk/deskBar.ts`·这里只重画那一面。 */
     function setMode(next: FaceMode): void {
-        mode = next;
-        localSet(modeKey, next);
-        const url = new URL(window.location.href);
-        url.searchParams.set('face', next);
-        window.history.replaceState(null, '', url);
-        document.body.dataset.mode = next;
-        paintBar();
-        void paintList();
+        bar?.setMode(next);
     }
 
     function setCurve(on: boolean): void {
@@ -121,8 +97,7 @@ export function createDeskPanel(): PanelModule {
                 curveBox.remove();
             }
         }
-        const btn = document.getElementById('d-curve');
-        btn?.classList.toggle('on', on);
+        bar?.setCurvePressed(on);
         if (on) {
             drawCurve();
         }
@@ -232,32 +207,16 @@ export function createDeskPanel(): PanelModule {
         ctx?.notify('本章没有待处理批注', 'info');
     }
 
-    function paintBar(): void {
-        // 旧样式按 `body[data-curve]` 收放曲线带（`ink.css:127`、`legacy-1.css:431`）·每次画页签都重申一遍。
-        document.body.dataset.curve = curve ? 'on' : 'off';
-        const btn = document.getElementById('d-note');
-        if (btn !== null) {
-            const count = chapterOpenNotes;
-            btn.innerHTML = count ? `待处理批注 <b>${count}</b>` : '无待处理批注';
-            btn.classList.toggle('zero', !count);
-            btn.setAttribute('title', `本章待处理批注 ${count} 条（点这里跳到下一处待批注的拍）`);
-        }
-        for (const one of document.querySelectorAll<HTMLElement>('.dseg-b')) {
-            const on = one.dataset.mode === mode;
-            one.classList.toggle('on', on);
-            one.setAttribute('aria-pressed', String(on));
-        }
-        const curveBtn = document.getElementById('d-curve');
-        if (curveBtn !== null) {
-            curveBtn.style.display = mode === 'beat' ? '' : 'none';
-        }
+    /** 把这一屏的读数交给 bar 重画（胶囊文案、曲线钮显隐与 `body[data-curve]`）。 */
+    function paintReadings(): void {
+        bar?.setReadings({ curve, openNotes: chapterOpenNotes });
     }
 
     /** 别处改了批注账（在右栏删一条、在另一屏判一拍）：这一屏那枚「待处理批注」胶囊跟着走·不重画整屏。 */
     function syncNoteCount(): void {
         void ctx?.store.loadAs('chapterstatus').then((slice) => {
             chapterOpenNotes = slice.rows.find((item) => item.chapter === chapter)?.openNotes ?? 0;
-            paintBar();
+            paintReadings();
         });
     }
 
@@ -296,7 +255,7 @@ export function createDeskPanel(): PanelModule {
         // 重取之后行可能变少·越界的序号清掉（不清就会盖到另一条上）。
         sel.clamp(beats.length, paras.length);
         paintList();
-        paintBar();
+        paintReadings();
         if (swapping && list !== null) {
             list.inert = false;
             list.scrollTop = 0;
@@ -436,26 +395,16 @@ export function createDeskPanel(): PanelModule {
         },
         mount: (host, context) => {
             ctx = context;
-            document.body.dataset.mode = mode;
-            const bar = document.createElement('div');
-            bar.className = 'dtbar';
-            bar.innerHTML =
-                '<div class="dseg" role="group" aria-label="审查面">' +
-                faceOrder
-                    .map(
-                        (key) =>
-                            `<button class="dseg-b${key === mode ? ' on' : ''}" data-mode="${key}" type="button" aria-pressed="${key === mode}" ` +
-                            `title="${modeTips[key]}">${modeWords[key]}</button>`
-                    )
-                    .join('') +
-                '</div>' +
-                '<button class="act ic" id="d-curve" type="button" title="张力曲线（展开／收起·C 键同这一钮）" aria-label="张力曲线">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></button>' +
-                '<button class="act ic" id="d-toread" type="button" title="去阅读页（只读正文）" aria-label="去阅读">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>' +
-                '<button class="dnote zero" id="d-note" type="button"></button>';
+            bar = createDeskBar({
+                initialCurve: curve,
+                pickFace: (next) => {
+                    mode = next;
+                    void paintList();
+                },
+                toggleCurve: () => setCurve(!curve),
+                nextNoteBeat: () => nextNoteBeat(),
+            });
+            mode = bar.mode();
             curveBox = document.createElement('div');
             curveBox.className = 'dcurve';
             curveBox.id = 'd-curvebox';
@@ -471,13 +420,12 @@ export function createDeskPanel(): PanelModule {
             list = document.createElement('div');
             list.className = 'dscroll';
             list.id = 'd-list';
-            host.append(bar, list);
+            host.append(bar.node, list);
             // 曲线带：旧样式靠 `body[data-curve="off"] .dcurve{display:none}` 收（`ink.css:127`、`legacy-1.css:431`）；
             // 过渡期自家样式排在后面、`hidden` 会被拼排规则顶掉→这一版直接按开关决不相接（DOM 层面收放·不靠层叠）。
             if (curve) {
                 host.insertBefore(curveBox, list);
             }
-            document.body.dataset.curve = curve ? 'on' : 'off';
             watchCurveWidth();
             writes = createDeskWrites({
                 ctx: () => ctx,
@@ -502,8 +450,6 @@ export function createDeskPanel(): PanelModule {
                     repaint: () => paintList(),
                 });
             }
-            wireBar();
-            // 改稿抽屉（旧 `#pedit`·骨架 `platform_page.py:389-394`）：挂在屏外·写回走 `POST /api/para`
             editSheet = createDeskEditSheet({
                 ctx: () => ctx,
                 chapter: () => chapter,
@@ -566,6 +512,7 @@ export function createDeskPanel(): PanelModule {
             writes?.dispose();
             writes = null;
             strip = null;
+            bar = null;
             list = null;
             curveBox = null;
             curveSvg = null;
@@ -573,27 +520,6 @@ export function createDeskPanel(): PanelModule {
             ctx = null;
         },
     };
-
-    function wireBar(): void {
-        document.getElementById('d-curve')?.addEventListener('click', () => setCurve(!curve));
-        document.getElementById('d-toread')?.addEventListener('click', () => {
-            const url = new URL(window.location.href);
-            url.searchParams.set('w', 'read');
-            window.history.replaceState(null, '', url);
-            window.location.reload();
-        });
-        document.getElementById('d-note')?.addEventListener('click', () => {
-            nextNoteBeat();
-        });
-        for (const btn of document.querySelectorAll<HTMLElement>('.dseg-b')) {
-            btn.addEventListener('click', () => {
-                const key = btn.dataset.mode as FaceMode | undefined;
-                if (key !== undefined && faceOrder.includes(key)) {
-                    setMode(key);
-                }
-            });
-        }
-    }
 
     return panel;
 }
