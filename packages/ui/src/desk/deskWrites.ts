@@ -2,7 +2,8 @@
  *  使用时机：`deskPanel` 挂载时建一份，点击与键位都调它；卸载时 `dispose()`（表单跟着收掉·§硬约束 7）。
  *  口径：每条写回都带条目锁（`rev`＝这一拍／这一段的实体指纹·§5 判 2）·409 走共用冲突提示条；
  *        写成后叫台面重取（不自己改本地那份行数据·免得屏与件各说一套）；
- *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）。 */
+ *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）；
+ *        划词起批注走就地浮框（`desk/deskSelNote.ts`·旧 `selTarget()` 那一层）·与表单不混用。 */
 import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, ProseRowView } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
@@ -11,6 +12,7 @@ import type { NoteFormHandle } from '@ui/common/noteCreateForm';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { deskStateKey } from '@ui/desk/deskProse';
+import { createDeskSelNote } from '@ui/desk/deskSelNote';
 
 export interface DeskWritesDeps {
     ctx(): UiContext | null;
@@ -47,6 +49,12 @@ function dialogueFields(field: DialogueField, value: string): DesignDialogueFiel
 
 export function createDeskWrites(deps: DeskWritesDeps) {
     let form: NoteFormHandle | null = null;
+    /** 三面划词的就地浮框（台面挂载时建·`dispose()` 里注销挂在 `document` 上的监听）。 */
+    const selNote = createDeskSelNote({
+        ctx: () => deps.ctx(),
+        chapter: () => deps.chapter(),
+        reload: () => deps.reload(),
+    });
 
     async function writeReview(body: ApiRequestInputOf<'POST /api/review'>, label: string): Promise<void> {
         const ctx = deps.ctx();
@@ -277,6 +285,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         editBeatDialogue,
         dispose(): void {
             closeInlineEdit();
+            selNote.destroy();
             form?.node.remove();
             form = null;
         },

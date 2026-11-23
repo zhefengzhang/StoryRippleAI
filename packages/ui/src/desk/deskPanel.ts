@@ -400,7 +400,8 @@ export function createDeskPanel(): PanelModule {
         keymap: [
             { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
             { keys: 'Space', action: '翻选中那一拍／那一段的验收判定（骨架面不绑·选型走两步确认）' },
-            { keys: 'A', action: '给选中那一拍／那一段写批注' },
+            { keys: 'A', action: '给选中那一拍／那一段写批注（重型表单·落点可改）' },
+            { keys: '划选卡上／行里的文字', action: '就地出批注浮框（剧情／骨架／正文三面·流程面不做）' },
             { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
             { keys: 'C', action: '展开或收起张力曲线' },
             { keys: 'J', action: '下一处待处理批注（从选中那一拍起·循环）' },

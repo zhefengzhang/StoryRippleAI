@@ -6,8 +6,8 @@
  *        全文摊开是为了「读得下去、划得中」——早先按表格列截断到 28 字，读一段要看两屏，审查用不了。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
-import { createNoteForm } from '@ui/common/noteCreateForm';
-import type { NoteDraft, NoteFormHandle } from '@ui/common/noteCreateForm';
+import { createSelectionNotePop } from '@ui/common/selectionNotePop';
+import type { SelNoteDraft, SelNoteHit } from '@ui/common/selectionNotePop';
 import {
     el,
     judgeButton,
@@ -70,7 +70,7 @@ const prosePanel: PanelModule = {
         { keys: 'Space（段焦点）', action: '翻这一段的判定：无→通过→退回→撑销' },
         { keys: 'E（段焦点）', action: '就地改这一段正文（写回前带段指纹·改后重算指纹与章级统计）' },
         { keys: 'D（段焦点）', action: '删这一段（两下才落盘·写前备份）' },
-        { keys: '划选段里的文字', action: '起批注表单（引文与上下文自动带上·落点＝这一段）' },
+        { keys: '划选段里的文字', action: '就地出批注浮框（贴选区下方 8px·引文与上下文自动带上·落点＝这一段）' },
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
@@ -93,7 +93,8 @@ const prosePanel: PanelModule = {
 
         let chapter: string = '';
         let slice: ProseSlice | null = null;
-        let form: NoteFormHandle | null = null;
+        // 划词就地起批注框：监听挂在 `document` 上（旧 `initNoteSel()` 同一位置）·`unmount()` 里注销。
+        const selNote = createSelectionNotePop({ resolve: selHit, submit: submitNote });
 
         /** 写一条判定（带这一段的实体指纹·两个标签页不互相盖·409 走共用冲突提示条）。 */
         const judge = (row: ProseRowView, state: 'ok' | 'no' | ''): void => {
@@ -113,8 +114,8 @@ const prosePanel: PanelModule = {
             send(false);
         };
 
-        /** 提交表单里那条批注（落点已由划选填好·也可手改）。 */
-        async function submitNote(draft: NoteDraft): Promise<boolean> {
+        /** 提交浮框里那一笔批注（落点已由划选填好）。 */
+        async function submitNote(draft: SelNoteDraft): Promise<boolean> {
             if (draft.quote === '') {
                 ctx.notify('引文不能为空——批注要指到原文里的一句话（划选带进来最快）', 'warn');
                 return false;
@@ -129,11 +130,10 @@ const prosePanel: PanelModule = {
                     comment: draft.comment,
                     prefix: draft.prefix,
                     suffix: draft.suffix,
-                    beatId: draft.beatId,
-                    sceneId: draft.sceneId,
-                    path: draft.path,
-                    pid: draft.pid,
-                    ...(draft.paraId === undefined ? {} : { paraId: draft.paraId }),
+                    beatId: draft.target === 'beat' ? draft.where : '',
+                    sceneId: '',
+                    path: '',
+                    pid: draft.target === 'para' ? draft.where : '',
                     rev: notesRev,
                 });
                 ctx.notify(
@@ -147,35 +147,19 @@ const prosePanel: PanelModule = {
             }
         }
 
-        /** 划选后开表单：引文、上下文与落点都按这一段填好。 */
-        function openNoteAt(rowNode: HTMLElement, quote: string): void {
-            if (form === null) {
-                form = createNoteForm(submitNote);
-            }
-            const full = rowNode.querySelector('.prose-text')?.textContent ?? '';
-            const at = full.indexOf(quote);
-            const prefix = at > 0 ? full.slice(Math.max(0, at - 30), at) : '';
-            const suffix = at >= 0 ? full.slice(at + quote.length, at + quote.length + 30) : '';
-            if (form.node.parentElement === null) {
-                wrap.insertBefore(form.node, body);
-            }
-            form.setTarget('para', rowNode.dataset.pid ?? '');
-            form.setQuote(quote, prefix, suffix);
-            form.focus();
-        }
-
-        body.addEventListener('mouseup', () => {
-            const selection = window.getSelection();
-            const quote = selection === null ? '' : selection.toString().trim();
-            if (quote === '' || selection === null) {
-                return;
-            }
-            const rowNode = rowOfNode(selection.anchorNode);
+        /** 认面：选区落在哪一段（旧 `selTarget()` 的正文支路认 `.para[data-pi]`·新侧认 `.prose-row[data-pid]`）。 */
+        function selHit(sel: Selection): SelNoteHit | null {
+            const rowNode = rowOfNode(sel.anchorNode);
             if (rowNode === null) {
-                return;
+                return null;
             }
-            openNoteAt(rowNode, quote);
-        });
+            const pid = rowNode.dataset.pid ?? '';
+            if (pid === '') {
+                return null;
+            }
+            const block = rowNode.querySelector<HTMLElement>('.prose-text') ?? rowNode;
+            return { target: 'para', where: pid, block, placeholder: '写批注…（只页面同源·这一段多了这一条）' };
+        }
 
         function paint(): void {
             if (slice === null) {
@@ -370,6 +354,7 @@ const prosePanel: PanelModule = {
             void loadProse();
         });
         prosePanel.unmount = () => {
+            selNote.destroy();
             unsubscribe();
             onChapter();
         };

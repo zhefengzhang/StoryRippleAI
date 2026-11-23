@@ -2,12 +2,14 @@
  *  DOM 与类名照旧平台（`99b-layer.js:5040-5159`·地图见台账 §6.1）：`.rd-bar`（目录钮·面包屑·‹ 上一章／下一章 ›·Aa）
  *  ＋`.rd-toc`（只列已落笔的章）＋`.rd-panel`（字号 16—28·行距 1.6/1.9/2.2·每行字数 24/32/40·字体 宋/黑·
  *  首行缩进·配色 纸墨/护眼/夜间·档位落 localStorage）＋`.rd-scroll`>`article.rd-page`（`h1.rd-ch`·`.rd-cht`·
- *  `p.rd-p[data-pid]`·`.rd-end`）＋`.rd-foot`（进度条与「第 n / N 段 · %」）；划词出 `.rd-selbtn`「写批注」。
+ *  `p.rd-p[data-pid]`·`.rd-end`）＋`.rd-foot`（进度条与「第 n / N 段 · %」）；划词就地出批注浮框
+ *  （`common/selectionNotePop.ts`＝旧 `80-selection-notes.js` 的 `.notebox` 那一套·不再出「写批注」浮钮）。
  *  限制：换章按章号顺序走（读者一路往下读·不跟章轨的降序）；没有正文的章给「去读最近有正文的」跳钮（旧同口径）。 */
 import type { ChapterListSlice, ProseRowView, ProseSlice } from '@contracts';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
-import { createNoteForm, type NoteDraft } from '@ui/common/noteCreateForm';
+import { createSelectionNotePop } from '@ui/common/selectionNotePop';
+import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -113,8 +115,7 @@ export function createReadPanel(): PanelModule {
     let unsubscribe: (() => void) | null = null;
     let offChapter: (() => void) | null = null;
     let onKey: ((event: KeyboardEvent) => void) | null = null;
-    let form: ReturnType<typeof createNoteForm> | null = null;
-    let selBtn: HTMLButtonElement | null = null;
+    let selNote: SelectionNotePop | null = null;
 
     const panel = el('div', 'panel-read');
 
@@ -294,7 +295,6 @@ export function createReadPanel(): PanelModule {
         typeset.hidden = !typeset.hidden;
     });
     scroll.addEventListener('scroll', progress);
-    scroll.addEventListener('mouseup', offerSelNote);
 
     function progress(): void {
         const rows = slice?.rows.length ?? 0;
@@ -390,42 +390,24 @@ export function createReadPanel(): PanelModule {
         }
     }
 
-    function killSelBtn(): void {
-        if (selBtn !== null) {
-            selBtn.remove();
-            selBtn = null;
+    /** 认面：选区落在哪一段（旧 `selTarget()` 的阅读支路认 `.para`·新侧一段一个 `p.rd-p[data-pid]`）。 */
+    function selHit(sel: Selection): SelNoteHit | null {
+        const host = sel.anchorNode?.parentElement;
+        if (host === null || host === undefined) {
+            return null;
         }
-    }
-
-    /** 划选后出「写批注」浮钮（旧同口径：阅读页只落批注，不改正文）。 */
-    function offerSelNote(): void {
-        killSelBtn();
-        const sel = window.getSelection();
-        if (sel === null || sel.isCollapsed) {
-            return;
-        }
-        const text = sel.toString().trim();
-        if (text.length < 2) {
-            return;
-        }
-        const row = sel.anchorNode?.parentElement?.closest<HTMLElement>('.rd-p');
-        if (row === undefined || row === null) {
-            return;
+        const row = host.closest<HTMLElement>('.rd-p');
+        if (row === null) {
+            return null;
         }
         const pid = row.dataset['pid'] ?? '';
-        const box = sel.getRangeAt(0).getBoundingClientRect();
-        const btn = makeButton('rd-selbtn', '写批注');
-        btn.style.left = `${Math.max(8, Math.min(window.innerWidth - 96, box.left + box.width / 2 - 44))}px`;
-        btn.style.top = `${Math.max(8, box.bottom + 10)}px`;
-        btn.addEventListener('click', () => {
-            openNoteAt(row, text, pid);
-            killSelBtn();
-        });
-        document.body.append(btn);
-        selBtn = btn;
+        if (pid === '') {
+            return null;
+        }
+        return { target: 'para', where: pid, block: row, placeholder: '写批注…（阅读页只落批注·不动正文）' };
     }
 
-    async function submitNote(draft: NoteDraft): Promise<boolean> {
+    async function submitNote(draft: SelNoteDraft): Promise<boolean> {
         if (ctx === null) {
             return false;
         }
@@ -442,10 +424,10 @@ export function createReadPanel(): PanelModule {
                 comment: draft.comment,
                 prefix: draft.prefix,
                 suffix: draft.suffix,
-                beatId: draft.beatId,
-                sceneId: draft.sceneId,
-                path: draft.path,
-                pid: draft.pid,
+                beatId: draft.target === 'beat' ? draft.where : '',
+                sceneId: '',
+                path: '',
+                pid: draft.target === 'para' ? draft.where : '',
                 rev: notesRev,
             });
             ctx.notify(`批注 #${result.note.id} 已落盘（阅读页只落批注·不动正文）`);
@@ -454,22 +436,6 @@ export function createReadPanel(): PanelModule {
             ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             return false;
         }
-    }
-
-    function openNoteAt(row: HTMLElement, quote: string, pid: string): void {
-        if (form === null) {
-            form = createNoteForm(submitNote);
-        }
-        const full = row.textContent ?? '';
-        const at = full.indexOf(quote);
-        const prefix = at > 0 ? full.slice(Math.max(0, at - 30), at) : '';
-        const suffix = at >= 0 ? full.slice(at + quote.length, at + quote.length + 30) : '';
-        if (form.node.parentElement === null) {
-            panel.insertBefore(form.node, scroll);
-        }
-        form.setTarget('para', pid);
-        form.setQuote(quote, prefix, suffix);
-        form.focus();
     }
 
     return {
@@ -486,12 +452,14 @@ export function createReadPanel(): PanelModule {
             { keys: 'T', action: '开／关目录（只列已落笔的章）' },
             { keys: 'A', action: '开／关阅读排版（字号·行距·页宽·字体·缩进·配色）' },
             { keys: '[ / ]', action: '上一章 / 下一章' },
-            { keys: '划选文字', action: '出「写批注」浮钮（阅读页不改正文）' },
+            { keys: '划选文字', action: '就地出批注浮框（贴选区下方 8px·阅读页不改正文）' },
         ],
         mount(host, nextCtx) {
             ctx = nextCtx;
             chapter = nextCtx.chapter.current();
             host.append(panel);
+            // 划词就地起批注框：监听挂在 `document` 上（旧 `initNoteSel()` 同一位置）·`unmount()` 里注销。
+            selNote = createSelectionNotePop({ resolve: selHit, submit: submitNote });
             applyRd();
             // 章清单先到：当前章没正文时不空屏，自动落到最近有正文的一章并在提示里说明（负责人 m10822 报的「阅读页看不到内容」）。
             void loadChapters().then(() => {
@@ -540,7 +508,8 @@ export function createReadPanel(): PanelModule {
             document.addEventListener('keydown', onKey);
         },
         unmount() {
-            killSelBtn();
+            selNote?.destroy();
+            selNote = null;
             offChapter?.();
             offChapter = null;
             if (unsubscribe !== null) {
@@ -550,11 +519,6 @@ export function createReadPanel(): PanelModule {
             if (onKey !== null) {
                 document.removeEventListener('keydown', onKey);
                 onKey = null;
-            }
-            if (form !== null) {
-                form.clear();
-                form.node.remove();
-                form = null;
             }
             // 这一屏的条与页结构是建一份常驻的（`.rd-bar`/`.rd-toc`/`.rd-panel`/`.rd-scroll`）：
             // 卸载时不能把它清空——清了就变成「阅读 → 工作台 → 阅读」再进来什么都没有（负责人 m10844 报的那条）。
