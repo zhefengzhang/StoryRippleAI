@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import {
+    applyCurrentBook,
     buildDataRegistry,
     ChangeRing,
     createDataWatcher,
@@ -97,6 +98,11 @@ function defaultAllowedOrigins(host: string, port: number): string[] {
 function buildContext(options: StartOptions): ServerContext {
     const logger = createLogger('server');
     const handle = options.handle;
+    // P6 多书句柄：`书目.json` 的 `cur` 指到哪一本，章级数据件就从那一本的目录里读（没有这一份＝留在项目根·单书期口径）。
+    const bookDir = applyCurrentBook(handle);
+    if (bookDir !== '') {
+        logger.info('当前书按书目登记的 cur 解析', { dir: bookDir });
+    }
     const registry = buildDataRegistry(handle);
     const ring = new ChangeRing();
     return {

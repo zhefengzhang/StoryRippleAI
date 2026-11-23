@@ -19,6 +19,7 @@ import { createDisplayCtl } from '@ui/shell/displayCtl';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
 import { requestApi } from '@ui/common/requestApi';
+import { urlParam } from '@ui/common/uiState';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
@@ -305,16 +306,20 @@ async function refreshBooks(): Promise<void> {
     topBar.render();
 }
 
-/** 书库菜单里点非当前书那一行＝切书（旧 `switchBook()`·服务端不批就显性报那句）。 */
+/** 书库菜单里点非当前书那一行＝切书（旧 `switchBook()`＋`resetToBook()`：切完书内状态清零、重拉这一本的章表、回工作台）。
+ *  新平台走整页重载：上一本书的切片缓存、选中、滚动位都不留在页上（§陷阱「状态不泄漏」）；
+ *  开屏落在哪一章由 `resolveChapter` 按新书的章清单重认（本机存的旧章号不在清单里就回落到第一本有正文的章）。 */
 async function switchBook(id: string): Promise<void> {
     try {
         const rev = await booksRev();
         const out = await requestApi('POST /api/book', { op: 'switch', id, rev });
-        await refreshBooks();
-        if (out.firstChapter !== '') {
-            chapterChoice.set(out.firstChapter);
+        try {
+            window.localStorage.removeItem('novel-platform:c');
+        } catch {
+            // 存不进去就算了：重载后会按新书的章清单重认。
         }
-        notify(`已切到「${out.id}」`, 'info');
+        const label = out.switched === '' ? out.id : out.switched;
+        window.location.assign(`/desk?sw=${encodeURIComponent(label)}`);
     } catch (error) {
         notify(error instanceof Error ? error.message : String(error), 'warn');
     }
@@ -466,6 +471,11 @@ function wireKeys(): void {
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
+    // 切书是整页重载：过来一句才看得出刚切到哪一本（旧 `resetToBook` 那句 toast 的对应物）。
+    const switched = urlParam('sw');
+    if (switched !== '') {
+        notify(`已切到「${switched}」`, 'info');
+    }
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
     watchTopBarHeight();
     // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。

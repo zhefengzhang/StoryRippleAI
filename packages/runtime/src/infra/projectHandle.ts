@@ -4,7 +4,13 @@
  *        任何越出项目根的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。 */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { projectFileSchema, type DataFileEntry, type DataFileKind, type ProjectFile } from '@contracts';
+import {
+    booksFileSchema,
+    projectFileSchema,
+    type DataFileEntry,
+    type DataFileKind,
+    type ProjectFile,
+} from '@contracts';
 
 export const projectFileName = '项目.json';
 
@@ -16,7 +22,10 @@ export class ProjectHandleError extends Error {
     }
 }
 
-/** 一个小说项目的句柄：根目录＋登记件＋按登记取路径（其余地方不再拼路径）。 */
+/** 一个小说项目的句柄：根目录＋登记件＋按登记取路径（其余地方不再拼路径）。
+ *  多书（P6）：`书目.json` 的 `cur` 指到哪一本，章级数据件（登记里 `file` 带 `{chapter}` 的那几行）就从那一本的
+ *  目录里读；项目级的行（书目、偏好、世界观、规则库、标准库、资产库、会话队列这类）不跟着换——旧基线就是
+ *  这个布局（`books/<slug>/` 下只有 `章节创作/`）。路径只在这一处按当前书拼，别处不得自己拼。 */
 export interface ProjectHandle {
     readonly id: string;
     readonly name: string;
@@ -29,6 +38,12 @@ export interface ProjectHandle {
     entriesOf(kind: DataFileKind): readonly DataFileEntry[];
     /** 章名占位是 `{chapter}`（如 `第18章`／`序章`）·不带占位的 kinds 不传章名。 */
     dataFileOf(kind: DataFileKind, chapter?: string): string;
+    /** 登记行落在哪个目录（绝对）：章级行按当前书目录解析，其余按项目根。 */
+    dataDirAbs(entry: DataFileEntry): string;
+    /** 当前书在项目里的目录（`.`＝项目根本身·单书期就是这一种）。 */
+    bookDir(): string;
+    /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。 */
+    useBook(dir: string): void;
 }
 
 function toPosix(rel: string): string {
@@ -75,6 +90,17 @@ export function openProject(rootArg: string): ProjectHandle {
         return abs;
     };
 
+    /** 当前书目录（`.`＝项目根）。只有章级行跟着走，所以这一处就是多书的唯一开关。 */
+    let bookRel = '.';
+    const bookPrefix = (): string => {
+        if (bookRel === '' || bookRel === '.') {
+            return '';
+        }
+        return `${bookRel.replace(/\/+$/, '').replace(/^\/+/, '')}/`;
+    };
+    const dataDirAbs = (entry: DataFileEntry): string =>
+        absOf(entry.file.includes('{chapter}') ? `${bookPrefix()}${entry.dir}` : entry.dir);
+
     return {
         id: file.id,
         name: file.name,
@@ -90,9 +116,53 @@ export function openProject(rootArg: string): ProjectHandle {
             }
             const entry = entries.length === 1 ? entries[0]! : pickChapterEntry(entries, kind, chapter);
             const fileName = entry.file.replace('{chapter}', chapter ?? '');
-            return absOf(entry.dir + '/' + fileName);
+            return path.join(dataDirAbs(entry), fileName);
+        },
+        dataDirAbs,
+        bookDir: (): string => bookRel,
+        useBook: (dir: string): void => {
+            const clean = dir.trim();
+            if (clean === '') {
+                throw new ProjectHandleError('书目录是空串（书目登记里这一本的 dir 没写）');
+            }
+            absOf(clean); // 越出项目根＝抛错（书目录必须在项目里）
+            bookRel = clean.replace(/\/+$/, '');
         },
     };
+}
+
+/** 按 `书目.json` 的 `cur` 把句柄指到当前书（P6 启动侧的入口）。
+ *  没有这一份登记件、认不出 `cur` 那一本、或那一本没登记目录＝留在项目根回空串（单书期口径·不拦启动）。 */
+export function applyCurrentBook(handle: ProjectHandle): string {
+    let abs: string;
+    try {
+        abs = handle.dataFileOf('books');
+    } catch {
+        return '';
+    }
+    if (!existsSync(abs)) {
+        return '';
+    }
+    let dir = '';
+    try {
+        const parsed = booksFileSchema.safeParse(JSON.parse(readFileSync(abs, 'utf8')));
+        if (!parsed.success) {
+            return '';
+        }
+        const hit = parsed.data.books.find((book) => book.id === parsed.data.cur);
+        dir = hit?.dir ?? '';
+    } catch {
+        return '';
+    }
+    if (dir === '' || dir === '.') {
+        return '';
+    }
+    try {
+        handle.useBook(dir);
+    } catch {
+        return '';
+    }
+    return dir;
 }
 
 function pickChapterEntry(entries: readonly DataFileEntry[], kind: DataFileKind, chapter?: string): DataFileEntry {

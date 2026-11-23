@@ -1,7 +1,7 @@
 /** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：建书只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
- *        `op: 'switch'` 照旧回 400「切书需要每本书一个项目会话·这一版暂未开放（书目与骨架已登记）」；
+ *  限制：建书与切书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
+ *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
  *        首章四件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`）；书目登记件写前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
 import { existsSync, mkdirSync, statSync } from 'node:fs';
@@ -33,10 +33,81 @@ export async function booksSlice(ctx: ServerContext): Promise<BooksSlice> {
     };
 }
 
+/** 切书（P6）：`cur` 指过去（锁＝这份登记件的现值指纹·写前备份），句柄换到那一本的目录，扫盘监听重挂。
+ *  只有章级行（登记里带 `{chapter}` 的那几行）跟着换·世界观／规则库／标准库／资产／偏好这类项目级的不动（旧基线就这个布局）。 */
+async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promise<BookWriteResult> {
+    if (request.id === '') {
+        throw new ClientRequestError(400, '切书要带书 id');
+    }
+    if (!ctx.store.exists('books')) {
+        throw new ClientRequestError(404, '书目登记件读不出（可视化/数据/书目.json）');
+    }
+    const raw = await ctx.store.readKindRaw('books');
+    const current = raw.value;
+    const forced = guardRev('这份书目登记', request.rev, digest(current), request.force);
+    const hit = current.books.find((book) => book.id === request.id);
+    if (hit === undefined) {
+        throw new ClientRequestError(404, `书目登记里没有这本书：${request.id}`);
+    }
+    let bookAbs: string;
+    try {
+        bookAbs = ctx.handle.absOf(hit.dir);
+    } catch {
+        throw new ClientRequestError(400, `这本书的目录不在项目里：${hit.dir}`);
+    }
+    if (!existsSync(bookAbs) || !statSync(bookAbs).isDirectory()) {
+        throw new ClientRequestError(404, `这本书的目录不在盘上（${hit.dir}）·先建它再切`);
+    }
+    let attempts = 0;
+    let backupRel = '';
+    if (current.cur !== hit.id) {
+        // 在件里原物上换那一个键（不套契约默认值·不重排键序·§8.12）。
+        const written = await atomicWriteLf(raw.absPath, renderJson({ ...current, cur: hit.id }, raw.style), {
+            backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+            relForBackup: raw.relPath,
+        });
+        attempts = written.attempts;
+        backupRel = written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs);
+    }
+    ctx.handle.useBook(hit.dir);
+    // 登记索引按当前书现算目录，所以切完只重挂监听（不重建索引）。
+    ctx.watcher.stop();
+    ctx.watcher.start();
+    ctx.logger.info('已切书', { id: hit.id, title: hit.title, dir: hit.dir, root: ctx.handle.rootAbs });
+    void ctx.journal.append({
+        at: new Date().toISOString(),
+        route: 'POST /api/book',
+        ok: true,
+        status: 200,
+        relPath: raw.relPath,
+        inputs: {
+            op: 'switch',
+            id: hit.id,
+            dir: hit.dir,
+            attempts,
+            ...(forced ? { force: 'rev-mismatch' } : {}),
+        },
+    });
+    ctx.ring.publish({ slice: 'books', ids: [hit.id], kind: 'book', origin: 'self', at: Date.now() });
+    ctx.ring.publish({ slice: 'chapters', ids: [], kind: 'book', origin: 'self', at: Date.now() });
+    return {
+        ok: true,
+        created: '',
+        switched: hit.title,
+        id: hit.id,
+        dir: hit.dir,
+        firstChapter: '',
+        seeded: [],
+        attempts,
+        backupRel,
+        forced,
+    };
+}
+
 /** 建一本书：首章四件先落，再把登记追加进去并写前备份（旧基线 `_post_api_studio_book` 同口径）。 */
 export async function writeBook(ctx: ServerContext, request: BookWriteRequest): Promise<BookWriteResult> {
     if (request.op === 'switch') {
-        throw new ClientRequestError(400, '切书需要每本书一个项目会话·这一版暂未开放（书目与骨架已登记）');
+        return await switchBook(ctx, request);
     }
     const at = nowStamp();
     const raw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
@@ -91,6 +162,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     return {
         ok: true,
         created: title,
+        switched: '',
         id: plan.id,
         dir: plan.dir,
         firstChapter: plan.firstChapter,

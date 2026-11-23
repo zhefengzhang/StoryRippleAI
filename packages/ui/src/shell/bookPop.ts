@@ -1,6 +1,6 @@
 /** 书库菜单＝顶栏书胶囊点开的那一枚浮层（旧 `99b-layer.js:2620-2652` `bookPop()`／`closeBkPop()`·点浮层外收起在 `:3598`）。
  *  口径：定位＝`#bkbtn` 的 `getBoundingClientRect()`（`left=max(8,r.left)`·`top=r.bottom+6`·`#bkpop` 在 `legacy-2.css:95` 是 `position:fixed`）；
- *        再点胶囊收起；点非当前书那一行＝切书（旧 `switchBook()`·这一版服务端仍回「切书需要每本书一个项目会话」）；
+ *        再点胶囊收起；点非当前书那一行＝切书（旧 `switchBook()`·服务端把 `cur` 指过去＋句柄换目录·页面整页重载）。
  *        行内读数照旧那串 `N 章 · 频道·题材`（没 `genre` 就只给章数）·`chapters<=1` 标「新」·当前书标「在写」。
  *        样式全在逐字节移植件 `legacy-2.css:95-112`＋`:271-291`，这里只贴类名、不写新规则。 */
 import type { BookRowView } from '@contracts';

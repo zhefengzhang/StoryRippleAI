@@ -9,6 +9,10 @@
     "created": {
       "type": "string"
     },
+    "switched": {
+      "default": "",
+      "type": "string"
+    },
     "id": {
       "type": "string"
     },
@@ -39,6 +43,7 @@
   "required": [
     "ok",
     "created",
+    "switched",
     "id",
     "dir",
     "firstChapter",
