@@ -32,6 +32,15 @@ export interface UiContext {
     cite(label: string): void;
 }
 
+/** 深链落点（右栏「定位」与会话侧插件的 `flow:locate`）：壳把目标交给屏自己·屏在原地换面／选中。
+ *  不重挂屏：重挂会把屏头那一行（章轨·四面页签）拆了重建＝点一下闪一下。 */
+export interface LocateTarget {
+    readonly chapter: string;
+    readonly panel: string;
+    readonly face: string;
+    readonly beat: string;
+}
+
 export interface PanelModule {
     /** 面板 id＝导航与深链的键（稳定标识·别随改名变）。 */
     readonly id: string;
@@ -63,6 +72,9 @@ export interface PanelModule {
     readonly noHead?: boolean;
 
     mount(host: HTMLElement, ctx: UiContext): void;
+
+    /** 这一屏已经挂着时·壳把「定位」交进来（换面与选中都在原地做）。返回 `true`＝接住了·壳不再重挂；不写＝只能重挂。 */
+    locate?(target: LocateTarget): boolean;
 
     /** 屏头类名（旧平台台面屏头是 `.winhead.desk-head`·只放选章条）。不填＝`.winhead`。 */
     readonly headClass?: string;

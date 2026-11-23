@@ -500,20 +500,24 @@ function wireKeys(): void {
     });
 }
 
-/** 深链落点＝换屏＋换面＋必要时换章（右栏「定位」与会话侧插件的 `flow:locate` 共用这一条·`beat` 这一版台面还没认）。 */
+/** 深链落点＝换屏＋换面＋换章＋落那一拍（右栏「定位」与会话侧插件的 `flow:locate` 共用这一条）。
+ *  已经挂着的屏先让它在原地接（`PanelModule.locate`）：重挂会把屏头那一行（章轨＋四面页签）拆了重建＝点一下闪一下。 */
 function gotoFace(target: EmbedTarget): void {
     const url = new URL(window.location.href);
     url.searchParams.set('w', target.panel);
     if (target.face !== '') {
         url.searchParams.set('face', target.face);
     }
+    if (target.beat === '') url.searchParams.delete('beat');
+    else url.searchParams.set('beat', target.beat);
     window.history.replaceState(null, '', url);
     const chapterMoved = target.chapter !== '' && target.chapter !== rememberedChapter;
     if (chapterMoved) {
         chapterChoice.set(target.chapter);
     }
-    // 认章的屏换章只重取不重挂（换面要重挂一次才读到新的 `?face=`）；不认章的屏由 `set()` 那一路重挂·不再重复。
-    if (!chapterMoved || current?.chapterLocal === true) {
+    const taken = current !== null && current.id === target.panel && current.locate?.(target) === true;
+    // 这一屏没接住（或不是当前屏）才重挂：认章的屏换章只重取不重挂。
+    if (!taken && (!chapterMoved || current?.chapterLocal === true)) {
         void mountPanel(target.panel, false);
     }
 }
@@ -522,19 +526,13 @@ async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
     // 切书是整页重载：过来一句才看得出刚切到哪一本（旧 `resetToBook` 那句 toast 的对应物）。
     const switched = urlParam('sw');
-    if (switched !== '') {
-        notify(`已切到「${switched}」`, 'info');
-    }
+    if (switched !== '') notify(`已切到「${switched}」`, 'info');
     // 删书也是整页重载：说一句删了哪一本、归档到哪（可撤销）。
     const removedBook = urlParam('rm');
-    if (removedBook !== '') {
-        notify(`已删掉「${removedBook}」（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
-    }
+    if (removedBook !== '') notify(`已删掉「${removedBook}」（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
     // 建书也是整页重载（卡片上那句「《X》· 作者 · 频道·题材」随页重挂没了·这一句接上）。
     const newTitle = urlParam('nb');
-    if (newTitle !== '') {
-        notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
-    }
+    if (newTitle !== '') notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
     watchTopBarHeight();
     // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。

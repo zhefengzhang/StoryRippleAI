@@ -15,6 +15,7 @@ import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
+import { createBeatLanding } from '@ui/desk/deskLocate';
 import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
 import { createFaceSel, flashRow } from '@ui/desk/deskSelect';
 import type { DeskFace } from '@ui/desk/deskSelect';
@@ -84,6 +85,9 @@ export function createDeskPanel(): PanelModule {
             }
         },
     });
+
+    /** 落那一拍（深链 `?beat=` 与「定位」共用一段）·见 `desk/deskLocate.ts`。 */
+    const landing = createBeatLanding({ beats: () => beats, sel });
 
     /** 开局停哪一面＝`?face=` 优先（旧写法 `?w=flow` 也算·并进工作台后旧深链照旧能用）→ 本机记的 → 默认「剧情」。 */
     function readMode(): FaceMode {
@@ -288,6 +292,8 @@ export function createDeskPanel(): PanelModule {
             list.inert = false;
             list.scrollTop = 0;
         }
+        // 定位／深链要落的那一拍到这一步才是本章的（`beats` 异步取·选早了空转）。
+        landing.settle();
         // 切走再切回时曲线带已在 DOM 里·不重画就是一片空白（负责人 m10764 报的那条）。
         if (curve) {
             drawCurve();
@@ -517,9 +523,24 @@ export function createDeskPanel(): PanelModule {
                 // 换章＝换一批行：上一章的落点不清掉就把朱印盖到另一章同号的行上（旧台面 pickChapter 也清 D.open）
                 sel.reset();
                 open = {};
+                landing.clear();
                 void reload(true, true);
             });
+            // 深链直接落在某一拍（`?beat=`）：到 `reload` 尾取到 `beats` 才落。
+            landing.set(urlParam('beat'));
             void reload(true);
+        },
+        locate: (target) => {
+            // 右栏「定位」与插件 `flow:locate` 在原地接：换面只 `setMode`（页签／`body[data-mode]`／地址栏跟着走）·不重挂屏。
+            if (target.face !== '' && !(faceOrder as readonly string[]).includes(target.face)) {
+                return false;
+            }
+            if (target.face !== '' && (target.face as FaceMode) !== mode) {
+                setMode(target.face as FaceMode);
+            }
+            landing.set(target.beat);
+            landing.settle();
+            return true;
         },
         unmount: () => {
             keys?.detach();
