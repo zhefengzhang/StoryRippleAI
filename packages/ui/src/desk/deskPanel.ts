@@ -55,6 +55,7 @@ export function createDeskPanel(): PanelModule {
     let keys: ReturnType<typeof createDeskKeys> | null = null;
     let editSheet: ReturnType<typeof createDeskEditSheet> | null = null;
     let offChapter: (() => void) | null = null;
+    let offStatus: (() => void) | null = null;
 
     let mode: FaceMode = readMode();
     let curve = urlFlag('curve') ?? localGet(curveKey) === '1';
@@ -250,6 +251,14 @@ export function createDeskPanel(): PanelModule {
         if (curveBtn !== null) {
             curveBtn.style.display = mode === 'beat' ? '' : 'none';
         }
+    }
+
+    /** 别处改了批注账（在右栏删一条、在另一屏判一拍）：这一屏那枚「待处理批注」胶囊跟着走·不重画整屏。 */
+    function syncNoteCount(): void {
+        void ctx?.store.loadAs('chapterstatus').then((slice) => {
+            chapterOpenNotes = slice.rows.find((item) => item.chapter === chapter)?.openNotes ?? 0;
+            paintBar();
+        });
     }
 
     /** 重取本章的读数与三面。
@@ -527,6 +536,7 @@ export function createDeskPanel(): PanelModule {
                 landing.clear();
                 void reload(true, true);
             });
+            offStatus = context.store.subscribe('chapterstatus', () => void syncNoteCount());
             // 深链直接落在某一拍（`?beat=`）：到 `reload` 尾取到 `beats` 才落。
             landing.set(urlParam('beat'));
             void reload(true);
@@ -549,6 +559,7 @@ export function createDeskPanel(): PanelModule {
             editSheet = null;
             offChapter?.();
             offChapter = null;
+            offStatus?.();
             curveRo?.disconnect();
             curveRo = null;
             curveDrawnW = 0;

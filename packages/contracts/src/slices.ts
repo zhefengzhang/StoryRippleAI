@@ -55,15 +55,17 @@ export function isDataFileKind(raw: unknown): raw is DataFileKind {
 }
 
 /** 改这个数据件该刷哪些切片：服务端 publish 与页面 store 读同一份（§九「路径→切片映射只有一份」）。
- *  写成穷举 Record——新增一种数据件不写映射就编译不过，不会静默漏刷。 */
+ *  写成穷举 Record——新增一种数据件不写映射就编译不过，不会静默漏刷。
+ *  `chapterstatus`（章表读数＝逐章六件的投影·顶栏角标与章轨都读它）跟着它那六个源走：
+ *  不登记就是「写回生效但页面不刷」（负责人报的那条：删了批注、顶栏角标的待处理数不动）。 */
 const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     skeleton: ['skeleton', 'chapters'],
-    design: ['beats', 'check', 'chapters', 'prose'],
-    body: ['prose', 'check', 'chapters'],
-    flow: ['flow', 'chapters'],
-    state: ['state', 'chapters'],
-    note: ['notes', 'prose', 'beats', 'chapters'],
-    review: ['prose', 'beats', 'check'],
+    design: ['beats', 'check', 'chapters', 'prose', 'chapterstatus'],
+    body: ['prose', 'check', 'chapters', 'chapterstatus'],
+    flow: ['flow', 'chapters', 'chapterstatus'],
+    state: ['state', 'chapters', 'chapterstatus'],
+    note: ['notes', 'prose', 'beats', 'chapters', 'chapterstatus'],
+    review: ['prose', 'beats', 'check', 'chapterstatus'],
     sessreq: ['sessreq', 'chapters'],
     noteSession: ['sessions', 'notes'],
     books: ['books', 'chapters'],
