@@ -181,8 +181,17 @@ const chapterChoice: ChapterChoice = {
         }
         nav?.markActive();
         void rail?.refresh();
-        // 章换了，当前屏跟着重挂一次（面板里的取数与筛选全部重走 store·不靠面板自己记）。
-        void mountPanel(activeId, true);
+        // 认章的屏自己订阅了变化、就地重取（拆屏重挂会让屏内空一帧＝换章看着闪一下）；
+        // 不认章的屏照旧重挂一次（面板里的取数与筛选全部重走 store）。
+        if (current?.chapterLocal === true) {
+            if (stage !== null) {
+                wireScrollMemory(stage, `${activeId}|${rememberedChapter}`);
+            }
+            topBar.render();
+            renderStatus();
+        } else {
+            void mountPanel(activeId, true);
+        }
     },
     onChanged: (handler) => {
         chapterHandlers.add(handler);
@@ -192,7 +201,16 @@ const chapterChoice: ChapterChoice = {
     },
 };
 
-const ctx: UiContext = { store, feed, chapter: chapterChoice, notify, statHost: () => statHost };
+const ctx: UiContext = {
+    store,
+    feed,
+    chapter: chapterChoice,
+    notify,
+    statHost: () => statHost,
+    cite: (label) => {
+        rail?.cite(label);
+    },
+};
 
 let nav: ChapNav | null = null;
 
@@ -409,6 +427,11 @@ async function boot(): Promise<void> {
     rail = createAiRail(ctx, {
         fold: () => {
             setRail(!railOn);
+        },
+        reveal: () => {
+            if (!railOn) {
+                setRail(true);
+            }
         },
         locate: (chapter, beatId) => {
             const url = new URL(window.location.href);

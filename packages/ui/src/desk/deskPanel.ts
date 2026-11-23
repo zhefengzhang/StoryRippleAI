@@ -1,24 +1,27 @@
-/** 台面（工作台）＝旧平台那一屏：选章条＋三面页签＋曲线＋逐拍卡带／逐段列表（真源见 `deskBeats`／`deskProse`／`deskChaps`）。
+/** 台面（工作台）＝旧平台那一屏：选章条＋四面页签＋曲线＋逐拍卡带／逐段列表（真源见 `deskBeats`／`deskProse`／`deskChaps`）。
  *  使用时机：顶栏「工作台」进来的默认屏（旧版默认面也是这一屏）。
- *  口径：三面不是三个面板，同一屏里的三种排法（旧 `D.mode`＝beat|prose|skel·`body[data-mode]` 跟着走）；
- *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。 */
-import type { ProseSlice, BeatRowView, ProseRowView, ApiRequestInputOf } from '@contracts';
-import { requestApi } from '@ui/common/requestApi';
-import { handleWriteFailure } from '@ui/common/conflictBar';
-import { createNoteForm } from '@ui/common/noteCreateForm';
-import type { NoteFormHandle } from '@ui/common/noteCreateForm';
+ *  口径：四面不是四个面板，同一屏里的四种排法（旧 `D.mode`＝flow|beat|prose|skel·`body[data-mode]` 跟着走）；
+ *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。
+ *  分工：点击路由在 `desk/deskClick.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
+ *        键位在 `desk/deskKeys.ts`·骨架面在 `desk/deskSkel.ts`＋`desk/deskSkelView.ts`·流程面在 `desk/deskFlow.ts`；
+ *        这一件只管：当前面、曲线、重取与画。 */
+import type { BeatRowView, ProseRowView, ProseSlice } from '@contracts';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { beatFaceHtml, highlightProseRow, proseIndexOfBeat } from '@ui/desk/deskBeats';
+import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
+import { wireDeskList } from '@ui/desk/deskClick';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
-import { deskStateKey } from '@ui/desk/deskProse';
-import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
 import { createDeskFlow } from '@ui/desk/deskFlow';
+import { createDeskKeys } from '@ui/desk/deskKeys';
+import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
+import { createFaceSel, flashRow } from '@ui/desk/deskSelect';
+import type { DeskFace } from '@ui/desk/deskSelect';
 import { createSkelFace } from '@ui/desk/deskSkel';
+import { createDeskWrites } from '@ui/desk/deskWrites';
 import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
 
-type FaceMode = 'flow' | 'skel' | 'beat' | 'prose';
+type FaceMode = DeskFace;
 
 /** 页签序＝负责人 2026-11-22 定的那一排（创作流程｜骨架｜剧情｜正文）；开局默认还是停在「剧情」面。 */
 const faceOrder: readonly FaceMode[] = ['flow', 'skel', 'beat', 'prose'];
@@ -40,9 +43,15 @@ export function createDeskPanel(): PanelModule {
     let list: HTMLElement | null = null;
     let curveBox: HTMLElement | null = null;
     let curveSvg: SVGSVGElement | null = null;
+    /** 曲线带的宽度观察器（宽度一变就重画）与画过那一幅用的宽。 */
+    let curveRo: ResizeObserver | null = null;
+    let curveDrawnW = 0;
     let strip: ReturnType<typeof createChapStrip> | null = null;
     let face: ReturnType<typeof createSkelFace> | null = null;
     let flow: ReturnType<typeof createDeskFlow> | null = null;
+    let writes: ReturnType<typeof createDeskWrites> | null = null;
+    let keys: ReturnType<typeof createDeskKeys> | null = null;
+    let offChapter: (() => void) | null = null;
 
     let mode: FaceMode = readMode();
     let curve = urlFlag('curve') ?? localGet(curveKey) === '1';
@@ -50,13 +59,29 @@ export function createDeskPanel(): PanelModule {
     let paras: readonly ProseRowView[] = [];
     let parasByPid = new Map<string, { row: ProseRowView; index: number }>();
     let beatIdByPid = new Map<string, string>();
-    let selIndex = -1;
-    let pselIndex = -1;
     let hasBody = false;
     let designState = false;
     let open: Record<string, BeatFaceOpen> = {};
     let chapter = '';
     let wired = false;
+    /** 正文面要的是整片（含章级统计）·这里留一份最近取到的。 */
+    let lastProse: ProseSlice | null = null;
+    let chapterOpenNotes = 0;
+
+    /** 三面各自的「选中哪一条」（序号在剧情／正文·骨架拍号在骨架面）·见 `desk/deskSelect.ts`。 */
+    const sel = createFaceSel({
+        mode: () => mode,
+        list: () => list,
+        repaint: () => paintList(),
+        beatCount: () => beats.length,
+        paraCount: () => paras.length,
+        skel: () => face,
+        onBeatChange: () => {
+            if (curve) {
+                drawCurve();
+            }
+        },
+    });
 
     /** 开局停哪一面＝`?face=` 优先（旧写法 `?w=flow` 也算·并进工作台后旧深链照旧能用）→ 本机记的 → 默认「剧情」。 */
     function readMode(): FaceMode {
@@ -100,238 +125,47 @@ export function createDeskPanel(): PanelModule {
         if (curveSvg === null || ctx === null) {
             return;
         }
+        const w = Math.round(curveSvg.getBoundingClientRect().width);
+        if (w < 240) {
+            // 这一带被收着（正文／骨架面）或还没排好版：不画，宽度到位后由观察器补画
+            return;
+        }
+        curveDrawnW = w;
         drawDeskCurve(curveSvg, {
             rows: beats,
-            selIndex,
+            selIndex: sel.beat(),
             accepted: (row) => row.reviewState === 'ok' || row.reviewState === 'legacy',
             openNotes: (row) => row.openNoteCount,
-            onPick: (index) => selectBeat(index, false),
+            onPick: (index) => sel.selectBeat(index, 'top', true),
         });
     }
 
-    /** 选中某一拍（旧 `selBeat()`：保住滚动位置·曲线跟着画·按这一拍筛的批注跟着刷）。 */
-    function selectBeat(index: number, quiet: boolean): void {
-        if (beats.length === 0) {
+    /** 曲线带的宽度变了就重画：换面（正文／骨架面把这一带 `display:none`）、窗口改宽、右栏开合、Aa 改字号缩放都走这一条。 */
+    function watchCurveWidth(): void {
+        if (curveBox === null || curveRo !== null) {
             return;
         }
-        selIndex = Math.max(0, Math.min(beats.length - 1, index));
-        void paintList();
-        if (curve) {
+        curveRo = new ResizeObserver(() => {
+            if (curveSvg === null) {
+                return;
+            }
+            const w = Math.round(curveSvg.getBoundingClientRect().width);
+            if (w < 240 || Math.abs(w - curveDrawnW) < 1) {
+                return;
+            }
             drawCurve();
-        }
-        if (!quiet && list !== null) {
-            const row = list.querySelector<HTMLElement>('.bitem.cur');
-            if (row !== null) {
-                const box = list.getBoundingClientRect();
-                const hit = row.getBoundingClientRect();
-                if (hit.top < box.top) {
-                    list.scrollTop += hit.top - box.top - 2;
-                } else if (hit.bottom > box.bottom) {
-                    list.scrollTop += hit.bottom - box.bottom + 2;
-                }
-            }
-        }
-    }
-
-    async function flipBeat(row: BeatRowView): Promise<void> {
-        if (ctx === null) {
-            return;
-        }
-        const st = row.reviewState;
-        const next =
-            st === 'ok' || st === 'legacy' ? (row.ownState !== null ? '' : 'no') : st === 'rejected' ? '' : 'ok';
-        const body: ApiRequestInputOf<'POST /api/review'> = {
-            chapter,
-            kind: 'beat',
-            ident: row.beatId,
-            state: next,
-            rev: row.entityHash,
-        };
-        await writeReview(body, `拍 ${row.beatId}`);
-    }
-
-    async function flipPara(row: ProseRowView): Promise<void> {
-        if (ctx === null) {
-            return;
-        }
-        const st = deskStateKey(row);
-        const next = st === 'ok' ? (row.ownState !== null ? '' : 'no') : st === 'no' ? '' : 'ok';
-        const body: ApiRequestInputOf<'POST /api/review'> = {
-            chapter,
-            kind: 'para',
-            ident: row.paraId,
-            state: next,
-            rev: row.hash,
-        };
-        await writeReview(body, `¶${row.paraIndex}`);
-    }
-
-    async function writeReview(body: ApiRequestInputOf<'POST /api/review'>, label: string): Promise<void> {
-        if (ctx === null) {
-            return;
-        }
-        try {
-            const out = await requestApi('POST /api/review', body);
-            ctx.notify(
-                `${label} → ${out.state === 'ok' ? '已验收' : out.state === 'no' ? '已驳回' : '已撤销判定'}`,
-                'info'
-            );
-            await reload(true);
-        } catch (error) {
-            handleWriteFailure(error, {
-                notify: (message, level) => ctx?.notify(message, level),
-                forceRetry: () => void writeReview({ ...body, force: true }, label),
-                reload: () => void reload(true),
-                anchor: () => list,
-            });
-        }
-    }
-
-    function noteOnBeat(row: BeatRowView): void {
-        if (ctx === null) {
-            return;
-        }
-        const anchor = list?.querySelector<HTMLElement>(`.bitem[data-bid="${row.beatId}"] .synv`) ?? null;
-        openNoteForm(anchor, { target: 'beat', where: row.beatId, quote: `拍 ${row.beatId} ${row.title}` });
-    }
-
-    function noteOnPara(row: ProseRowView): void {
-        if (ctx === null) {
-            return;
-        }
-        const anchor = list?.querySelector<HTMLElement>(`.pv-row[data-pid="${row.paraId}"] .pv-tx`) ?? null;
-        openNoteForm(anchor, { target: 'para', where: row.paraId, quote: row.text.slice(0, 120) });
-    }
-
-    let form: NoteFormHandle | null = null;
-
-    function openNoteForm(
-        anchor: HTMLElement | null,
-        at: { target: 'beat' | 'para'; where: string; quote: string }
-    ): void {
-        if (ctx === null) {
-            return;
-        }
-        const bound = ctx;
-        form?.node.remove();
-        const box = createNoteForm(async (draft) => {
-            try {
-                const slice = await bound.store.loadAs('notes', { chapter, force: true });
-                await requestApi('POST /api/note', {
-                    chapter,
-                    target: draft.target,
-                    quote: draft.quote,
-                    comment: draft.comment,
-                    prefix: draft.prefix,
-                    suffix: draft.suffix,
-                    beatId: draft.beatId,
-                    sceneId: draft.sceneId,
-                    path: draft.path,
-                    pid: draft.pid,
-                    paraId: draft.paraId,
-                    rev: slice.rev,
-                });
-                bound.notify('批注已落下·在右边那栁能看到', 'info');
-                box.node.remove();
-                form = null;
-                await reload(true);
-                return true;
-            } catch (error) {
-                bound.notify(error instanceof Error ? error.message : String(error), 'error');
-                return false;
-            }
         });
-        form = box;
-        box.setTarget(at.target, at.where);
-        box.setQuote(at.quote, '', '');
-        const host = anchor?.closest('.bitem, .pv-row') ?? list;
-        host?.append(box.node);
-        box.focus();
+        curveRo.observe(curveBox);
     }
 
     /** 台本 / 正文两段的展开（旧 `D.open[beatId]`）：台词已在切片里·不再按需取。 */
     function toggleFold(beatId: string, key: 'dlg' | 'prose'): void {
         const cur = open[beatId] ?? {};
-        open = { ...open, [beatId]: { ...cur, [key]: !cur[key] } };
+        // 没手动折过的行按默认态起步（台本默认展开＝`deskBeats.openOf`）——否则第一下只是把默认值写回去＝点了没反应
+        const row = beats.find((item) => item.beatId === beatId);
+        const effective = cur[key] ?? (key === 'dlg' ? (row?.dialogue.length ?? 0) > 0 : false);
+        open = { ...open, [beatId]: { ...cur, [key]: !effective } };
         paintList();
-    }
-
-    function wireList(): void {
-        if (list === null || wired) {
-            return;
-        }
-        wired = true;
-        list.addEventListener('click', (event) => {
-            const target = event.target as HTMLElement;
-            const beatIndex = attrIndex(target, '[data-bacc]', 'bacc');
-            if (beatIndex >= 0 && beats[beatIndex] !== undefined) {
-                selectBeat(beatIndex, true);
-                void flipBeat(beats[beatIndex]);
-                return;
-            }
-            const paraIndex = attrIndex(target, '[data-pacc]', 'pacc');
-            if (paraIndex >= 0 && paras[paraIndex] !== undefined) {
-                pselIndex = paraIndex;
-                void flipPara(paras[paraIndex]);
-                return;
-            }
-            const fold = target.closest<HTMLElement>('[data-fold]');
-            if (fold !== null) {
-                const card = fold.closest<HTMLElement>('.bitem');
-                if (card !== null) {
-                    const key = fold.dataset.fold === 'dlg' ? 'dlg' : 'prose';
-                    toggleFold(card.dataset.bid ?? '', key);
-                }
-                return;
-            }
-            const jump = target.closest<HTMLElement>('[data-jb]');
-            if (jump !== null) {
-                const bid = jump.dataset.jb ?? '';
-                const at = beats.findIndex((row) => row.beatId === bid);
-                if (at >= 0) {
-                    setMode('beat');
-                    window.setTimeout(() => selectBeat(at, false), 30);
-                }
-                return;
-            }
-            if (mode === 'skel' && face !== null && face.click(target)) {
-                paintList();
-                return;
-            }
-            const bnote = attrIndex(target, '[data-bnote]', 'bnote');
-            if (bnote >= 0 && beats[bnote] !== undefined) {
-                selectBeat(bnote, true);
-                noteOnBeat(beats[bnote]);
-                return;
-            }
-            const jp = target.closest<HTMLElement>('[data-jp]');
-            if (jp !== null) {
-                jumpToProseOf(String(jp.dataset['jp'] ?? ''));
-                return;
-            }
-            const pnote = attrIndex(target, '[data-pnote]', 'pnote');
-            if (pnote >= 0 && paras[pnote] !== undefined) {
-                noteOnPara(paras[pnote]);
-                return;
-            }
-            if (target.closest('[data-goto-mode]') !== null) {
-                setMode('beat');
-                return;
-            }
-            const bed = attrIndex(target, '[data-bed]', 'bed');
-            if (bed >= 0 && beats[bed] !== undefined) {
-                ctx?.notify(
-                    '改梗概要接旧平台的就地编辑（S7 的四张抽屉同批接）·这一版先用剧情面的详情钮（E 键）',
-                    'info'
-                );
-                return;
-            }
-            const pedit = attrIndex(target, '[data-pedit]', 'pedit');
-            if (pedit >= 0 && paras[pedit] !== undefined) {
-                ctx?.notify('改正文段的抽屉在 S7 接（旧 `#pedit` 改稿抽屉）·这一版可用正文面的「改正文」', 'info');
-                return;
-            }
-        });
     }
 
     /** 骨架面实例（懒建·骨架件状态、写盘与请落候选都在它那一侧）。 */
@@ -354,21 +188,41 @@ export function createDeskPanel(): PanelModule {
         return flow;
     }
 
-    /** 剧情面卡上那枚「正文 N 段 ›」＝换到正文面、选中这一拍的第一段并滚进视口（旧版在卡里内嵌正文·m11298 改成跳转）。 */
+    /** 剧情面卡上那枚「正文 N 段 ›」＝换到正文面、选中这一拍的第一段、落点闪一下（旧版在卡里内嵌正文·m11298 改成跳转）。
+     *  落点不是常驻高亮：选中态跟着走·闪一下就自己退（Esc 也能收掉·换章也清）。 */
     function jumpToProseOf(beatId: string): void {
-        pselIndex = proseIndexOfBeat(paras, beatId);
+        const at = proseIndexOfBeat(paras, beatId);
+        sel.selectPara(at, 'none');
         setMode('prose');
-        paintList();
-        highlightProseRow(list, pselIndex);
+        if (at < 0) {
+            ctx?.notify(`${chapter} 的正文里没有 ${beatId} 这一拍的段·到正文面用「＋ 新段」或让会话接着落笔`, 'info');
+            return;
+        }
+        const row = list?.querySelector<HTMLElement>(`.pv-row[data-pi="${at}"]`) ?? null;
+        row?.scrollIntoView({ block: 'center' });
+        flashRow(row);
     }
 
-    function attrIndex(target: HTMLElement, selector: string, dataKey: string): number {
-        const hit = target.closest<HTMLElement>(selector);
-        if (hit === null) {
-            return -1;
+    /** J／「待处理批注」钮：从选中那一拍起往后找下一处待批注的拍（循环·旧台面 `:4866` 同一口径）。 */
+    function nextNoteBeat(): void {
+        if (beats.length === 0) {
+            ctx?.notify('这一章还没有拍·先去剧情面排拍', 'info');
+            return;
         }
-        const raw = Number(hit.dataset[dataKey]);
-        return Number.isNaN(raw) ? -1 : raw;
+        const start = mode === 'beat' ? sel.beat() : -1;
+        for (let step = 1; step <= beats.length; step += 1) {
+            const at = (start + step + beats.length) % beats.length;
+            const row = beats[at];
+            if (row !== undefined && row.openNoteCount > 0) {
+                if (mode !== 'beat') {
+                    setMode('beat');
+                }
+                sel.selectBeat(at, 'top', true);
+                ctx?.notify(`下一处待处理批注：拍 ${row.beatId}（${row.openNoteCount} 条）`, 'info');
+                return;
+            }
+        }
+        ctx?.notify('本章没有待处理批注', 'info');
     }
 
     function paintBar(): void {
@@ -379,12 +233,12 @@ export function createDeskPanel(): PanelModule {
             const count = chapterOpenNotes;
             btn.innerHTML = count ? `待处理批注 <b>${count}</b>` : '无待处理批注';
             btn.classList.toggle('zero', !count);
-            btn.setAttribute('title', `本章待处理批注 ${count} 条（点这里跳到本章排序最前的待批注拍）`);
+            btn.setAttribute('title', `本章待处理批注 ${count} 条（点这里跳到下一处待批注的拍）`);
         }
-        for (const btn of document.querySelectorAll<HTMLElement>('.dseg-b')) {
-            const on = btn.dataset.mode === mode;
-            btn.classList.toggle('on', on);
-            btn.setAttribute('aria-pressed', String(on));
+        for (const one of document.querySelectorAll<HTMLElement>('.dseg-b')) {
+            const on = one.dataset.mode === mode;
+            one.classList.toggle('on', on);
+            one.setAttribute('aria-pressed', String(on));
         }
         const curveBtn = document.getElementById('d-curve');
         if (curveBtn !== null) {
@@ -392,11 +246,15 @@ export function createDeskPanel(): PanelModule {
         }
     }
 
-    let chapterOpenNotes = 0;
-
-    async function reload(force: boolean): Promise<void> {
+    /** 重取本章的读数与三面。
+     *  `swapping`＝换章带来的重取：旧内容先留在屏上（不空一帧），但列表先 `inert` 住——
+     *  那几十毫秒里点旧卡上的钮会把上一章的拍号往新章上写，得拦住；取完再把滚动回到顶部（新章从头看）。 */
+    async function reload(force: boolean, swapping: boolean = false): Promise<void> {
         if (ctx === null) {
             return;
+        }
+        if (swapping && list !== null) {
+            list.inert = true;
         }
         chapter = ctx.chapter.current();
         const status = await ctx.store.loadAs('chapterstatus', { force }).catch(() => null);
@@ -419,15 +277,15 @@ export function createDeskPanel(): PanelModule {
         beatIdByPid = new Map(
             paras.filter((item) => item.beatId !== null).map((item) => [item.paraId, String(item.beatId)])
         );
-        if (selIndex >= beats.length) {
-            selIndex = -1;
-        }
-        if (selIndex < 0) {
-            const first = beats.findIndex((item) => item.openNoteCount > 0);
-            selIndex = first >= 0 ? first : beats.length > 0 ? 0 : -1;
-        }
+        // 选中不自动落：起页不给哪一拍盖朱印（旧台面 `D.sel`／`D.psel` 起页都是 -1）·点一下或按 ↑/↓ 才有落点。
+        // 重取之后行可能变少·越界的序号清掉（不清就会盖到另一条上）。
+        sel.clamp(beats.length, paras.length);
         paintList();
         paintBar();
+        if (swapping && list !== null) {
+            list.inert = false;
+            list.scrollTop = 0;
+        }
         // 切走再切回时曲线带已在 DOM 里·不重画就是一片空白（负责人 m10764 报的那条）。
         if (curve) {
             drawCurve();
@@ -457,14 +315,14 @@ export function createDeskPanel(): PanelModule {
             list.innerHTML = proseFaceHtml({
                 slice: proseFaceOf(paras, lastProse, chapter),
                 beatIdByPid,
-                selIndex: pselIndex,
+                selIndex: sel.para(),
                 hasBody,
             });
             return;
         }
         list.innerHTML = beatFaceHtml({
             rows: beats,
-            selIndex,
+            selIndex: sel.beat(),
             open,
             parasByPid,
             hasBody,
@@ -473,8 +331,45 @@ export function createDeskPanel(): PanelModule {
         });
     }
 
-    /** 正文面要的是整片（含章级统计）·这里留一份最近取到的。 */
-    let lastProse: ProseSlice | null = null;
+    /** Space：翻当前面里选中那一拍／那一段的验收判定（骨架面不绑·选型只由页面上两步确认）。 */
+    function flipSelected(): void {
+        if (writes === null) {
+            return;
+        }
+        if (mode === 'beat') {
+            const row = beats[sel.beat()];
+            if (row !== undefined) {
+                writes.flipBeat(row);
+            }
+            return;
+        }
+        if (mode === 'prose') {
+            const row = paras[sel.para()];
+            if (row !== undefined) {
+                writes.flipPara(row);
+            }
+        }
+    }
+
+    /** A：给选中那一拍／那一段写批注（还没选中就用第一条·旧台面同口径）。 */
+    function noteOnSelected(): void {
+        if (writes === null) {
+            return;
+        }
+        if (mode === 'beat') {
+            const row = beats[sel.beat() >= 0 ? sel.beat() : 0];
+            if (row !== undefined) {
+                writes.noteOnBeat(row);
+            }
+            return;
+        }
+        if (mode === 'prose') {
+            const row = paras[sel.para() >= 0 ? sel.para() : 0];
+            if (row !== undefined) {
+                writes.noteOnPara(row);
+            }
+        }
+    }
 
     const panel: PanelModule = {
         id: 'desk',
@@ -482,14 +377,17 @@ export function createDeskPanel(): PanelModule {
         group: 'create',
         desc: '逐拍卡带与逐段列表（审查主屏）',
         slices: [],
+        // 认章：换章时壳不拆屏，这一屏自己 `reload` 重取（拆屏会让 `#d-list` 空一帧＝换章闪一下）
+        chapterLocal: true,
         writes: ['POST /api/review', 'POST /api/note', 'POST /api/skeleton', 'POST /api/sessreq', 'POST /api/flowstep'],
         keymap: [
-            { keys: 'Space', action: '翻选中那一拍／那一段的验收判定' },
+            { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
+            { keys: 'Space', action: '翻选中那一拍／那一段的验收判定（骨架面不绑·选型走两步确认）' },
+            { keys: 'A', action: '给选中那一拍／那一段写批注' },
             { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
-            { keys: 'Space / E（流程面的行焦点）', action: '翻这一条事务的状态／改这一条的证据' },
             { keys: 'C', action: '展开或收起张力曲线' },
-            { keys: 'J', action: '跳到本章排序最前的待批注拍' },
-            { keys: '↑ / ↓', action: '在卡带里上下选拍' },
+            { keys: 'J', action: '下一处待处理批注（从选中那一拍起·循环）' },
+            { keys: 'Space / E（流程面的行焦点）', action: '翻这一条事务的状态／改这一条的证据' },
         ],
         headClass: 'desk-head',
         renderHead: (head) => {
@@ -548,13 +446,65 @@ export function createDeskPanel(): PanelModule {
                 host.insertBefore(curveBox, list);
             }
             document.body.dataset.curve = curve ? 'on' : 'off';
+            watchCurveWidth();
+            writes = createDeskWrites({
+                ctx: () => ctx,
+                chapter: () => chapter,
+                list: () => list,
+                reload: () => void reload(true),
+            });
+            if (!wired) {
+                wired = true;
+                wireDeskList(list, {
+                    ctx: () => ctx,
+                    mode: () => mode,
+                    beats: () => beats,
+                    paras: () => paras,
+                    skel: () => face,
+                    sel,
+                    writes,
+                    toggleFold: (beatId, key) => toggleFold(beatId, key),
+                    setMode: (next) => setMode(next),
+                    jumpToProseOf: (beatId) => jumpToProseOf(beatId),
+                    repaint: () => paintList(),
+                });
+            }
             wireBar();
-            wireList();
+            keys ??= createDeskKeys({
+                rowCount: () => sel.count(),
+                selIndex: () => sel.index(),
+                moveTo: (index) => sel.moveTo(index),
+                flipSel: () => flipSelected(),
+                noteOnSel: () => noteOnSelected(),
+                pickFace: (order) => {
+                    const key = faceOrder[order];
+                    if (key !== undefined) {
+                        setMode(key);
+                    }
+                },
+                toggleCurve: () => setCurve(!curve),
+                nextNoteBeat: () => nextNoteBeat(),
+                clearSel: () => sel.clear(),
+            });
+            keys.attach();
+            offChapter?.();
+            offChapter = context.chapter.onChanged(() => {
+                // 换章＝换一批行：上一章的落点不清掉就把朱印盖到另一章同号的行上（旧台面 pickChapter 也清 D.open）
+                sel.reset();
+                open = {};
+                void reload(true, true);
+            });
             void reload(true);
         },
         unmount: () => {
-            form?.node.remove();
-            form = null;
+            keys?.detach();
+            offChapter?.();
+            offChapter = null;
+            curveRo?.disconnect();
+            curveRo = null;
+            curveDrawnW = 0;
+            writes?.dispose();
+            writes = null;
             strip = null;
             list = null;
             curveBox = null;
@@ -573,13 +523,7 @@ export function createDeskPanel(): PanelModule {
             window.location.reload();
         });
         document.getElementById('d-note')?.addEventListener('click', () => {
-            const at = beats.findIndex((row) => row.openNoteCount > 0);
-            if (at >= 0) {
-                setMode('beat');
-                window.setTimeout(() => selectBeat(at, false), 30);
-            } else {
-                ctx?.notify('本章没有待处理批注', 'info');
-            }
+            nextNoteBeat();
         });
         for (const btn of document.querySelectorAll<HTMLElement>('.dseg-b')) {
             btn.addEventListener('click', () => {

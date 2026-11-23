@@ -28,6 +28,8 @@ export interface UiContext {
     statHost(): HTMLElement | null;
     /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
+    /** 把一条引用递到右栏会话框（卡上那枚「AI」的落点）：栏在哪、收没收都只壳那一侧知道。 */
+    cite(label: string): void;
 }
 
 export interface PanelModule {
@@ -41,6 +43,10 @@ export interface PanelModule {
 
     /** 这一屏会打哪些写回端点（路由键·与契约表同一份名单·`ci:arch` 两边互为对账·§十七 2）；不写＝只读屏。 */
     readonly writes?: readonly ApiRouteKey[];
+
+    /** 认章＝这一屏自己订阅 `ctx.chapter.onChanged` 并就地重取。认章的屏换章时壳不拆屏重挂
+     *  （拆屏会让屏内空一帧＝看着像闪一下）；不认章的屏照旧由壳重挂一次。 */
+    readonly chapterLocal?: boolean;
 
     /** 这一屏的键位登记（界面与文档只引用这一份·快捷键不再散落·§十七 2）。 */
     readonly keymap?: readonly PanelKeymapRow[];

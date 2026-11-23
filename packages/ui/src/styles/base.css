@@ -241,6 +241,17 @@ table.grid th {
     margin-bottom: 8px;
 }
 
+/* 鼠标移到哪一段：走一档纸色＋一道重墨边（这一行身上有 Space／E／D 与划选起批注·光看游标认不出落在哪一段） */
+.prose-row:hover {
+    border-color: var(--line2);
+    background: var(--surface-2);
+}
+
+.prose-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
 .prose-meta {
     display: flex;
     flex-wrap: wrap;
@@ -374,6 +385,12 @@ table.grid th {
 .panel-beats table.grid tr:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
+}
+
+/* 逐拍表：鼠标落在哪一行给一层淡墨（行里有判定／详情钮与 Space／E 焦点·不淡就认不出游标在哪）
+   行是直接 `append` 进 `table` 的（没有隐式 tbody）·选择器按 `tr` 写。 */
+.panel-beats table.grid tr:hover {
+    background-color: var(--wash);
 }
 
 .act-btn {

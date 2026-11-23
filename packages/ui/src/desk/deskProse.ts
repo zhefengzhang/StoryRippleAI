@@ -131,8 +131,10 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
             const act = deskParaAction(row);
             const cls = st === 'ok' ? 'ok' : st === 'proc' ? 'proc' : st === 'no' ? 'no' : 'todo';
             const anchor = beatIdByPid.get(row.paraId);
+            const cur = i === selIndex;
             return (
-                `<div class="pv-row ${cls}${row.reviewStale ? ' stale' : ''}${i === selIndex ? ' sel' : ''}" data-pi="${i}" data-pid="${row.paraId}">` +
+                `<div class="pv-row ${cls}${row.reviewStale ? ' stale' : ''}${cur ? ' sel' : ''}" ` +
+                `data-pi="${i}" data-pid="${row.paraId}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
                 '<div class="pv-gut">' +
                 `<span class="pv-no">¶${row.paraIndex}</span>` +
                 `<span class="pv-st ${cls}${row.reviewStale ? ' stale' : ''}" title="${deskStateTip(row, beatIdByPid)}">${deskStateWord(row)}${row.reviewStale ? '·已改动' : ''}</span>` +

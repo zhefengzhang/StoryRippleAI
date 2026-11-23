@@ -95,7 +95,7 @@ function openOf(row: BeatRowView, all: Record<string, BeatFaceOpen>): BeatFaceOp
     return all[row.beatId] ?? { dlg: row.dialogue.length > 0, prose: false };
 }
 
-/** 一拍一张卡（旧 `beatItem()`）。 */
+/** 一拍一张卡（旧 `beatItem()`）。选中态走 `deskSelect.markRow`：点一下只贴 class·不整块重画。 */
 function beatItem(row: BeatRowView, i: number, newBatch: boolean, args: BeatFaceArgs): string {
     const tension = row.tension ?? 0;
     let dots = '';
@@ -108,8 +108,10 @@ function beatItem(row: BeatRowView, i: number, newBatch: boolean, args: BeatFace
     const act = beatAction(row);
     const sec = (key: 'dlg' | 'prose', inner: string): string =>
         `<div class="sec sec-${key}${open[key] ? ' on' : ''}">${inner}</div>`;
+    const cur = i === args.selIndex;
     return (
-        `<article class="bitem${i === args.selIndex ? ' cur' : ''}${newBatch ? ' gstart' : ''}" data-bid="${esc(row.beatId)}" data-i="${i}">` +
+        `<article class="bitem${cur ? ' cur' : ''}${newBatch ? ' gstart' : ''}" ` +
+        `data-bid="${esc(row.beatId)}" data-i="${i}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
         (newBatch ? `<div class="bi-batch"><span>${esc(row.sceneLabel)}</span></div>` : '') +
         '<header class="bi-h">' +
         `<span class="bi-id">${esc(row.beatId)}</span>` +
@@ -139,18 +141,8 @@ export function proseIndexOfBeat(paras: readonly ProseRowView[], beatId: string)
     return paras.findIndex((row) => row.beatId === beatId);
 }
 
-/** 跳过去之后把正文面里那一拍的第一段框住、滚进视口（台面只接线·十项⑦）。 */
-export function highlightProseRow(host: HTMLElement | null | undefined, index: number): void {
-    if (host === null || host === undefined || index < 0) {
-        return;
-    }
-    const row = host.querySelector<HTMLElement>(`.pv-row[data-pi="${index}"]`);
-    if (row === null) {
-        return;
-    }
-    row.classList.add('sel');
-    row.scrollIntoView({ block: 'center' });
-}
+/** 跳过去落在哪一段＝这一拍在正文切片里的第一段序号（没对上回 -1·十项⑦ m11298）。
+ *  落点的高亮与滚动在台面那一侧做（`desk/deskSelect.ts`：选中贴 `sel`、跳转落点闪 `.jump` 自己退）。 */
 
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路：逐拍卡＋末尾「＋ 新拍」）。 */
 export function beatFaceHtml(args: BeatFaceArgs): string {

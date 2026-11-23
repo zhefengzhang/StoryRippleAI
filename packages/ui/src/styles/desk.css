@@ -1,0 +1,114 @@
+/* 工作台三面（骨架／剧情／正文）的「点中」态。
+   口径：朱印只落在你现在看的那一处（`tokens.css` 头注）——点一下卡或行就把这一条标出来，
+        键盘走到哪一条也标同一处；跳转落点闪一下就自己退掉，不留在屏上。
+   层叠：`legacy-*.css` 与 `ink.css` 是逐字节移植件（台账 §8 第 9 条·一个字节都不动），
+        这一件在拼接表里排在它们最后，同名选择器以这里为准。 */
+
+/* 可以点选的卡与行：指针先说明「点这里＝选中这一条」（卡内的按钮各自有自己的指针，不受影响） */
+.bitem,
+.pv-row,
+.sbk2-beats > li {
+    cursor: pointer;
+}
+
+/* 悬停＝还没点中的那一层极淡的墨；已经点中的走朱印，不再叠这层 */
+.bitem:hover:not(.cur),
+.bitem.fill:hover:not(.cur),
+.pv-row:hover:not(.sel),
+.sbk2-beats > li:hover:not(.cur) {
+    background-color: var(--wash);
+}
+
+/* 选中：左边一道朱印＋一层从左往右渐隐的暖底（旧版只有 3px 淡印，点下去看不出落点） */
+.bitem.cur,
+.pv-row.sel,
+.sbk2-beats > li.cur {
+    background-color: transparent;
+    background-image: linear-gradient(90deg, var(--seal-mark) 0%, rgba(184, 64, 44, 0.05) 38%, transparent 62%);
+    box-shadow: inset 4px 0 0 var(--seal);
+}
+
+/* 键盘焦点：只给 :focus-visible（鼠标点不画框），免得点一下多出一圈墨框 */
+.bitem:focus-visible,
+.pv-row:focus-visible,
+.sbk2-beats > li:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
+/* 跳转落点：朱印框收一下、暖底退掉，自己消失（高亮不留在屏上） */
+.bitem.jump,
+.pv-row.jump,
+.sbk2-beats > li.jump {
+    animation: jumpmark 1.5s ease-out 1;
+}
+
+@keyframes jumpmark {
+    0% {
+        outline: 2px solid var(--seal);
+        outline-offset: -2px;
+        background-color: var(--seal-soft);
+    }
+    55% {
+        outline-color: var(--seal-line);
+    }
+    100% {
+        outline: 2px solid transparent;
+        outline-offset: 6px;
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bitem.jump,
+    .pv-row.jump,
+    .sbk2-beats > li.jump {
+        animation-duration: 0.01s;
+    }
+}
+
+/* 卡上那一枚验收钮：生效态为「已验收」时给一点墨绿（旧版 `.act.on` 在卡里没有对应规则·按了看不出） */
+.bitem .bi-acts .act.on {
+    color: var(--ok);
+    border-color: var(--line-ok);
+}
+
+/* 骨架面单看视图的逐拍行：落成过的多一枚「去剧情面」，网格跟着多一列 */
+.sbk2-beats > li.landed {
+    grid-template-columns: 46px minmax(0, 1fr) auto auto;
+    align-items: center;
+}
+
+.sbk2-jl {
+    border: 0;
+    background: none;
+    color: var(--ink3);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    padding: 0;
+    border-radius: 0;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    border-bottom: 1px dashed var(--line2);
+    white-space: nowrap;
+}
+
+.sbk2-jl:hover {
+    color: var(--seal);
+    border-bottom-color: var(--seal);
+}
+
+/* 对比视图：列头＝候选名，点一下就把那一份设为在看的那份（与单看的页签同一件事） */
+.sbk2-cmp thead th[data-sbsel] {
+    cursor: pointer;
+}
+
+.sbk2-cmp thead th[data-sbsel]:hover {
+    color: var(--ink);
+}
+
+.sbk2-cmp thead th.on {
+    box-shadow: inset 0 -2px 0 var(--seal);
+    color: var(--ink);
+}

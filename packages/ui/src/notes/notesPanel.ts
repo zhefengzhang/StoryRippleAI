@@ -31,6 +31,8 @@ const panel: PanelModule = {
     id: 'notes',
     title: '批注',
     slices: [],
+    // 认章：换章自己重取（不靠壳拆屏重挂）
+    chapterLocal: true,
     writes: [
         'POST /api/note/status',
         'POST /api/note/edit',

@@ -21,6 +21,9 @@ const defaultShow: Record<RailGroup, boolean> = { todo: true, proc: true, hold: 
 export interface AiRailDeps {
     /** 收起／展开整栏（壳管 `body[data-rail]`·旧 `setRail` 同义）。 */
     fold(): void;
+    /** 把整栏拉开（面板里要点引用时先让栏在）。
+     *  不做这一条，在窄屏（开局自动收起）上点「AI」什都不会发生。 */
+    reveal(): void;
     /** 「定位」＝跳到那条批注所在的章与那一拍（壳换章＋挂工作台剧情面）。 */
     locate(chapter: string, beatId: string): void;
 }
@@ -28,6 +31,8 @@ export interface AiRailDeps {
 export interface AiRail {
     readonly node: HTMLElement;
     refresh(): Promise<void>;
+    /** 把一条引用递进会话框（卡上那枚「AI」的落点）。 */
+    cite(label: string): void;
     destroy(): void;
 }
 
@@ -450,6 +455,20 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     return {
         node,
         refresh,
+        cite(label: string): void {
+            if (label === '') {
+                return;
+            }
+            deps.reveal();
+            if (!quotes.includes(label)) {
+                quotes.push(label);
+            }
+            paintQuotes();
+            mode = 'create';
+            paintMode();
+            input.focus();
+            ctx.notify(`已把 ${label} 引用到会话框（投递出口在插件侧半没接·先当引文带着走）`, 'info');
+        },
         destroy(): void {
             document.removeEventListener('keydown', onKey);
         },

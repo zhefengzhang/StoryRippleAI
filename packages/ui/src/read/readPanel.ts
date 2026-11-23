@@ -111,6 +111,7 @@ export function createReadPanel(): PanelModule {
     let chapter: string = '';
     const rd = loadRd();
     let unsubscribe: (() => void) | null = null;
+    let offChapter: (() => void) | null = null;
     let onKey: ((event: KeyboardEvent) => void) | null = null;
     let form: ReturnType<typeof createNoteForm> | null = null;
     let selBtn: HTMLButtonElement | null = null;
@@ -163,7 +164,9 @@ export function createReadPanel(): PanelModule {
         page.style.setProperty('--rd-w', `${rd.wid}em`);
         page.classList.toggle('rd-serif', rd.serif);
         page.classList.toggle('rd-noindent', !rd.indent);
-        panel.dataset['rdtheme'] = rd.theme;
+        // 配色挂在 `body[data-rdtheme]`（旧 `99b-layer.js:5053` 同一挂点）：legacy-1.css:423-428 那几条按它排·
+        // 挂在屏内元素上样式永远对不上＝点了没反应（负责人报的那条）。
+        document.body.dataset.rdtheme = rd.theme;
         paintTypeset();
     }
 
@@ -476,6 +479,8 @@ export function createReadPanel(): PanelModule {
         noHead: true,
         // 正文与章清单都是按章取（面板自己走 store·不把带章号的切片登记成预取片）。
         slices: [],
+        // 认章：换章自己重取（不靠壳拆屏重挂）
+        chapterLocal: true,
         writes: ['POST /api/note'],
         keymap: [
             { keys: 'T', action: '开／关目录（只列已落笔的章）' },
@@ -503,6 +508,13 @@ export function createReadPanel(): PanelModule {
             unsubscribe = nextCtx.store.subscribe('prose', () => {
                 void load(true);
             });
+            // 认章：壳不拆这一屏了，换章自己跟着走（目录高亮·正文重取·位置回到顶部）。
+            offChapter = nextCtx.chapter.onChanged((next) => {
+                chapter = next;
+                paintToc();
+                scroll.scrollTop = 0;
+                void load(false);
+            });
             onKey = (event: KeyboardEvent): void => {
                 const target = event.target;
                 if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
@@ -529,6 +541,8 @@ export function createReadPanel(): PanelModule {
         },
         unmount() {
             killSelBtn();
+            offChapter?.();
+            offChapter = null;
             if (unsubscribe !== null) {
                 unsubscribe();
                 unsubscribe = null;

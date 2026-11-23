@@ -63,6 +63,8 @@ const prosePanel: PanelModule = {
     id: 'prose',
     title: '正文',
     slices: ['chapters'],
+    // 认章：换章自己重取（不靠壳拆屏重挂）
+    chapterLocal: true,
     writes: ['POST /api/review', 'POST /api/note', 'POST /api/para'],
     keymap: [
         { keys: 'Space（段焦点）', action: '翻这一段的判定：无→通过→退回→撑销' },
