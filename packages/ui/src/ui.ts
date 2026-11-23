@@ -538,7 +538,7 @@ async function boot(): Promise<void> {
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
     watchTopBarHeight();
     // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。
-    // 「交给 AI」的投递出口在插件侧半（P5）·按钮置灰并在 hint 里写明原因。
+    // 「交给 AI」的投递出口＝嵌页那一层（`embed.ask`）·回信走 `embed` 的 `onFlow` 转回右栏。
     rail = createAiRail(ctx, {
         fold: () => {
             setRail(!railOn);
@@ -549,9 +549,13 @@ async function boot(): Promise<void> {
             }
         },
         locate: (chapter, beatId) => gotoFace({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
+        askOut: (item) => embed?.ask(item) ?? false,
+        embedded: () => embed?.embedded ?? false,
+        bridgeVer: () => embed?.bridgeVer() ?? '',
     });
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）。
-    embed = createEmbed({ ctx, locate: gotoFace, afterSessions: () => void rail?.refresh() });
+    // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）·推回来的都走 `onFlow`。
+    embed = createEmbed({ ctx, locate: gotoFace, onFlow: (event) => rail?.onFlow(event) });
     embed.announce();
     await rail.refresh();
     wireKeys();

@@ -1,11 +1,14 @@
 /** 嵌入协议（页面侧）＝会话侧插件把这一页嵌进 DSH 宿主页的标签里·两侧只走 `postMessage`。
  *  口径照旧平台的 `tools/web/95-embed.js`（三件事）：① URL 认 `?embed=1` 与 `?parent=<编码后的父源>`；
  *  ② 只向那一个父源发（`ev.origin !== parent` 一律拒·缺父源就整个不开这一层），消息体带 `src:'plotflow'`；
- *  ③ 收 `flow:key`／`flow:sessions`／`flow:locate`，发 `flow:ready`／`flow:add`／`flow:status`。
+ *  ③ 收 `flow:key`／`flow:sessions`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`，
+ *     发 `flow:ready`／`flow:add`／`flow:status`／`flow:ask`。
  *  这一批多一条：`flow:api`＝插件要写的东西交给页面代发（插件在宿主页里直发平台属跨站·判 3 的同源守卫会拒），
  *  回体走 `flow:api:done`；落点在 `./embedProxy`（一张认得的键表）。
  *  归口：`flow:add`＝「页面划选 → 交给会话」那一条链（右栏「交给 AI」的引用·`ctx.cite()` 接进来）；
- *        `flow:locate`＝按章／拍／段定位，落新平台的深链（`?w=`／`?c=`／`?face=`／`?skview=`）。
+ *        `flow:locate`＝按章／拍／段定位，落新平台的深链（`?w=`／`?c=`／`?face=`／`?skview=`）；
+ *        `flow:ask`＝右栏「交给 AI」那条投递出口：点名绑定会话（`sessions.bound`）＋引用折成的 refs＋框里那句话；
+ *        它的四类回信（`ask:sent`／`ask:fail`／`reply`／`reply:end`）这一层只转发给 `deps.onFlow`·四态怎么显示在 `./aiRailChat`。
  *  装配：由 `ui.ts` 起来（挂壳上·不塞进任何面板内部·面板之间不得互 import）。
  *  限制：卸载时注销 `message` 监听（§四：`unmount()` 里必须注销订阅与监听）；不在页面里存插件的会话状态。 */
 import { toChapterRef } from '@contracts';
@@ -45,12 +48,38 @@ export interface FlowAddItem {
     noteId: number;
 }
 
+/** `flow:ask` 里的一行引用（插件据此能指到那份数据件·`words` 不知道就 0）。 */
+export interface FlowAskRef {
+    path: string;
+    words: number;
+    kind: string;
+}
+
+/** 一笔要交给会话的处理请求（`flow:ask` 的体·字段名照旧协议）。 */
+export interface FlowAskItem {
+    /** 页面上那一笔的号：回执按它落定·不猜最近一条（插件那侧截 40 字）。 */
+    askId: string;
+    /** 点名的会话＝右栏「交给」绑定的那一条（空串不该走到这一层·插件也会拒）。 */
+    sid: string;
+    refs: FlowAskRef[];
+    text: string;
+}
+
+/** 插件推回页面的回信（投递回执／会话回话／那一轮结束／会话清单变了）＋握手（这一层不解释状态·只把形状收拢）。 */
+export type FlowEvent =
+    | { type: 'hello'; ver: string; sid: string }
+    | { type: 'ask:sent'; askId: string; sid: string }
+    | { type: 'ask:fail'; askId: string; sid: string; reason: string }
+    | { type: 'reply'; sid: string; text: string; at: number }
+    | { type: 'replyEnd'; sid: string; got: number }
+    | { type: 'sessions' };
+
 export interface EmbedDeps {
     readonly ctx: UiContext;
+    /** 投递回执与会话回话（`flow:ask:sent|fail`／`flow:reply|reply:end`／`flow:hello`／`flow:sessions`）转给右栏。 */
+    onFlow(event: FlowEvent): void;
     /** 落点由壳实现：改 `?w=`／`?face=`／`?c=` 并重挂那一屏（面板的挂载归壳·不归这里）。 */
     locate(target: EmbedTarget): void;
-    /** 插件上报完宿主会话目录：页面重取清单之后顺带把右栏刷一遍。 */
-    afterSessions(): void;
 }
 
 export interface Embed {
@@ -64,6 +93,10 @@ export interface Embed {
     add(item: Partial<FlowAddItem>): void;
     /** 批注账变了（状态／正文／删／改绑）→ 会话侧批注栏跟着重拉。 */
     status(chapter: string): void;
+    /** 一笔处理请求交给会话（右栏「交给 AI」的出口·`false`＝这一屏没嵌在会话标签里·发不出去）。 */
+    ask(item: FlowAskItem): boolean;
+    /** 接这一屏的插件报的版本（`flow:hello`·没听到＝空串：投递没回执时要把这一句说出来）。 */
+    bridgeVer(): string;
     destroy(): void;
 }
 
@@ -134,6 +167,7 @@ export function createEmbed(deps: EmbedDeps): Embed {
     const { embedded, parentOrigin } = readEmbed();
     const ctx = deps.ctx;
     let destroyed = false;
+    let helloVer = '';
     const readyTimers: number[] = [];
     const readyLadder: readonly number[] = [0, 400, 1200, 3000];
 
@@ -184,7 +218,34 @@ export function createEmbed(deps: EmbedDeps): Embed {
             } catch (error) {
                 ctx.notify(`会话清单重取失败：${error instanceof Error ? error.message : String(error)}`, 'warn');
             }
-            deps.afterSessions();
+            deps.onFlow({ type: 'sessions' });
+            return;
+        }
+        if (type === 'flow:hello') {
+            helloVer = textOf(body['ver']);
+            deps.onFlow({ type: 'hello', ver: helloVer, sid: textOf(body['sid']) });
+            return;
+        }
+        if (type === 'flow:ask:sent' || type === 'flow:ask:fail') {
+            deps.onFlow({
+                type: type === 'flow:ask:sent' ? 'ask:sent' : 'ask:fail',
+                askId: textOf(body['askId']),
+                sid: textOf(body['sid']),
+                reason: type === 'flow:ask:fail' ? textOf(body['reason']) : '',
+            });
+            return;
+        }
+        if (type === 'flow:reply') {
+            deps.onFlow({
+                type: 'reply',
+                sid: textOf(body['sid']),
+                text: textOf(body['text']),
+                at: Number(body['at']) || Date.now(),
+            });
+            return;
+        }
+        if (type === 'flow:reply:end') {
+            deps.onFlow({ type: 'replyEnd', sid: textOf(body['sid']), got: Number(body['got']) || 0 });
             return;
         }
         if (type === 'flow:api') {
@@ -248,6 +309,21 @@ export function createEmbed(deps: EmbedDeps): Embed {
         },
         status(chapter: string): void {
             post({ type: 'flow:status', ch: chapter });
+        },
+        ask(item: FlowAskItem): boolean {
+            if (!embedded || destroyed) {
+                return false;
+            }
+            // 引用只带得出 `path` 的（插件那侧同样只认带 path 的·上限 8 条·两边一个尺）。
+            const refs = item.refs
+                .filter((row) => row.path !== '')
+                .slice(0, 8)
+                .map((row) => ({ path: row.path, words: row.words || 0, kind: row.kind }));
+            post({ type: 'flow:ask', askId: item.askId, sid: item.sid, refs, text: item.text });
+            return true;
+        },
+        bridgeVer(): string {
+            return helloVer;
         },
         destroy(): void {
             destroyed = true;

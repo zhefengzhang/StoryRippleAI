@@ -1,14 +1,18 @@
 /** 右侧常驻 AI 栏＝旧平台的 `railHtml()`＋`paintRail()`（真源 `tools/web/99b-layer.js:538-581`、`:766-825`·类名与结构照它一份不改）。
  *  使用时机：壳装配时挂进 `#airail`；换章、批注／会话切片失效、绑定变化都调 `refresh()`。
- *  分工：卡片与芯片在 `aiRailNotes.ts`（只管画与把动作交出去）·写回在 `aiRailWrites.ts`（带条目锁与 409 收口）·这一件管骨架、状态与取数。
- *  限制：「交给 AI」的投递出口在插件侧半（P5 未迁）→ 按钮置灰并在 hint 里写明原因，不做半套假发送；
+ *  分工：卡片与芯片在 `aiRailNotes.ts`（只管画与把动作交出去）·写回在 `aiRailWrites.ts`（带条目锁与 409 收口）·
+ *        对话区在 `aiRailChat.ts`（四态怎么显示）·投递链在 `aiRailAsk.ts`（闸门／refs／回执状态机）·这一件管骨架、状态与取数。
+ *  限制：「交给 AI」走 `flow:ask`：这一屏没嵌（没插件桥）或没绑定会话＝不发·钮置灰并在 hint 里写明原因·不做半套假发送；
  *        「暂不处理」照旧版＝只记在本机（不写进批注件）→ 落 localStorage；
  *        取数一律走切片（本章用 `notes` 切片·全书按章清单逐章取·store 已按维度缓存）。 */
 import type { NoteRowView, SessionsSlice } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/common/cells';
+import { createAiRailChat } from '@ui/shell/aiRailChat';
+import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { countChip, noteCard, railIcon, type RailGroup } from '@ui/shell/aiRailNotes';
 import { createRailWriter } from '@ui/shell/aiRailWrites';
+import type { FlowAskItem, FlowEvent } from '@ui/shell/embed';
 
 type RailMode = 'note' | 'create';
 type RailScope = 'ch' | 'beat' | 'all';
@@ -26,6 +30,12 @@ export interface AiRailDeps {
     reveal(): void;
     /** 「定位」＝跳到那条批注所在的章与那一拍（壳换章＋挂工作台剧情面）。 */
     locate(chapter: string, beatId: string): void;
+    /** 「交给 AI」的出口＝嵌页那一层（`embed.ask`·没嵌这一屏就发不出去）。 */
+    askOut(item: FlowAskItem): boolean;
+    /** 这一屏是不是嵌在会话标签里（`embed.embedded`）。 */
+    embedded(): boolean;
+    /** 接这一屏的插件报的版本（`embed.bridgeVer()`·没听到握手＝空串）。 */
+    bridgeVer(): string;
 }
 
 export interface AiRail {
@@ -33,6 +43,8 @@ export interface AiRail {
     refresh(): Promise<void>;
     /** 把一条引用递进会话框（卡上那枚「AI」的落点）。 */
     cite(label: string): void;
+    /** 插件的回信（投递回执与会话回话·由壳从 `embed` 转过来）。 */
+    onFlow(event: FlowEvent): void;
     destroy(): void;
 }
 
@@ -140,10 +152,11 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     list.id = 'ar-list';
     noteBox.append(metaLine, list);
 
-    const chat = el('div', 'ar-chat off');
-    chat.id = 'ar-chat';
-    chat.setAttribute('aria-label', 'AI 创作对话');
-    chat.append(el('div', 'dempty', '对话记录要等插件侧半接上（P5）：会话历史不在平台这一侧存。'));
+    const chat = createAiRailChat({
+        retry: (entry) => {
+            ask.retry(entry);
+        },
+    });
 
     const ai = el('div', 'ar-ai');
     const aiHead = el('div', 'ar-ai-h');
@@ -191,14 +204,12 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     send.className = 'act pri';
     send.id = 'ar-send';
     send.textContent = '交给 AI';
-    send.disabled = true;
-    send.title = '投递出口在插件侧半（P5 未迁）：这一版不能从平台直接把批注交给会话跑';
     acts.append(send);
     const hint = el('div', 'ar-hint');
-    hint.textContent = '框里说什么就原样发过去·引用只当引文带着走；投递出口未迁（P5）·所以「交给 AI」暂时置灰';
+    hint.textContent = '取不到会话清单之前「交给 AI」不发·先点右边那枚刷新';
     ai.append(aiHead, sessRow, quoteBox, inWrap, acts, hint);
 
-    node.append(grip, head, noteBox, chat, ai);
+    node.append(grip, head, noteBox, chat.node, ai);
 
     /* ---------- 行为 ---------- */
     const writer = createRailWriter(
@@ -209,11 +220,41 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         }
     );
 
+    /** 绑定会话的名字（投递那一行要说「已送到哪」）。 */
+    function boundTitle(): string {
+        const sid = sessions?.bound ?? '';
+        if (sid === '') {
+            return '';
+        }
+        return sessions?.rows.find((row) => row.sid === sid)?.title ?? sid;
+    }
+
+    const ask = createAiRailAsk({
+        ctx,
+        chat,
+        input,
+        send,
+        hint,
+        askOut: (item) => deps.askOut(item),
+        embedded: () => deps.embedded(),
+        bridgeVer: () => deps.bridgeVer(),
+        boundSid: () => sessions?.bound ?? '',
+        boundTitle,
+        quotes: () => quotes,
+        clearQuotes: () => {
+            quotes.length = 0;
+            paintQuotes();
+        },
+    });
+    send.addEventListener('click', () => {
+        void ask.submit();
+    });
+
     function paintMode(): void {
         tabNote.classList.toggle('on', mode === 'note');
         tabCreate.classList.toggle('on', mode === 'create');
         noteBox.classList.toggle('off', mode !== 'note');
-        chat.classList.toggle('off', mode !== 'create');
+        chat.node.classList.toggle('off', mode !== 'create');
         clr.classList.toggle('sh', mode === 'create');
     }
 
@@ -262,6 +303,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         clr.classList.remove('arm');
         quotes.length = 0;
         paintQuotes();
+        chat.clear();
         ctx.notify('对话记录已清空（本机）', 'info');
     });
     bindBtn.addEventListener('click', () => {
@@ -388,8 +430,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         }
 
         const boundSid = sessions?.bound ?? '';
-        bound.textContent =
-            boundSid === '' ? '未绑定' : (sessions?.rows.find((row) => row.sid === boundSid)?.title ?? boundSid);
+        bound.textContent = boundSid === '' ? '未绑定' : boundTitle();
         sessSelect.replaceChildren();
         const blank = document.createElement('option');
         blank.value = '';
@@ -404,6 +445,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         if (boundSid !== '') {
             sessSelect.value = boundSid;
         }
+        ask.sync();
     }
 
     /** 全书范围＝按章清单逐章取批注（store 按章缓存·不另开一条「全部批注」的口子）。 */
@@ -467,10 +509,15 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             mode = 'create';
             paintMode();
             input.focus();
-            ctx.notify(`已把 ${label} 引用到会话框（投递出口在插件侧半没接·先当引文带着走）`, 'info');
+            ctx.notify(`已把 ${label} 引用到会话框（发出去时折成 @ 数据件路径带着走）`, 'info');
+        },
+        onFlow(event: FlowEvent): void {
+            if (event.type === 'sessions') void refresh();
+            else ask.onFlow(event);
         },
         destroy(): void {
             document.removeEventListener('keydown', onKey);
+            ask.destroy();
         },
     };
 }
