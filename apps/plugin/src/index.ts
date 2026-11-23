@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** cordis 行上的插件标识。 */
 export const name = 'dsh-novel-creator';
@@ -44,9 +45,23 @@ function projectDir(): string {
     return '';
 }
 
-/** 平台仓根＝有 `dist/server.mjs` 的那一个：环境变量 → 本插件所在仓（出码后在 `dist/plugin/`·往上两级）→ 写死的默认。 */
+/** 这一份产物所在的目录。`import.meta.dirname` 不能直接信：宿主经自己的 Loader 载插件时给的 `import.meta` 未必带这个字段（旧那份宿主半根本没用过它），而 `path.resolve(undefined, …)` 一抛，这一行 cordis 就起不来。回落顺序＝`dirname` → `import.meta.url` → 空串。 */
+function hereDir(): string {
+    const fromMeta = (import.meta as ImportMeta & { dirname?: string }).dirname;
+    if (typeof fromMeta === 'string' && fromMeta !== '') {
+        return fromMeta;
+    }
+    try {
+        return path.dirname(fileURLToPath(String(import.meta.url ?? '')));
+    } catch {
+        return '';
+    }
+}
+
+/** 平台仓根＝有 `dist/server.mjs` 的那一个：环境变量 → 本插件所在仓往上两级 → 写死的默认。 */
 function platformDir(): string {
-    const here = path.resolve(import.meta.dirname, '..', '..');
+    const hereRaw = hereDir();
+    const here = hereRaw === '' ? '' : path.resolve(hereRaw, '..', '..');
     const candidates = [process.env.DSH_PLOTFLOW_PLATFORM, here, 'D:/Work/Git/novel-platform'].filter(
         (item): item is string => typeof item === 'string' && item !== ''
     );
@@ -65,7 +80,8 @@ function platformDir(): string {
 /** 留痕：宿主的 `ctx.logger` 落不进 `dsh-web.log`（量过），所以宿主半每一步都往平台仓 `tmp/插件宿主半.log` 追一行——现场能查、不靠猜。 */
 function breadcrumb(platform: string, text: string): void {
     try {
-        const dir = path.join(platform, 'tmp');
+        const base = platform !== '' ? platform : process.cwd();
+        const dir = path.join(base, 'tmp');
         fs.mkdirSync(dir, { recursive: true });
         fs.appendFileSync(path.join(dir, '插件宿主半.log'), new Date().toISOString() + ' ' + text + '\n');
     } catch {
@@ -95,7 +111,26 @@ interface CordisContext {
     effect?(cleanup: () => void, label: string): void;
 }
 
+/** 宿主半入口：这一段里任何一步抛出来都会带走这一行 cordis（连带浏览器半那一行也出不来·标签条里就没入口了），所以整段包住·只留痕不往外抛。 */
 export function apply(ctx: CordisContext): void {
+    try {
+        startService(ctx);
+    } catch (error) {
+        const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+        try {
+            console.warn('dsh-novel-creator: 宿主半抛了（标签与嵌页不受这一条影响）：' + message);
+        } catch {
+            /* 没 console 环境就算了 */
+        }
+        breadcrumb('', '宿主半抛了：' + message);
+    }
+}
+
+function startService(ctx: CordisContext): void {
+    breadcrumb(
+        '',
+        'apply 进来了（execPath=' + process.execPath + '·cwd=' + process.cwd() + '·hereDir=' + hereDir() + '）'
+    );
     const info = (message: string): void => {
         try {
             ctx?.logger?.info?.('dsh-novel-creator: ' + message);
