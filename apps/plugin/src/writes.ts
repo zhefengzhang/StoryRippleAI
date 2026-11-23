@@ -1,0 +1,286 @@
+/** 写回与同步＝插件这一侧的动作都改成「请页面代发」（旧 `client.js` 里那六道直发 `/api/…` 的对应物）。
+ *  为什么：从 DSH 宿主页直接往平台发请求属跨站·新平台判 3 的同源守卫会直接拒；锁也不由插件带（插件看不到件的现值）——
+ *        页面那侧按读侧同一把尺现取实体指纹再写（`packages/ui/src/shell/embedProxy.ts`·判 2）。
+ *  使用时机：批注栏每一枚动作钮、页面推来的 `flow:status`、以及投递现场日志（`POST /api/delivlog`·这一批新开的口）。
+ *  限制：一律显性报错（`notifyFail`·不静默）；上报宿主会话目录节流 4 秒；`flow:status` 触发的重拉节流 0.8 秒。 */
+import { apiCall, postToPage } from './bridge';
+import { currentSessionId, hostDirectory } from './host';
+import { locateRow } from './marks';
+import {
+    mergeFlowNotes,
+    noteKeyOf,
+    patchPageStatus,
+    removePending,
+    savePending,
+    setNoteText,
+    setRowState,
+    loadPending,
+} from './pending';
+import { pageStatusFromRailState } from './protocol';
+import { notifyFail } from './state';
+import type { PageNote, PendingRow } from './types';
+
+/** 上报宿主会话目录的节流（旧 `LAST_SESS_REPORT`）。 */
+let lastSessReport = 0;
+/** 页面推「批注账变了」→ 重拉本会话分区的节流（旧 `LAST_PUSH_SYNC`）。 */
+let lastPushSync = 0;
+
+export function pushSyncAllowed(): boolean {
+    const now = Date.now();
+    if (now - lastPushSync < 800) {
+        return false;
+    }
+    lastPushSync = now;
+    return true;
+}
+
+function notesOf(raw: unknown): PageNote[] {
+    if (typeof raw !== 'object' || raw === null) {
+        return [];
+    }
+    const list: unknown = (raw as { notes?: unknown }).notes;
+    if (!Array.isArray(list)) {
+        return [];
+    }
+    return list.filter((item): item is PageNote => typeof item === 'object' && item !== null);
+}
+
+/** 这一章这一条的身份（页面写回入参要的形）。 */
+function noteRef(row: PendingRow | null): { chapter: string; id: number } | null {
+    const chapter = String((row && row.ch) ?? '');
+    const id = Number(row && row.noteId) || 0;
+    if (chapter === '' || !id) {
+        return null;
+    }
+    return { chapter, id };
+}
+
+/** 历史批注同步：把页面批注档里属于本会话分区的那一圈并进清单。 */
+export async function syncFlowAnnotations(sid: string): Promise<number> {
+    if (sid === '') {
+        return 0;
+    }
+    try {
+        const changed = mergeFlowNotes(sid, notesOf(await apiCall('notes.all', { sid })));
+        await reconcileRailRows(sid);
+        return changed;
+    } catch (error) {
+        try {
+            console.warn(
+                '[novel-creator] 历史批注同步失败：' + (error instanceof Error ? error.message : String(error))
+            );
+        } catch {
+            /* 没有 console 环境就算了 */
+        }
+        return 0;
+    }
+}
+
+/** 栏里那行与页面分区对账：页面删掉的→已移出（平台已删除）；分区换走的→已移出（分区不在本会话）；换回本会话的→放回。 */
+export async function reconcileRailRows(sid: string): Promise<number> {
+    if (sid === '') {
+        return 0;
+    }
+    const rows = loadPending(sid);
+    if (!rows.some((row) => noteKeyOf(row) !== '')) {
+        return 0;
+    }
+    let all: PageNote[] = [];
+    try {
+        all = notesOf(await apiCall('notes.all'));
+    } catch {
+        return 0;
+    }
+    const byKey = new Map<string, PageNote>();
+    for (const note of all) {
+        const ch = note._ch ?? note.ch ?? '';
+        const id = Number(note.id) || 0;
+        if (ch !== '' && id) {
+            byKey.set(`${ch}#${id}`, note);
+        }
+    }
+    let changed = 0;
+    for (const row of rows) {
+        const key = noteKeyOf(row);
+        if (key === '') {
+            continue;
+        }
+        const note = byKey.get(key);
+        const nsid = note ? String(note.sid ?? '') : '';
+        const want = !note ? '平台已删除' : nsid !== '' && nsid !== sid ? '分区不在本会话' : '';
+        if (want !== '') {
+            if ((row.state ?? 'active') === 'parked' && row.parkReason === want) {
+                continue;
+            }
+            row.state = 'parked';
+            row.parkReason = want;
+            changed += 1;
+        } else if ((row.state ?? 'active') === 'parked' && row.parkReason) {
+            row.state = 'active';
+            row.parkReason = '';
+            changed += 1;
+        }
+    }
+    if (changed > 0) {
+        savePending(sid, rows);
+    }
+    return changed;
+}
+
+/** 全书镜像（只读）：批注栏的「全书」视图直接读页面代发·不落本会话行集。 */
+export async function loadMirrorNotes(): Promise<PageNote[] | null> {
+    try {
+        return notesOf(await apiCall('notes.all'));
+    } catch (error) {
+        notifyFail(null, '全书批注清单读不出来：' + (error instanceof Error ? error.message : String(error)));
+        return null;
+    }
+}
+
+/** 把一条批注改绑到本会话（全书视图里的唯一动作）。 */
+export async function bindNoteToSession(note: PageNote, sid: string): Promise<boolean> {
+    const chapter = String(note._ch ?? note.ch ?? '');
+    const id = Number(note.id) || 0;
+    if (chapter === '' || !id || sid === '') {
+        return false;
+    }
+    try {
+        await apiCall('POST /api/note/bind', { chapter, ids: [id], sid: String(sid), stit: '', srole: '' });
+        return true;
+    } catch (error) {
+        notifyFail(null, '改绑失败：' + (error instanceof Error ? error.message : String(error)));
+        return false;
+    }
+}
+
+export async function setFlowNoteText(row: PendingRow, text: string): Promise<boolean> {
+    const ref = noteRef(row);
+    const t = String(text ?? '');
+    if (ref === null || t.trim() === '') {
+        return false;
+    }
+    try {
+        await apiCall('POST /api/note/edit', { chapter: ref.chapter, id: ref.id, text: t });
+        return true;
+    } catch (error) {
+        notifyFail(null, '批注正文写回失败：' + (error instanceof Error ? error.message : String(error)));
+        return false;
+    }
+}
+
+export async function setFlowNoteStatus(row: PendingRow, status: string): Promise<boolean> {
+    const ref = noteRef(row);
+    if (ref === null) {
+        return false;
+    }
+    try {
+        await apiCall('POST /api/note/status', { chapter: ref.chapter, id: ref.id, status });
+        const sid = row.sessionId || currentSessionId();
+        patchPageStatus(sid, Number(row.number) || 0, status);
+        return true;
+    } catch (error) {
+        notifyFail(null, '批注状态写回失败：' + (error instanceof Error ? error.message : String(error)));
+        return false;
+    }
+}
+
+export async function deleteFlowNote(row: PendingRow): Promise<boolean> {
+    const ref = noteRef(row);
+    if (ref === null) {
+        return true;
+    }
+    try {
+        await apiCall('POST /api/note/delete', { chapter: ref.chapter, id: ref.id });
+        return true;
+    } catch (error) {
+        notifyFail(null, '批注删除写回失败：' + (error instanceof Error ? error.message : String(error)));
+        return false;
+    }
+}
+
+/** 改一条批注的正文（本地先落·页面批注档里的正文才是真相：不写回就会被下一次同步盖掉）。 */
+export function setNotePending(sid: string, number: number, note: string): void {
+    const row = setNoteText(sid, number, note);
+    if (row && row.noteId && row.ch) {
+        void setFlowNoteText(row, note);
+    }
+}
+
+/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒·只报同一工作区下没归档的会话）。 */
+export async function reportSessions(sid: string): Promise<number> {
+    const now = Date.now();
+    if (now - lastSessReport < 4000) {
+        return 0;
+    }
+    lastSessReport = now;
+    const dir = hostDirectory(sid);
+    if (dir.items.length === 0 && dir.archived.length === 0) {
+        return 0;
+    }
+    try {
+        // replace：本次上报就是这本书的完整会话清单（其余会话属于别的工作区，不该出现在「交给」里）。
+        const out = (await apiCall('POST /api/sessions', {
+            sessions: dir.items,
+            archived: dir.archived,
+            replace: true,
+            ws: dir.wsName,
+        })) as { touched?: number } | null;
+        // 上报完告诉嵌页：登记件变了，去重取清单（否则页面一开始只能显裸会话 id）。
+        postToPage({ type: 'flow:sessions' });
+        return Number(out?.touched) || 0;
+    } catch (error) {
+        try {
+            console.warn(
+                '[novel-creator] 会话分区上报失败：' + (error instanceof Error ? error.message : String(error))
+            );
+        } catch {
+            /* 没有 console 环境就算了 */
+        }
+        return 0;
+    }
+}
+
+/** 投递现场日志：每一笔尝试（成／败）由页面代发一行到 `可视化/事件/投递.jsonl`。 */
+export function delivLog(rec: Record<string, unknown>): void {
+    void apiCall('POST /api/delivlog', rec).catch(() => {
+        /* 诊断件·不挡正事 */
+    });
+}
+
+/** 批注栏那一排动作钮的总入口（状态流转＋写回＋定位）。 */
+export function rowAction(sid: string, row: PendingRow, action: string): boolean {
+    const number = Number(row && row.number) || 0;
+    if (!number) {
+        return false;
+    }
+    if (action === 'accept') {
+        setRowState(sid, number, 'accepted');
+        void setFlowNoteStatus(row, '☑ 验收');
+        return true;
+    }
+    if (action === 'undoAccept') {
+        const stored = loadPending(sid).find((item) => (Number(item.number) || 0) === number) || row;
+        const back = stored.acceptedFrom ? stored.acceptedFrom : stored.sentAt ? 'processing' : 'active';
+        setRowState(sid, number, back);
+        void setFlowNoteStatus(row, pageStatusFromRailState(back));
+        return true;
+    }
+    if (action === 'reopen') {
+        setRowState(sid, number, 'active');
+        void setFlowNoteStatus(row, '☐ 待处理');
+        return true;
+    }
+    if (action === 'park') {
+        setRowState(sid, number, 'parked');
+        return true;
+    }
+    if (action === 'remove') {
+        removePending(sid, number);
+        void deleteFlowNote(row);
+        return true;
+    }
+    if (action === 'locate') {
+        return locateRow(sid, row);
+    }
+    return false;
+}

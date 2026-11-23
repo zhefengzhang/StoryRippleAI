@@ -8,6 +8,10 @@ import { startServer } from '@server';
 
 const defaultPort = 8766;
 const defaultHost = '127.0.0.1';
+/** 页面默认能让谁嵌（CSP `frame-ancestors`）：会话侧插件把平台页嵌进 DSH 宿主页的标签里，
+ *  而服务只绑回环，所以默认放到本机各端口（宿主 web 界面跑在哪个端口不固定）；写回仍按判 3 的同源守卫（嵌进来也发不了）。
+ *  要收紧或放开到别的源：`--frame-ancestors "'self' http://127.0.0.1:5173"`。 */
+const defaultFrameAncestors = "'self' http://127.0.0.1:* http://localhost:*";
 
 function flagValue(name: string): string | null {
     const argv = process.argv.slice(2);
@@ -21,7 +25,7 @@ function flagValue(name: string): string | null {
 
 function usage(): string {
     return [
-        '用法：node apps/platform/src/main.ts --project <小说项目根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>]',
+        '用法：node apps/platform/src/main.ts --project <小说项目根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>] [--frame-ancestors <能让谁嵌>]',
         '  <小说项目根> 里必须有 `项目.json`（缺＝先跑 `node scripts/init-project.mts --project <根>` 生成）。',
     ].join('\n');
 }
@@ -88,6 +92,7 @@ async function main(): Promise<void> {
         return;
     }
     const host = flagValue('--host') ?? defaultHost;
+    const frameAncestors = flagValue('--frame-ancestors') ?? defaultFrameAncestors;
     const uiDistDirAbs = findUiDist(flagValue('--ui-dist'));
 
     let handle;
@@ -108,6 +113,7 @@ async function main(): Promise<void> {
         port,
         host,
         uiDistDirAbs,
+        frameAncestors,
     });
     const stop = () => {
         void instance.close().then(() => {

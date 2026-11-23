@@ -3,9 +3,29 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./src/pluginHost.ts",
+  "description": "会话侧插件（DSH 宿主半＋浏览器半）：嵌新平台页面、划选批注、代发写回。出码在仓库 dist/plugin/。",
+  "main": "../../dist/plugin/index.js",
   "exports": {
-    ".": "./src/pluginHost.ts",
-    "./*": "./src/*"
+    ".": "../../dist/plugin/index.js",
+    "./client": "../../dist/plugin/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "package.json",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
   }
 }

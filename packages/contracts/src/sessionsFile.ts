@@ -19,6 +19,7 @@ export const archivedSessionSchema = z.looseObject({
     sid: z.string().min(1),
     title: z.string().default(''),
 });
+export type ArchivedSession = z.infer<typeof archivedSessionSchema>;
 
 export const sessionPartitionFileSchema = z.looseObject({
     schema: z.string().default(''),
@@ -64,8 +65,7 @@ export const sessionsSliceSchema = z.object({
 });
 export type SessionsSlice = z.infer<typeof sessionsSliceSchema>;
 
-/** 绑定／解绑请求（只页面与插件写·空 `sid`＝解绑·旧基线 `_post_api_sessions_bind` 同口径）。
- *  限制：插件上报宿主会话清单那条（旧 `/api/sessions`）要到 P5 插件 TS 化时一并迁。 */
+/** 绑定／解绑请求（只页面与插件写·空 `sid`＝解绑·旧基线 `_post_api_sessions_bind` 同口径）。 */
 export const sessionBindRequestSchema = z.object({
     sid: z.string().default(''),
     title: z.string().default(''),
@@ -85,3 +85,40 @@ export const sessionBindResultSchema = z.object({
     forced: z.boolean(),
 });
 export type SessionBindResult = z.infer<typeof sessionBindResultSchema>;
+
+/** 插件上报的一行宿主会话（旧基线 `/api/sessions` 上报体的字段口径）。 */
+export const sessionReportRowSchema = z.object({
+    sid: z.string().min(1),
+    title: z.string().default(''),
+    cwd: z.string().default(''),
+    updatedAt: z.string().default(''),
+    running: z.boolean().default(false),
+});
+export type SessionReportRow = z.infer<typeof sessionReportRowSchema>;
+
+/** 宿主会话目录上报（只页面与插件写·AI 会话不得写·旧基线 `_post_api_sessions` 同口径）。
+ *  限制：`replace` ＝本次上报是这本书所在工作区的完整清单（不在清单里的会话摘掉·带分工标签 `role` 的与当前绑定的照旧留）；
+ *        归档名单整份替换（上限 4000·旧基线同尺）；`ws` 给新会话打上工作区名。
+ *        锁＝这份分区件的现值指纹（`GET /api/sessions` 切片上的 `rev`·判 2）。 */
+export const sessionReportRequestSchema = z.object({
+    sessions: z.array(sessionReportRowSchema).default([]),
+    archived: z.array(archivedSessionSchema).default([]),
+    replace: z.boolean().default(false),
+    ws: z.string().default(''),
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type SessionReportRequest = z.infer<typeof sessionReportRequestSchema>;
+
+export const sessionReportResultSchema = z.object({
+    ok: z.literal(true),
+    /** 这一笔改到几条（新建＋更新都算·旧基线 `touched` 同口径）。 */
+    touched: z.number().int().nonnegative(),
+    file: z.string(),
+    attempts: z.number().int().positive(),
+    backupRel: z.string(),
+    forced: z.boolean(),
+    /** 落盘之后这份件的现值指纹（下一笔上报想带锁就带它）。 */
+    rev: z.string(),
+});
+export type SessionReportResult = z.infer<typeof sessionReportResultSchema>;

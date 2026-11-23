@@ -1,0 +1,17 @@
+# dsh-novel-creator bundle patch（新平台仓·apps/plugin）
+#
+# 装载（本地 link·这一批不做·留给负责人）：
+#   在 C:/Users/Administrator/.dsh/profiles/web/package.json 的 dependencies 里加
+#     "dsh-novel-creator": "link:D:/Work/Git/novel-platform/apps/plugin"
+#   并在 dsh.profile.bundles 数组里加 "dsh-novel-creator"，然后重启 dsh web。
+#   出码＝`npm run build` 的第四条流水线 → dist/plugin/{index,client}.js（ESM·package.json 的 main/exports 指过去）。
+#
+# 宿主半（src/index.ts）：探 8766 的 `/api/health` → 没人应答就在书目录里拉起 `node dist/server.mjs --project <书目录> --port 8766`；
+#                        dsh 退出时收掉自己拉起的子进程；意外退出按 60 秒一次、最多补两次。
+# 客户端半（src/client.ts）：注册会话区标签「小说创作平台」（conversation.view·内嵌 8766 的屏）
+#                        ＋输入框上方待带入 dock（conversation.input.dock）＋输入条工具位入口钮（conversation.input.left）＋批注栏面板。
+#                        页面地址存在浏览器 localStorage（键 dsh-novel-creator:base）·面板顶部可改。
+#                        要读要写的东西不直发平台：`postMessage` 给同源页面代发（页面侧 packages/ui/src/shell/embed.ts）。
+- insert:
+    - id: novel-creator
+      name: 'dsh-novel-creator'

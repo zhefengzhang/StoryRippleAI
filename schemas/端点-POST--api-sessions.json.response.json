@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "touched": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "file": {
+      "type": "string"
+    },
+    "attempts": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "backupRel": {
+      "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
+    },
+    "rev": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "ok",
+    "touched",
+    "file",
+    "attempts",
+    "backupRel",
+    "forced",
+    "rev"
+  ],
+  "additionalProperties": false
+}

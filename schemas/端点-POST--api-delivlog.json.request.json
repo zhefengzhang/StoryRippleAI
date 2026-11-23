@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "default": "",
+      "type": "string"
+    },
+    "askId": {
+      "default": "",
+      "type": "string"
+    },
+    "sid": {
+      "default": "",
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "via": {
+      "default": "",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "type": "string"
+    },
+    "words": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "got": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "note": {
+      "default": "",
+      "type": "string"
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "kind",
+    "askId",
+    "sid",
+    "via",
+    "reason",
+    "note",
+    "rev",
+    "force"
+  ],
+  "additionalProperties": false
+}

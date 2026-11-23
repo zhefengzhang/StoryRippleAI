@@ -1,8 +1,9 @@
-/** 会话分区功能域＝分区清单的读与两处写（`GET /api/sessions`、`POST /api/sessions/bind`、`POST /api/note/bind`）。
- *  插槽＝`register(router, ctx)`。
- *  限制：分区登记件里的会话清单由插件上报（那条上报口在 P5 插件 TS 化时迁），页面只写两样——
+/** 会话分区功能域＝分区清单的读与四处写（`GET /api/sessions`、`POST /api/sessions/bind`、`POST /api/note/bind`、`POST /api/sessions`）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  分工：这一份只管「路由登记＋body 过契约＋调用例」；落盘那一半（守卫→计划→原子写＋备份→留痕→发事件）在 `runtime/domain/sessions`。
+ *  限制：分区登记件里的会话清单由插件上报（`POST /api/sessions`·插件不直发、由页面同源代发），页面只写两样——
  *        平台绑定（`bound`）与批注落在哪个分区（批注件里的 `sid/stit/srole`）；
- *        两处写都只页面同源（AI 会话不得代写·旧基线同口径），写盘走原子写 LF＋写前备份＋留痕；
+ *        写都只页面同源（AI 会话不得代写·旧基线同口径），写盘走原子写 LF＋写前备份＋留痕；
  *        批注计数每次现聚（真源在批注档里·这里不落第二份计数）。 */
 import type {
     ChapterNotesFile,
@@ -12,10 +13,18 @@ import type {
     SessionBindResult,
     SessionCounts,
     SessionPartitionFile,
+    SessionReportRequest,
+    SessionReportResult,
     SessionsSlice,
     SliceKey,
 } from '@contracts';
-import { isOpenNote, noteBindRequestSchema, sessionBindRequestSchema, slicesOfDataFile } from '@contracts';
+import {
+    isOpenNote,
+    noteBindRequestSchema,
+    sessionBindRequestSchema,
+    sessionReportRequestSchema,
+    slicesOfDataFile,
+} from '@contracts';
 import {
     assembleSessionsSlice,
     atomicWriteLf,
@@ -25,6 +34,7 @@ import {
     nowStamp,
     planNoteBind,
     planSessionBind,
+    planSessionReport,
     renderJson,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
@@ -212,6 +222,49 @@ function bindSessionHandler(ctx: ServerContext, body: Record<string, unknown>): 
     return bindSession(ctx, parsed.data);
 }
 
+/** 插件上报宿主会话目录（旧基线 `/api/sessions` 同口径·只页面与插件写·AI 会话不得写）。
+ *  锁＝这份分区件的现值指纹（读侧 `GET /api/sessions` 的 `rev` 算的是 `readKindRaw` 的原物·判 2）。 */
+export async function reportSessions(ctx: ServerContext, request: SessionReportRequest): Promise<SessionReportResult> {
+    const absPath = ctx.handle.dataFileOf('noteSession');
+    const relPath = ctx.handle.relOf(absPath);
+    const rawSession = ctx.store.exists('noteSession') ? await ctx.store.readKindRaw('noteSession') : null;
+    const current: SessionPartitionFile = rawSession === null ? emptyPartition() : rawSession.value;
+    const forcedReport = guardRev('这份会话分区件', request.rev, digest(current), request.force);
+    const style = rawSession === null ? defaultJsonStyle : rawSession.style;
+    const plan = planSessionReport({
+        current,
+        sessions: request.sessions,
+        archived: request.archived,
+        replace: request.replace,
+        ws: request.ws,
+        at: nowStamp(),
+    });
+    if (plan.error !== '') {
+        throw new ClientRequestError(400, plan.error);
+    }
+    const written = await atomicWriteLf(absPath, renderJson(plan.next, style), {
+        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+        relForBackup: relPath,
+    });
+    const ids = plan.next.sessions.map((row) => String(row.sid ?? '')).filter((sid) => sid !== '');
+    journalAndPublish(ctx, 'POST /api/sessions', relPath, 'noteSession', ids, slicesOfDataFile('noteSession'), {
+        touched: plan.touched,
+        replace: request.replace,
+        ws: request.ws,
+        attempts: written.attempts,
+        force: forcedReport,
+    });
+    return {
+        ok: true,
+        touched: plan.touched,
+        file: relPath,
+        attempts: written.attempts,
+        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        forced: forcedReport,
+        rev: digest(plan.next),
+    };
+}
+
 function bindNotesHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<NoteBindResult> {
     const parsed = noteBindRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -221,8 +274,18 @@ function bindNotesHandler(ctx: ServerContext, body: Record<string, unknown>): Pr
     return bindNotes(ctx, parsed.data);
 }
 
+function reportSessionsHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<SessionReportResult> {
+    const parsed = sessionReportRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        const detail = parsed.error.issues.map((issue) => `${issue.path.join('.')}：${issue.message}`).join('；');
+        throw new ClientRequestError(400, `入参不合契约：${detail}`);
+    }
+    return reportSessions(ctx, parsed.data);
+}
+
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/sessions', () => sessionsSlice(ctx));
+    router.post('POST /api/sessions', (body) => reportSessionsHandler(ctx, body));
     router.post('POST /api/sessions/bind', (body) => bindSessionHandler(ctx, body));
     router.post('POST /api/note/bind', (body) => bindNotesHandler(ctx, body));
 }

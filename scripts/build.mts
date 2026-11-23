@@ -1,7 +1,9 @@
-/** 出码＝三条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
- *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）。
+/** 出码＝四条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
+ *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）；④ 会话侧插件两份：浏览器半（`client.ts`·宿主经 `__ModuleLoader__` 载）
+ *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `dist/plugin/`。
  *  使用时机：`npm run build`（一次）／`npm run dev`（watch）。产物只进 `dist/`（生成物·不进版本库、不进 `ci:arch` 扫描）。
- *  限制：不压缩、不做 hash 文件名（本地工具·改动即刷新）；HTML 与 CSS 原样拷贝（改样式＝重新拷贝·watch 里每次重建都拷）。 */
+ *  限制：不压缩、不做 hash 文件名（本地工具·改动即刷新）；HTML 与 CSS 原样拷贝（改样式＝重新拷贝·watch 里每次重建都拷）；
+ *        插件的 `apps/plugin/package.json` 的 `main`/`exports` 指到 `dist/plugin/`（link 给宿主时要先 `npm run build`）。 */
 import { build, context, type Metafile, type PluginBuild } from 'esbuild';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -165,6 +167,34 @@ const serverOptions = {
     plugins: [aliasPlugin()],
 };
 
+/** 插件浏览器半：跑在 DSH 宿主页里·React 由宿主注入（不进打包·也不加 react 依赖）。 */
+const pluginClientOptions = {
+    absWorkingDir: root,
+    entryPoints: ['apps/plugin/src/client.ts'],
+    outfile: 'dist/plugin/client.js',
+    bundle: true,
+    format: 'esm' as const,
+    platform: 'browser' as const,
+    logLevel: 'warning' as const,
+    ...pageOptimize,
+    plugins: [aliasPlugin()],
+};
+
+/** 插件宿主半：Node 侧·只探端口与拉起服务（`node:*` 保持 external·与 `serverOptions` 同一档）。 */
+const pluginHostOptions = {
+    absWorkingDir: root,
+    entryPoints: ['apps/plugin/src/index.ts'],
+    outfile: 'dist/plugin/index.js',
+    bundle: true,
+    format: 'esm' as const,
+    platform: 'node' as const,
+    target: 'node22',
+    external: ['node:*'],
+    sourcemap: true,
+    logLevel: 'warning' as const,
+    plugins: [aliasPlugin()],
+};
+
 function summarize(label: string, metafile: Metafile | undefined): void {
     if (metafile === undefined) {
         console.warn(`${label}：没有产物（检查入口路径）`);
@@ -182,15 +212,25 @@ async function oneShot(): Promise<void> {
     const vendor = await build({ ...vendorOptions, metafile: true });
     const ui = await build({ ...uiOptions, metafile: true });
     const server = await build({ ...serverOptions, metafile: true });
+    const pluginClient = await build({ ...pluginClientOptions, metafile: true });
+    const pluginHost = await build({ ...pluginHostOptions, metafile: true });
     await copyStatic();
     summarize('vendor', vendor.metafile);
     summarize('ui', ui.metafile);
     summarize('server', server.metafile);
+    summarize('plugin-client', pluginClient.metafile);
+    summarize('plugin-host', pluginHost.metafile);
 }
 
 async function watch(): Promise<void> {
     await rm(distDir, { recursive: true, force: true });
-    const contexts = [await context(vendorOptions), await context(uiOptions), await context(serverOptions)];
+    const contexts = [
+        await context(vendorOptions),
+        await context(uiOptions),
+        await context(serverOptions),
+        await context(pluginClientOptions),
+        await context(pluginHostOptions),
+    ];
     await copyStatic();
     for (const ctx of contexts) {
         await ctx.watch();

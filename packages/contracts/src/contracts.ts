@@ -16,6 +16,7 @@ export * from './flow';
 export * from './stateFile';
 export * from './skeletonFile';
 export * from './sessionsFile';
+export * from './delivlog';
 export * from './prefsFile';
 export * from './booksFile';
 export * from './sessreqFile';

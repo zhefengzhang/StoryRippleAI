@@ -14,6 +14,7 @@ import { chapterStatusSliceSchema } from './chapterStatus';
 import { assetCardRequestSchema, assetCardViewSchema, assetListRequestSchema, assetListSliceSchema } from './assetFile';
 import { bookWriteRequestSchema, bookWriteResultSchema, booksSliceSchema } from './booksFile';
 import { noteBindRequestSchema, noteBindResultSchema } from './notes';
+import { delivLogRequestSchema, delivLogResultSchema } from './delivlog';
 import { projectSliceSchema } from './project';
 import { prefsSliceSchema } from './prefsFile';
 import {
@@ -23,7 +24,13 @@ import {
     librarySliceSchema,
 } from './libraryFile';
 import { foreshadowSliceSchema, foreshadowWriteRequestSchema, foreshadowWriteResultSchema } from './foreshadowFile';
-import { sessionBindRequestSchema, sessionBindResultSchema, sessionsSliceSchema } from './sessionsFile';
+import {
+    sessionBindRequestSchema,
+    sessionBindResultSchema,
+    sessionReportRequestSchema,
+    sessionReportResultSchema,
+    sessionsSliceSchema,
+} from './sessionsFile';
 import { sessReqSliceSchema, sessReqWriteRequestSchema, sessReqWriteResultSchema } from './sessreqFile';
 
 export const apiSystemRows = [
@@ -342,5 +349,33 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/sessions/register.ts',
         usecase: 'bindNotes',
         note: '把一批批注归到某个会话分区（空 sid＝退回未绑定·旧基线 `/api/notes/bind` 同口径）',
+    },
+    {
+        key: 'POST /api/sessions',
+        scope: 'project',
+        route: '/api/sessions',
+        method: 'POST',
+        guard: 'rev',
+        req: sessionReportRequestSchema,
+        res: sessionReportResultSchema,
+        writes: ['noteSession'],
+        slices: ['sessions'],
+        handler: 'packages/server/src/features/sessions/register.ts',
+        usecase: 'reportSessions',
+        note: '插件上报宿主会话目录（upsert·replace＝本次是这本书工作区的完整清单·归档名单整份换·旧基线 `/api/sessions` 同口径）·锁＝这份分区件的现值指纹',
+    },
+    {
+        key: 'POST /api/delivlog',
+        scope: 'project',
+        route: '/api/delivlog',
+        method: 'POST',
+        guard: 'rev',
+        req: delivLogRequestSchema,
+        res: delivLogResultSchema,
+        writes: [],
+        slices: [],
+        handler: 'packages/server/src/features/delivlog/register.ts',
+        usecase: 'appendDelivLog',
+        note: '插件投递现场日志：每一笔交给会话的尝试落一行到 可视化/事件/投递.jsonl（追加型·不读回·旧基线 `_post_api_delivlog` 同口径）·插件不直发、由页面同源代发',
     },
 ] as const satisfies readonly EndpointContract[];

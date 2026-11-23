@@ -20,6 +20,7 @@ import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerDesign } from '@server/features/design/register';
 import { register as registerBook } from '@server/features/book/register';
+import { register as registerDelivLog } from '@server/features/delivlog/register';
 import { register as registerAsset } from '@server/features/asset/register';
 import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
@@ -84,6 +85,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'flow', register: registerFlow },
     { name: 'state', register: registerState },
     { name: 'sessions', register: registerSessions },
+    { name: 'delivlog', register: registerDelivLog },
     { name: 'sessreq', register: registerSessReq },
     { name: 'review', register: registerReview },
     { name: 'feed', register: registerFeed },

@@ -23,6 +23,8 @@ import { urlParam } from '@ui/common/uiState';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
+import { citeFlowAdd, createEmbed } from '@ui/shell/embed';
+import type { Embed, EmbedTarget } from '@ui/shell/embed';
 
 const registry = new PanelRegistry();
 
@@ -139,6 +141,10 @@ const feed = new FeedClient({
         if (events.some((event) => event.slice === 'notes' || event.slice === 'sessions')) {
             void rail?.refresh();
         }
+        // 批注账变了（状态／正文／删／改绑）：嵌在会话侧插件里的批注栏跟着重拉（旧 `snStatus` 同义）。
+        if (embed !== null && events.some((event) => event.slice === 'notes')) {
+            embed.status(rememberedChapter);
+        }
         void refreshChapterReadings();
     },
     onGap: () => {
@@ -216,12 +222,17 @@ const ctx: UiContext = {
     statHost: () => statHost,
     cite: (label) => {
         rail?.cite(label);
+        // 「交给 AI」这条引用也递给出嵌的会话侧插件（`flow:add`·旧页面划选→带进会话那一条链的对应物）。
+        embed?.add(citeFlowAdd(label, rememberedChapter));
     },
 };
 
 let nav: ChapNav | null = null;
 
 let rail: AiRail | null = null;
+
+/** 嵌入协议（会话侧插件把这一页嵌进宿主页的标签里）·没嵌就这一层不开。 */
+let embed: Embed | null = null;
 
 const topBar = createTopBar({
     registry,
@@ -489,6 +500,24 @@ function wireKeys(): void {
     });
 }
 
+/** 深链落点＝换屏＋换面＋必要时换章（右栏「定位」与会话侧插件的 `flow:locate` 共用这一条·`beat` 这一版台面还没认）。 */
+function gotoFace(target: EmbedTarget): void {
+    const url = new URL(window.location.href);
+    url.searchParams.set('w', target.panel);
+    if (target.face !== '') {
+        url.searchParams.set('face', target.face);
+    }
+    window.history.replaceState(null, '', url);
+    const chapterMoved = target.chapter !== '' && target.chapter !== rememberedChapter;
+    if (chapterMoved) {
+        chapterChoice.set(target.chapter);
+    }
+    // 认章的屏换章只重取不重挂（换面要重挂一次才读到新的 `?face=`）；不认章的屏由 `set()` 那一路重挂·不再重复。
+    if (!chapterMoved || current?.chapterLocal === true) {
+        void mountPanel(target.panel, false);
+    }
+}
+
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
     // 切书是整页重载：过来一句才看得出刚切到哪一本（旧 `resetToBook` 那句 toast 的对应物）。
@@ -519,22 +548,11 @@ async function boot(): Promise<void> {
                 setRail(true);
             }
         },
-        locate: (chapter, beatId) => {
-            const url = new URL(window.location.href);
-            url.searchParams.set('w', 'desk');
-            url.searchParams.set('face', 'plot');
-            if (beatId !== '') {
-                url.searchParams.set('beat', beatId);
-            }
-            window.history.replaceState(null, '', url);
-            activeId = 'desk';
-            if (chapter !== rememberedChapter) {
-                chapterChoice.set(chapter);
-                return;
-            }
-            void mountPanel('desk', false);
-        },
+        locate: (chapter, beatId) => gotoFace({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
     });
+    // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）。
+    embed = createEmbed({ ctx, locate: gotoFace, afterSessions: () => void rail?.refresh() });
+    embed.announce();
     await rail.refresh();
     wireKeys();
     topBar.render();

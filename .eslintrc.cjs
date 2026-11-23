@@ -193,6 +193,18 @@ module.exports = {
                 format: null,
             },
             {
+                /* HTML 属性名写在对象字面量里（`aria-*`／`data-*`）：这一类是数据不是标识符·与上面那条数字键同一手法 */
+                selector: 'objectLiteralProperty',
+                filter: { regex: '^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$', match: true },
+                format: null,
+            },
+            {
+                /* 宿主注入的全局名（`__ModuleLoader__`、插件的现场读数 `__novelCreator*`）：名字是宿主的·不归本仓命名基线管 */
+                selector: ['property', 'method'],
+                filter: { regex: '^__[A-Za-z0-9_]+$', match: true },
+                format: null,
+            },
+            {
                 selector: 'objectLiteralProperty',
                 format: ['camelCase', 'PascalCase', 'snake_case'],
             },
