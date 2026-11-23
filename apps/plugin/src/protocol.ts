@@ -32,6 +32,12 @@ export function originOf(url: string): string {
     }
 }
 
+/** 旧插件在本机存过 `http://127.0.0.1:8765/studio`（Python 可视化服务那一档）·换平台后那个端口没人应答：源整个换成默认的（8766）。 */
+function legacyVizOrigin(origin: string): string {
+    const low = String(origin ?? '').toLowerCase();
+    return low === 'http://127.0.0.1:8765' || low === 'http://localhost:8765' ? originOf(defaultBase) : origin;
+}
+
 /** 地址归一：只留源＋路径；旧件里存的 `/studio`·`/flow`（旧平台的单页写法）一律换成新平台的 `/desk`。 */
 export function normalizeBase(base: string): string {
     let b = String(base ?? '').trim();
@@ -45,7 +51,7 @@ export function normalizeBase(base: string): string {
     if (m === null) {
         return defaultBase;
     }
-    const origin = m[1] ?? '';
+    const origin = legacyVizOrigin(m[1] ?? '');
     const path = m[2] ?? '';
     if (
         path === '' ||

@@ -1,9 +1,11 @@
 /** 出码＝四条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
  *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）；④ 会话侧插件两份：浏览器半（`client.ts`·宿主经 `__ModuleLoader__` 载）
- *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `dist/plugin/`。
+ *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `apps/plugin/`（包目录里·不在 `dist/`）。
  *  使用时机：`npm run build`（一次）／`npm run dev`（watch）。产物只进 `dist/`（生成物·不进版本库、不进 `ci:arch` 扫描）。
  *  限制：不压缩、不做 hash 文件名（本地工具·改动即刷新）；HTML 与 CSS 原样拷贝（改样式＝重新拷贝·watch 里每次重建都拷）；
- *        插件的 `apps/plugin/package.json` 的 `main`/`exports` 指到 `dist/plugin/`（link 给宿主时要先 `npm run build`）。 */
+ *        插件两份只落 `apps/plugin/`（与 `package.json` 同目录）：宿主的 `client-modules` 按 `exports["./client"]` 取浏览器半，
+ *        而 Node 不许 `exports`/`main` 指到包目录以外（`../../` 直接 `ERR_INVALID_PACKAGE_TARGET`）·落 `dist/` 就装不上；
+ *        这两份产物不进版本库（`.gitignore`），link 给宿主时要先 `npm run build`。 */
 import { build, context, type Metafile, type PluginBuild } from 'esbuild';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -171,7 +173,7 @@ const serverOptions = {
 const pluginClientOptions = {
     absWorkingDir: root,
     entryPoints: ['apps/plugin/src/client.ts'],
-    outfile: 'dist/plugin/client.js',
+    outfile: 'apps/plugin/client.js',
     bundle: true,
     format: 'esm' as const,
     platform: 'browser' as const,
@@ -184,7 +186,7 @@ const pluginClientOptions = {
 const pluginHostOptions = {
     absWorkingDir: root,
     entryPoints: ['apps/plugin/src/index.ts'],
-    outfile: 'dist/plugin/index.js',
+    outfile: 'apps/plugin/index.js',
     bundle: true,
     format: 'esm' as const,
     platform: 'node' as const,

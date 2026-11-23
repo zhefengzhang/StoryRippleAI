@@ -1,6 +1,10 @@
 node_modules/
 dist/
 tmp/
+# 插件两份产物（出码第四条流水线·落包目录里·link 给宿主用）
+apps/plugin/index.js
+apps/plugin/client.js
+apps/plugin/*.js.map
 .codegraph/
 *.log
 *.tsbuildinfo
