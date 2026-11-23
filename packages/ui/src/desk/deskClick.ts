@@ -9,7 +9,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { queueSessionRequest } from '@ui/common/sessReqQueue';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
-import type { DeskWrites } from '@ui/desk/deskWrites';
+import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
 /** 骨架面那一侧的点击接口（`createSkelFace` 回的 `click`／`showPick`）。 */
 export interface SkelClick {
@@ -42,6 +42,9 @@ function attrIndex(target: HTMLElement, selector: string, dataKey: string): numb
     const raw = Number(hit.dataset[dataKey]);
     return Number.isNaN(raw) ? -1 : raw;
 }
+
+/** 台词行上那四枚 `.dpen` 的字段名（与契约白名单同名单·认不出的不开框）。 */
+const dialogueFieldRe = /^(speaker|to|manner|line)$/;
 
 export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
     list.addEventListener('click', (event) => {
@@ -159,9 +162,45 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             deps.setMode('beat');
             return;
         }
-        const bed = attrIndex(target, '[data-bed]', 'bed');
-        if (bed >= 0 && beats[bed] !== undefined) {
-            ctx.notify('改梗概要接旧平台的就地编辑（S7 的四张抽屉同批接）·这一版先用剧情面的详情钮（E 键）', 'info');
+        const bed = target.closest<HTMLElement>('[data-bed]');
+        if (bed !== null) {
+            // 卡头那一枚 ✎＝就地改梗概（旧 `editSyn()`）。框已开着时这一点就是「保存」：
+            // 提交由钮自己的 onclick 做（`common/inlineEdit.ts`），这里不能再开一个框。
+            if (bed.dataset.edkeep === '1') {
+                return;
+            }
+            const at = Number(bed.dataset['bed']);
+            const row = Number.isNaN(at) ? undefined : beats[at];
+            const synv = bed.closest<HTMLElement>('.bitem')?.querySelector<HTMLElement>('.synv') ?? null;
+            if (row !== undefined && synv !== null) {
+                deps.writes.editBeatSyn(row, synv, bed);
+            }
+            return;
+        }
+        const pen = target.closest<HTMLElement>('.dpen[data-dv]');
+        if (pen !== null) {
+            if (pen.dataset.edkeep === '1') {
+                return;
+            }
+            const card = pen.closest<HTMLElement>('.bitem[data-i]');
+            const lineEl = pen.closest<HTMLElement>('.bi-dl');
+            const at = card === null ? Number.NaN : Number(card.dataset['i']);
+            const row = Number.isNaN(at) ? undefined : beats[at];
+            const rawField = pen.dataset.dv ?? '';
+            const did = lineEl?.dataset.did ?? '';
+            if (row === undefined || !dialogueFieldRe.test(rawField)) {
+                return;
+            }
+            if (did === '') {
+                ctx.notify('这一句没有 did·改不动（老数据）', 'warn');
+                return;
+            }
+            const field = rawField as DialogueField;
+            const shown = lineEl?.querySelector<HTMLElement>(`.dv[data-dv="${field}"]`) ?? null;
+            if (shown === null) {
+                return; // 这一字段已在改（框开着）
+            }
+            deps.writes.editBeatDialogue(row, did, field, shown, pen);
             return;
         }
         const pedit = attrIndex(target, '[data-pedit]', 'pedit');

@@ -3,8 +3,9 @@
  *  口径：每条写回都带条目锁（`rev`＝这一拍／这一段的实体指纹·§5 判 2）·409 走共用冲突提示条；
  *        写成后叫台面重取（不自己改本地那份行数据·免得屏与件各说一套）；
  *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）。 */
-import type { ApiRequestInputOf, BeatRowView, ProseRowView } from '@contracts';
+import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, ProseRowView } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
+import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteFormHandle } from '@ui/common/noteCreateForm';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -18,6 +19,30 @@ export interface DeskWritesDeps {
     list(): HTMLElement | null;
     /** 写成之后台面重取（读数与生效态都跟着回屏）。 */
     reload(): void;
+}
+
+/** 台词行上那四枚 `.dpen` 改的字段（旧 `editDialogue` 的 `btn.dataset.dv`·与契约白名单同名单）。 */
+export type DialogueField = 'speaker' | 'to' | 'manner' | 'line';
+
+const dialogueFieldLabels: Record<DialogueField, string> = {
+    speaker: '说话人',
+    to: '说给谁',
+    manner: '怎么说',
+    line: '台词原句',
+};
+
+/** 只写点到的那一个字段（其余不动·服务端在白名单里按字段落盘）。 */
+function dialogueFields(field: DialogueField, value: string): DesignDialogueFields {
+    switch (field) {
+        case 'speaker':
+            return { speaker: value };
+        case 'to':
+            return { to: value };
+        case 'manner':
+            return { manner: value };
+        default:
+            return { line: value };
+    }
 }
 
 export function createDeskWrites(deps: DeskWritesDeps) {
@@ -39,6 +64,49 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             handleWriteFailure(error, {
                 notify: (message, level) => deps.ctx()?.notify(message, level),
                 forceRetry: () => void writeReview({ ...body, force: true }, label),
+                reload: () => deps.reload(),
+                anchor: () => deps.list(),
+            });
+        }
+    }
+
+    /** 改梗概的写回（锁＝整拍指纹 `beatRev`·旧 `_rev_bad(body, digest(beat))` 同位）。写成后台面重取重画。 */
+    async function writeDesignBeat(body: ApiRequestInputOf<'POST /api/design/beat'>, label: string): Promise<void> {
+        const ctx = deps.ctx();
+        if (ctx === null) {
+            return;
+        }
+        try {
+            const out = await requestApi('POST /api/design/beat', body);
+            ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
+            deps.reload();
+        } catch (error) {
+            handleWriteFailure(error, {
+                notify: (message, level) => deps.ctx()?.notify(message, level),
+                forceRetry: () => void writeDesignBeat({ ...body, force: true }, label),
+                reload: () => deps.reload(),
+                anchor: () => deps.list(),
+            });
+        }
+    }
+
+    /** 改一句台词的写回（锁也是整拍：同一拍里改哪句都算这一拍被改过）。 */
+    async function writeDesignDialogue(
+        body: ApiRequestInputOf<'POST /api/design/dialogue'>,
+        label: string
+    ): Promise<void> {
+        const ctx = deps.ctx();
+        if (ctx === null) {
+            return;
+        }
+        try {
+            const out = await requestApi('POST /api/design/dialogue', body);
+            ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
+            deps.reload();
+        } catch (error) {
+            handleWriteFailure(error, {
+                notify: (message, level) => deps.ctx()?.notify(message, level),
+                forceRetry: () => void writeDesignDialogue({ ...body, force: true }, label),
                 reload: () => deps.reload(),
                 anchor: () => deps.list(),
             });
@@ -138,12 +206,77 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         openNoteForm(anchor, { target: 'para', where: row.paraId, quote: row.text.slice(0, 120) });
     }
 
+    /** 改梗概（旧 `editSyn()`·`99b-layer.js:2365`）：在 `.synv` 原位开多行框。 */
+    function editBeatSyn(row: BeatRowView, original: HTMLElement, button: HTMLElement): void {
+        startInlineEdit({
+            original,
+            value: row.syn,
+            multiline: true,
+            button,
+            onCommit: (value) => {
+                if (value.trim() === '') {
+                    deps.ctx()?.notify('梗概不得清空', 'warn');
+                    return;
+                }
+                const body: ApiRequestInputOf<'POST /api/design/beat'> = {
+                    chapter: deps.chapter(),
+                    beatId: row.beatId,
+                    fields: { syn: value },
+                    rev: row.beatRev,
+                    force: false,
+                };
+                void writeDesignBeat(body, `拍 ${row.beatId} 的梗概`);
+            },
+        });
+    }
+
+    /** 改一句台词（旧 `editDialogue()`·`99b-layer.js:2381`）：在 `.dv[data-dv=字段]` 原位开框
+     *  （`line`／`manner` 多行·`speaker`／`to` 单行）。 */
+    function editBeatDialogue(
+        row: BeatRowView,
+        did: string,
+        field: DialogueField,
+        original: HTMLElement,
+        button: HTMLElement
+    ): void {
+        const line = row.dialogue.find((item) => item.did === did);
+        if (line === undefined) {
+            deps.ctx()?.notify(`拍 ${row.beatId} 里没有台词句 ${did}（老数据？）`, 'warn');
+            return;
+        }
+        const multiline = field === 'line' || field === 'manner';
+        startInlineEdit({
+            original,
+            value: line[field],
+            multiline,
+            button,
+            onCommit: (value) => {
+                if (field === 'line' && value.trim() === '') {
+                    deps.ctx()?.notify('台词原句不得清空', 'warn');
+                    return;
+                }
+                const body: ApiRequestInputOf<'POST /api/design/dialogue'> = {
+                    chapter: deps.chapter(),
+                    beatId: row.beatId,
+                    did,
+                    fields: dialogueFields(field, value),
+                    rev: row.beatRev,
+                    force: false,
+                };
+                void writeDesignDialogue(body, `拍 ${row.beatId} 的 ${did}（${dialogueFieldLabels[field]}）`);
+            },
+        });
+    }
+
     return {
         flipBeat,
         flipPara,
         noteOnBeat,
         noteOnPara,
+        editBeatSyn,
+        editBeatDialogue,
         dispose(): void {
+            closeInlineEdit();
             form?.node.remove();
             form = null;
         },

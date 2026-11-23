@@ -11,6 +11,7 @@ import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contr
 import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { timeoutAfter } from '@ui/common/fetchFailure';
+import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 
@@ -40,14 +41,6 @@ function chipClass(setup: string): string {
     return 'chip todo';
 }
 
-/** 一次就地编辑的把手（旧 `makeEditor`＋`mountEditor`＋`flipSave` 的对应件）。 */
-interface InlineEditor {
-    /** 收框并还原原文（不提交）。 */
-    quit(): void;
-    /** 提交当前值（与原文一样＝只收框）。 */
-    commit(): void;
-}
-
 /** 旧基线的行尾动作钮（`.act`·删除是 `.act dan`）：`onclick` 由调用侧赋值（旧 `flipSave` 换的就是它）。 */
 function actButton(label: string, className: string): HTMLButtonElement {
     const node = document.createElement('button');
@@ -59,8 +52,6 @@ function actButton(label: string, className: string): HTMLButtonElement {
 
 export function createForeshadowPanel(): PanelModule {
     let slice: ForeshadowSlice | null = null;
-    /** 屏上开着的框（一行只一个·换行重画时先收掉）。 */
-    let openEditor: InlineEditor | null = null;
 
     const panel: PanelModule = {
         // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`foresh`）·深链 `?w=foresh` 与旧版一致；切片名不改。
@@ -113,95 +104,26 @@ export function createForeshadowPanel(): PanelModule {
                 }
             }
 
-            /** 把 `.q` 换成多行输入框（旧 `inlineEdit(host, f.text, true, …)`）；开框那个钮进「保存」。 */
+            /** 把 `.q` 换成多行输入框（旧 `inlineEdit(host, f.text, true, …)`）；开框那个钮进「保存」。
+             *  开框／收框／点框外还原／Ctrl+Enter 这一套在 `common/inlineEdit.ts`，与剧情面共用一份。 */
             function startEdit(row: ForeshadowRowView, card: HTMLElement, button: HTMLButtonElement): void {
-                if (openEditor !== null) {
-                    openEditor.quit();
-                }
                 const original = card.querySelector<HTMLElement>('.q');
                 if (original === null) {
                     return;
                 }
-                const oldValue = row.content;
-                const area = document.createElement('textarea');
-                area.className = 'inl';
-                area.value = oldValue;
-                area.rows = Math.max(6, Math.min(14, (oldValue.split('\n').length + 1) * 2));
-                area.title = '就地改：Ctrl+Enter 保存、Esc 取消·点框外丢弃改动不保存（写回前自动备份）';
-
-                const label = button.textContent ?? '';
-                const tip = button.title;
-                const open = button.onclick;
-                button.textContent = '保存';
-                button.title = '保存这一行（写前自动备份）';
-                button.classList.add('pri');
-                button.dataset.edkeep = '1';
-
-                const restore = (): void => {
-                    if (openEditor === null) {
-                        return;
-                    }
-                    openEditor = null;
-                    document.removeEventListener('mousedown', onDown, true);
-                    button.textContent = label;
-                    button.title = tip;
-                    button.classList.remove('pri');
-                    delete button.dataset.edkeep;
-                    button.onclick = open;
-                    if (area.isConnected) {
-                        original.textContent = oldValue;
-                        area.replaceWith(original);
-                    }
-                };
-                const commit = (): void => {
-                    const value = area.value;
-                    restore();
-                    if (value.trim() === oldValue.trim()) {
-                        return;
-                    }
-                    if (value.trim() === '') {
-                        ctx.notify('条目文本不得清空', 'warn');
-                        return;
-                    }
-                    void submit(row, { op: 'text', text: value }, false);
-                };
-                /** 点框外＝丢弃改动并还原原文（旧 `mountEditor` 的 mousedown 捕获·点「保存」钮不算框外）。 */
-                const onDown = (event: MouseEvent): void => {
-                    const target = event.target;
-                    if (!(target instanceof Node)) {
-                        return;
-                    }
-                    if (area.contains(target)) {
-                        return;
-                    }
-                    if (target instanceof Element && target.closest('[data-edkeep]') !== null) {
-                        return;
-                    }
-                    restore();
-                };
-                area.addEventListener('keydown', (event: KeyboardEvent) => {
-                    if (event.key === 'Escape') {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        restore();
-                        return;
-                    }
-                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                        event.preventDefault();
-                        commit();
-                    }
+                startInlineEdit({
+                    original,
+                    value: row.content,
+                    multiline: true,
+                    button,
+                    onCommit: (value) => {
+                        if (value.trim() === '') {
+                            ctx.notify('条目文本不得清空', 'warn');
+                            return;
+                        }
+                        void submit(row, { op: 'text', text: value }, false);
+                    },
                 });
-                button.onclick = commit;
-                openEditor = { quit: restore, commit };
-                original.replaceWith(area);
-                area.focus();
-                try {
-                    area.setSelectionRange(0, area.value.length);
-                } catch {
-                    // 某些输入类型不支持选区·不影响这一屏。
-                }
-                area.scrollTop = 0;
-                document.addEventListener('mousedown', onDown, true);
             }
 
             /** 删除＝旧基线的同钮二次确认：第一下把钮变成「确认删?」，第二下才落盘。 */
@@ -283,9 +205,7 @@ export function createForeshadowPanel(): PanelModule {
                     pill.append(num);
                     statBox.replaceChildren(pill);
                 }
-                if (openEditor !== null) {
-                    openEditor.quit();
-                }
+                closeInlineEdit();
                 scroll.replaceChildren();
                 if (slice.rows.length === 0) {
                     scroll.append(el('div', 'empty', '伏笔账里没有行（件在位但表里没有 `| F-N |` 这样的行）'));
@@ -311,10 +231,9 @@ export function createForeshadowPanel(): PanelModule {
             }
 
             const onKey = (event: KeyboardEvent): void => {
-                if (event.key !== 'Escape' || openEditor === null) {
-                    return;
+                if (event.key === 'Escape') {
+                    closeInlineEdit();
                 }
-                openEditor.quit();
             };
             document.addEventListener('keydown', onKey);
 
@@ -323,9 +242,7 @@ export function createForeshadowPanel(): PanelModule {
             });
             void refresh();
             panel.unmount = () => {
-                if (openEditor !== null) {
-                    openEditor.quit();
-                }
+                closeInlineEdit();
                 unsubscribe();
                 document.removeEventListener('keydown', onKey);
             };
