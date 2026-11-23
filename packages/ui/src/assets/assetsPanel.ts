@@ -281,7 +281,7 @@ const panel: PanelModule = {
                 raf = 0;
             }
             sheet.close();
-            sheet.element.remove();
+            sheet.destroy();
         };
     },
 };

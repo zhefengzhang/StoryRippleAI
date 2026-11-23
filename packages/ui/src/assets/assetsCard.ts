@@ -57,6 +57,7 @@ export interface AssetSheet {
     readonly element: HTMLElement;
     open(path: string, name: string, tab?: SheetTab): void;
     close(): void;
+    destroy(): void;
 }
 
 export function createAssetSheet(ctx: UiContext): AssetSheet {
@@ -108,6 +109,12 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         document.createTextNode('（二次确认＋备份＋事件日志）')
     );
     foot.append(save, del, note);
+    // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
+    const footClose = button('act', '收起 ✕');
+    footClose.id = 'ac-close2';
+    footClose.style.marginLeft = '10px';
+    footClose.addEventListener('click', () => sheet.classList.remove('on'));
+    foot.append(footClose);
     sheet.append(handle, head, body, foot);
 
     let card: AssetCardView | null = null;
@@ -275,6 +282,13 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         path.textContent = cardPath;
     }
 
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' && sheet.classList.contains('on')) {
+            sheet.classList.remove('on');
+        }
+    };
+    document.addEventListener('keydown', onKey);
+
     return {
         element: sheet,
         open(cardPath: string, name: string, tab?: SheetTab): void {
@@ -298,6 +312,10 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         },
         close(): void {
             sheet.classList.remove('on');
+        },
+        destroy(): void {
+            document.removeEventListener('keydown', onKey);
+            sheet.remove();
         },
     };
 }

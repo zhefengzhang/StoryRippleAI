@@ -283,9 +283,18 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 }, 250);
             });
             const wanted = new URLSearchParams(window.location.search).get('path');
+            const editSec = new URLSearchParams(window.location.search).get('editsec') !== null;
             void load(false).then(() => {
                 if (wanted !== null && wanted !== '') {
                     void openDoc(wanted, Number(new URLSearchParams(window.location.search).get('line')) || 0);
+                    return;
+                }
+                if (editSec) {
+                    // 旧 `drawLibrary` 的 `?editsec=`：点开屏上第一条·再把第一个标题的就地改框开起来
+                    const first = rows[0];
+                    if (first !== undefined) {
+                        void openDoc(first.path, 0).then(() => openDocSheet?.editFirstSection());
+                    }
                 }
             });
             panel.unmount = () => {
@@ -297,8 +306,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     window.clearTimeout(refreshTimer);
                     refreshTimer = null;
                 }
-                docSheet.close();
-                docSheet.element.remove();
+                docSheet.destroy();
                 openDocSheet = null;
                 host?.replaceChildren();
                 host = null;

@@ -1,169 +1,209 @@
-/** 轻量 Markdown 渲染＝只读用的最小集（资产档、规则本体这类 md 在平台里要能读）。
- *  使用时机：`renderMarkdown(host, text)`；写盘侧永远存原文，这里只画不改字。
- *  限制：不引第三方（运行时依赖只有 zod·§裁决 ①）；一律 `textContent` 建节点，不拼 `innerHTML`；
- *        支持集＝标题／分隔线／引用／有序无序列表／围栏代码／表格／段落＋行内 `code`、粗体、斜体、链接（只取文本）。 */
+/** 轻量 Markdown 渲染＝旧基线 `tools/web/50-library-foresh-md.js:172-210`（`inlineMd`＋`renderMd`）的对应件：
+ *  标题（h1-h4·带 `data-line` 与行号 chip `.ln`）／表格（`| … |` ＋下一行分隔行）／列表（`-`、`*`、`+`）／引用（`>`）／围栏代码／段落——
+ *  每行一段（旧基线不合并续行），行号写进 `data-line`（点一行开抽屉后靠它定位）。
+ *  行内只有四件事：`` `code` ``、`**粗**`、受控词标记（☑／◇／☐ 上色·`——` 折成 `—`）。
+ *  使用时机：`renderMarkdown(host, text)`（文档抽屉的正文）与 `renderInline(target, text)`（偏好块这类只到行内的文本）。
+ *  限制：不引第三方（运行时依赖只有 zod·§裁决 ①）；一律建节点，不拼 `innerHTML`；
+ *        样式（`.md h1..h4`／`.md .ln`／`.md .gl`／`.md table`…）全在逐字节件 `shell-legacy-2.css:11-25` 里，这里不另立一套。 */
 
-/** 行内片段：`code`、**粗**、*斜*、[文字](地址)。 */
-const inlinePattern = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)]+)\)/g;
+/** 受控词标记（旧 `inlineMd` 的四条 replace）。 */
+const glyphRows: readonly (readonly [RegExp, string, string])[] = [
+    [/☑/g, 'gl ok', '☑'],
+    [/◇/g, 'gl p', '◇'],
+    [/☐/g, 'gl todo', '☐'],
+    [/—{2}/g, 'gl na', '—'],
+];
 
+/** 行内片段：`code`、**粗**，剩下的按受控词标记切。 */
 function appendInline(target: HTMLElement, text: string): void {
     let cursor = 0;
-    for (const match of Array.from(text.matchAll(inlinePattern))) {
+    for (const match of Array.from(text.matchAll(/`([^`]+)`|\*\*([^*]+)\*\*/g))) {
         if (match.index > cursor) {
-            target.append(document.createTextNode(text.slice(cursor, match.index)));
+            appendGlyphs(target, text.slice(cursor, match.index));
         }
         if (match[1] !== undefined) {
-            const code = document.createElement('code');
-            code.textContent = match[1];
-            target.append(code);
+            target.append(Object.assign(document.createElement('code'), { textContent: match[1] }));
         } else if (match[2] !== undefined) {
-            const strong = document.createElement('strong');
-            strong.textContent = match[2];
-            target.append(strong);
-        } else if (match[3] !== undefined) {
-            const em = document.createElement('em');
-            em.textContent = match[3];
-            target.append(em);
-        } else if (match[4] !== undefined) {
-            const link = document.createElement('span');
-            link.className = 'md-link';
-            link.title = match[5] ?? '';
-            link.textContent = match[4];
-            target.append(link);
+            target.append(Object.assign(document.createElement('b'), { textContent: match[2] }));
         }
         cursor = match.index + match[0].length;
+    }
+    if (cursor < text.length) {
+        appendGlyphs(target, text.slice(cursor));
+    }
+}
+
+function appendGlyphs(target: HTMLElement, text: string): void {
+    const marks = glyphRows
+        .map(([re, className, glyph]) => ({ re, className, glyph }))
+        .flatMap((row) => {
+            const hits: { index: number; className: string; glyph: string }[] = [];
+            for (const match of Array.from(text.matchAll(row.re))) {
+                hits.push({ index: match.index, className: row.className, glyph: match[0] });
+            }
+            return hits;
+        })
+        .sort((a, b) => a.index - b.index);
+    if (marks.length === 0) {
+        target.append(document.createTextNode(text));
+        return;
+    }
+    let cursor = 0;
+    for (const mark of marks) {
+        if (mark.index > cursor) {
+            target.append(document.createTextNode(text.slice(cursor, mark.index)));
+        }
+        target.append(
+            Object.assign(document.createElement('span'), { className: mark.className, textContent: mark.glyph })
+        );
+        cursor = mark.index + mark.glyph.length;
     }
     if (cursor < text.length) {
         target.append(document.createTextNode(text.slice(cursor)));
     }
 }
 
+/** 行内文本单独渲染（旧 `prefsCell`＝`inlineMd(String(x))`）。 */
+export function renderInline(target: HTMLElement, text: string): void {
+    target.replaceChildren();
+    appendInline(target, text);
+}
+
 function splitRow(line: string): string[] {
     return line
-        .replace(/^\s*\|/, '')
-        .replace(/\|\s*$/, '')
+        .trim()
+        .slice(1, -1)
         .split('|')
         .map((cell) => cell.trim());
 }
 
-function isTableSeparator(line: string): boolean {
-    return /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(line) && line.includes('-');
-}
-
-function renderTable(host: HTMLElement, lines: readonly string[], start: number): number {
-    const header = splitRow(lines[start] ?? '');
-    const body = document.createElement('table');
-    body.className = 'md-table';
-    const head = document.createElement('tr');
-    for (const cell of header) {
-        const th = document.createElement('th');
-        appendInline(th, cell);
-        head.append(th);
-    }
-    body.append(head);
-    let index = start + 2;
-    for (; index < lines.length && lines[index]?.includes('|') === true; index += 1) {
-        const row = document.createElement('tr');
-        for (const cell of splitRow(lines[index] ?? '')) {
-            const td = document.createElement('td');
-            appendInline(td, cell);
-            row.append(td);
-        }
-        body.append(row);
-    }
-    host.append(body);
-    return index;
-}
+const tableLineRe = /^\s*\|.*\|\s*$/;
+const tableSeparatorRe = /^\s*\|[\s:|-]+\|\s*$/;
 
 /** 把一段 Markdown 画进容器（不改字·只换形状）。 */
 export function renderMarkdown(host: HTMLElement, text: string): void {
     host.replaceChildren();
-    const lines = text.split(/\r?\n/);
+    const lines = String(text ?? '').split('\n');
     let index = 0;
-    let paragraph: string[] = [];
-    const flushParagraph = (): void => {
-        if (paragraph.length === 0) {
-            return;
+    let list: HTMLUListElement | null = null;
+    let quote: HTMLQuoteElement | null = null;
+    const closeList = (): void => {
+        if (list !== null) {
+            host.append(list);
+            list = null;
         }
-        const node = document.createElement('p');
-        appendInline(node, paragraph.join(' '));
-        host.append(node);
-        paragraph = [];
+    };
+    const closeQuote = (): void => {
+        if (quote !== null) {
+            host.append(quote);
+            quote = null;
+        }
     };
     while (index < lines.length) {
         const line = lines[index] ?? '';
-        const trimmed = line.trim();
-        if (trimmed === '') {
-            flushParagraph();
-            index += 1;
-            continue;
-        }
-        const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed);
-        if (heading !== null) {
-            flushParagraph();
-            const level = Math.min(heading[1]!.length, 6);
-            const node = document.createElement(`h${level}`);
-            node.className = `md-h md-h${level}`;
-            appendInline(node, heading[2] ?? '');
-            host.append(node);
-            index += 1;
-            continue;
-        }
-        if (/^-{3,}$/.test(trimmed) || /^\*{3,}$/.test(trimmed)) {
-            flushParagraph();
-            host.append(Object.assign(document.createElement('hr'), { className: 'md-hr' }));
-            index += 1;
-            continue;
-        }
-        if (trimmed.startsWith('```')) {
-            flushParagraph();
+        const at = index + 1;
+        if (/^```/.test(line)) {
+            closeList();
+            closeQuote();
             const code: string[] = [];
             index += 1;
-            while (index < lines.length && (lines[index] ?? '').trim().startsWith('```') === false) {
+            while (index < lines.length && !/^```/.test(lines[index] ?? '')) {
                 code.push(lines[index] ?? '');
                 index += 1;
             }
             index += 1;
             const pre = document.createElement('pre');
-            pre.className = 'md-code';
-            pre.textContent = code.join('\n');
+            pre.append(Object.assign(document.createElement('code'), { textContent: `${code.join('\n')}\n` }));
             host.append(pre);
             continue;
         }
-        if (trimmed.startsWith('|') && index + 1 < lines.length && isTableSeparator(lines[index + 1] ?? '')) {
-            flushParagraph();
-            index = renderTable(host, lines, index);
-            continue;
-        }
-        if (trimmed.startsWith('>')) {
-            flushParagraph();
-            const quote = document.createElement('blockquote');
-            quote.className = 'md-quote';
-            appendInline(quote, trimmed.replace(/^>\s?/, ''));
-            host.append(quote);
+        const heading = /^(#{1,4})\s+(.*)$/.exec(line);
+        if (heading !== null) {
+            closeList();
+            closeQuote();
+            const level = heading[1]!.length;
+            const node = document.createElement(`h${level}`);
+            node.dataset.line = String(at);
+            node.append(
+                Object.assign(document.createElement('span'), { className: 'ln', textContent: `:${at}` }),
+                document.createTextNode('')
+            );
+            appendInline(node, heading[2] ?? '');
+            host.append(node);
             index += 1;
             continue;
         }
-        const bullet = /^([-*•]|\d+[.)])\s+(.*)$/.exec(trimmed);
-        if (bullet !== null) {
-            flushParagraph();
-            const list = document.createElement(/^\d/.test(bullet[1]!) ? 'ol' : 'ul');
-            list.className = 'md-list';
-            while (index < lines.length) {
-                const item = /^([-*•]|\d+[.)])\s+(.*)$/.exec((lines[index] ?? '').trim());
-                if (item === null) {
-                    break;
-                }
-                const li = document.createElement('li');
-                appendInline(li, item[2] ?? '');
-                list.append(li);
+        if (tableLineRe.test(line) && index + 1 < lines.length && tableSeparatorRe.test(lines[index + 1] ?? '')) {
+            closeList();
+            closeQuote();
+            const head = splitRow(line);
+            index += 2;
+            const body: string[][] = [];
+            while (index < lines.length && tableLineRe.test(lines[index] ?? '')) {
+                body.push(splitRow(lines[index] ?? ''));
                 index += 1;
             }
-            host.append(list);
+            const table = document.createElement('table');
+            table.dataset.line = String(at);
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            for (const cell of head) {
+                const th = document.createElement('th');
+                appendInline(th, cell);
+                headRow.append(th);
+            }
+            thead.append(headRow);
+            table.append(thead);
+            const tbody = document.createElement('tbody');
+            for (const row of body) {
+                const tr = document.createElement('tr');
+                for (const cell of row) {
+                    const td = document.createElement('td');
+                    appendInline(td, cell);
+                    tr.append(td);
+                }
+                tbody.append(tr);
+            }
+            table.append(tbody);
+            host.append(table);
             continue;
         }
-        paragraph.push(trimmed);
+        if (/^\s*[-*+]\s+/.test(line)) {
+            if (list === null) {
+                closeQuote();
+                list = document.createElement('ul');
+            }
+            const li = document.createElement('li');
+            li.dataset.line = String(at);
+            appendInline(li, line.replace(/^\s*[-*+]\s+/, ''));
+            list.append(li);
+            index += 1;
+            continue;
+        }
+        if (/^\s*>\s?/.test(line)) {
+            closeList();
+            if (quote === null) {
+                quote = document.createElement('blockquote');
+            }
+            const p = document.createElement('p');
+            p.dataset.line = String(at);
+            appendInline(p, line.replace(/^\s*>\s?/, ''));
+            quote.append(p);
+            index += 1;
+            continue;
+        }
+        closeList();
+        closeQuote();
+        if (line.trim() === '') {
+            index += 1;
+            continue;
+        }
+        const p = document.createElement('p');
+        p.dataset.line = String(at);
+        appendInline(p, line);
+        host.append(p);
         index += 1;
     }
-    flushParagraph();
+    closeList();
+    closeQuote();
 }

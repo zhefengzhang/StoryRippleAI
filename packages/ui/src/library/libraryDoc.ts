@@ -17,6 +17,8 @@ export interface DocSheet {
     readonly element: HTMLElement;
     open(file: DocFile, line: number): void;
     close(): void;
+    editFirstSection(): void;
+    destroy(): void;
 }
 
 function div(className: string, text?: string): HTMLElement {
@@ -91,6 +93,12 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         Object.assign(document.createElement('code'), { textContent: 'POST /api/fileop' })
     );
     foot.append(save, del, anchor, note);
+    // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
+    const footClose = button('act', '收起 ✕');
+    footClose.id = 'ds-close2';
+    footClose.style.marginLeft = '10px';
+    footClose.addEventListener('click', () => sheet.classList.remove('on'));
+    foot.append(footClose);
     sheet.append(handle, head, body, foot);
 
     let file: DocFile | null = null;
@@ -130,6 +138,17 @@ export function createDocSheet(ctx: UiContext): DocSheet {
             const md = div('md');
             md.style.maxHeight = 'none';
             renderMarkdown(md, text);
+            // 旧 `docTab('read')`：每个标题行后面挂一枚「✎ 就地改这一节」（只 h1-h4·带行号的）
+            for (const heading of Array.from(md.querySelectorAll<HTMLElement>('h1,h2,h3,h4'))) {
+                const ln = Number(heading.dataset.line ?? '0') || 0;
+                if (ln === 0) {
+                    continue;
+                }
+                const b = button('act', '✎ 就地改这一节');
+                b.style.marginLeft = '8px';
+                b.addEventListener('click', () => editSection(ln, heading));
+                heading.append(b);
+            }
             body.append(md);
             if (line > 0) {
                 const target = md.querySelector(`[data-line="${line}"]`);
@@ -167,6 +186,69 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         body.append(grid);
     }
 
+    /** 旧 `60-ops-editor.js:135 editSection`：在标题下方就地开框·只换这一节的源行（到下一个同级或更高的标题为止）。 */
+    function editSection(sectionLine: number, anchor: Element): void {
+        const lines = (file?.text ?? '').split('\n');
+        const head = lines[sectionLine - 1] ?? '';
+        const level = (/#+/.exec(head)?.[0] ?? '#').length;
+        let end = lines.length;
+        for (let index = sectionLine; index < lines.length; index += 1) {
+            const m = /^(#+)\s/.exec(lines[index] ?? '');
+            if (m !== null && m[1]!.length <= level) {
+                end = index;
+                break;
+            }
+        }
+        const src = lines.slice(sectionLine - 1, end).join('\n');
+        const area = document.createElement('textarea');
+        area.className = 'inl';
+        area.value = src;
+        area.rows = Math.max(6, Math.min(14, (src.split('\n').length + 1) * 2));
+        area.title = '就地改：Ctrl+Enter 保存、Esc 取消·点框外丢弃改动不保存（写回前自动备份）';
+        const detach = (): void => {
+            document.removeEventListener('mousedown', onDown, true);
+            if (area.isConnected) {
+                area.remove();
+            }
+        };
+        const onDown = (event: MouseEvent): void => {
+            const target = event.target;
+            if (target instanceof Node && (area.contains(target) || anchor.contains(target))) {
+                return;
+            }
+            detach();
+        };
+        area.addEventListener('keydown', (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                detach();
+                return;
+            }
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                detach();
+                ctx.notify('服务端还没有「mdedit」这个写接口 · 这一版先只读', 'warn');
+            }
+        });
+        document.addEventListener('mousedown', onDown, true);
+        anchor.insertAdjacentElement('afterend', area);
+        area.focus();
+        try {
+            area.setSelectionRange(0, area.value.length);
+        } catch {
+            // 某些输入类型不支持选区·不影响这一屏。
+        }
+        area.scrollTop = 0;
+    }
+
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' && sheet.classList.contains('on')) {
+            sheet.classList.remove('on');
+        }
+    };
+    document.addEventListener('keydown', onKey);
+
     return {
         element: sheet,
         open(next: DocFile, nextLine: number): void {
@@ -180,6 +262,21 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         },
         close(): void {
             sheet.classList.remove('on');
+        },
+        destroy(): void {
+            document.removeEventListener('keydown', onKey);
+            sheet.remove();
+        },
+        /** 旧 `?editsec=` 那一条：开完文档后直接进第一节的就地改框。 */
+        editFirstSection(): void {
+            const heading = body.querySelector<HTMLElement>('h1[data-line],h2[data-line],h3[data-line],h4[data-line]');
+            if (heading === null) {
+                return;
+            }
+            const ln = Number(heading.dataset.line ?? '0') || 0;
+            if (ln > 0) {
+                editSection(ln, heading);
+            }
         },
     };
 }
