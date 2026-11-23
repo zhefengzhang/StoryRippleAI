@@ -31,6 +31,8 @@ export const sessReqItemSchema = z.looseObject({
     expect: z.string().default(''),
     expectId: z.string().default(''),
     sid: z.string().default(''),
+    /** 这一笔走投递出口时的号（`shell/aiRailAsk` 的 `askId`·回执按它落定）·空串＝这一条没走过投递。 */
+    askId: z.string().default(''),
     note: z.string().default(''),
     ask: z.string().default(''),
     reason: z.string().default(''),

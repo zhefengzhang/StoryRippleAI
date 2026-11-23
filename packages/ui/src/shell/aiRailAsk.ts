@@ -5,9 +5,10 @@
  *        框里说什么就原样发过去（不加工、不摘要）·引用只折成数据件路径（`<ref path=… kind=…/>`）带着走；
  *        12 秒没回执不判成功也不判失败：把「不知道送没送到」说出来·这一态不给「再交一次」（重发＝同一笔投两遍）；
  *        绑的那条在不在宿主目录里不在这里断言（页面那份清单可能不新鲜）：让插件查完回原因·回信落在这一栏；
- *        每一笔往 `POST /api/delivlog` 落一行（页面侧·`kind` 带 `page-` 前缀·诊断件落不进去不挡正事）。 */
+ *        每一笔往 `POST /api/delivlog` 落一行（页面侧·`kind` 带 `page-` 前缀·诊断件落不进去不挡正事）；
+ *        面板侧的一笔「交给会话」（`ctx.askSession`·新段／新拍这类）走同一道闸门与同一条 `dispatch`·不另开发送链。 */
 import type { DataFileEntry } from '@contracts';
-import type { UiContext } from '@ui/common/panelSlot';
+import type { AskDraft, AskSessionResult, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import type { AiRailChat, ChatEntry, ChatRef } from '@ui/shell/aiRailChat';
 import type { FlowAskItem, FlowAskRef, FlowEvent } from '@ui/shell/embed';
@@ -53,6 +54,8 @@ export interface AiRailAsk {
     submit(): Promise<void>;
     /** 「再交一次」：原文与引用照带·换个号重新投。 */
     retry(entry: ChatEntry): void;
+    /** 面板侧的一笔「交给会话」（`ctx.askSession` 的落点）：闸门与「交给 AI」钮那两道一模一样·不许绕过。 */
+    ask(draft: AskDraft): Promise<AskSessionResult>;
     /** 插件的回信（由 `embed` 转过来）。 */
     onFlow(event: FlowEvent): void;
     destroy(): void;
@@ -195,7 +198,8 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
         logDeliv({ kind: 'page-noack', askId, sid, reason: why });
     }
 
-    function dispatch(sid: string, text: string, folded: Folded[]): boolean {
+    /** 交出去那一笔的号（空串＝没交出去）：回执按它落定·调用侧把它记进会话请求台账。 */
+    function dispatch(sid: string, text: string, folded: Folded[]): string {
         seq += 1;
         const askId = `a${Date.now().toString(36)}-${seq}`;
         const refs: FlowAskRef[] = folded.map((row) => ({ path: row.path, words: 0, kind: row.kind }));
@@ -204,14 +208,35 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
         if (!deps.askOut({ askId, sid, refs, text })) {
             deps.chat.markAsk(askId, false, '嵌页那一层没起来（这一屏没插件桥）');
             logDeliv({ kind: 'page-refuse', askId, sid, reason: '嵌页没起来', words: text.length });
-            return false;
+            return '';
         }
         timers.set(
             askId,
             window.setTimeout(() => noteNoAck(askId, sid), noAckMs)
         );
         logDeliv({ kind: 'page-send', askId, sid, words: text.length, note: `refs ${refs.length}` });
-        return true;
+        return askId;
+    }
+
+    /** 面板侧的一笔「交给会话」（`ctx.askSession` 的落点）：闸门两条与「交给 AI」钮那两道一模一样·复用同一条 `dispatch`。 */
+    function askDraft(draft: AskDraft): AskSessionResult {
+        const text = draft.text.trim();
+        if (text === '') {
+            return { ok: false, askId: '', sid: '', reason: '这一笔没写要交给会话做什么', gated: true };
+        }
+        const why = blockReason();
+        if (why !== '') {
+            return { ok: false, askId: '', sid: '', reason: why, gated: true };
+        }
+        const sid = deps.boundSid();
+        const folded: Folded[] = (draft.refs ?? [])
+            .slice(0, refMax)
+            .map((ref) => ({ path: ref.path, label: ref.label, kind: ref.kind }));
+        const askId = dispatch(sid, text, folded);
+        if (askId !== '') {
+            return { ok: true, askId, sid, reason: '', gated: false };
+        }
+        return { ok: false, askId: '', sid, reason: '嵌页那一层没起来（这一屏没插件桥）', gated: false };
     }
 
     return {
@@ -243,7 +268,7 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
                 return;
             }
             const folded = await foldRefs(quotes);
-            if (!dispatch(deps.boundSid(), text, folded)) {
+            if (dispatch(deps.boundSid(), text, folded) === '') {
                 return;
             }
             if (deps.input.value.trim() === text) {
@@ -264,6 +289,7 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
             const folded: Folded[] = entry.refs.map((ref) => ({ path: ref.path, label: ref.label, kind: ref.kind }));
             dispatch(entry.sid, entry.text, folded);
         },
+        ask: (draft: AskDraft) => Promise.resolve(askDraft(draft)),
         onFlow(event: FlowEvent): void {
             if (event.type === 'ask:sent' || event.type === 'ask:fail') {
                 clearTimer(event.askId);

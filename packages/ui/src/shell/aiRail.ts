@@ -6,7 +6,7 @@
  *        「暂不处理」照旧版＝只记在本机（不写进批注件）→ 落 localStorage；
  *        取数一律走切片（本章用 `notes` 切片·全书按章清单逐章取·store 已按维度缓存）。 */
 import type { NoteRowView, SessionsSlice } from '@contracts';
-import type { UiContext } from '@ui/common/panelSlot';
+import type { AskDraft, AskSessionResult, UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/common/cells';
 import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
@@ -45,6 +45,8 @@ export interface AiRail {
     refresh(): Promise<void>;
     /** 把一条引用递进会话框（卡上那枚「AI」的落点）。 */
     cite(label: string): void;
+    /** 面板侧的一笔「交给会话」（`UiContext.askSession` 的落点）：落到 `aiRailAsk` 那条链上·闸门不绕过。 */
+    ask(draft: AskDraft): Promise<AskSessionResult>;
     /** 插件的回信（投递回执与会话回话·由壳从 `embed` 转过来）。 */
     onFlow(event: FlowEvent): void;
     destroy(): void;
@@ -156,7 +158,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
 
     const chat = createAiRailChat({
         retry: (entry) => {
-            ask.retry(entry);
+            askChain.retry(entry);
         },
     });
 
@@ -269,7 +271,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         return sessions?.rows.find((row) => row.sid === sid)?.title ?? sid;
     }
 
-    const ask = createAiRailAsk({
+    const askChain = createAiRailAsk({
         ctx,
         chat,
         input,
@@ -287,7 +289,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         },
     });
     send.addEventListener('click', () => {
-        void ask.submit();
+        void askChain.submit();
     });
 
     function paintMode(): void {
@@ -485,7 +487,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         if (boundSid !== '') {
             sessSelect.value = boundSid;
         }
-        ask.sync();
+        askChain.sync();
     }
 
     /** 全书范围＝按章清单逐章取批注（store 按章缓存·不另开一条「全部批注」的口子）。 */
@@ -551,14 +553,17 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             input.focus();
             ctx.notify(`已把 ${label} 引用到会话框（发出去时折成 @ 数据件路径带着走）`, 'info');
         },
+        ask(draft: AskDraft): Promise<AskSessionResult> {
+            return askChain.ask(draft);
+        },
         onFlow(event: FlowEvent): void {
             if (event.type === 'sessions') void refresh();
             else if (event.type === 'sessions:done') sessSettle(event.ok, event.reason, event.count);
-            else ask.onFlow(event);
+            else askChain.onFlow(event);
         },
         destroy(): void {
             document.removeEventListener('keydown', onKey);
-            ask.destroy();
+            askChain.destroy();
             if (sessTimer !== 0) {
                 window.clearTimeout(sessTimer);
                 sessTimer = 0;

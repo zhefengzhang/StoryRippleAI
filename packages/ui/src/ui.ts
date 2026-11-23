@@ -9,6 +9,7 @@ import { FeedClient } from '@ui/common/feed';
 import { openNewBookCard } from '@ui/common/newBookCard';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
+import { askRefused } from '@ui/common/sessReqQueue';
 import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/common/store';
 import { createChapNav } from '@ui/shell/chapNav';
@@ -225,6 +226,8 @@ const ctx: UiContext = {
         // 「交给 AI」这条引用也递给出嵌的会话侧插件（`flow:add`·旧页面划选→带进会话那一条链的对应物）。
         embed?.add(citeFlowAdd(label, rememberedChapter));
     },
+    // 面板侧的一笔「交给会话」（新段／新拍这类）＝右栏那条投递链·没右栏就报原因·不谎称已送出。
+    askSession: (draft) => rail?.ask(draft) ?? Promise.resolve(askRefused()),
 };
 
 let nav: ChapNav | null = null;
@@ -524,13 +527,11 @@ function gotoFace(target: EmbedTarget): void {
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
-    // 切书是整页重载：过来一句才看得出刚切到哪一本（旧 `resetToBook` 那句 toast 的对应物）。
+    // 切书／删书／建书都是整页重载：过来一句才看得出刚做了什么（旧 `resetToBook` 那句 toast 的对应物）。
     const switched = urlParam('sw');
     if (switched !== '') notify(`已切到「${switched}」`, 'info');
-    // 删书也是整页重载：说一句删了哪一本、归档到哪（可撤销）。
     const removedBook = urlParam('rm');
     if (removedBook !== '') notify(`已删掉「${removedBook}」（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
-    // 建书也是整页重载（卡片上那句「《X》· 作者 · 频道·题材」随页重挂没了·这一句接上）。
     const newTitle = urlParam('nb');
     if (newTitle !== '') notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）

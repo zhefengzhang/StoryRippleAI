@@ -64,6 +64,7 @@ export function normalizeSessReqItem(raw: unknown, atFallback: number = 0): Sess
         expect: clip(record.expect, 160),
         expectId: clip(record.expectId, 40),
         sid: clip(record.sid, 80),
+        askId: clip(record.askId, 40),
         note: clip(record.note, 200),
         ask: typeof record.ask === 'string' ? record.ask.trim().slice(0, 4000) : '',
         reason: clip(record.reason, 300),

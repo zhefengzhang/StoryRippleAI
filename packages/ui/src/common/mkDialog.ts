@@ -13,6 +13,9 @@ export interface MkDialogInput {
     ok?: string;
     /** 空提交时的提示（旧默认「先填一个名字」）。 */
     emptyTip?: string;
+    /** 这一格允许空着确认（旧 `newParaDialog()` 的 placeholder 写着「（可选）先写一句开头」）：
+     *  默认必填·不带这一条的入口（新拍这类）照旧拦下。 */
+    allowEmpty?: boolean;
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     onOk(value: string): boolean | Promise<boolean>;
 }
@@ -49,7 +52,7 @@ export function mkDialog(input: MkDialogInput): HTMLElement {
 
     function go(): void {
         const value = field.value.trim();
-        if (value === '') {
+        if (value === '' && input.allowEmpty !== true) {
             input.notify(input.emptyTip ?? '先填一个名字', 'warn');
             field.focus();
             return;

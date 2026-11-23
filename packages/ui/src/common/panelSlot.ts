@@ -18,6 +18,24 @@ export interface ChapterChoice {
 /** 顶栏分组＝旧平台那三组：创作（工作台三面这类）／创作事实（世界观·规则·标准·资产·伏笔·偏好）／事务（流程·会话·书目·自检）。 */
 export type PanelGroup = 'create' | 'facts' | 'affairs';
 
+/** 一笔要交给会话的处理请求（`ctx.askSession` 的入参）：`text` ＝发出去的那句话·
+ *  `refs` ＝要带走的引用（只有能指到数据件的才带·上限 8 条·与插件 `parseFlowMessage` 一个尺）。 */
+export interface AskDraft {
+    text: string;
+    refs?: { path: string; kind: string; label: string }[];
+}
+
+/** 投递出口的回话：`ok` ＝这一笔交到了嵌页那一层（插件回执另按 `askId` 落定）；
+ *  `gated` ＝被闸门拦下（这一屏没嵌／没绑定会话）→ 台账记「转人工」；否则＝发过了但没成·记「送出失败」。 */
+export interface AskSessionResult {
+    ok: boolean;
+    askId: string;
+    sid: string;
+    /** 没发出去的原因（空串＝发出去了）。 */
+    reason: string;
+    gated: boolean;
+}
+
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
     readonly store: SliceStore;
@@ -30,6 +48,9 @@ export interface UiContext {
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 把一条引用递到右栏会话框（卡上那枚「AI」的落点）：栏在哪、收没收都只壳那一侧知道。 */
     cite(label: string): void;
+    /** 面板侧的「交给会话」出口＝右栏那条投递链（`shell/aiRailAsk`·闸门与「交给 AI」钮同一道·不自己发 postMessage）。
+     *  可选＝壳没接上时面板自己报一句（写台账那一侧要能说出为什么没投递）。 */
+    askSession?(draft: AskDraft): Promise<AskSessionResult>;
 }
 
 /** 深链落点（右栏「定位」与会话侧插件的 `flow:locate`）：壳把目标交给屏自己·屏在原地换面／选中。

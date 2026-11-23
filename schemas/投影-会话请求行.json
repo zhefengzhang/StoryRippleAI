@@ -68,6 +68,10 @@
       "default": "",
       "type": "string"
     },
+    "askId": {
+      "default": "",
+      "type": "string"
+    },
     "note": {
       "default": "",
       "type": "string"
@@ -104,6 +108,7 @@
     "expect",
     "expectId",
     "sid",
+    "askId",
     "note",
     "ask",
     "reason",

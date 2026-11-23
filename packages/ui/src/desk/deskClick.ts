@@ -4,9 +4,9 @@
  *        选中就地贴 class（`desk/deskSelect.ts`）·不整块重画：重画会丢滚动位置、还会把正在划的字清掉；
  *        正在划字与表单里不抢选中；没接的动作摆 disabled 并写明原因，不留假完成（台账 §4 口径）。 */
 import type { BeatRowView, ProseRowView } from '@contracts';
+import { askNewBeat, askNewPara } from '@ui/common/askEntries';
 import { mkDialog } from '@ui/common/mkDialog';
 import type { UiContext } from '@ui/common/panelSlot';
-import { queueSessionRequest } from '@ui/common/sessReqQueue';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
@@ -93,7 +93,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         }
         const newBeat = target.closest('[data-newbeat]');
         if (newBeat !== null) {
-            // 旧 `newBeatDialog()`（`99b-layer.js:3567`）：先给一句话标题·再把请求送进会话
+            // 旧 `newBeatDialog()`（`99b-layer.js:3567`）：标题必填（旧 `:3570` 同一句）·确认后落台账＋真投递
             mkDialog({
                 title: '新建一张拍',
                 sub: '拍骨架交剧情总监会话按工序建：这里只把标题带给它。',
@@ -101,35 +101,21 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
                 ok: '交给会话',
                 emptyTip: '给这张拍一句话标题',
                 notify: (message, level) => ctx.notify(message, level),
-                onOk: (text) =>
-                    queueSessionRequest(ctx, {
-                        kind: 'beat',
-                        name: ctx.chapter.current(),
-                        title: text,
-                        ask: `请在「${ctx.chapter.current()}」按现有的批与场景接着排下一张拍「${text}」（先给梗概与台本）`,
-                        expect: '本章多出一拍',
-                    }),
+                onOk: (text) => askNewBeat(ctx, text),
             });
             return;
         }
         const newPara = target.closest('[data-newpara]');
         if (newPara !== null) {
-            // 旧 `newParaDialog()`（`99b-layer.js:3581`）：先给一句开头·落笔归作家会话
+            // 旧 `newParaDialog()`（`99b-layer.js:3581`）：开头**可选**（`allowEmpty`·这一格不带必填的 `emptyTip`）
             mkDialog({
                 title: '新建一段正文',
                 sub: '落笔归作家会话：这里只把开头带给它。',
                 placeholder: '（可选）先写一句开头',
                 ok: '交给会话',
-                emptyTip: '先给这一段一句话开头',
+                allowEmpty: true,
                 notify: (message, level) => ctx.notify(message, level),
-                onOk: (text) =>
-                    queueSessionRequest(ctx, {
-                        kind: 'para',
-                        name: ctx.chapter.current(),
-                        title: text.slice(0, 30),
-                        ask: `请在「${ctx.chapter.current()}」正文新增一段，开头：「${text}」（按已落成的拍接着写）`,
-                        expect: '本章正文多出一段',
-                    }),
+                onOk: (opening) => askNewPara(ctx, opening),
             });
             return;
         }
