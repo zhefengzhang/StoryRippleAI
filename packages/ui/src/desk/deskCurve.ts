@@ -2,7 +2,9 @@
  *  使用时机：台面 `.dtbar` 的曲线钮（或 C 键）展开 `.dcurve#d-curvebox` 之后画。
  *  口径：宽度只拿布局后的真宽（`getBoundingClientRect`）——量不到 240 px 就不画这一幅（面板在正文／骨架面是 `display:none`、
  *        刚插进 DOM 也量得到 0），宽度到位后由台面重画（`deskPanel` 的 `ResizeObserver`·窗口改宽、右栏开合、
- *        Aa 改字号缩放都走同一条）；坐标空间跟着量到的宽走（`viewBox`）·宽度变了是整幅重画，不留旧尺子的痕迹。 */
+ *        Aa 改字号缩放都走同一条）；坐标空间跟着量到的宽走（`viewBox`）·宽度变了是整幅重画，不留旧尺子的痕迹。
+ *  与旧版不同的一处（负责人 2026-11-24 点头）：点摆在绘图区两端（`ML` 与 `w-MR`），不再空半个格；
+ *        带子的左右内边距同时在 `styles/desk.css` 里收掉·曲线铺满整条带子。工作台那把尺因此与旧侧不同。 */
 import type { BeatRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 
@@ -35,10 +37,18 @@ export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
     svg.setAttribute('width', String(w));
     svg.setAttribute('height', String(H));
     svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
+    // 带底那条线（`styles/desk.css` 的 `.dcurve::after`）要停在绘图区两端·不能伸出网格外：
+    // 把这两个内缩量交给样式（一处定义·改 ML/MR 不会两边对不上）。
+    const band = svg.parentElement;
+    band?.style.setProperty('--cv-ml', `${ML}px`);
+    band?.style.setProperty('--cv-mr', `${MR}px`);
 
-    const bw = (w - ML - MR) / rows.length;
+    const span = w - ML - MR;
+    // 点摆在绘图区两端（第一贴左轴、最后贴右轴）·不再按「每拍一格、点摆格心」画——
+    // 后者在拍少的时候两端各留半个格（负责人 2026-11-24 报的那两条空白）。
+    const gap = rows.length > 1 ? span / (rows.length - 1) : span;
     const yy = (tension: number | null): number => BOT - ((Math.max(1, tension ?? 3) - 1) / 4) * (BOT - TOP);
-    const x = (i: number): number => ML + i * bw + bw / 2;
+    const x = (i: number): number => (rows.length > 1 ? ML + i * gap : ML + span / 2);
     const pxy = rows.map((row, i) => [x(i), yy(row.tension)] as const);
     const pts = pxy.map((p) => `${p[0]},${p[1]}`).join(' ');
 
@@ -59,7 +69,7 @@ export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
     rows.forEach((row, i) => {
         const lab = row.sceneLabel;
         if (i > 0 && lab !== prev) {
-            g += `<line x1="${x(i) - bw / 2}" y1="${TOP}" x2="${x(i) - bw / 2}" y2="${BOT + 8}" class="cv-batch"></line>`;
+            g += `<line x1="${x(i) - gap / 2}" y1="${TOP}" x2="${x(i) - gap / 2}" y2="${BOT + 8}" class="cv-batch"></line>`;
         }
         prev = lab;
     });

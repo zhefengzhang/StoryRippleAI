@@ -112,3 +112,23 @@
     box-shadow: inset 0 -2px 0 var(--seal);
     color: var(--ink);
 }
+
+/* 台面张力曲线带：左右那 22px 内边距收掉（`--cvpad`·逐字节件 `ink.css:126` 与 `legacy-1.css:430` 里的）——
+   SVG 铺满整条带子，曲线两端不再空出一截（负责人 2026-11-24 定）。带子上那行图例自己补回那 22px·
+   不让文字贴边。本件在拼接表里排在逐字节件最后·同名选择器以这里为准。 */
+.dcurve {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.dcurve-h {
+    padding-left: var(--cvpad, 22px);
+    padding-right: var(--cvpad, 22px);
+}
+
+/* 带底那条线停在绘图区两端·不伸出网格外（负责人 2026-11-24：两端各多出来一截）。
+   两个内缩量由 `desk/deskCurve.ts` 按它自己的 ML／MR 写成 `--cv-ml`／`--cv-mr`·这里不写第二遍。 */
+.dcurve::after {
+    left: var(--cv-ml, 0);
+    right: var(--cv-mr, 0);
+}
