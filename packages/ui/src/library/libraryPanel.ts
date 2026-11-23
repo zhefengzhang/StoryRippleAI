@@ -3,13 +3,12 @@
  *  每份 md 一个 `.panel`：组标题 `.panel h3` ＋ 每个标题行一条 `.kv`（`:行号` ＋ 标题 ＋ 悬停的 ✎／🗑）。
  *  组标题按旧 ink 层（`99b-layer.js:4801-4810`）收路径：只剩路径的标题整条收起（世界观那一屏），带路径 chip 的只摘 chip（规则库）。
  *  点一行开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
- *  三份的差别只有筛子与每份取多少标题行：world＝一份取 60 条、rules＝四份本体＋一份索引各 12 条、standards＝每份 6 条·一页 120 份带「加载更多」。
+ *  三份的差别只有筛子：world＝一份取 60 条标题行、rules＝四份本体＋一份索引各 12 条、standards＝每份 6 条·一页 120 份带「加载更多」
+ *  （上限在服务端一处给＝契约的 `libraryHeadCapByKind`·界面不再自己切）。
  *  限制：改一份 md／删一节接了真写回（`POST /api/mdedit`·锁＝这份 md 的现值指纹）；整份删除走 `POST /api/fileop`（归档不销毁）；
  *        清单走切片（`ctx.store.loadAs('library', { params })`）、单文不是切片走直调（C-03）；
  *        不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02）——面板自己取、自己订阅（C-01）。
- *  数据缺口（已提请负责人判）：切片的 `heads` 只有标题文本（≤40 条·不带行号、不带 `#` 前缀），
- *        旧基线给的是 `{line,title}`（title＝行原文·含 `#`），三份的取数上限也不同（60／12／6）——
- *        这一版先把 `.kv` 的行号列留空、标题按现有文本画，等 `heads` 补上行号再一并对平。 */
+ *  标题行形状＝旧 `md_headings()` 同形（`{line,title}`·`title` 是行原文、带 `#`）：`.kv` 那一列的行号与开那一节的落点都读它。 */
 import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -26,9 +25,6 @@ const rulesOrder: readonly string[] = [
     '仙管所写作风格指南.md',
     '规则索引速查表.md',
 ];
-
-/** 旧 `library()` 里每份取的标题行数上限。 */
-const headCapByPanel: Record<string, number> = { world: 60, rules: 12, standards: 6 };
 
 /** 组标题：旧 `library()` 给规则库的是短名（去掉「仙管所写作」前缀与 `.md`），标准库是文件名去 `.md`，世界观是整条路径。 */
 function panelLabel(row: LibraryRow, panelId: string): string {
@@ -89,7 +85,6 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     const allowedKinds: readonly LibraryKind[] = options.kinds ?? libraryKinds;
     const panelId = options.id ?? 'library';
     const panelTitle = options.title ?? '文库';
-    const headCap = headCapByPanel[panelId] ?? 6;
     const panelPage = panelId === 'standards' ? 120 : 400;
 
     let host: HTMLElement | null = null;
@@ -129,8 +124,8 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 heading.style.display = 'none';
             }
             panelBox.append(heading);
-            for (const head of row.heads.slice(0, headCap)) {
-                panelBox.append(kvNode(row.path, 0, head));
+            for (const head of row.heads) {
+                panelBox.append(kvNode(row.path, head.line, head.title));
             }
             cols.append(panelBox);
         }
@@ -289,12 +284,12 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     const rowLine = Number((key.split('|')[1] ?? '') || '0');
                     if (armedDelete !== key) {
                         armedDelete = key;
-                        // 文库切片的 `heads` 还不带行号（§6 第 4 条·负责人判先不处理）：这一行只能删整份·先把口径说清
-                        del.textContent = rowLine > 0 ? '确认删?' : '确认删整份?';
+                        // 带行号那一行＝删标题下的那一节（`mdedit` 的 section 模式）；行上没有行号＝只能归档整份（`fileop`）。
+                        del.textContent = rowLine > 0 ? '确认删这一节?' : '确认删整份?';
                         nextCtx.notify(
                             rowLine > 0
-                                ? '删除要二次确认：写前备份 tmp/备份/·事件日志登记·可撤销'
-                                : '删除要二次确认：这一行没有行号（文库 `heads` 还不带行号）·这一笔归档的是整份文件（可撤销）'
+                                ? `删除要二次确认：只换这一节（从第 ${rowLine} 行起）·写前备份 tmp/备份/·事件日志登记·可撤销`
+                                : '删除要二次确认：这一行没有行号·这一笔归档的是整份文件（可撤销）'
                         );
                         return;
                     }

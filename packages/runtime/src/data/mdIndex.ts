@@ -5,7 +5,7 @@
  *        单文读取保留 BOM（本书有的 md 带·落盘要原样留着·与旧基线 `read_text`/`write_lf` 同口径）。 */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { isLibraryKind, type LibraryKind, type LibraryRow } from '@contracts';
+import { isLibraryKind, libraryHeadCapByKind, type LibraryHead, type LibraryKind, type LibraryRow } from '@contracts';
 import { BoundedLru, digest } from '@runtime/core';
 import type { ProjectHandle } from '@runtime/infra';
 import type { DataRegistry } from '@runtime/data/registry';
@@ -37,11 +37,12 @@ interface ScanTarget {
     exactName: string | null;
 }
 
-/** 标题行缓存（按 `mtimeMs:size` 换键·改过才重读·上限 512 份）。 */
-const headCache = new BoundedLru<{ stamp: string; heads: string[] }>({
+/** 标题行缓存（键＝路径＋上限·值按 `mtimeMs:size` 换·改过才重读·上限 512 份）。 */
+const headCache = new BoundedLru<{ stamp: string; heads: LibraryHead[] }>({
     maxEntries: 512,
     maxBytes: 2 * 1024 * 1024,
-    bytesOf: (entry) => (entry.stamp.length + entry.heads.join('').length + 16) * 2,
+    bytesOf: (entry) =>
+        (entry.stamp.length + entry.heads.reduce((sum, one) => sum + one.title.length + 12, 0) + 16) * 2,
 });
 
 function stampOf(absPath: string): string {
@@ -84,7 +85,8 @@ function countBodyLines(text: string): number {
     return body.split('\n').length;
 }
 
-function headsOf(absPath: string, size: number): string[] {
+/** 一份 md 的标题行（旧 `md_headings()` 同形与同上限：行号 1 起·`title`＝行原文（带 `#`）·截 120 字）。 */
+function headsOf(absPath: string, size: number, limit: number): LibraryHead[] {
     if (size > maxHeadedBytes) {
         return [];
     }
@@ -92,31 +94,31 @@ function headsOf(absPath: string, size: number): string[] {
     if (stamp === '') {
         return [];
     }
-    const cached = headCache.get(absPath);
+    const cacheKey = `${absPath}|${limit}`;
+    const cached = headCache.get(cacheKey);
     if (cached !== undefined && cached.stamp === stamp) {
         return cached.heads;
     }
-    const heads: string[] = [];
+    const heads: LibraryHead[] = [];
     try {
-        const text = readFileSync(absPath, 'utf8');
+        const raw = readFileSync(absPath, 'utf8');
+        // 带 BOM 的那几份 md：不先剔 BOM 就把第一行的 `#` 当成不是标题行（旧基线用 `utf-8-sig` 读·同一口径）
+        const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+        let index = 0;
         for (const line of text.split('\n')) {
+            index += 1;
             if (!line.startsWith('#')) {
                 continue;
             }
-            heads.push(
-                line
-                    .replace(/^#+\s*/, '')
-                    .trim()
-                    .slice(0, 80)
-            );
-            if (heads.length >= 40) {
+            heads.push({ line: index, title: line.trim().slice(0, 120) });
+            if (heads.length >= limit) {
                 break;
             }
         }
     } catch {
         return [];
     }
-    headCache.set(absPath, { stamp, heads });
+    headCache.set(cacheKey, { stamp, heads });
     return heads;
 }
 
@@ -164,7 +166,7 @@ export function listLibrary(registry: DataRegistry, handle: ProjectHandle): Libr
                 path: handle.relOf(abs),
                 kind: target.kind,
                 name: path.basename(abs),
-                heads: headsOf(abs, size),
+                heads: headsOf(abs, size, libraryHeadCapByKind[target.kind]),
                 size,
                 mtimeMs: Math.round(statSync(abs).mtimeMs),
             });

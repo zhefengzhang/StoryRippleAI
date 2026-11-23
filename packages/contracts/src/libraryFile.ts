@@ -16,6 +16,23 @@ export function isLibraryKind(raw: unknown): raw is LibraryKind {
     return typeof raw === 'string' && (libraryKinds as readonly string[]).includes(raw);
 }
 
+/** 一份 md 里的一个标题行（旧 `platform_data.py:948 md_headings()` 同形：`title`＝行原文（带 `#`）·截到 120 字）。 */
+export const libraryHeadSchema = z.object({
+    /** 文件里的行号（1 起）＝点一行开抽屉时落在哪一节、也＝「就地改这一节」与删那一节的入参。 */
+    line: z.number().int().positive(),
+    title: z.string(),
+});
+export type LibraryHead = z.infer<typeof libraryHeadSchema>;
+
+/** 每份取多少标题行＝旧 `library()` 里三个入口的上限（规则索引跟规则本体同屏·同一上限）。
+ *  只在服务端这一处用（界面不再自己切）。 */
+export const libraryHeadCapByKind: Record<LibraryKind, number> = {
+    worldview: 60,
+    rules: 12,
+    ruleIndex: 12,
+    standard: 6,
+};
+
 /** 清单行：只给索引（标题行与字数点开才读·§十七 5 索引与正文分离）。 */
 export const libraryRowSchema = z.object({
     /** 项目内相对路径（posix 写法·也是单文读取的入参）。 */
@@ -23,8 +40,8 @@ export const libraryRowSchema = z.object({
     kind: z.enum(libraryKinds),
     /** 文件名（不带目录）。 */
     name: z.string().min(1),
-    /** 一级与二级标题（最多 40 条·给「这一份里有什么」的可见索引）。 */
-    heads: z.array(z.string()),
+    /** 标题行（带行号·上限按种类：世界观 60／规则本体与规则索引 12／标准库 6）。 */
+    heads: z.array(libraryHeadSchema),
     size: z.number().int().nonnegative(),
     mtimeMs: z.number().int().nonnegative(),
 });

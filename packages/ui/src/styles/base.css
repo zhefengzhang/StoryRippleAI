@@ -199,7 +199,9 @@ table.grid td.cell-wrap {
 
 .kv {
     display: flex;
-    gap: 12px;
+    /* 行号列与标题列的间距照逐字节基线（`shell-legacy-1.css:101` 的 `gap:var(--s2)`＝8px）：
+       这一件排在拼接表后面，写死 12px 会把基线那一条顶掉（标题列窄 4px＝一行字多折一行）。 */
+    gap: var(--s2);
     padding: 4px 0;
     border-bottom: 1px dashed var(--line);
 }

@@ -31,7 +31,22 @@
           "heads": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line",
+                "title"
+              ],
+              "additionalProperties": false
             }
           },
           "size": {

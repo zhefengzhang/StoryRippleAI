@@ -28,7 +28,7 @@ function matches(row: LibraryRow, needle: string): boolean {
         return true;
     }
     for (const head of row.heads) {
-        if (head.toLowerCase().includes(needle)) {
+        if (head.title.toLowerCase().includes(needle)) {
             return true;
         }
     }
