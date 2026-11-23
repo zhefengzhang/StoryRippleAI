@@ -94,7 +94,7 @@ export function createChapStrip(
             );
         });
         // 旧版这里还会插「待形成」的虚章（`cchip ghost`）：那是建章请求链（`POST /api/sessreq` kind=chap）的一部分，
-        // 请求侧已迁、投递出口归插件侧半（P5）·这一版先不摆虚章（不留假状态）。
+        // 请求侧已迁、还没接上右栏「交给 AI」那条投递出口·这一版先不摆虚章（不留假状态）。
         const nextName = nextChapterName(rows);
         parts.push(
             `<button class="cchip newchap" id="d-newchap" type="button" title="新建 ${nextName}">＋ 新章</button>`

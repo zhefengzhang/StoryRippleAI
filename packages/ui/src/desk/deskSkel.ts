@@ -2,7 +2,7 @@
  *  使用时机：`deskPanel` 的 `mode === 'skel'` 时调 `load()` 取骨架件、`html()` 填进 `#d-list`、点击交给 `click()`。
  *  分工：画与读数在 `desk/deskSkelView.ts`（纯函数）·这一件只管状态、取件、写盘与把点击翻成动作。
  *  限制：写盘只有两条（选定／撤回）且只页面同源（`POST /api/skeleton`·带骨架件指纹·409 走共用冲突提示条）；
- *        「请落候选」「按选定填拍」「提意见交回」都走会话请求队列（不代写创作事实）；投递出口在插件侧半（P5）没接→状态记「转人工」；
+ *        「请落候选」「按选定填拍」「提意见交回」都走会话请求队列（不代写创作事实）；这一条还没接上右栏「交给 AI」那条投递出口→状态记「转人工」；
  *        「把会话里的候选贴进来」这条通道未迁（要不要留这个双写入口等负责人裁）·卡照常摆但钮禁点并写明原因，不留假完成。 */
 import type { BeatRowView, SkeletonChoiceWriteResult } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';

@@ -1,8 +1,8 @@
 /** 把一条「请某类会话做一件事」的请求放进会话请求队列（旧平台的 `reqAdd`＋「交给 AI」那一步的落盘面）。
  *  使用时机：页面上需要请剧情总监／负责人发起的事（请落骨架候选、按选定骨架填拍）但没有直接写盘口的场合。
  *  限制：队列是**整份替换**语义（旧 `POST /api/studio/sessreq` 同口径）→ 先取当前队列再追加，
- *        并带上队列指纹（`rev`）防撞车；投递出口在插件侧半（P5）没接，所以状态写 `manual`（转人工）、
- *        不谎称已送出。 */
+ *        并带上队列指纹（`rev`）防撞车；这一条链还没接上右栏「交给 AI」那条投递出口（`shell/aiRailAsk.ts`），
+ *        所以状态写 `manual`（转人工）、不谎称已送出。 */
 import type { SessReqKind } from '@contracts';
 import { ApiError, requestApi } from '@ui/common/requestApi';
 import type { UiContext } from '@ui/common/panelSlot';
