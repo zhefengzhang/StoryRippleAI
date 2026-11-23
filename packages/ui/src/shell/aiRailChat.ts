@@ -181,9 +181,9 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
         if (entries.length === 0) {
             const empty = el('div', 'ch-empty');
             empty.append(el('b', null, '说一句要做什么，就交给绑定的那条会话'));
-            empty.append(el('span', null, '框里说什么就原样发过去·点过的引用折成 @ 数据件路径一起带走'));
+            empty.append(el('span', null, '点过的引用折成 @ 数据件路径一起带走（只点引用不写字也能发）'));
             empty.append(el('b', null, '它回话会落回这一栏'));
-            empty.append(el('span', null, '投递中／已送到／没发出去／它已回话·都在这一栏里·没落地就不写「已送到」'));
+            empty.append(el('span', null, '投递中／已送到／没发出去／它已回话·没落地就不写「已送到」'));
             box.append(empty);
             return;
         }
