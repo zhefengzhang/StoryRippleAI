@@ -1,14 +1,26 @@
 /** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：建书与切书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
+ *  限制：建书、切书与删书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
+ *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
- *        首章四件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`）；书目登记件写前先备份；
+ *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
+ *        九步与事务从当前书最近一份流程件拿）；书目登记件写前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
-import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { BooksFile, BooksSlice, BookWriteRequest, BookWriteResult } from '@contracts';
+import type { BooksFile, BooksSlice, BookWriteRequest, BookWriteResult, FlowStep } from '@contracts';
 import { bookWriteRequestSchema } from '@contracts';
-import { atomicWriteLf, bookRows, defaultJsonStyle, digest, nowStamp, planBookCreate, renderJson } from '@runtime';
+import {
+    atomicWriteLf,
+    bookRows,
+    countDesignChapters,
+    defaultJsonStyle,
+    digest,
+    nowStamp,
+    planBookCreate,
+    planBookDelete,
+    renderJson,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
@@ -94,6 +106,8 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
         ok: true,
         created: '',
         switched: hit.title,
+        removed: '',
+        archive: '',
         id: hit.id,
         dir: hit.dir,
         firstChapter: '',
@@ -104,10 +118,113 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
     };
 }
 
-/** 建一本书：首章四件先落，再把登记追加进去并写前备份（旧基线 `_post_api_studio_book` 同口径）。 */
+/** 新章流程件的九步模板＝当前书最近一份流程件的 `steps`（章清单按章号降序·拿第一份）。读不到就回空表（只摆九步）。 */
+async function flowTemplateOf(ctx: ServerContext): Promise<readonly FlowStep[]> {
+    const newest = ctx.registry.chaptersOf('flow')[0];
+    if (newest === undefined) {
+        return [];
+    }
+    let steps: readonly FlowStep[] = [];
+    try {
+        steps = (await ctx.store.readKind('flow', newest)).value.steps;
+    } catch {
+        // 那一份读不出（缺件或不合契约）：不拦建书，退到九步不带事务。
+        steps = [];
+    }
+    return steps;
+}
+
+/** 删一本书：登记里摘掉这一本＋整本目录归档进备份目录（`tmp/备份/删除/<书目录>`·不销毁·可撤销·与条目删除同一口径）。
+ *  删的是当前书＝`cur` 跟着移、句柄指到新那一本、扫盘监听重挂（页面据此整页重载）。 */
+async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promise<BookWriteResult> {
+    if (request.id === '') {
+        throw new ClientRequestError(400, '删书要带书 id');
+    }
+    if (!ctx.store.exists('books')) {
+        throw new ClientRequestError(404, '书目登记件读不出（可视化/数据/书目.json）');
+    }
+    const raw = await ctx.store.readKindRaw('books');
+    const forced = guardRev('这份书目登记', request.rev, digest(raw.value), request.force);
+    const plan = planBookDelete({ current: raw.value, id: request.id });
+    if (plan.error !== '') {
+        throw new ClientRequestError(plan.error.startsWith('书目登记里没有这本书') ? 404 : 400, plan.error);
+    }
+    let bookAbs: string;
+    try {
+        bookAbs = ctx.handle.absOf(plan.dir);
+    } catch {
+        throw new ClientRequestError(400, `这本书的目录不在项目里：${plan.dir}`);
+    }
+    const chapters = countDesignChapters(ctx.handle, plan.dir);
+    const dirOnDisk = existsSync(bookAbs) && statSync(bookAbs).isDirectory();
+    let targetAbs = ctx.handle.absOf(`${ctx.handle.file.backup}/删除/${plan.dir}`);
+    // 先摘监听再搬目录：Windows 上 watcher 开着的目录句柄会让整本目录的 rename 报 EPERM（真机踩过一次）。
+    ctx.watcher.stop();
+    if (dirOnDisk) {
+        if (existsSync(targetAbs)) {
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            targetAbs = `${targetAbs}-${stamp}`;
+        }
+        mkdirSync(path.dirname(targetAbs), { recursive: true });
+        renameSync(bookAbs, targetAbs);
+    }
+    if (plan.curMovedTo !== '') {
+        // 删的是当前书：句柄先指到新 `cur` 那一本，监听才挂得对（登记索引按当前书现算）。
+        ctx.handle.useBook(plan.next.books.find((book) => book.id === plan.curMovedTo)?.dir ?? '.');
+    }
+    ctx.watcher.start();
+    const written = await atomicWriteLf(raw.absPath, renderJson(plan.next, raw.style), {
+        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+        relForBackup: raw.relPath,
+    });
+    ctx.logger.info('已删书（整本目录已归档）', {
+        id: request.id,
+        title: plan.title,
+        dir: plan.dir,
+        chapters,
+        archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+    });
+    void ctx.journal.append({
+        at: new Date().toISOString(),
+        route: 'POST /api/book',
+        ok: true,
+        status: 200,
+        relPath: raw.relPath,
+        inputs: {
+            op: 'delete',
+            id: request.id,
+            dir: plan.dir,
+            chapters,
+            archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+            attempts: written.attempts,
+            ...(forced ? { force: 'rev-mismatch' } : {}),
+        },
+    });
+    ctx.ring.publish({ slice: 'books', ids: [request.id], kind: 'book', origin: 'self', at: Date.now() });
+    ctx.ring.publish({ slice: 'chapters', ids: [], kind: 'book', origin: 'self', at: Date.now() });
+    return {
+        ok: true,
+        created: '',
+        switched: '',
+        removed: plan.title,
+        archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+        id: request.id,
+        dir: plan.dir,
+        firstChapter: '',
+        seeded: [],
+        attempts: written.attempts,
+        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        forced,
+    };
+}
+
+/** 建一本书：首章五件先落，再把登记追加进去并写前备份（旧基线 `_post_api_studio_book` 同口径·多种一份流程件）。 */
 export async function writeBook(ctx: ServerContext, request: BookWriteRequest): Promise<BookWriteResult> {
     if (request.op === 'switch') {
         return await switchBook(ctx, request);
+    }
+    if (request.op === 'delete') {
+        return await deleteBook(ctx, request);
     }
     const at = nowStamp();
     const raw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
@@ -119,6 +236,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         title: request.title,
         ...(request.meta === undefined ? {} : { meta: request.meta }),
         at,
+        flowTemplate: await flowTemplateOf(ctx),
     });
     if (plan.error !== '') {
         throw new ClientRequestError(plan.error.startsWith('这本书的目录已存在') ? 409 : 400, plan.error);
@@ -141,7 +259,18 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: regRel,
     });
+    // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
+    // 章级件却还按上一本的目录解析（台面只能报「取不到这一章的流程件」）。
+    ctx.handle.useBook(plan.dir);
+    ctx.watcher.stop();
+    ctx.watcher.start();
     const title = request.title.trim();
+    ctx.logger.info('已建书（首章五件已种·句柄指到新目录）', {
+        id: plan.id,
+        title,
+        dir: plan.dir,
+        seeded: seeded.length,
+    });
     void ctx.journal.append({
         at: new Date().toISOString(),
         route: 'POST /api/book',
@@ -163,6 +292,8 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         ok: true,
         created: title,
         switched: '',
+        removed: '',
+        archive: '',
         id: plan.id,
         dir: plan.dir,
         firstChapter: plan.firstChapter,

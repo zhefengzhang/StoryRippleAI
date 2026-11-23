@@ -6,7 +6,8 @@
       "type": "string",
       "enum": [
         "create",
-        "switch"
+        "switch",
+        "delete"
       ]
     },
     "title": {

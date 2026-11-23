@@ -13,6 +13,14 @@
       "default": "",
       "type": "string"
     },
+    "removed": {
+      "default": "",
+      "type": "string"
+    },
+    "archive": {
+      "default": "",
+      "type": "string"
+    },
     "id": {
       "type": "string"
     },
@@ -44,6 +52,8 @@
     "ok",
     "created",
     "switched",
+    "removed",
+    "archive",
     "id",
     "dir",
     "firstChapter",

@@ -1,10 +1,13 @@
 /** 建书＝排一次「新书登记＋首章四件」的落盘计划（旧基线 `tools/viz_server.py:1084 _post_api_studio_book` 同口径）。
  *  使用时机：`POST /api/book` 的处理器（用例名 `writeBook`）。
- *  限制：纯函数（不碰盘）·`op` 只支持 `create`，`switch` 照旧回「切书需要每本书一个项目会话·这一版暂未开放」；
+ *  限制：纯函数（不碰盘）·`op` 只支持 `create`，`switch` 由处理器走另一条链（切书·P6）；
  *        书名不足 2 个字＝错（旧句「书名至少 2 个字」）；目录名＝把书名里的路径非法字符换成 `-`、截 40 字，
  *        取不出可用片段时退回 `book-<时刻>`；`id`＝`b-<片段>`；已登记过同一本书＝错（旧句「这本书的目录已存在（books/…）」·
- *        盘上已存在由处理器校同一句）；首章子件的形状与 `_guide` 行照旧基线一份不改。 */
-import type { BooksFile } from '@contracts';
+ *        盘上已存在由处理器校同一句）；首章子件的形状与 `_guide` 行照旧基线一份不改。
+ *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把九步建出来，
+ *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）。 */
+import type { BooksFile, FlowStep } from '@contracts';
+import { stepNames } from '@contracts';
 
 export interface BookCreatePlanInput {
     /** 书目登记件里原物（`readKindRaw`）。 */
@@ -13,6 +16,8 @@ export interface BookCreatePlanInput {
     readonly meta?: Record<string, unknown> | undefined;
     /** 退回目录名用的时刻（本地分钟精度·与旧基线 `now()` 同格式）。 */
     readonly at: string;
+    /** 九步模板＝当前书最近一份流程件的 `steps`（事务带 tid／title／owner·状态重置、证据清空）；空表＝只摆九步、不带事务。 */
+    readonly flowTemplate?: readonly FlowStep[] | undefined;
 }
 
 export interface BookSeed {
@@ -50,7 +55,7 @@ export function bookSlug(title: string, at: string): string {
 }
 
 /** 首章四件的形状（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）。 */
-function firstChapterSeeds(dir: string): BookSeed[] {
+function firstChapterSeeds(dir: string, flowTemplate: readonly FlowStep[], at: string): BookSeed[] {
     const base = `${dir}/章节创作`;
     return [
         {
@@ -101,10 +106,43 @@ function firstChapterSeeds(dir: string): BookSeed[] {
                 alerts: [],
             },
         },
+        { relPath: `${base}/${firstChapter}流程.json`, value: flowSeedValue(firstChapter, flowTemplate, at) },
     ];
 }
 
-/** 排一次建书：登记追加＋`cur` 指过去＋首章四件（落盘由处理器做）。 */
+/** 新章的流程件：九步与事务从模板拿（模板在盘上·代码不再写一份），状态一律回 `todo`、证据清空。
+ *  没模板时退到 `stepNames` 那九步不带事务——流程面还是摆得出九列，不至于报「取不到流程件」。 */
+function flowSeedValue(chapter: string, template: readonly FlowStep[], at: string): Record<string, unknown> {
+    const steps: readonly FlowStep[] =
+        template.length > 0
+            ? template
+            : stepNames.map((name, index) => ({ id: index + 1, name, state: 'todo' as const, tasks: [] }));
+    return {
+        [guideKey]:
+            '本章流程件：九步流程及其事务（steps 每步 tasks 带 tid／title／state／owner／evidence）、currentStep、archiveEight。写入方＝负责人（页面九步窗）。',
+        schemaVersion: 2,
+        chapter,
+        designState: true,
+        archived: false,
+        currentStep: 1,
+        steps: steps.map((step) => ({
+            id: step.id,
+            name: step.name,
+            state: 'todo',
+            tasks: step.tasks.map((task) => ({
+                tid: task.tid,
+                title: task.title,
+                state: 'todo',
+                owner: task.owner,
+                evidence: '',
+            })),
+        })),
+        archiveEight: [],
+        updatedAt: at,
+    };
+}
+
+/** 排一次建书：登记追加＋`cur` 指过去＋首章五件（落盘由处理器做）。 */
 export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
     const empty: BookCreatePlan = {
         error: '',
@@ -138,6 +176,6 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         slug,
         firstChapter,
         next: { ...input.current, cur: id, books: [...input.current.books, row] },
-        seeds: firstChapterSeeds(dir),
+        seeds: firstChapterSeeds(dir, input.flowTemplate ?? [], input.at),
     };
 }

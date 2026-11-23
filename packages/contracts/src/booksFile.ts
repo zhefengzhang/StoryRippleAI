@@ -41,12 +41,13 @@ export const booksSliceSchema = z.object({
 });
 export type BooksSlice = z.infer<typeof booksSliceSchema>;
 
-/** 建书／切书请求（旧基线 `POST /api/studio/book` 同口径：只页面同源·
- *  `create` 照旧排首章四件；`switch` 在新平台接了真切书（P6）：把 `cur` 指过去＋句柄按那一本的 `dir` 解析章级件。 */
+/** 建书／切书／删书请求（旧基线 `POST /api/studio/book` 同口径：只页面同源·
+ *  `create` 照旧排首章五件；`switch` 在新平台接了真切书（P6）：把 `cur` 指过去＋句柄按那一本的 `dir` 解析章级件；
+ *  `delete` ＝从登记里摘掉这一本＋整本目录归档进备份目录（不销毁·可撤销）。 */
 export const bookWriteRequestSchema = z.object({
-    op: z.enum(['create', 'switch']),
+    op: z.enum(['create', 'switch', 'delete']),
     title: z.string().default(''),
-    /** 切书的目标书 id（旧基线 `switchBook()` 带的那一个）。 */
+    /** 切书或删书的目标书 id（旧基线 `switchBook()` 带的那一个）。 */
     id: z.string().default(''),
     meta: z.record(z.string(), z.unknown()).optional(),
     /** 判 2：建书是往书目登记里追加·锁＝这份登记件的现值指纹（从 `GET /api/books` 的 `rev` 带回来）。 */
@@ -56,13 +57,17 @@ export const bookWriteRequestSchema = z.object({
 export type BookWriteRequest = z.infer<typeof bookWriteRequestSchema>;
 
 /** 建书结果：新建的书与落下的章件清单（备份与尝试次数同其余写回口）。
- *  切书那一笔：`switched`＝切到的书名（旧基线 `j.switched` 同位）·`created`／`seeded` 为空（没建新东西）·
- *  `dir`＝那一本的目录。 */
+ *  切书那一笔：`switched`＝切到的书名（旧基线 `j.switched` 同位）·`created`／`seeded` 为空（没建新东西）·`dir`＝那一本的目录。
+ *  删书那一笔：`removed`＝删掉的书名·`archive`＝整本目录归档到哪（可撤销的落点）。 */
 export const bookWriteResultSchema = z.object({
     ok: z.literal(true),
     created: z.string(),
     /** 切到的书名（切书才填·旧 `j.switched` 同位）。 */
     switched: z.string().default(''),
+    /** 删掉的书名（删书才填）。 */
+    removed: z.string().default(''),
+    /** 删书时整本目录归档到的相对路径（`tmp/备份/删除/<书目录>`）。 */
+    archive: z.string().default(''),
     id: z.string(),
     dir: z.string(),
     firstChapter: z.string(),
