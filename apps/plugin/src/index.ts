@@ -122,13 +122,13 @@ export function apply(ctx: CordisContext): void {
         } catch {
             /* 没 console 环境就算了 */
         }
-        breadcrumb('', '宿主半抛了：' + message);
+        breadcrumb(platformDir(), '宿主半抛了：' + message);
     }
 }
 
 function startService(ctx: CordisContext): void {
     breadcrumb(
-        '',
+        platformDir(),
         'apply 进来了（execPath=' + process.execPath + '·cwd=' + process.cwd() + '·hereDir=' + hereDir() + '）'
     );
     const info = (message: string): void => {
@@ -171,9 +171,11 @@ function startService(ctx: CordisContext): void {
     breadcrumb(platform, `apply 已跑（execPath=${process.execPath}·项目=${dir}·平台=${platform}·端口=${port}）`);
 
     const start = async (why: string): Promise<void> => {
-        if (await portAlive(port)) {
+        breadcrumb(platform, `start 进来了（因 ${why}）`);
+        const alive = await portAlive(port);
+        breadcrumb(platform, `探端口 ${port} → ${alive ? '有人应答' : '没人应答'}（因 ${why}）`);
+        if (alive) {
             info(`端口 ${port} 已有人应答（别处起过），不重复拉起`);
-            breadcrumb(platform, `端口 ${port} 已有人应答·不重复拉起（因 ${why}）`);
             return;
         }
         let fd: number | 'ignore' = 'ignore';
@@ -207,12 +209,23 @@ function startService(ctx: CordisContext): void {
         breadcrumb(platform, `已拉起 pid=${child.pid}·因 ${why}`);
     };
 
-    timers.push(setTimeout(() => void start('自动拉起'), 300));
+    timers.push(
+        setTimeout(() => {
+            breadcrumb(platform, '300 ms 定时器到点·进 start');
+            void start('自动拉起').catch((error: unknown) => {
+                breadcrumb(
+                    platform,
+                    'start 抛了：' + (error instanceof Error ? (error.stack ?? error.message) : String(error))
+                );
+            });
+        }, 300)
+    );
 
     // 心跳：每 45 秒探一次。服务在别处被杀／自己重启／换了端口都靠这一句补回来（只看子进程退出看不见）。
     let heartbeatBeats = 0;
     const heartbeat = setInterval(() => {
         void (async () => {
+            breadcrumb(platform, `心跳一跳（child=${child === null ? '无' : String(child.pid)}）`);
             if (child !== null) {
                 return;
             }
@@ -230,6 +243,7 @@ function startService(ctx: CordisContext): void {
 
     try {
         ctx?.effect?.(() => {
+            breadcrumb(platform, 'effect 收掉了：清定时器与心跳·child=' + (child === null ? '无' : String(child.pid)));
             try {
                 clearInterval(heartbeat);
             } catch {
