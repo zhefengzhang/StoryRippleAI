@@ -73,14 +73,24 @@ export interface PanelModule {
     unmount?(): void;
 }
 
-/** 给面板补顶栏归属：登记处一行搞定，面板文件不掺导航信息。 */
+/** 给面板补顶栏归属：登记处一行搞定，面板文件不掺导航信息。
+ *  不能用 `{ ...panel }` 复制：很多屏在 `mount()` 里给 `unmount` 赋值，
+ *  复制出来的那一份永远看不到它（壳只拿登记表里那一份），切屏时 `unmount()` 就不会调——
+ *  上一屏的抽屉与订阅全部留在页上。这里挂在原对象上做原型链，后续赋值看得见。 */
 export function place(panel: PanelModule, group: PanelGroup, desc?: string): PanelModule {
-    return desc === undefined ? { ...panel, group } : { ...panel, group, desc };
+    const placed = Object.create(panel) as { -readonly [K in keyof PanelModule]: PanelModule[K] };
+    placed.group = group;
+    if (desc !== undefined) {
+        placed.desc = desc;
+    }
+    return placed;
 }
 
-/** 把一屏从顶栏里摘下来（只留合成屏里的页签·深链照旧能进）。 */
+/** 把一屏从顶栏里摘下来（只留合成屏里的页签·深链照旧能进）。同上：不走复制，走原型链。 */
 export function hideFromNav(panel: PanelModule): PanelModule {
-    return { ...panel, navHidden: true };
+    const hidden = Object.create(panel) as { -readonly [K in keyof PanelModule]: PanelModule[K] };
+    hidden.navHidden = true;
+    return hidden;
 }
 
 /** 面板键位的一行：键与它在这屏干什么。 */

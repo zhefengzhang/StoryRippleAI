@@ -19,6 +19,7 @@ import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
+import { watchTopBarHeight } from '@ui/shell/topBarHeight';
 
 const registry = new PanelRegistry();
 
@@ -422,6 +423,8 @@ function wireKeys(): void {
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
+    // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
+    watchTopBarHeight();
     // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。
     // 「交给 AI」的投递出口在插件侧半（P5）·按钮置灰并在 hint 里写明原因。
     rail = createAiRail(ctx, {

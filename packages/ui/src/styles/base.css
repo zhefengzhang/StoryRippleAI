@@ -2,6 +2,13 @@
    口径：令牌与纸面在 styles/tokens.css（改主题只改那一件）·这里只用声明过的变量；
    不用框架；桌面 1440×900 为主，窄屏按列堆。 */
 
+/* 右侧抽屉（`.sheet`＝文档／资产卡／偏好三张）从顶栏下面起：旧基线写死 `top:0`，
+   而顶栏在 `legacy-1.css:40` 抬到 `z-index:70`（抽屉只有 45）——`.sh` 那一行标题与页签就被顶栏盖住按不到。
+   顶栏高走令牌 `--topbar-h`（默认 66px·壳起来后由 `shell/topBarHeight.ts` 量真高写回·顶栏换行也不会再压）。 */
+.sheet {
+    top: var(--topbar-h);
+}
+
 /* 阅读屏那一层：旧阅读页没有 `.panel` 卡片（`tools/web/99b-layer.js:5147` 直接把 `.rd-bar`/`.rd-panel`/`.rd-scroll` 摆进窗口），
    所以这一层只做高度传递，不带内边距与边框。 */
 .panel-read {

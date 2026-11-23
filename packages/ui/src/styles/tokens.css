@@ -57,6 +57,9 @@
     --r2: 7px;
     --r3: 11px;
 
+    /* 顶栏高（右侧抽屉从它下面起·不压在顶栏上）：默认值兜底·壳起来后由 `shell/topBarHeight.ts` 量到真高写回根元素 */
+    --topbar-h: 66px;
+
     /* 仓内样式件已在用的名字在这一层指向纸墨（不在别处另定一套值） */
     --surface: var(--layer);
     --surface-2: var(--layer2);

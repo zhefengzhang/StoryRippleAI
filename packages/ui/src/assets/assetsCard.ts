@@ -3,7 +3,7 @@
  *  五个页签照旧：阅读／编辑／账面／引用链／改动史。
  *  写回与删除不在这里：`POST /api/assetfile` 与 `POST /api/fileop` 还没迁（台账 §4 D），
  *  两个钮按旧 ink 层那句同样式报「服务端还没有这个写接口」；改动史走 `GET /api/history`（同样未迁）。
- *  限制：`.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`），这里只摆 DOM。 */
+ *  限制：`.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import type { AssetCardView, ProseSlice } from '@contracts';
 import { renderMarkdown } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -75,7 +75,6 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     path.id = 'acpath';
     head.append(title, path);
     const tabButtons = new Map<SheetTab, HTMLButtonElement>();
-    const footTabs = new Map<SheetTab, HTMLButtonElement>();
     for (const [tab, label] of tabLabels) {
         const b = button('act', label);
         b.dataset.atab = tab;
@@ -110,21 +109,6 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         document.createTextNode('（二次确认＋备份＋事件日志）')
     );
     foot.append(save, del, note);
-    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组）
-    for (const [tab, label] of tabLabels) {
-        const f = button('act', label);
-        f.id = `ac-t-${tab}`;
-        f.dataset.atab = tab;
-        f.addEventListener('click', () => paintTab(tab));
-        footTabs.set(tab, f);
-        foot.append(f);
-    }
-    // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
-    const footClose = button('act', '收起 ✕');
-    footClose.id = 'ac-close2';
-    footClose.style.marginLeft = '10px';
-    footClose.addEventListener('click', () => sheet.classList.remove('on'));
-    foot.append(footClose);
     sheet.append(handle, head, body, foot);
 
     let card: AssetCardView | null = null;
@@ -153,9 +137,6 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     function paintTab(tab: SheetTab): void {
         currentTab = tab;
         for (const [name, b] of tabButtons) {
-            b.classList.toggle('on', name === tab);
-        }
-        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';

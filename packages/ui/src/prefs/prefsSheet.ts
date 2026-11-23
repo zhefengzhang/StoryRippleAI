@@ -2,8 +2,7 @@
  *  `.sh`（节名＋件名＋阅读／编辑／改动史三个页签＋✕）／`.sb`（正文）／`.sf`（保存写回＋读数）。
  *  阅读页签＝这一节按块画（表格块一行一条 `.kv`、列表块一条一行 `.pftext` 行首带 `· `、其余走行内 `prefsCell`）；编辑页签＝左整份 JSON 右渲染（随输入重画·
  *  「JSON 合法 · N 节」／「JSON 有误：…」落 `.sf` 读数）；改动史走 `GET /api/history`（未迁·按旧 ink 层那句显性报）。
- *  关闭：旧基线只有 `.sh` 里那枚 ✕，实测两边都被顶栏（z 70·高 66px）盖住按不到（`#ps-close` 的中点落在 Aa 钮上），
- *  这里在底栏补一枚能按到的「收起 ✕」，并让 `Esc` 也能收（超出像素基线的一处可用性补置·负责人 2026-11-23 指）。
+ *  关闭：页签与 ✕ 在 `.sh` 里（旧基线位置）·顶栏不再盖住它（`base.css` 的 `.sheet{top:var(--topbar-h)}`）·`Esc` 也能收。
  *  限制：`.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`·`.prefs .pfld`/`.pftext` 见 `review.css`）。 */
 import type { PrefBlockView, PrefSectionView } from '@contracts';
 import { renderInline } from '@ui/common/markdown';
@@ -144,8 +143,6 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     });
     head.append(title, pathLabel);
     const tabButtons = new Map<PrefsTab, HTMLButtonElement>();
-    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组页签）。
-    const footTabs = new Map<PrefsTab, HTMLButtonElement>();
     const body = document.createElement('div');
     body.className = 'sb';
     body.id = 'ps-body';
@@ -159,13 +156,7 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     save.textContent = '保存写回';
     const msg = document.createElement('span');
     msg.id = 'ps-msg';
-    const footClose = document.createElement('button');
-    footClose.className = 'act';
-    footClose.type = 'button';
-    footClose.id = 'ps-close2';
-    footClose.style.marginLeft = '10px';
-    footClose.textContent = '收起 ✕';
-    foot.append(save, msg, footClose);
+    foot.append(save, msg);
     sheet.append(handle, head, body, foot);
 
     let current: PrefsTab = 'read';
@@ -194,17 +185,7 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
         b.addEventListener('click', () => paintTab(tab));
         tabButtons.set(tab, b);
         head.append(b);
-        const f = document.createElement('button');
-        f.className = 'act';
-        f.type = 'button';
-        f.id = `ps-t-${tab}`;
-        f.dataset.ptab = tab;
-        f.textContent = label;
-        f.addEventListener('click', () => paintTab(tab));
-        footTabs.set(tab, f);
-        foot.append(f);
     }
-    foot.append(footClose);
     const close = document.createElement('button');
     close.className = 'act';
     close.type = 'button';
@@ -214,7 +195,6 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     close.textContent = '✕';
     close.addEventListener('click', () => sheet.classList.remove('on'));
     head.append(close);
-    footClose.addEventListener('click', () => sheet.classList.remove('on'));
     save.onclick = () => {
         ctx.notify('服务端还没有「prefs」这个写接口 · 这一版先只读', 'warn');
     };
@@ -222,9 +202,6 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     function paintTab(tab: PrefsTab): void {
         current = tab;
         for (const [name, b] of tabButtons) {
-            b.classList.toggle('on', name === tab);
-        }
-        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';

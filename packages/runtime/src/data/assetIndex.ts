@@ -97,7 +97,8 @@ export function listAssetIndex(handle: ProjectHandle, filter: AssetFilter): Asse
             }
         }
     }
-    matched.sort();
+    // 不重排：旧基线 `platform_data.py:968` 就是按「库序（角色→种族→组织→场景→道具）× 区序（已入文→待入文→候选）× 区内文件名序」扫出来的序，
+    // 再按整条路径 `sort()` 会把中文码位序插进来（场景库排到角色库前），资产屏的卡片墙就跟旧窗对不上行。
     const rows: AssetIndexRow[] = [];
     for (let index = filter.offset; index < matched.length && rows.length < filter.limit; index += 1) {
         const rel = matched[index];

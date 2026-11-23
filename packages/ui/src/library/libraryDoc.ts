@@ -2,7 +2,7 @@
  *  `.sh`（文件名＋路径＋阅读／原文／编辑三个页签＋✕）／`.sb`（正文）／`.sf`（保存写回·删除这一节＋定位读数）。
  *  点组里一行（`.kv`）开的就是这一张，定位到那一行（阅读页签滚到 `[data-line]`·原文页签按行高滚）。
  *  限制：写回与删节（`POST /api/mdedit`／`POST /api/fileop`）未迁（台账 §4 D），两个钮按旧 ink 层那句同样式显性报「没有这个写接口」；
- *        `.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`），这里只摆 DOM。 */
+ *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import { renderMarkdown } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
 
@@ -55,7 +55,6 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     pathLabel.id = 'ds-path';
     head.append(title, pathLabel);
     const tabs = new Map<DocTab, HTMLButtonElement>();
-    const footTabs = new Map<DocTab, HTMLButtonElement>();
     for (const [tab, label] of [
         ['read', '阅读'],
         ['raw', '原文'],
@@ -94,25 +93,6 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         Object.assign(document.createElement('code'), { textContent: 'POST /api/fileop' })
     );
     foot.append(save, del, anchor, note);
-    // 页签条在两处：`.sh`（旧基线位置·实测被顶栏盖住按不到）与 `.sf`（能按到的同一组）
-    for (const [tab, label] of [
-        ['read', '阅读'],
-        ['raw', '原文'],
-        ['edit', '编辑'],
-    ] as const) {
-        const f = button('act', label);
-        f.id = `ds-t-${tab}`;
-        f.dataset.dtab = tab;
-        f.addEventListener('click', () => paintTab(tab));
-        footTabs.set(tab, f);
-        foot.append(f);
-    }
-    // 旧基线只有 `.sh` 里那枚 ✕（实测被顶栏 z 70·高 66px 盖住）·底栏补一枚能按到的收起钮
-    const footClose = button('act', '收起 ✕');
-    footClose.id = 'ds-close2';
-    footClose.style.marginLeft = '10px';
-    footClose.addEventListener('click', () => sheet.classList.remove('on'));
-    foot.append(footClose);
     sheet.append(handle, head, body, foot);
 
     let file: DocFile | null = null;
@@ -142,9 +122,6 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     function paintTab(tab: DocTab): void {
         current = tab;
         for (const [name, b] of tabs) {
-            b.classList.toggle('on', name === tab);
-        }
-        for (const [name, b] of footTabs) {
             b.classList.toggle('on', name === tab);
         }
         save.style.display = tab === 'edit' ? 'inline-block' : 'none';
