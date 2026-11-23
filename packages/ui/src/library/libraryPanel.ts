@@ -286,10 +286,16 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 if (del !== null) {
                     event.stopPropagation();
                     const key = del.dataset.key ?? del.dataset.path ?? '';
+                    const rowLine = Number((key.split('|')[1] ?? '') || '0');
                     if (armedDelete !== key) {
                         armedDelete = key;
-                        del.textContent = '确认删?';
-                        nextCtx.notify('删除要二次确认：写前备份 tmp/备份/·事件日志登记·可撤销', 'warn');
+                        // 文库切片的 `heads` 还不带行号（§6 第 4 条·负责人判先不处理）：这一行只能删整份·先把口径说清
+                        del.textContent = rowLine > 0 ? '确认删?' : '确认删整份?';
+                        nextCtx.notify(
+                            rowLine > 0
+                                ? '删除要二次确认：写前备份 tmp/备份/·事件日志登记·可撤销'
+                                : '删除要二次确认：这一行没有行号（文库 `heads` 还不带行号）·这一笔归档的是整份文件（可撤销）'
+                        );
                         return;
                     }
                     armedDelete = '';
