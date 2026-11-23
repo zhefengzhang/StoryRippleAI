@@ -412,7 +412,7 @@ export function createDeskPanel(): PanelModule {
                 pick: (name) => ctx?.chapter.set(name),
                 newChapter: () =>
                     ctx?.notify(
-                        '建章走「会话请求」屏（`?w=sessreq`）·旧版那一套发请求进会话的出口在插件侧半（P5）',
+                        '建章＝把请求交给创作会话（会话请求队列还在·旧「会话请求」那一屏已只删界面·投递出口在插件侧半 P5 没接）',
                         'info'
                     ),
             });

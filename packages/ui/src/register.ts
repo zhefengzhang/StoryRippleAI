@@ -3,8 +3,10 @@
  *  限制：这里只登记（含顶栏归属组、一句说明、要不要列在顶栏），不做任何业务；
  *        面板之间的通信只走切片与事件（兄弟功能域互不 import·`ci:arch` 判红）。
  *  顶栏口径（像素级对齐·负责人 m09720）：只列旧平台有的入口——工作台、阅读、创作事实▾（世界观／规则库／标准库／
- *  资产／伏笔／偏好）。旧平台没有的屏（验收台账／章况／状态／自检／骨架屏）按负责人 m11051 只删界面——
- *  切片与端点保留；批注／会话／会话请求／书目四屏待与旧子页面同批收（旧平台收在右侧常驻栏与书胶囊里）。
+ *  资产／伏笔／偏好）。旧平台没有的屏（验收台账／章况／状态／自检／骨架屏·还有书目与会话请求）按负责人 m11051
+ *  只删界面——切片与端点保留：建书在顶栏书胶囊的「新建作品」卡片里（`common/newBookCard.ts`），
+ *  建章／请落候选这类请求走会话请求队列（`common/sessReqQueue.ts`）；
+ *  批注／会话两屏待与旧子页面同批收（旧平台收在右侧常驻栏里）。
  *  九步流程窗按负责人 m12450 并进工作台第一面（页签序：创作流程｜骨架｜剧情｜正文）·不再单列一屏。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { hideFromNav, place } from '@ui/common/panelSlot';
@@ -13,12 +15,10 @@ import { createReadPanel } from '@ui/read/readPanel';
 import { createBeatsPanel } from '@ui/plot/beatsPanel';
 import { createProsePanel } from '@ui/body/prosePanel';
 import { createAssetsPanel } from '@ui/assets/assetsPanel';
-import { createBooksPanel } from '@ui/books/booksPanel';
 import { createPrefsPanel } from '@ui/prefs/prefsPanel';
 import { createForeshadowPanel } from '@ui/foreshadow/foreshadowPanel';
 import { createNotesPanel } from '@ui/notes/notesPanel';
 import { createSessionsPanel } from '@ui/sessions/sessionsPanel';
-import { createSessReqPanel } from '@ui/sessreq/sessReqPanel';
 import { createLibraryPanel } from '@ui/library/libraryPanel';
 
 export function registerPanels(registry: PanelRegistry): void {
@@ -51,6 +51,4 @@ export function registerPanels(registry: PanelRegistry): void {
     registry.add(place(createForeshadowPanel(), 'facts', '伏笔账·埋设与回收'));
     registry.add(place(createPrefsPanel(), 'facts', '负责人口味与判定'));
     registry.add(hideFromNav(place(createSessionsPanel(), 'affairs', '会话分区与绑定（旧平台收在右侧栏）')));
-    registry.add(hideFromNav(place(createSessReqPanel(), 'affairs', '交给会话的请求队列')));
-    registry.add(hideFromNav(place(createBooksPanel(), 'affairs', '书目登记与建书（旧平台是顶栏那颗书胶囊）')));
 }
