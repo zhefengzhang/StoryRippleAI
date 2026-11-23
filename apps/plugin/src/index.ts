@@ -22,6 +22,10 @@ const defaultPort = 8766;
 const probePath = '/api/health';
 const watchMs = 60_000;
 const maxRespawn = 2;
+/** 心跳：每 45 秒探一次端口。只看自己拉起的子进程退出不够——服务在别处被杀／手动重启／端口被抢都看不见（就是「标签里未连上」那一类）。 */
+const heartbeatMs = 45_000;
+/** 心跳补起的上限（防着端口被人一直抢着时反复抢）·到数就只报不试。 */
+const maxHeartbeatSpawn = 40;
 
 /** 这本书的项目根（数据件只读那一仓）：认 `项目.json`（新平台的句柄唯一根来源·缺它就是没这一本书）。 */
 function projectDir(): string {
@@ -56,6 +60,17 @@ function platformDir(): string {
         }
     }
     return '';
+}
+
+/** 留痕：宿主的 `ctx.logger` 落不进 `dsh-web.log`（量过），所以宿主半每一步都往平台仓 `tmp/插件宿主半.log` 追一行——现场能查、不靠猜。 */
+function breadcrumb(platform: string, text: string): void {
+    try {
+        const dir = path.join(platform, 'tmp');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.appendFileSync(path.join(dir, '插件宿主半.log'), new Date().toISOString() + ' ' + text + '\n');
+    } catch {
+        /* 落不下就算了·不拦正事 */
+    }
 }
 
 function portAlive(port: number, timeoutMs = 1500): Promise<boolean> {
@@ -118,10 +133,12 @@ export function apply(ctx: CordisContext): void {
     const port = Number(process.env.DSH_PLOTFLOW_PORT || defaultPort);
     const entry = path.join(platform, 'dist', 'server.mjs');
     const logFile = path.join(dir, 'tmp', '可视化服务.log');
+    breadcrumb(platform, `apply 已跑（execPath=${process.execPath}·项目=${dir}·平台=${platform}·端口=${port}）`);
 
     const start = async (why: string): Promise<void> => {
         if (await portAlive(port)) {
             info(`端口 ${port} 已有人应答（别处起过），不重复拉起`);
+            breadcrumb(platform, `端口 ${port} 已有人应答·不重复拉起（因 ${why}）`);
             return;
         }
         let fd: number | 'ignore' = 'ignore';
@@ -139,6 +156,7 @@ export function apply(ctx: CordisContext): void {
             child = spawn(process.execPath, args, { cwd: platform, stdio: ['ignore', fd, fd], windowsHide: true });
         } catch (error) {
             warn('起服务失败：' + (error instanceof Error ? error.message : String(error)));
+            breadcrumb(platform, `起服务失败：${error instanceof Error ? error.message : String(error)}`);
             return;
         }
         child.on('error', (error: Error) => warn('平台服务进程出错：' + (error?.message ?? error)));
@@ -151,12 +169,37 @@ export function apply(ctx: CordisContext): void {
             }
         });
         info(`已自动拉起平台服务 pid=${child.pid}·http://127.0.0.1:${port}/desk（日志 ${logFile}）`);
+        breadcrumb(platform, `已拉起 pid=${child.pid}·因 ${why}`);
     };
 
     timers.push(setTimeout(() => void start('自动拉起'), 300));
 
+    // 心跳：每 45 秒探一次。服务在别处被杀／自己重启／换了端口都靠这一句补回来（只看子进程退出看不见）。
+    let heartbeatBeats = 0;
+    const heartbeat = setInterval(() => {
+        void (async () => {
+            if (child !== null) {
+                return;
+            }
+            if (await portAlive(port)) {
+                return;
+            }
+            if (heartbeatBeats >= maxHeartbeatSpawn) {
+                return;
+            }
+            heartbeatBeats += 1;
+            breadcrumb(platform, `心跳：端口 ${port} 没人应答·补起 ${heartbeatBeats}/${maxHeartbeatSpawn}`);
+            await start('心跳补起 ' + heartbeatBeats + '/' + maxHeartbeatSpawn);
+        })();
+    }, heartbeatMs);
+
     try {
         ctx?.effect?.(() => {
+            try {
+                clearInterval(heartbeat);
+            } catch {
+                /* 已停 */
+            }
             for (const timer of timers) {
                 try {
                     clearTimeout(timer);
