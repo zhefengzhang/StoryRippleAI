@@ -1,10 +1,16 @@
-/** 伏笔屏＝伏笔账（md 表是本体）的行读与翻标记：一行一块，四态标记直接点或按 Space 轮转。
+/** 伏笔屏＝伏笔账（md 表是本体）的行读与翻标记：一行一条，行尾三个动作悬停才出。
+ *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:108-140`：`#body` 里一个 `.scroll`，每行 `.lrow`
+ *  （`data-fid`）＝左块 `.h`（编号 · 受控词 chip）＋`.q`（内容）＋`.c`（当前进度原样），右块 `.acts`
+ *  （翻状态／改条目／删除·`.act`·删除是 `.act.dan`·opacity 由 `legacy-2.css` 的悬停规则管）。
+ *  chip 的文案与配色判据照旧基线：旧基线把「埋设位置」列当状态列（`FORESH_RE` 四段通配），
+ *  chip 里显示的就是埋设位置、颜色按该列里的 ☑／◇ 选；写回侧按列位取「当前进度」（`foreshadowTable`），
+ *  两边不同源是旧基线读得歪、写不进去的根因，这里只把「读」照旧还原。
  *  口径：翻状态／改条目文本／删一行都只页面同源＋带那一行的指纹（409 走共用冲突提示条「已提醒过·仍要写入」）；
  *        服务端只改那一行、其余字节原样（写前备份），所以这里改一条不会把整份 md 重排。 */
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
 import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 
@@ -15,30 +21,46 @@ const stateLabels: Record<ForeshadowState, string> = {
     voided: '✗ 不作为伏笔',
 };
 
-const stateOrder: readonly ForeshadowState[] = ['open', 'advancing', 'closed', 'voided'];
+/** 旧基线 `drawForesh` 的轮转序（三态·`✗` 不在轮转里·认不出的从 ☐ 起）。 */
+const flipOrder: readonly ForeshadowState[] = ['open', 'advancing', 'closed'];
 
-function stateChipClass(state: ForeshadowState): string {
-    if (state === 'closed') {
-        return 'fo-chip chip-closed';
-    }
-    if (state === 'advancing') {
-        return 'fo-chip chip-advancing';
-    }
-    if (state === 'voided') {
-        return 'fo-chip chip-voided';
-    }
-    return 'fo-chip chip-open';
+function flipNext(state: ForeshadowState): ForeshadowState {
+    const index = flipOrder.indexOf(state);
+    return flipOrder[(index + 1) % flipOrder.length] ?? 'open';
 }
 
-function nextState(state: ForeshadowState): ForeshadowState {
-    const index = stateOrder.indexOf(state);
-    return stateOrder[(index + 1) % stateOrder.length] ?? 'open';
+/** chip 配色＝旧基线对「埋设位置」列的判据（☑ 绿／◇ 黄／其余待办红）。 */
+function chipClass(setup: string): string {
+    if (setup.includes('☑')) {
+        return 'chip ok';
+    }
+    if (setup.includes('◇')) {
+        return 'chip p';
+    }
+    return 'chip todo';
+}
+
+/** 一次就地编辑的把手（旧 `makeEditor`＋`mountEditor`＋`flipSave` 的对应件）。 */
+interface InlineEditor {
+    /** 收框并还原原文（不提交）。 */
+    quit(): void;
+    /** 提交当前值（与原文一样＝只收框）。 */
+    commit(): void;
+}
+
+/** 旧基线的行尾动作钮（`.act`·删除是 `.act dan`）：`onclick` 由调用侧赋值（旧 `flipSave` 换的就是它）。 */
+function actButton(label: string, className: string): HTMLButtonElement {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = className;
+    node.textContent = label;
+    return node;
 }
 
 export function createForeshadowPanel(): PanelModule {
     let slice: ForeshadowSlice | null = null;
-    let wantState: ForeshadowState | '' = '';
-    let word = '';
+    /** 屏上开着的框（一行只一个·换行重画时先收掉）。 */
+    let openEditor: InlineEditor | null = null;
 
     const panel: PanelModule = {
         // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`foresh`）·深链 `?w=foresh` 与旧版一致；切片名不改。
@@ -47,54 +69,18 @@ export function createForeshadowPanel(): PanelModule {
         slices: ['foreshadow'],
         writes: ['POST /api/foreshadow'],
         keymap: [
-            { keys: 'F', action: '焦点到过滤框' },
-            { keys: 'Space', action: '轮转焦点那一行的标记（☐→◇→☑→✗）' },
-            { keys: 'E', action: '改焦点那一行的条目文本' },
+            { keys: 'Space', action: '轮转焦点那一行的标记（☐→◇→☑→☐）' },
+            { keys: 'E', action: '改焦点那一行的条目文本（Enter 保存·Esc 取消）' },
             { keys: 'D', action: '删焦点那一行（两下才落盘）' },
         ],
 
         mount(host: HTMLElement, ctx: UiContext): void {
-            const wrap = el('div', 'panel-foreshadow');
-            const bar = el('div', 'panel-bar');
-            const stateBox = el('div', 'filter-group');
-            const search = document.createElement('input');
-            search.type = 'search';
-            search.className = 'fo-search';
-            search.placeholder = '按词筛（内容、埋设位置、进度、指向都算）';
-            const summary = el('span', 'panel-summary', '加载中…');
-            const failure = createFetchFailure('取不到伏笔账', () => void refresh());
-            bar.append(el('span', 'bar-label', '伏笔账'), stateBox, search, failure.node, summary);
+            const scroll = el('div', 'scroll');
+            host.append(scroll);
 
-            const body = el('div', 'fo-body');
-            wrap.append(bar, body);
-            host.append(wrap);
-
-            function chip(label: string, on: boolean, onPick: () => void, group: HTMLElement): void {
-                const button = el('button', on ? 'filter-chip active' : 'filter-chip', label);
-                button.setAttribute('type', 'button');
-                button.addEventListener('click', () => {
-                    onPick();
-                    paint();
-                });
-                group.append(button);
-            }
-
-            function paintChips(): void {
-                stateBox.replaceChildren();
-                chip('全部状态', wantState === '', () => (wantState = ''), stateBox);
-                for (const state of stateOrder) {
-                    chip(stateLabels[state], wantState === state, () => (wantState = state), stateBox);
-                }
-            }
-
-            function matches(row: ForeshadowRowView): boolean {
-                if (wantState !== '' && row.state !== wantState) {
-                    return false;
-                }
-                if (word === '') {
-                    return true;
-                }
-                return `${row.id} ${row.content} ${row.setup} ${row.progress} ${row.payoff}`.includes(word);
+            /** 旧基线 `catch` 那一支：整屏换成 `.empty` 一行报错（没有工具条可挂）。 */
+            function showFailure(message: string): void {
+                scroll.replaceChildren(el('div', 'empty', message));
             }
 
             async function submit(
@@ -111,118 +97,185 @@ export function createForeshadowPanel(): PanelModule {
                     });
                     const what =
                         input.op === 'status'
-                            ? stateLabels[input.state]
+                            ? `→ ${stateLabels[input.state]}（写回伏笔账 md）`
                             : input.op === 'text'
-                              ? '条目文本已改'
-                              : '这一行已从伏笔账里删掉';
-                    ctx.notify(`${row.id} ${what}·写回前已备份 ${result.backupRel === '' ? '无' : result.backupRel}`);
+                              ? '条目已写回（改前已备份）'
+                              : '已从伏笔账里删掉（改前已备份·事件已登记）';
+                    ctx.notify(`${row.id} ${what}${result.backupRel === '' ? '' : `·备份 ${result.backupRel}`}`);
                     await refresh();
                 } catch (error) {
                     handleWriteFailure(error, {
                         notify: (...args: Parameters<UiContext['notify']>) => ctx.notify(...args),
                         forceRetry: () => void submit(row, input, true),
                         reload: () => void refresh(),
-                        anchor: () => body,
+                        anchor: () => scroll,
                     });
                 }
             }
 
-            function renderRow(row: ForeshadowRowView): HTMLElement {
-                const card = el('div', 'fo-row');
-                card.tabIndex = 0;
-                card.dataset.fo = row.id;
-                const head = el('div', 'fo-head');
-                head.append(el('span', 'fo-id', row.id), el('span', stateChipClass(row.state), stateLabels[row.state]));
-                if (row.setup !== '') {
-                    head.append(el('span', 'fo-setup', `埋设 ${row.setup}`));
+            /** 把 `.q` 换成多行输入框（旧 `inlineEdit(host, f.text, true, …)`）；开框那个钮进「保存」。 */
+            function startEdit(row: ForeshadowRowView, card: HTMLElement, button: HTMLButtonElement): void {
+                if (openEditor !== null) {
+                    openEditor.quit();
                 }
-                const acts = el('div', 'fo-acts');
-                for (const state of stateOrder) {
-                    const button = el(
-                        'button',
-                        row.state === state ? 'act-btn act-on' : 'act-btn',
-                        stateLabels[state].slice(0, 1)
-                    );
-                    button.setAttribute('type', 'button');
-                    button.title = `把这一条标成「${stateLabels[state]}」（只改「当前进度」行首的标记字符·说明文字不动）`;
-                    button.addEventListener('click', () => void submit(row, { op: 'status', state }, false));
-                    acts.append(button);
-                }
-                head.append(acts);
-                card.append(head, el('div', 'fo-content', row.content));
-                if (row.progress !== '') {
-                    card.append(el('div', 'fo-progress', row.progress));
-                }
-                if (row.payoff !== '' && row.payoff !== '—') {
-                    card.append(el('div', 'fo-payoff', `回收指向 ${row.payoff}`));
-                }
-                attachRowKeys(card, row);
-                return card;
-            }
-
-            function editContent(row: ForeshadowRowView, card: HTMLElement): void {
-                if (card.querySelector('.fo-edit') !== null) {
+                const original = card.querySelector<HTMLElement>('.q');
+                if (original === null) {
                     return;
                 }
-                const box = el('div', 'fo-edit');
+                const oldValue = row.content;
                 const area = document.createElement('textarea');
-                area.className = 'fo-edit-area';
-                area.value = row.content;
-                const send = el('button', 'act-btn act-pri', '写回这一条的文本');
-                send.setAttribute('type', 'button');
-                const cancel = el('button', 'act-btn', '取消');
-                cancel.setAttribute('type', 'button');
-                send.addEventListener('click', () => {
-                    box.remove();
-                    void submit(row, { op: 'text', text: area.value }, false);
+                area.className = 'inl';
+                area.value = oldValue;
+                area.rows = Math.max(6, Math.min(14, (oldValue.split('\n').length + 1) * 2));
+                area.title = '就地改：Ctrl+Enter 保存、Esc 取消·点框外丢弃改动不保存（写回前自动备份）';
+
+                const label = button.textContent ?? '';
+                const tip = button.title;
+                const open = button.onclick;
+                button.textContent = '保存';
+                button.title = '保存这一行（写前自动备份）';
+                button.classList.add('pri');
+                button.dataset.edkeep = '1';
+
+                const restore = (): void => {
+                    if (openEditor === null) {
+                        return;
+                    }
+                    openEditor = null;
+                    document.removeEventListener('mousedown', onDown, true);
+                    button.textContent = label;
+                    button.title = tip;
+                    button.classList.remove('pri');
+                    delete button.dataset.edkeep;
+                    button.onclick = open;
+                    if (area.isConnected) {
+                        original.textContent = oldValue;
+                        area.replaceWith(original);
+                    }
+                };
+                const commit = (): void => {
+                    const value = area.value;
+                    restore();
+                    if (value.trim() === oldValue.trim()) {
+                        return;
+                    }
+                    if (value.trim() === '') {
+                        ctx.notify('条目文本不得清空', 'warn');
+                        return;
+                    }
+                    void submit(row, { op: 'text', text: value }, false);
+                };
+                /** 点框外＝丢弃改动并还原原文（旧 `mountEditor` 的 mousedown 捕获·点「保存」钮不算框外）。 */
+                const onDown = (event: MouseEvent): void => {
+                    const target = event.target;
+                    if (!(target instanceof Node)) {
+                        return;
+                    }
+                    if (area.contains(target)) {
+                        return;
+                    }
+                    if (target instanceof Element && target.closest('[data-edkeep]') !== null) {
+                        return;
+                    }
+                    restore();
+                };
+                area.addEventListener('keydown', (event: KeyboardEvent) => {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        restore();
+                        return;
+                    }
+                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                        event.preventDefault();
+                        commit();
+                    }
                 });
-                cancel.addEventListener('click', () => box.remove());
-                box.append(area, send, cancel);
-                card.append(box);
+                button.onclick = commit;
+                openEditor = { quit: restore, commit };
+                original.replaceWith(area);
                 area.focus();
+                try {
+                    area.setSelectionRange(0, area.value.length);
+                } catch {
+                    // 某些输入类型不支持选区·不影响这一屏。
+                }
+                area.scrollTop = 0;
+                document.addEventListener('mousedown', onDown, true);
             }
 
-            function removeRow(row: ForeshadowRowView, card: HTMLElement): void {
-                const armed = card.querySelector('.fo-armed');
-                if (armed === null) {
-                    const note = el('div', 'fo-armed', '再点一次 D 就从伏笔账里删掉这一行（写回前会先备份整份 md）');
-                    card.append(note);
+            /** 删除＝旧基线的同钮二次确认：第一下把钮变成「确认删?」，第二下才落盘。 */
+            function armDelete(button: HTMLButtonElement, row: ForeshadowRowView): void {
+                if (button.dataset.c2 !== '1') {
+                    button.dataset.c2 = '1';
+                    button.textContent = '确认删?';
+                    ctx.notify('删除要二次确认：写前备份·事件已登记·可撤销', 'warn');
                     return;
                 }
-                armed.remove();
                 void submit(row, { op: 'delete' }, false);
             }
 
-            function attachRowKeys(card: HTMLElement, row: ForeshadowRowView): void {
-                card.addEventListener('keydown', (event) => {
+            function renderRow(row: ForeshadowRowView): HTMLElement {
+                const card = el('div', 'lrow');
+                card.dataset.fid = row.id;
+                card.tabIndex = 0;
+                const block = el('div', null);
+                const head = el('div', 'h');
+                head.append(document.createTextNode(`${row.id} · `));
+                head.append(el('span', chipClass(row.setup), row.setup));
+                block.append(head, el('div', 'q', row.content), el('div', 'c', row.progress));
+                const acts = el('div', 'acts');
+                const flipBtn = actButton('翻状态', 'act');
+                flipBtn.title = '按 ☐→◇→☑→☐ 轮转这一行的标记（只改「当前进度」行首的标记字符·说明文字不动）';
+                flipBtn.onclick = () => void submit(row, { op: 'status', state: flipNext(row.state) }, false);
+                const editBtn = actButton('改条目', 'act');
+                editBtn.title = '就地改这一条的内容（Enter／Ctrl+Enter 保存·Esc 取消）';
+                // 旧 `flipSave` 换的是 `onclick`：这一行的开框与保存共用一个把手，赋值才换得掉。
+                editBtn.onclick = () => startEdit(row, card, editBtn);
+                const delBtn = actButton('删除', 'act dan');
+                delBtn.title = '删掉这一行（二次确认·写前备份）';
+                delBtn.onclick = () => armDelete(delBtn, row);
+                acts.append(flipBtn, editBtn, delBtn);
+                card.append(block, acts);
+                attachRowKeys(card, row, editBtn, delBtn);
+                return card;
+            }
+
+            function attachRowKeys(
+                card: HTMLElement,
+                row: ForeshadowRowView,
+                editBtn: HTMLButtonElement,
+                delBtn: HTMLButtonElement
+            ): void {
+                card.addEventListener('keydown', (event: KeyboardEvent) => {
+                    if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) {
+                        return;
+                    }
                     if (event.key === ' ') {
                         event.preventDefault();
-                        void submit(row, { op: 'status', state: nextState(row.state) }, false);
+                        void submit(row, { op: 'status', state: flipNext(row.state) }, false);
                         return;
                     }
                     if (event.key === 'e' || event.key === 'E') {
                         event.preventDefault();
-                        editContent(row, card);
+                        startEdit(row, card, editBtn);
                         return;
                     }
                     if (event.key === 'd' || event.key === 'D') {
                         event.preventDefault();
-                        removeRow(row, card);
+                        armDelete(delBtn, row);
                     }
                 });
             }
 
             function paint(): void {
-                paintChips();
                 if (slice === null) {
-                    body.replaceChildren();
                     return;
                 }
-                // 屏头读数（旧 `headFor()` 的 foresh 一项＝「条 N」）。
+                // 屏头读数＝旧 `00-core.js:208` 的「条 N」（id 照旧·面板自己填值）。
                 const statBox = ctx.statHost();
                 if (statBox !== null) {
-                    const pill = document.createElement('span');
-                    pill.className = 'pill';
+                    const pill = el('span', 'pill');
                     pill.append(document.createTextNode('条 '));
                     const num = document.createElement('b');
                     num.id = 'fcnt';
@@ -230,17 +283,17 @@ export function createForeshadowPanel(): PanelModule {
                     pill.append(num);
                     statBox.replaceChildren(pill);
                 }
-                const shown = slice.rows.filter(matches);
-                body.replaceChildren();
-                for (const row of shown) {
-                    body.append(renderRow(row));
+                if (openEditor !== null) {
+                    openEditor.quit();
                 }
-                if (shown.length === 0) {
-                    body.append(el('div', 'panel-empty', '没有符合这一组条件的伏笔行。'));
+                scroll.replaceChildren();
+                if (slice.rows.length === 0) {
+                    scroll.append(el('div', 'empty', '伏笔账里没有行（件在位但表里没有 `| F-N |` 这样的行）'));
+                    return;
                 }
-                summary.textContent = `${slice.file} · 行 ${slice.rows.length} · ☐ ${slice.open} · ◇ ${slice.advancing} · ☑ ${slice.closed} · ✗ ${slice.voided}${
-                    shown.length === slice.rows.length ? '' : ` · 屏上 ${shown.length}`
-                }${slice.skippedLines === 0 ? '' : ` · 列数不对跳过 ${slice.skippedLines} 行`} · 指纹 ${slice.rev}`;
+                for (const row of slice.rows) {
+                    scroll.append(renderRow(row));
+                }
             }
 
             async function refresh(): Promise<void> {
@@ -249,32 +302,30 @@ export function createForeshadowPanel(): PanelModule {
                         ctx.store.loadAs('foreshadow', { force: true }),
                         timeoutAfter(8000, '取伏笔账超时'),
                     ]);
-                    failure.clear();
                     paint();
                 } catch (error) {
-                    failure.show(error instanceof Error ? error.message : String(error));
+                    slice = null;
+                    showFailure(error instanceof Error ? error.message : String(error));
+                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
                 }
             }
 
-            search.addEventListener('input', () => {
-                word = search.value.trim();
-                paint();
-            });
-
             const onKey = (event: KeyboardEvent): void => {
-                if ((event.key === 'f' || event.key === 'F') && event.target === document.body) {
-                    event.preventDefault();
-                    search.focus();
+                if (event.key !== 'Escape' || openEditor === null) {
+                    return;
                 }
+                openEditor.quit();
             };
             document.addEventListener('keydown', onKey);
 
-            paint();
-            void refresh();
             const unsubscribe = ctx.store.subscribe('foreshadow', () => {
                 void refresh();
             });
+            void refresh();
             panel.unmount = () => {
+                if (openEditor !== null) {
+                    openEditor.quit();
+                }
                 unsubscribe();
                 document.removeEventListener('keydown', onKey);
             };
