@@ -1,12 +1,16 @@
 /** 偏好屏的抽屉＝旧平台 `#prefsheet` 那张 `.sheet`（骨架 `tools/platform_page.py:411-418`·行为 `tools/web/45-prefs.js:26-91`）：
  *  `.sh`（节名＋件名＋阅读／编辑／改动史三个页签＋✕）／`.sb`（正文）／`.sf`（保存写回＋读数）。
  *  阅读页签＝这一节按块画（表格块一行一条 `.kv`、列表块一条一行 `.pftext` 行首带 `· `、其余走行内 `prefsCell`）；编辑页签＝左整份 JSON 右渲染（随输入重画·
- *  「JSON 合法 · N 节」／「JSON 有误：…」落 `.sf` 读数）；改动史走 `GET /api/history`（未迁·按旧 ink 层那句显性报）。
+ *  「JSON 合法 · N 节」／「JSON 有误：…」落 `.sf` 读数）——左框改的就是件里原物（切片的 `raw`）·保存走按块写（每块带现值指纹）；
+ *  改动史走 `GET /api/history`（git 管字节史·旧基线同口径）。
  *  关闭：页签与 ✕ 在 `.sh` 里（旧基线位置）·顶栏不再盖住它（`base.css` 的 `.sheet{top:var(--topbar-h)}`）·`Esc` 也能收。
  *  限制：`.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`·`.prefs .pfld`/`.pftext` 见 `review.css`）。 */
-import type { PrefBlockView, PrefSectionView } from '@contracts';
+import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
+import { el } from '@ui/common/cells';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { renderInline } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
 import { makeResizable } from '@ui/common/sheetResize';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
@@ -29,7 +33,7 @@ function asTextArray(value: unknown): string[] {
 /** 编辑框里的 JSON 只用来预览：一块两种写法都认（切片的 `kind`·件里的 `t`），认不出的按 `other` 原样呈。 */
 function toBlock(raw: unknown): PrefBlockView {
     if (raw === null || typeof raw !== 'object') {
-        return { kind: 'other', text: scalarText(raw), head: [], rows: [], items: [] };
+        return { kind: 'other', text: scalarText(raw), head: [], rows: [], items: [], h: '' };
     }
     const fields = raw as Record<string, unknown>;
     const tag =
@@ -38,7 +42,7 @@ function toBlock(raw: unknown): PrefBlockView {
         tag === 'table' ? 'table' : tag === 'list' ? 'list' : tag === 'text' ? 'text' : 'other';
     const rows = Array.isArray(fields['rows']) ? fields['rows'].map((row: unknown) => asTextArray(row)) : [];
     const items = Array.isArray(fields['items']) ? asTextArray(fields['items']) : [];
-    return { kind, text: scalarText(fields['text']), head: asTextArray(fields['head']), rows, items };
+    return { kind, text: scalarText(fields['text']), head: asTextArray(fields['head']), rows, items, h: '' };
 }
 
 /** 编辑框里的一份 JSON → 节表（缺 `sections` 就报错·旧 `prefsTab('edit')` 同一句）。 */
@@ -117,16 +121,25 @@ function blockNode(block: PrefBlockView): HTMLElement {
     return text;
 }
 
+export interface PrefsFileRead {
+    /** 件里原物的文本（编辑页签改的就是这一份）。 */
+    raw: string;
+    /** 这份件的现值指纹（写回要带）。 */
+    rev: string;
+    /** 件在项目里的路径（改动史要拿它查）。 */
+    path: string;
+}
+
 export interface PrefsSheet {
     /** 挂进 `document.body` 的那张 `.sheet`（未开＝`display:none`）。 */
     readonly element: HTMLElement;
-    open(section: PrefSectionView, sections: readonly PrefSectionView[]): void;
+    open(section: PrefSectionView, sections: readonly PrefSectionView[], file: PrefsFileRead): void;
     close(): void;
     /** 拆屏用：摘掉自己的全局键位与节点。 */
     destroy(): void;
 }
 
-export function createPrefsSheet(ctx: UiContext): PrefsSheet {
+export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsSheet {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
     sheet.id = 'prefsheet';
@@ -164,6 +177,8 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     let current: PrefsTab = 'read';
     let section: PrefSectionView = { title: '', blocks: [] };
     let sections: readonly PrefSectionView[] = [];
+    let file: PrefsFileRead = { raw: '', rev: '', path: '章节创作偏好.json' };
+    let editArea: HTMLTextAreaElement | null = null;
 
     function resetMsg(): void {
         msg.replaceChildren();
@@ -197,8 +212,53 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
     close.textContent = '✕';
     close.addEventListener('click', () => sheet.classList.remove('on'));
     head.append(close);
+    /** 旧 `openPrefs` 里那枚保存钮：左框改的是件里原物·写回走按块（每块带自己的现值指纹）。 */
+    async function sendSave(force: boolean): Promise<void> {
+        if (editArea === null) {
+            return;
+        }
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(editArea.value);
+        } catch (error) {
+            ctx.notify(`JSON 有误，先修好再保存：${error instanceof Error ? error.message : String(error)}`, 'error');
+            return;
+        }
+        const incoming = (parsed as { sections?: unknown } | null)?.sections;
+        if (!Array.isArray(incoming)) {
+            ctx.notify('缺 sections 数组，不保存', 'warn');
+            return;
+        }
+        const blockRevs = sections.flatMap((one) => one.blocks.map((block) => block.h));
+        save.disabled = true;
+        try {
+            const out = await requestApi('POST /api/prefs', {
+                sections: incoming as PrefSection[],
+                blockRevs,
+                rev: file.rev,
+                ...(force ? { force: true } : {}),
+            });
+            ctx.notify(
+                `已写回 ${out.file}（${out.written === 0 ? '一个字都没变·没动盘' : `落了 ${out.written} 块·没动 ${out.skipped} 块`}${
+                    out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`
+                }）`
+            );
+            onSaved();
+            paintTab('read');
+        } catch (error) {
+            handleWriteFailure(error, {
+                notify: (message, level) => ctx.notify(message, level),
+                forceRetry: () => void sendSave(true),
+                reload: () => onSaved(),
+                anchor: () => sheet.querySelector('.sf'),
+            });
+        } finally {
+            save.disabled = false;
+        }
+    }
+
     save.onclick = () => {
-        ctx.notify('服务端还没有「prefs」这个写接口 · 这一版先只读', 'warn');
+        void sendSave(false);
     };
 
     function paintTab(tab: PrefsTab): void {
@@ -228,7 +288,8 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
             const area = document.createElement('textarea');
             area.id = 'ps-text';
             area.spellcheck = false;
-            area.value = `${JSON.stringify({ sections }, null, 2)}\n`;
+            area.value = file.raw;
+            editArea = area;
             const preview = document.createElement('div');
             preview.className = 'pv md';
             preview.id = 'ps-pv';
@@ -261,14 +322,35 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
             return;
         }
         title.textContent = '章节创作偏好.json · 改动史';
-        msg.textContent = 'git 管字节史；条目级改删事件记 可视化/事件/条目操作.jsonl';
+        msg.textContent = 'git 管字节史；条目级改删事件另记 可视化/事件/写回.jsonl';
         msg.style.color = '';
         const box = document.createElement('div');
         box.className = 'prefs';
         box.style.padding = 'var(--s4)';
         box.id = 'ps-hist';
-        box.textContent = '读不到改动史：服务端还没有「history」这个读接口 · 这一版先只读';
+        box.textContent = '读改动史…';
         body.append(box);
+        void loadHistory(box);
+    }
+
+    /** 旧 `45-prefs.js:57`：这一份的 git 改动史（`.kv` 一行一次提交）。 */
+    async function loadHistory(box: HTMLElement): Promise<void> {
+        try {
+            const out = await requestApi('GET /api/history', { path: file.path });
+            box.replaceChildren();
+            box.append(el('b', null, `git 改动史（最近 ${out.commits.length} 次）`));
+            if (out.commits.length === 0) {
+                box.append(el('div', 'empty', out.note === '' ? '这个文件还没有提交记录' : out.note));
+                return;
+            }
+            for (const commit of out.commits) {
+                const line = el('div', 'kv');
+                line.append(el('b', null, commit.hash), el('span', null, `${commit.date}\u3000${commit.subject}`));
+                box.append(line);
+            }
+        } catch (error) {
+            box.textContent = `读不到改动史：${error instanceof Error ? error.message : String(error)}`;
+        }
     }
 
     const onKey = (event: KeyboardEvent): void => {
@@ -280,9 +362,10 @@ export function createPrefsSheet(ctx: UiContext): PrefsSheet {
 
     return {
         element: sheet,
-        open(next: PrefSectionView, all: readonly PrefSectionView[]): void {
+        open(next: PrefSectionView, all: readonly PrefSectionView[], nextFile: PrefsFileRead): void {
             section = next;
             sections = all;
+            file = nextFile;
             sheet.classList.add('on');
             paintTab(current === 'hist' ? 'read' : current);
         },

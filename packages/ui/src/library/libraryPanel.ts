@@ -4,7 +4,7 @@
  *  组标题按旧 ink 层（`99b-layer.js:4801-4810`）收路径：只剩路径的标题整条收起（世界观那一屏），带路径 chip 的只摘 chip（规则库）。
  *  点一行开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
  *  三份的差别只有筛子与每份取多少标题行：world＝一份取 60 条、rules＝四份本体＋一份索引各 12 条、standards＝每份 6 条·一页 120 份带「加载更多」。
- *  限制：本期只读（写一份 md／删一节在台账 §4 D 待迁·要带实体指纹）；
+ *  限制：改一份 md／删一节接了真写回（`POST /api/mdedit`·锁＝这份 md 的现值指纹）；整份删除走 `POST /api/fileop`（归档不销毁）；
  *        清单走切片（`ctx.store.loadAs('library', { params })`）、单文不是切片走直调（C-03）；
  *        不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02）——面板自己取、自己订阅（C-01）。
  *  数据缺口（已提请负责人判）：切片的 `heads` 只有标题文本（≤40 条·不带行号、不带 `#` 前缀），
@@ -12,6 +12,7 @@
  *        这一版先把 `.kv` 的行号列留空、标题按现有文本画，等 `heads` 补上行号再一并对平。 */
 import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -204,15 +205,51 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         if (docSheet === null || path === '') {
             return;
         }
-        docSheet.open({ path, text: '' }, line);
+        docSheet.open({ path, text: '', rev: '' }, line);
         try {
             const file = await Promise.race([
                 requestApi('GET /api/libraryfile', { path }),
                 timeoutAfter(8000, '取这一份全文超时'),
             ]);
-            docSheet.open({ path: file.path, text: file.text }, line);
+            docSheet.open({ path: file.path, text: file.text, rev: file.rev }, line);
         } catch (error) {
-            docSheet.open({ path, text: `读不出来：${error instanceof Error ? error.message : String(error)}` }, line);
+            docSheet.open(
+                { path, text: `读不出来：${error instanceof Error ? error.message : String(error)}`, rev: '' },
+                line
+            );
+        }
+    }
+
+    /** 屏上那一排 🗑：带行号＝删那一节（`POST /api/mdedit` 的 section 模式·空 text）；不带＝归档整份（`POST /api/fileop`）。 */
+    async function deleteTarget(key: string): Promise<void> {
+        const [path = '', rawLine = ''] = key.split('|');
+        const line = Number(rawLine) || 0;
+        if (path === '') {
+            return;
+        }
+        try {
+            const file = await requestApi('GET /api/libraryfile', { path });
+            if (line > 0) {
+                const out = await requestApi('POST /api/mdedit', {
+                    path,
+                    mode: 'section',
+                    line,
+                    text: '',
+                    rev: file.rev,
+                });
+                ctx?.notify(`已删这一节（${out.path} 第 ${line} 行起·${out.sectionLines} 行·改前已备份）`);
+            } else {
+                const out = await requestApi('POST /api/fileop', { op: 'delete', path, rev: file.rev });
+                ctx?.notify(`这一份已归档（可撤销）：${out.archive}`);
+            }
+            await load(true);
+        } catch (error) {
+            handleWriteFailure(error, {
+                notify: (message, level) => ctx?.notify(message, level),
+                forceRetry: () => void deleteTarget(key),
+                reload: () => void load(true),
+                anchor: () => host,
+            });
         }
     }
 
@@ -221,11 +258,12 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         title: panelTitle,
         // 不把 `library` 写进这里：进屏就全库扫一遍不划算（C-02 同一口径）——面板自己取、自己订阅。
         slices: [],
+        writes: ['POST /api/mdedit', 'POST /api/fileop'],
 
         mount(nextHost: HTMLElement, nextCtx: UiContext) {
             host = nextHost;
             ctx = nextCtx;
-            // 旧 `createDocSheet` 需要一个 `UiContext`·这里补上（写回未迁·只用来显性报错）
+            // 旧 `createDocSheet` 要一个 `UiContext`·这里补上（写回与报错都走它那一侧的 `notify`）
             const docSheet = createDocSheet(nextCtx);
             openDocSheet = docSheet;
             host.append(failure.node, cols);
@@ -256,7 +294,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     }
                     armedDelete = '';
                     del.textContent = '🗑';
-                    nextCtx.notify('服务端还没有「mdedit」这个写接口 · 这一版先只读', 'warn');
+                    void deleteTarget(key);
                     return;
                 }
                 const row = target.closest<HTMLElement>('.kv') ?? target.closest<HTMLElement>('[data-open]');

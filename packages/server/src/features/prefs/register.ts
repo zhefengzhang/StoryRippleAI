@@ -1,19 +1,138 @@
-/** 偏好功能域＝偏好档的只读切片（`GET /api/prefs`）。
+/** 偏好功能域＝偏好档的只读切片与按块写回（`GET /api/prefs`、`POST /api/prefs`）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：本期只读——旧基线 `POST /api/prefs` 是**整文件重写**（`tools/viz_server.py:1348`·无实体指纹守卫·
- *        旧标签页一存就把别处改过的偏好盖掉），新平台要先定「按块写＋条目指纹」的形状再迁（计划 §九）；
- *        缺登记件由 `DataFileMissingError` 折成 404（旧基线同义：「章节创作偏好.json 不在位」）。 */
-import type { PrefsSlice } from '@contracts';
-import { assemblePrefsSlice } from '@runtime';
+ *  写回口径（判 2·旧基线 `tools/viz_server.py:1347` 是整文件重写无守卫·那条不搬）：
+ *        每一块各锁各的（块指纹＝件里原物那一块现算·读侧切片块视图上的 `h` 就是它·两侧同一处算）；
+ *        页面把编辑后的节与块交回来，端口只把真变了的那几块换下去·没动的块连字节都不改；
+ *        件级还有一道 `rev`（这份件的现值指纹）兜底：节本身有增删／改标题时只认这一道。
+ *  限制：缺登记件由 `DataFileMissingError` 折成 404（旧基线同义：「章节创作偏好.json 不在位」）；
+ *        切片上的 `raw`＝件里原物的文本（按件自己的 JSON 样式重排）·编辑页签改的就是这一份，不是界面投影。 */
+import {
+    prefsFileSchema,
+    prefsWriteRequestSchema,
+    slicesOfDataFile,
+    type PrefsSlice,
+    type PrefsWriteRequest,
+    type PrefsWriteResult,
+} from '@contracts';
+import { assemblePrefsSlice, atomicWriteLf, digest, planPrefsWrite, renderJson } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { ClientRequestError } from '@server/http/errors';
+import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 
-/** 偏好切片：节与块分形投影＋件指纹（只读·将来写回口拿它做 409）。 */
+/** 件里原物一次取齐（读侧与写侧都从这一处拿·判 2 那条「同源」靠的就是它）。 */
+async function readPrefsRaw(ctx: ServerContext): Promise<{
+    absPath: string;
+    relPath: string;
+    value: unknown;
+    style: Parameters<typeof renderJson>[1];
+}> {
+    return ctx.store.readKindRaw('prefs');
+}
+
+/** 偏好切片：节与块分形投影＋每块指纹＋件指纹（都按件里原物现算）。 */
 export async function prefsSlice(ctx: ServerContext): Promise<PrefsSlice> {
-    const read = await ctx.store.readKind('prefs');
-    return assemblePrefsSlice({ relPath: read.relPath, file: read.value });
+    const raw = await readPrefsRaw(ctx);
+    const parsed = prefsFileSchema.safeParse(raw.value);
+    if (!parsed.success) {
+        throw new ClientRequestError(
+            500,
+            `章节创作偏好.json 不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
+        );
+    }
+    return assemblePrefsSlice({
+        relPath: raw.relPath,
+        file: parsed.data,
+        rawFile: raw.value,
+        rawText: renderJson(raw.value, raw.style),
+    });
+}
+
+/** 按块写回偏好：只动真变了的那几块（旧那套整文件重写不搬）。 */
+export async function writePrefsBlocks(ctx: ServerContext, request: PrefsWriteRequest): Promise<PrefsWriteResult> {
+    const raw = await readPrefsRaw(ctx);
+    const parsed = prefsFileSchema.safeParse(raw.value);
+    if (!parsed.success) {
+        throw new ClientRequestError(500, '章节创作偏好.json 读不出结构·先修件再写');
+    }
+    const plan = planPrefsWrite({
+        current: parsed.data,
+        sections: request.sections,
+        blockRevs: request.blockRevs,
+        rev: request.rev,
+    });
+    if (plan.error !== '') {
+        throw new ClientRequestError(400, plan.error);
+    }
+    if (plan.conflict && !request.force) {
+        throw new ClientRequestError(409, `${plan.conflictLabel}在载入后又被别处改过——先重取再改，不盖别人的改动`, {
+            now: plan.nowHash,
+        });
+    }
+    const forced = guardRev(plan.conflictLabel, request.rev, plan.nowHash, request.force);
+    if (plan.file === null) {
+        throw new ClientRequestError(400, '这一笔没排下去');
+    }
+    const relPath = raw.relPath;
+    if (plan.written === 0) {
+        // 一个字都没变：不动盘（也不留一份跟自己一样的备份）。
+        return {
+            ok: true,
+            file: relPath,
+            written: 0,
+            skipped: plan.skipped,
+            sections: plan.file.sections.length,
+            rev: digest(raw.value),
+            attempts: 0,
+            backupRel: '',
+            forced: false,
+        };
+    }
+    const written = await atomicWriteLf(raw.absPath, renderJson(plan.file, raw.style), {
+        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
+        relForBackup: relPath,
+    });
+    void ctx.journal.append({
+        at: new Date().toISOString(),
+        route: 'POST /api/prefs',
+        ok: true,
+        status: 200,
+        relPath,
+        inputs: {
+            written: plan.written,
+            skipped: plan.skipped,
+            attempts: written.attempts,
+            ...(forced ? { force: 'rev-mismatch' } : {}),
+        },
+    });
+    for (const slice of slicesOfDataFile('prefs')) {
+        ctx.ring.publish({ slice, ids: [], kind: 'prefs', origin: 'self', at: Date.now() });
+    }
+    return {
+        ok: true,
+        file: relPath,
+        written: plan.written,
+        skipped: plan.skipped,
+        sections: plan.file.sections.length,
+        rev: digest(plan.file),
+        attempts: written.attempts,
+        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
+        forced,
+    };
+}
+
+function prefsWriteHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<PrefsWriteResult> {
+    const parsed = prefsWriteRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        throw new ClientRequestError(
+            400,
+            `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
+        );
+    }
+    return writePrefsBlocks(ctx, parsed.data);
 }
 
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/prefs', () => prefsSlice(ctx));
+    router.post('POST /api/prefs', (body) => prefsWriteHandler(ctx, body));
 }

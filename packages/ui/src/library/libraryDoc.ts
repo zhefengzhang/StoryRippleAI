@@ -1,17 +1,22 @@
 /** 文库的文档抽屉＝旧平台 `#docsheet` 那张 `.sheet`（骨架 `tools/platform_page.py:402-408`·行为 `tools/web/50-library-foresh-md.js:47-104`）：
  *  `.sh`（文件名＋路径＋阅读／原文／编辑三个页签＋✕）／`.sb`（正文）／`.sf`（保存写回·删除这一节＋定位读数）。
  *  点组里一行（`.kv`）开的就是这一张，定位到那一行（阅读页签滚到 `[data-line]`·原文页签按行高滚）。
- *  限制：写回与删节（`POST /api/mdedit`／`POST /api/fileop`）未迁（台账 §4 D），两个钮按旧 ink 层那句同样式显性报「没有这个写接口」；
+ *  限制：写回走 `POST /api/mdedit`（锁＝这份 md 的现值指纹·编辑页签整份换·就地改只换那一节的行·空 text＝删这一节）；
+ *        整份删除走 `POST /api/fileop`（在屏上那一排 ✎／🗑 那一侧）；
  *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { renderMarkdown } from '@ui/common/markdown';
-import { makeResizable } from '@ui/common/sheetResize';
 import type { UiContext } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
+import { makeResizable } from '@ui/common/sheetResize';
 
 type DocTab = 'read' | 'raw' | 'edit';
 
 export interface DocFile {
     readonly path: string;
     readonly text: string;
+    /** 这一份的现值指纹（写回要带·`GET /api/libraryfile` 给的 `rev`）。 */
+    readonly rev: string;
 }
 
 export interface DocSheet {
@@ -101,9 +106,62 @@ export function createDocSheet(ctx: UiContext): DocSheet {
     let line = 0;
     let current: DocTab = 'read';
     let armed = false;
+    let editArea: HTMLTextAreaElement | null = null;
+
+    /** 旧 `docTab('edit')` 那枚保存钮：整份换（写回走 `POST /api/mdedit`·带这份的现值指纹）。 */
+    async function sendEdit(mode: 'file' | 'section', text: string, at: number, force: boolean): Promise<boolean> {
+        const path = file?.path ?? '';
+        if (path === '') {
+            return false;
+        }
+        try {
+            const out = await requestApi('POST /api/mdedit', {
+                path,
+                mode,
+                ...(at > 0 ? { line: at } : {}),
+                text,
+                rev: file?.rev ?? '',
+                ...(force ? { force: true } : {}),
+            });
+            ctx.notify(
+                mode === 'section'
+                    ? `这一节已写回 ${out.path}（${out.sectionLines} 行·改前已备份 ${out.backupRel === '' ? '无' : out.backupRel}）`
+                    : `已写回 ${out.path}（改前已备份 ${out.backupRel === '' ? '无' : out.backupRel}）`
+            );
+            await reloadFile();
+            return true;
+        } catch (error) {
+            handleWriteFailure(error, {
+                notify: (message, level) => ctx.notify(message, level),
+                forceRetry: () => void sendEdit(mode, text, at, true),
+                reload: () => void reloadFile(),
+                anchor: () => sheet.querySelector('.sf'),
+            });
+            return false;
+        }
+    }
+
+    /** 写回之后重取这一份（屏与抽屉都跟着新内容走·不留一份旧副本在页上）。 */
+    async function reloadFile(): Promise<void> {
+        const path = file?.path ?? '';
+        if (path === '') {
+            return;
+        }
+        try {
+            const next = await requestApi('GET /api/libraryfile', { path });
+            file = { path: next.path, text: next.text, rev: next.rev };
+            paintTab(current);
+        } catch (error) {
+            ctx.notify(`重取这一份失败：${error instanceof Error ? error.message : String(error)}`, 'error');
+        }
+    }
 
     save.onclick = () => {
-        ctx.notify('服务端还没有「mdedit」这个写接口 · 这一版先只读', 'warn');
+        if (editArea === null) {
+            ctx.notify('先在「编辑」页签里改', 'warn');
+            return;
+        }
+        void sendEdit('file', editArea.value, 0, false);
     };
     del.onclick = () => {
         if (line === 0) {
@@ -118,11 +176,17 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         }
         armed = false;
         del.textContent = '删除这一节';
-        ctx.notify('服务端还没有「fileop」这个写接口 · 这一版先只读', 'warn');
+        // 删这一节＝空 text 的 section 写回（端口切行·不是页面拼整份）
+        void sendEdit('section', '', line, false).then((ok) => {
+            if (ok) {
+                sheet.classList.remove('on');
+            }
+        });
     };
 
     function paintTab(tab: DocTab): void {
         current = tab;
+        editArea = null;
         for (const [name, b] of tabs) {
             b.classList.toggle('on', name === tab);
         }
@@ -173,6 +237,7 @@ export function createDocSheet(ctx: UiContext): DocSheet {
         const area = document.createElement('textarea');
         area.id = 'ds-text';
         area.value = text;
+        editArea = area;
         const preview = div('pv md');
         renderMarkdown(preview, text);
         area.addEventListener('input', () => {
@@ -223,8 +288,12 @@ export function createDocSheet(ctx: UiContext): DocSheet {
             }
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
-                detach();
-                ctx.notify('服务端还没有「mdedit」这个写接口 · 这一版先只读', 'warn');
+                // 旧 `editSection` 的保存：只换那一节的源行（写成功才收框·失败留着改）
+                void sendEdit('section', area.value, sectionLine, false).then((ok) => {
+                    if (ok) {
+                        detach();
+                    }
+                });
             }
         });
         document.addEventListener('mousedown', onDown, true);

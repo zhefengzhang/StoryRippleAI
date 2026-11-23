@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "op": {
+      "type": "string",
+      "const": "delete"
+    },
+    "path": {
+      "type": "string"
+    },
+    "archive": {
+      "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "op",
+    "path",
+    "archive",
+    "forced"
+  ],
+  "additionalProperties": false
+}

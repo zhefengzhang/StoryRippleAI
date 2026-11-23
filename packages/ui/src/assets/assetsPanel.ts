@@ -4,10 +4,12 @@
  *  点卡开的是旧那张 `#acard` 抽屉（`assetsCard.ts`），不是屏内的一栏读窗。
  *  限制：清单走切片（`ctx.store.loadAs('assets', { params })`·每页 300·滚到底续取），卡面全文走直调（C-03）；
  *        不把 `assets` 写进面板 `slices`（否则每次进屏先扫 1,636 份·C-02）——面板自己取、自己订阅（C-01）；
- *        写回与删档（`POST /api/assetfile`／`POST /api/fileop`）未迁（台账 §4 D），抽屉里按旧口径显性报「没有这个写接口」。 */
+ *        写回与删档接了真口：保存走 `POST /api/assetfile`（抽屉里）·删除走 `POST /api/fileop`（归档不销毁·已入文区不得删）。 */
 import { isAssetArea, isAssetLib, type AssetIndexRow, type AssetListSlice } from '@contracts';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
 import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
 import { createAssetSheet } from '@ui/assets/assetsCard';
 
@@ -24,6 +26,7 @@ const panel: PanelModule = {
     id: 'assets',
     title: '资产',
     slices: [],
+    writes: ['POST /api/assetfile', 'POST /api/fileop'],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         let lib = '';
@@ -47,7 +50,7 @@ const panel: PanelModule = {
         srcbar.append(failure.node, info);
 
         const grid = createAssetGrid(list, () => view);
-        const sheet = createAssetSheet(ctx);
+        const sheet = createAssetSheet(ctx, () => void load(false));
         document.body.append(sheet.element);
 
         // 屏头两枚胶囊＝旧 `00-core.js:207`（档 N／视图）·面板自己填值。
@@ -217,7 +220,7 @@ const panel: PanelModule = {
                 }
                 armedDelete = '';
                 del.textContent = '🗑';
-                ctx.notify('服务端还没有「fileop」这个写接口 · 这一版先只读', 'warn');
+                void deleteAsset(path);
                 return;
             }
             const card = target.closest<HTMLElement>('[data-apath]');
@@ -231,6 +234,28 @@ const panel: PanelModule = {
                     : (path.split('/').pop() ?? path);
             sheet.open(path, name);
         });
+
+        /** 屏上那一排 🗑：先取这一张的现值指纹再归档（旧 `assetDelete` 同口径）。 */
+        async function deleteAsset(path: string, force: boolean = false): Promise<void> {
+            try {
+                const card = await requestApi('GET /api/asset', { path });
+                const out = await requestApi('POST /api/fileop', {
+                    op: 'delete',
+                    path,
+                    rev: card.rev,
+                    ...(force ? { force: true } : {}),
+                });
+                ctx.notify(`这张卡已归档（可撤销）：${out.archive}`);
+                await load(false);
+            } catch (error) {
+                handleWriteFailure(error, {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () => void deleteAsset(path, true),
+                    reload: () => void load(false),
+                    anchor: () => list,
+                });
+            }
+        }
 
         paintChips();
         host.append(srcbar, list);

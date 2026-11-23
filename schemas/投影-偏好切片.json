@@ -68,6 +68,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "h": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -75,7 +78,8 @@
                 "text",
                 "head",
                 "rows",
-                "items"
+                "items",
+                "h"
               ],
               "additionalProperties": false
             }
@@ -93,6 +97,9 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "raw": {
+      "type": "string"
+    },
     "rev": {
       "type": "string"
     }
@@ -104,6 +111,7 @@
     "schemaVersion",
     "sections",
     "blockCount",
+    "raw",
     "rev"
   ],
   "additionalProperties": false

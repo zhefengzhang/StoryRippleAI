@@ -32,13 +32,15 @@ export const prefsFileSchema = z.looseObject({
 });
 export type PrefsFile = z.infer<typeof prefsFileSchema>;
 
-/** 偏好面的一块（投影后的形态：文字块给 `text`，表格块给 `head`/`rows`，列表块给 `items`，都不认识时给原文）。 */
+/** 偏好面的一块（投影后的形态：文字块给 `text`，表格块给 `head`/`rows`，列表块给 `items`，都不认识时给原文）。
+ *  `h`＝这一块在件里的原物指纹（写回时逐块带的锁·与写侧现算同一基准）。 */
 export const prefBlockViewSchema = z.object({
     kind: z.enum(['text', 'table', 'list', 'other']),
     text: z.string(),
     head: z.array(z.string()),
     rows: z.array(z.array(z.string())),
     items: z.array(z.string()),
+    h: z.string(),
 });
 export type PrefBlockView = z.infer<typeof prefBlockViewSchema>;
 
@@ -49,7 +51,7 @@ export const prefSectionViewSchema = z.object({
 });
 export type PrefSectionView = z.infer<typeof prefSectionViewSchema>;
 
-/** 切片 `prefs` 的投影形状（这一屏本期只读）。 */
+/** 切片 `prefs` 的投影形状。`raw`＝件里原物的文本（编辑页签改的就是这一份·不是投影）。 */
 export const prefsSliceSchema = z.object({
     file: z.string(),
     role: z.string(),
@@ -57,6 +59,7 @@ export const prefsSliceSchema = z.object({
     schemaVersion: z.number().int().nullable(),
     sections: z.array(prefSectionViewSchema),
     blockCount: z.number().int().nonnegative(),
+    raw: z.string(),
     rev: z.string(),
 });
 export type PrefsSlice = z.infer<typeof prefsSliceSchema>;

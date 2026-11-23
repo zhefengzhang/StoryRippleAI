@@ -5,15 +5,16 @@
  *  限制：只登记「新平台已实现」的端点——旧 Python 基线的 48 条是移植清单（`可视化/契约/endpoints.json`），
  *        迁一条在这里加一条，不留纸面契约与实现脱节的空档；
  *        路由键（`GET /api/health`）是数据不是标识符，所以写成行的 `key` 字段、不写成对象键（命名基线只管标识符）；
- *        表体分两份登记（`apiSystemRows`＝平台底座与跨章、`apiChapterRows`＝按章切片与写回），
- *        这里只拼表与派生——中心文件不随端点增长（§十七 1·H11）。 */
+ *        表体分三份登记（`apiSystemRows`＝平台底座与跨章、`apiChapterRows`＝按章切片与写回、
+ *        `apiFactsRows`＝创作事实那几屏的写回口与改动史），这里只拼表与派生——中心文件不随端点增长（§十七 1·H11）。 */
 import { z } from 'zod';
 import { apiChapterRows } from './apiChapterRows';
+import { apiFactsRows } from './apiFactsRows';
 import { apiSystemRows } from './apiSystemRows';
 import type { EndpointScope, SliceRouteRow } from './apiViews';
 import type { SliceKey } from './slices';
 
-const apiRows = [...apiSystemRows, ...apiChapterRows];
+const apiRows = [...apiSystemRows, ...apiChapterRows, ...apiFactsRows];
 
 export type ApiRouteKey = (typeof apiRows)[number]['key'];
 type ApiRowOf<K extends ApiRouteKey> = Extract<(typeof apiRows)[number], { key: K }>;

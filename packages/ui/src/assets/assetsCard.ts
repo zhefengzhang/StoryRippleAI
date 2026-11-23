@@ -1,11 +1,12 @@
 /** 资产卡抽屉＝旧平台 `#acard` 那张 `.sheet`（`tools/platform_page.py:395-401` 的骨架＋`30-assets.js:138-204` 的行为）：
  *  右侧固定栏，`.sh`（标题＋路径＋五个页签＋✕）／`.sb`（正文）／`.sf`（写回与删除＋口径注）。
  *  五个页签照旧：阅读／编辑／账面／引用链／改动史。
- *  写回与删除不在这里：`POST /api/assetfile` 与 `POST /api/fileop` 还没迁（台账 §4 D），
- *  两个钮按旧 ink 层那句同样式报「服务端还没有这个写接口」；改动史走 `GET /api/history`（同样未迁）。
+ *  写回与删除接真了：保存走 `POST /api/assetfile`（锁＝这张卡的全文指纹·旧基线那件一件一实体）·删除走
+ *  `POST /api/fileop`（二次确认＋归档到备份目录下的 删除/＋引用未闭合会拦住）·改动史走 `GET /api/history`。
  *  限制：`.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import type { AssetCardView, ProseSlice } from '@contracts';
 import { renderMarkdown } from '@ui/common/markdown';
+import { loadCardHistory, wireAssetCardWrites } from '@ui/assets/assetsCardWrites';
 import type { UiContext } from '@ui/common/panelSlot';
 import { makeResizable } from '@ui/common/sheetResize';
 import { requestApi } from '@ui/common/requestApi';
@@ -61,7 +62,7 @@ export interface AssetSheet {
     destroy(): void;
 }
 
-export function createAssetSheet(ctx: UiContext): AssetSheet {
+export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSheet {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
     sheet.id = 'acard';
@@ -116,25 +117,18 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
     let card: AssetCardView | null = null;
     let currentTab: SheetTab = 'read';
 
-    const notMigrated = (route: string): void => {
-        ctx.notify(`服务端还没有「${route}」这个写接口 · 这一版先只读`, 'warn');
-    };
-
-    save.onclick = () => {
-        notMigrated('assetfile');
-    };
-    let armed = false;
-    del.onclick = () => {
-        if (!armed) {
-            armed = true;
-            del.textContent = '确认删除这张卡?';
-            ctx.notify('删除要二次确认：写前归档 tmp/备份/删除/·引用未闭合会拦住', 'warn');
-            return;
-        }
-        armed = false;
-        del.textContent = '删除这张卡';
-        notMigrated('fileop');
-    };
+    /** 保存与删除两枚钮（写回与 409 处置在 `assets/assetsCardWrites.ts`）。 */
+    wireAssetCardWrites({
+        ctx,
+        sheet,
+        body,
+        save,
+        del,
+        card: () => card,
+        reopen: (cardPath, name) => openCard(cardPath, name),
+        onChanged,
+        close: () => sheet.classList.remove('on'),
+    });
 
     function paintTab(tab: SheetTab): void {
         currentTab = tab;
@@ -241,7 +235,7 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         box.style.lineHeight = '1.9';
         box.textContent = '读改动史…';
         body.append(box);
-        box.textContent = '读不到改动史：服务端还没有「history」这个读接口 · 这一版先只读';
+        void loadCardHistory({ ctx }, box, card === null ? '' : card.path);
     }
 
     async function loadRefs(name: string, box: HTMLElement): Promise<void> {
@@ -278,6 +272,25 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
         path.textContent = cardPath;
     }
 
+    /** 点开一张卡：先把旧的呈着，取了全文再重画（与旧版同一顺序）。 */
+    function openCard(cardPath: string, name: string, tab?: SheetTab): void {
+        sheet.classList.add('on');
+        paintHead(name, cardPath);
+        body.replaceChildren(div('empty', '读全文中…'));
+        paintTab(tab ?? 'read');
+        void (async (): Promise<void> => {
+            try {
+                card = await requestApi('GET /api/asset', { path: cardPath });
+                if (sheet.classList.contains('on')) {
+                    paintTab(currentTab);
+                }
+            } catch (error) {
+                card = null;
+                body.replaceChildren(div('empty', `读不出：${error instanceof Error ? error.message : String(error)}`));
+            }
+        })();
+    }
+
     const onKey = (event: KeyboardEvent): void => {
         if (event.key === 'Escape' && sheet.classList.contains('on')) {
             sheet.classList.remove('on');
@@ -287,25 +300,7 @@ export function createAssetSheet(ctx: UiContext): AssetSheet {
 
     return {
         element: sheet,
-        open(cardPath: string, name: string, tab?: SheetTab): void {
-            sheet.classList.add('on');
-            paintHead(name, cardPath);
-            body.replaceChildren(div('empty', '读全文中…'));
-            paintTab(tab ?? 'read');
-            void (async (): Promise<void> => {
-                try {
-                    card = await requestApi('GET /api/asset', { path: cardPath });
-                    if (sheet.classList.contains('on')) {
-                        paintTab(currentTab);
-                    }
-                } catch (error) {
-                    card = null;
-                    body.replaceChildren(
-                        div('empty', `读不出：${error instanceof Error ? error.message : String(error)}`)
-                    );
-                }
-            })();
-        },
+        open: openCard,
         close(): void {
             sheet.classList.remove('on');
         },

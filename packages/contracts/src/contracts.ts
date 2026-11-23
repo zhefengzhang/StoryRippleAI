@@ -22,6 +22,7 @@ export * from './sessreqFile';
 export * from './assetFile';
 export * from './foreshadowFile';
 export * from './libraryFile';
+export * from './factsWrites';
 export * from './project';
 export * from './apiViews';
 export * from './chapterStatus';

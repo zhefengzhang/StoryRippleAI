@@ -2,7 +2,7 @@
  *  `#body` 里一个 `.cols.prefs`，每节一张 `.panel.pcard`（`.pch`＝序号徽标＋节名＋条数 chip／`.pcb`＝前四行预览＋`… 共 N 条`／`.pcf`＝「点开看全文 ›」），
  *  点卡开抽屉（`prefsSheet.ts`）。屏头两枚胶囊＝旧 `00-core.js:209` 的「节 N」与「条 M」（M＝各节条目数之和：表格按行、文字按一块一条）。
  *  序号与节名照旧基线的拆法：`^([一二三四五六七八九十]+)、\s*(.*)$`，拆不出就用序号。
- *  限制：本期只读——旧基线 `POST /api/prefs` 是整文件重写、没有实体指纹守卫，未迁（台账 §4 D）。
+ *  限制：写回接了真口：`POST /api/prefs` 按块写（每块各带现值指纹·旧基线那套整文件重写不搬·台账 §4 D 那一条已落）。
  *  数据口径：`t:'list'` 的块现在走切片的 `kind:'list'` ＋ `items`（台账 §6 第 5 条·负责人已批）——
  *  九节里两节是 list（造物纪律 11 条、梗概与台本写法纪律 10 条），卡面预览与「条 M」靠它们才对得上旧基线的 185。 */
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
@@ -88,9 +88,10 @@ export function createPrefsPanel(): PanelModule {
         id: 'prefs',
         title: '偏好',
         slices: ['prefs'],
+        writes: ['POST /api/prefs'],
 
         mount(host: HTMLElement, ctx: UiContext): void {
-            const sheet = createPrefsSheet(ctx);
+            const sheet = createPrefsSheet(ctx, () => void refresh());
             document.body.append(sheet.element);
 
             function paint(): void {
@@ -123,8 +124,9 @@ export function createPrefsPanel(): PanelModule {
                 }
                 const cols = document.createElement('div');
                 cols.className = 'cols prefs';
+                const file = { raw: slice.raw, rev: slice.rev, path: slice.file };
                 slice.sections.forEach((section, index) => {
-                    cols.append(cardNode(section, index, () => sheet.open(section, slice?.sections ?? [])));
+                    cols.append(cardNode(section, index, () => sheet.open(section, slice?.sections ?? [], file)));
                 });
                 host.append(cols);
             }
