@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 export const prefBlockSchema = z.looseObject({
-    /** 块类型（真件里是 `t`：`text`／`table`·不认识的值原样留）。
+    /** 块类型（真件里是 `t`：`text`／`table`／`list`·不认识的值原样留）。
      *  旧基线 `tools/viz_server.py:621 _get_api_prefs` 不读这一项，页面按 `t` 分形态画（`tools/web/45-prefs.js`）。 */
     t: z.string().default(''),
     /** `t: 'text'` 的正文（markdown 风味：`**粗**`、`> 引用`·原样保留）。 */
@@ -12,6 +12,8 @@ export const prefBlockSchema = z.looseObject({
     /** `t: 'table'` 的表头与行（单元格只校到标量·不猜含义）。 */
     head: z.array(z.unknown()).optional(),
     rows: z.array(z.array(z.unknown())).optional(),
+    /** `t: 'list'` 的条目行（旧 `prefsBlockHtml` 逐条画成 `.pftext`）。 */
+    items: z.array(z.unknown()).optional(),
 });
 export type PrefBlock = z.infer<typeof prefBlockSchema>;
 
@@ -30,12 +32,13 @@ export const prefsFileSchema = z.looseObject({
 });
 export type PrefsFile = z.infer<typeof prefsFileSchema>;
 
-/** 偏好面的一块（投影后的形态：文字块给 `text`，表格块给 `head`/`rows`，都不认识时给原文）。 */
+/** 偏好面的一块（投影后的形态：文字块给 `text`，表格块给 `head`/`rows`，列表块给 `items`，都不认识时给原文）。 */
 export const prefBlockViewSchema = z.object({
-    kind: z.enum(['text', 'table', 'other']),
+    kind: z.enum(['text', 'table', 'list', 'other']),
     text: z.string(),
     head: z.array(z.string()),
     rows: z.array(z.array(z.string())),
+    items: z.array(z.string()),
 });
 export type PrefBlockView = z.infer<typeof prefBlockViewSchema>;
 

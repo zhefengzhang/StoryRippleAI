@@ -41,6 +41,7 @@
                   "enum": [
                     "text",
                     "table",
+                    "list",
                     "other"
                   ]
                 },
@@ -61,13 +62,20 @@
                       "type": "string"
                     }
                   }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
                 "kind",
                 "text",
                 "head",
-                "rows"
+                "rows",
+                "items"
               ],
               "additionalProperties": false
             }

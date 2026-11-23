@@ -3,17 +3,20 @@
  *  点卡开抽屉（`prefsSheet.ts`）。屏头两枚胶囊＝旧 `00-core.js:209` 的「节 N」与「条 M」（M＝各节条目数之和：表格按行、文字按一块一条）。
  *  序号与节名照旧基线的拆法：`^([一二三四五六七八九十]+)、\s*(.*)$`，拆不出就用序号。
  *  限制：本期只读——旧基线 `POST /api/prefs` 是整文件重写、没有实体指纹守卫，未迁（台账 §4 D）。
- *  数据缺口（已提请负责人判·台账 §6 第 5 条）：切片把 `t:'list'` 的块折成 `other`（`items` 没进投影），
- *  这类块在卡面预览与条数里少算（九节里两节是 list·「条 M」因此 166 vs 旧 185）。 */
+ *  数据口径：`t:'list'` 的块现在走切片的 `kind:'list'` ＋ `items`（台账 §6 第 5 条·负责人已批）——
+ *  九节里两节是 list（造物纪律 11 条、梗概与台本写法纪律 10 条），卡面预览与「条 M」靠它们才对得上旧基线的 185。 */
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
 
-/** 一块里的条目数（旧 `drawPrefs` 里那一串 reduce 的对应）。 */
+/** 一块里的条目数（旧 `drawPrefs` 里那一串 reduce 的对应：表格按行、列表按项、其余按一块一条）。 */
 function blockCount(block: PrefBlockView): number {
     if (block.kind === 'table') {
         return block.rows.length;
+    }
+    if (block.kind === 'list') {
+        return block.items.length;
     }
     return 1;
 }
@@ -22,13 +25,17 @@ function sectionCount(blocks: readonly PrefBlockView[]): number {
     return blocks.reduce((sum, block) => sum + blockCount(block), 0);
 }
 
-/** 卡面预览行（旧 `prefsPreview`：表格取首列·其余不进预览）。 */
+/** 卡面预览行（旧 `prefsPreview`：表格取首列、列表取项·文字块不进预览）。 */
 function previewRows(blocks: readonly PrefBlockView[], max: number): string[] {
     const out: string[] = [];
     for (const block of blocks) {
         if (block.kind === 'table') {
             for (const row of block.rows) {
                 out.push(row[0] ?? '');
+            }
+        } else if (block.kind === 'list') {
+            for (const item of block.items) {
+                out.push(item);
             }
         }
         if (out.length >= max) {
