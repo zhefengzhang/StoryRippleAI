@@ -169,13 +169,20 @@ const serverOptions = {
     plugins: [aliasPlugin()],
 };
 
-/** 插件浏览器半：跑在 DSH 宿主页里·React 由宿主注入（不进打包·也不加 react 依赖）。 */
+/**
+ * 插件浏览器半：跑在 DSH 宿主页里·React 由宿主注入（不进打包·也不加 react 依赖）。
+ *
+ * 格式必须是 IIFE（classic script），不能是 ESM：宿主把这份产物当普通 `<script>` 执行，
+ * 靠 `window.__ModuleLoader__.load({id, factory})` 注册工厂（见 dsh 的 client-modules）。
+ * 顶层出现 `export`／`import` 会让整段脚本在解析阶段就抛 SyntaxError: Unexpected token 'export'，
+ * 工厂注册不到 → 启动审计报「import failed」。`src/client.ts` 末尾的 `bootLoader()` 负责这步注册。
+ */
 const pluginClientOptions = {
     absWorkingDir: root,
     entryPoints: ['apps/plugin/src/client.ts'],
     outfile: 'apps/plugin/client.js',
     bundle: true,
-    format: 'esm' as const,
+    format: 'iife' as const,
     platform: 'browser' as const,
     logLevel: 'warning' as const,
     ...pageOptimize,

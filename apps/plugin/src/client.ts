@@ -32,8 +32,14 @@ declare global {
     }
 }
 
-/** 宿主经 `__ModuleLoader__` 载入这一份：React 与 react-dom 都从宿主的 `require` 拿（不加 react 依赖）。 */
-export function bootLoader(): void {
+/**
+ * 宿主经 `__ModuleLoader__` 载入这一份：React 与 react-dom 都从宿主的 `require` 拿（不加 react 依赖）。
+ *
+ * 出码是 **IIFE／classic script**（`scripts/build.mts` 的 pluginClientOptions），所以这里不能出现
+ * 顶层 `export`——宿主按普通 `<script>` 执行整段脚本，顶层 `export` 会让它解析失败（SyntaxError），
+ * 注册不到工厂，启动审计就报「import failed」。注册动作只发生在下面这个调用里。
+ */
+function bootLoader(): void {
     if (typeof window === 'undefined') {
         return;
     }
@@ -327,12 +333,12 @@ function mountView(ctx: HostContext): void {
     }
 }
 
-export interface PluginClient {
+interface PluginClient {
     inject: never[];
     apply(ctx: HostContext): void;
 }
 
-export function createPlugin(): PluginClient {
+function createPlugin(): PluginClient {
     return {
         inject: [],
         apply(ctx: HostContext): void {
