@@ -13,34 +13,10 @@ import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
 import { createQuoteChips } from '@ui/shell/quoteChip';
+import { railIcon } from '@ui/shell/railIcon';
+import { createRailPickers, type RailPickers } from '@ui/shell/railPickers';
 import { loadSavedQuotes, restoreQuotes, saveQuotes } from '@ui/shell/quoteStore';
 import type { FlowAskItem, FlowEvent } from '@ui/shell/embed';
-
-/** 栏头图标钮（原 `aiRailNotes.ts` 的 `railIcon()`·批注卡一族拆走后这里只剩三枚钮·就近收编）。 */
-function railIcon(className: string, id: string, title: string, paths: readonly string[]): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.id = id;
-    button.title = title;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('aria-hidden', 'true');
-    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    group.setAttribute('fill', 'none');
-    group.setAttribute('stroke', 'currentColor');
-    group.setAttribute('stroke-width', '1.5');
-    group.setAttribute('stroke-linecap', 'round');
-    group.setAttribute('stroke-linejoin', 'round');
-    for (const d of paths) {
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', d);
-        group.append(path);
-    }
-    svg.append(group);
-    button.append(svg);
-    return button;
-}
 
 export interface AiRailDeps {
     /** 收起／展开整栏（壳管 `body[data-rail]`·旧 `setRail` 同义）。 */
@@ -207,12 +183,15 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
     const inWrap = el('div', 'ar-inwrap');
+    /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：两套弹出层与它一起接（`railPickers.ts`）。 */
+    /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：class 与 id 由 `skillChip.ts` 自己挂。 */
+    const skillChipHost = el('div');
     const input = document.createElement('textarea');
     input.className = 'inl';
     input.id = 'ar-in';
     input.rows = 3;
     input.placeholder = '说一句要做什么、要它改哪几段…（只点引用不写字也能发·Ctrl+Enter 发送）';
-    inWrap.append(quoteBox, input);
+    inWrap.append(quoteBox, skillChipHost, input);
     const acts = el('div', 'ar-acts');
     const send = document.createElement('button');
     send.type = 'button';
@@ -240,6 +219,10 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         boundSid: () => sessions?.bound ?? '',
         boundTitle,
         quotes: () => quotes,
+        wrapSkill: (text) => pickers.wrap(text),
+        clearSkill: () => {
+            pickers.clear();
+        },
         clearQuotes: () => {
             quotes.length = 0;
             chips.paint();
@@ -285,11 +268,27 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     send.addEventListener('click', () => {
         void askChain.submit();
     });
+    /* 两套弹出层（§4 M-b）：`/` 引 skill、`@` 引内容。它们抢同一个输入框的键与光标，所以接线全在 `railPickers.ts`
+       ——面板开着时 ↑↓／↵／Tab／Esc 先归面板（这时 ↵ 是「选中」不是「发送」），`Ctrl+Enter` 仍发送。 */
+    const pickers: RailPickers = createRailPickers({
+        host: inWrap,
+        input,
+        chipHost: skillChipHost,
+        chatNode: chat.node,
+        ctx,
+    });
     input.addEventListener('keydown', (event) => {
+        // 五条抢占规则都在 `railPickers.ts` 里：面板吃着这一下就不往下走（裸 ↵ 不发送、Ctrl+Enter 仍发）。
+        if (pickers.onKey(event)) {
+            return;
+        }
         if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
             event.preventDefault();
             void askChain.submit();
         }
+    });
+    input.addEventListener('input', () => {
+        pickers.onInput();
     });
     clr.addEventListener('click', () => {
         if (!clearArmed) {
@@ -388,6 +387,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         },
         destroy(): void {
             document.removeEventListener('keydown', onKey);
+            pickers.destroy();
             askChain.destroy();
             settings.destroy();
             if (sessTimer !== 0) {

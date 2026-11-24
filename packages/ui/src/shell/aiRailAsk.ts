@@ -45,6 +45,10 @@ export interface AiRailAskDeps {
     quotes(): readonly string[];
     /** 发出去就把引用芯片清掉（下一次要重新点·不把上一笔的引用默默带走）。 */
     clearQuotes(): void;
+    /** 已引用的 skill 拼成话头（旧 `99b-layer.js:4635` 口径：`引用 skill：/目录名（简名）· 原话`）。可选＝那一栏没接。 */
+    wrapSkill?(text: string): string;
+    /** 发出去之后把 skill 引用也清掉（与引用芯片同一次清）。可选＝那一栏没接。 */
+    clearSkill?(): void;
 }
 
 export interface AiRailAsk {
@@ -256,7 +260,8 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
                     : '框里说什么就原样发过去·引用折成 @ 数据件路径带着走·它回话落回这一栏';
         },
         async submit(): Promise<void> {
-            const text = deps.input.value.trim();
+            const raw = deps.input.value.trim();
+            const text = deps.wrapSkill === undefined ? raw : deps.wrapSkill(raw);
             const quotes = [...deps.quotes()];
             if (text === '' && quotes.length === 0) {
                 ctx.notify('先写一句要做什么（或点一条引用）·只点引用不写字也能发', 'warn');
@@ -271,11 +276,14 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
             if (dispatch(deps.boundSid(), text, folded) === '') {
                 return;
             }
-            if (deps.input.value.trim() === text) {
+            if (deps.input.value.trim() === raw) {
                 // 发出去就把框清掉：只清「框里就是这一笔」的情况·不覆盖新写的话。
                 deps.input.value = '';
             }
             deps.clearQuotes();
+            if (deps.clearSkill !== undefined) {
+                deps.clearSkill();
+            }
         },
         retry(entry: ChatEntry): void {
             if (entry.text === '' && entry.refs.length === 0) {
