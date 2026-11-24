@@ -114,6 +114,25 @@ async function writeStampedHtml(fromAbs: string, toAbs: string): Promise<void> {
     await writeFile(toAbs, stamped, 'utf8');
 }
 
+/** 产物末尾那句 `sourceMappingURL` 也带上同一个出码戳（§4 R）：DevTools 取 map 的 URL 跟着换，
+ *  不会拿上一轮那张旧 map（跑的是新码、断点与行号却是旧的＝白验）。只改产物·源文件不动。 */
+async function stampSourceMaps(): Promise<void> {
+    for (const rel of ['dist/app/ui.js', 'dist/vendor/contracts.js', 'dist/app/ui.css']) {
+        const abs = path.join(root, rel);
+        if (!existsSync(abs)) {
+            continue;
+        }
+        const text = await readFile(abs, 'utf8');
+        const stamped = text.replace(
+            /((?:\/\/|\/\*)# sourceMappingURL=)([^\s'"*]+?\.map)(\?\S*)?/g,
+            `$1$2?v=${buildStamp}`
+        );
+        if (stamped !== text) {
+            await writeFile(abs, stamped, 'utf8');
+        }
+    }
+}
+
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
         const to = path.join(root, row.to);
@@ -139,7 +158,10 @@ function staticCopyPlugin(): { name: string; setup(build: PluginBuild): void } {
         name: 'copy-static',
         setup(builder: PluginBuild) {
             builder.onEnd(() => {
-                void copyStatic();
+                void (async () => {
+                    await copyStatic();
+                    await stampSourceMaps();
+                })();
             });
         },
     };
@@ -154,6 +176,7 @@ const vendorOptions = {
     platform: 'browser' as const,
     logLevel: 'warning' as const,
     ...pageOptimize,
+    plugins: [staticCopyPlugin()],
 };
 
 const uiOptions = {
@@ -241,6 +264,7 @@ async function oneShot(): Promise<void> {
     const pluginClient = await build({ ...pluginClientOptions, metafile: true });
     const pluginHost = await build({ ...pluginHostOptions, metafile: true });
     await copyStatic();
+    await stampSourceMaps();
     summarize('vendor', vendor.metafile);
     summarize('ui', ui.metafile);
     summarize('server', server.metafile);
@@ -258,6 +282,7 @@ async function watch(): Promise<void> {
         await context(pluginHostOptions),
     ];
     await copyStatic();
+    await stampSourceMaps();
     for (const ctx of contexts) {
         await ctx.watch();
     }

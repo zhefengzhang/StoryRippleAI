@@ -2,7 +2,8 @@
  *  `no-store` 不只给页面（§4 R）：`no-cache` 是「每次回来验」，弱 etag（size-mtime）粒度不够——同一次改动里
  *  CSS 生效、JS 还是旧的。出码另有版本戳（`scripts/build.mts` 的 `buildStamp`），两道一起上。
  *  使用时机：`Router.dispatch()` 返回 false（不是契约表里的路径）后由 `server.ts` 调用。
- *  限制：只允许 `<出码目录>` 内的路径出去（越界＝404）；不解释前端路由（多页壳·跳转由页面自己做）。 */
+ *  限制：只允许 `<出码目录>` 内**该给页面看的那几类**出去（越界＝404·出码目录里还躺着服务端产物·见 `servedFrom`）；
+ *        不解释前端路由（多页壳·跳转由页面自己做）。 */
 import type { ServerContext } from '@server/context';
 import { compressedBody, wantsGzip } from '@server/http/gzipBody';
 import { createReadStream, statSync } from 'node:fs';
@@ -28,6 +29,23 @@ const contentTypeByExt = new Map<string, string>(contentTypeRows.map((row) => [r
 function inside(candidate: string, base: string): boolean {
     const normalizedBase = base.toLowerCase().replace(/[\\/]+$/, '');
     return candidate.toLowerCase().startsWith(normalizedBase + path.sep);
+}
+
+/** 页面能用到的出口只有这几类：壳页 `index.html`、`app/**`（页面分包与样式）、`vendor/**`（契约包），
+ *  且扩展名在这份名单里。出码目录里其余的（`server.mjs` 与它的 map、任何 `.json`／`.ts`／`.mts`／`.lock`／`.log`）
+ *  虽在目录内也不给出口——`inside()` 只判越界，判不了「该不该给页面看」（§4 R）。 */
+const servedDirs: readonly string[] = ['app', 'vendor'];
+const servedExts: readonly string[] = ['.js', '.css', '.map', '.svg', '.png', '.jpg', '.webp', '.woff2'];
+
+function servedFrom(relFromRoot: string): boolean {
+    const parts = relFromRoot.replace(/\\/g, '/').split('/');
+    if (parts.length === 1 && parts[0] === 'index.html') {
+        return true;
+    }
+    if (parts.length < 2 || !servedDirs.includes(parts[0] ?? '')) {
+        return false;
+    }
+    return servedExts.includes(path.extname(parts[parts.length - 1] ?? '').toLowerCase());
 }
 
 function notFound(res: ServerResponse, ctx: ServerContext, pathname: string): void {
@@ -69,6 +87,10 @@ export async function serveStatic(
         stat = statOfFile(abs);
     }
     if (stat === null) {
+        notFound(res, ctx, pathname);
+        return;
+    }
+    if (!servedFrom(path.relative(htmlDirAbs, abs))) {
         notFound(res, ctx, pathname);
         return;
     }
