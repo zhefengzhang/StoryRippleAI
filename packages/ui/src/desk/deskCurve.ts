@@ -9,8 +9,13 @@ import type { BeatRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 
 const H = 112;
-const ML = 30;
-const MR = 14;
+// 网格与曲线整幅铺满（ML／MR 收 0）：带底那条线（`.dcurve::after`·按带子内缩 26px）就是图的宽度·
+// 两头不能再比线短一截（负责人 2026-11-24 第四轮：曲线图整体对齐底部边界线宽度）。
+// 左侧那排 5—1 刻度写在图内（`x=6`）·头一个点给刻度让位（PL）；尾一个点只让半个半径（PR）·贴右边。
+const ML = 0;
+const MR = 0;
+const PL = 22;
+const PR = 6;
 const TOP = 14;
 const BOT = H - 20;
 
@@ -38,12 +43,11 @@ export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
     svg.setAttribute('height', String(H));
     svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
 
-    const span = w - ML - MR;
-    // 点摆在绘图区两端（第一贴左轴、最后贴右轴）·不再按「每拍一格、点摆格心」画——
-    // 后者在拍少的时候两端各留半个格（负责人 2026-11-24 报的那两条空白）。
+    const span = w - PL - PR;
+    // 点摆在绘图区两端（头一个让开刻度、尾一个贴右边）·不再按「每拍一格、点摆格心」画。
     const gap = rows.length > 1 ? span / (rows.length - 1) : span;
     const yy = (tension: number | null): number => BOT - ((Math.max(1, tension ?? 3) - 1) / 4) * (BOT - TOP);
-    const x = (i: number): number => (rows.length > 1 ? ML + i * gap : ML + span / 2);
+    const x = (i: number): number => (rows.length > 1 ? PL + i * gap : PL + span / 2);
     const pxy = rows.map((row, i) => [x(i), yy(row.tension)] as const);
     const pts = pxy.map((p) => `${p[0]},${p[1]}`).join(' ');
 
