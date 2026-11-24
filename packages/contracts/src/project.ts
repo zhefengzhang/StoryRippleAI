@@ -21,8 +21,13 @@ export const dataFileEntrySchema = z.object({
      *  默认 `file`；只有 `tree` 的登记才会被 watcher 递归监听（不写这一项就会把项目根也递归挂上）。 */
     scope: z.enum(['file', 'tree']).default('file'),
     carrier: dataFileCarrierSchema,
-    role: z.enum(['真源', '派生']),
+    /** `归档`＝这一行不在读链里（登记行标归档·文件留盘不删·5d md 退役第一段）。
+     *  加值不升版：`真源`／`派生` 的语义不变，现有登记件一字不用改。 */
+    role: z.enum(['真源', '派生', '归档']),
     owner: z.string().default(''),
+    /** 只对 `scope: 'tree'` 的行有意义：这一棵子树里这些**顶层子目录名**不扫（只比第一层目录名·不做通配）。
+     *  读链与闸门同一把尺（`runtime/data/mdIndex.ts` 的 `walk`／`targetsOf` 与 `scripts/audit-data-contract.mts`）。 */
+    exclude: z.array(z.string()).default([]),
     /** 平台写回这一件走的端点（没有＝只读）。 */
     writeApi: z.string().optional(),
     note: z.string().optional(),

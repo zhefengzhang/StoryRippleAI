@@ -35,6 +35,8 @@ interface ScanTarget {
     recursive: boolean;
     /** 登记写的是具名文件时＝只收这一份；`{chapter}` 占位或子树＝null（按目录扫）。 */
     exactName: string | null;
+    /** 登记行的 `exclude`（只对 `scope: 'tree'` 有意义）：`dir` 第一层这些子目录名整棵不扫。 */
+    exclude: readonly string[];
 }
 
 /** 标题行缓存（键＝路径＋上限·值按 `mtimeMs:size` 换·改过才重读·上限 512 份）。 */
@@ -64,6 +66,10 @@ function targetsOf(registry: DataRegistry, handle: ProjectHandle): ScanTarget[] 
         if (!scannedKinds.includes(entry.kind)) {
             continue;
         }
+        // 归档行不在读链里（5d：md 退役第一段·登记行标 `role: '归档'`·文件留盘不删）。
+        if (entry.role === '归档') {
+            continue;
+        }
         const tree = entry.scope === 'tree';
         out.push({
             kind: entry.kind,
@@ -71,6 +77,7 @@ function targetsOf(registry: DataRegistry, handle: ProjectHandle): ScanTarget[] 
             recursive: tree,
             // 登记成 `tree` 的行给的是人读名（`一X一档.md` 这类），不是真文件名：按目录扫。
             exactName: tree || entry.file.includes('{chapter}') ? null : entry.file,
+            exclude: tree ? entry.exclude : [],
         });
     }
     return out;
@@ -122,7 +129,9 @@ function headsOf(absPath: string, size: number, limit: number): LibraryHead[] {
     return heads;
 }
 
-function walk(dirAbs: string, recursive: boolean, into: string[]): void {
+/** 扫一棵目录里的 md（`recursive`＝登记为 `tree` 的那一行）。`exclude` 只比登记目录**第一层**的子目录名
+ *  （不做通配·深层同名目录照扫）：与 `scripts/audit-data-contract.mts` 的 `filesInTree` 同一把尺。 */
+function walk(dirAbs: string, recursive: boolean, into: string[], exclude: readonly string[], top: boolean): void {
     let items;
     try {
         items = readdirSync(dirAbs, { withFileTypes: true });
@@ -133,7 +142,10 @@ function walk(dirAbs: string, recursive: boolean, into: string[]): void {
         if (item.isFile() && item.name.endsWith('.md')) {
             into.push(path.join(dirAbs, item.name));
         } else if (item.isDirectory() && recursive) {
-            walk(path.join(dirAbs, item.name), true, into);
+            if (top && exclude.includes(item.name)) {
+                continue;
+            }
+            walk(path.join(dirAbs, item.name), true, into, exclude, false);
         }
     }
 }
@@ -150,7 +162,7 @@ export function listLibrary(registry: DataRegistry, handle: ProjectHandle): Libr
                 files.push(exact);
             }
         } else if (existsSync(target.dirAbs)) {
-            walk(target.dirAbs, target.recursive, files);
+            walk(target.dirAbs, target.recursive, files, target.exclude, true);
         }
         for (const abs of files) {
             if (seen.has(abs)) {
@@ -175,7 +187,16 @@ export function listLibrary(registry: DataRegistry, handle: ProjectHandle): Libr
     return rows.sort((a, b) => (a.kind === b.kind ? a.path.localeCompare(b.path) : a.kind.localeCompare(b.kind)));
 }
 
-/** 这一份在不在文库范围内（登记里的 md 行才是范围）。 */
+/** 这一条路径在登记目录下是不是落在 `exclude` 的那几个第一层子目录里（清单不列·单文读也不给）。 */
+function excludedUnder(dirAbs: string, abs: string, exclude: readonly string[]): boolean {
+    if (exclude.length === 0) {
+        return false;
+    }
+    const first = path.relative(dirAbs, abs).split(path.sep)[0];
+    return first !== undefined && first !== '' && exclude.includes(first);
+}
+
+/** 这一份在不在文库范围内（登记里的 md 行才是范围·归档行与 `exclude` 的子树不在范围内）。 */
 function targetFor(registry: DataRegistry, handle: ProjectHandle, abs: string): ScanTarget | null {
     for (const target of targetsOf(registry, handle)) {
         if (target.exactName !== null) {
@@ -184,7 +205,11 @@ function targetFor(registry: DataRegistry, handle: ProjectHandle, abs: string): 
             }
             continue;
         }
-        if (abs.startsWith(target.dirAbs + path.sep) && abs.endsWith('.md')) {
+        if (
+            abs.startsWith(target.dirAbs + path.sep) &&
+            abs.endsWith('.md') &&
+            !excludedUnder(target.dirAbs, abs, target.exclude)
+        ) {
             return target;
         }
     }

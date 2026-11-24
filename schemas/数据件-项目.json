@@ -70,12 +70,20 @@
             "type": "string",
             "enum": [
               "真源",
-              "派生"
+              "派生",
+              "归档"
             ]
           },
           "owner": {
             "default": "",
             "type": "string"
+          },
+          "exclude": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "writeApi": {
             "type": "string"
@@ -91,7 +99,8 @@
           "scope",
           "carrier",
           "role",
-          "owner"
+          "owner",
+          "exclude"
         ],
         "additionalProperties": false
       }

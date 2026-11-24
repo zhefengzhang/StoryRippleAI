@@ -17,6 +17,10 @@ interface DataFileEntryLike {
     /** `file`＝只认 `dir` 的直接子文件；`tree`＝这一棵子树里同载体的档都算这一类（照契约 `dataFileEntrySchema`）。 */
     scope?: string;
     writeApi?: string;
+    /** `归档`＝这一行不在读链里（契约 `dataFileEntrySchema.role`·5d：登记行标归档、文件留盘不删）。 */
+    role?: string;
+    /** 只对 `scope: 'tree'` 的行有意义：子树里这些**顶层子目录名**不扫（与 `runtime/data/mdIndex.ts` 的 `walk` 同一把尺）。 */
+    exclude?: string[];
 }
 
 interface ProjectFileLike {
@@ -70,11 +74,15 @@ function matchesCarrier(base: string, carrier: string): boolean {
 /** `scope: 'tree'` 的扫法＝`dirAbs` 整棵子树里同载体的档都算（口径照 `runtime/data/registry.ts` 的 `kindOf`：
  *  登记说子树就不看 `file` 那个名字·资产库是 `资产库/<库>/<区>/<档>.json` 这种多层的真源·不另发明一套递归）。
  *  按路径排序：同样输入同样输出（`--full` 的清单不靠目录遍历顺序）。 */
-function filesInTree(dirAbs: string, carrier: string, found: string[]): void {
+function filesInTree(dirAbs: string, carrier: string, found: string[], exclude: readonly string[], top: boolean): void {
     for (const item of readdirSync(dirAbs, { withFileTypes: true })) {
         const abs = path.join(dirAbs, item.name);
         if (item.isDirectory()) {
-            filesInTree(abs, carrier, found);
+            // `exclude` 只比登记目录第一层的子目录名（不做通配·深层同名目录照扫）
+            if (top && exclude.includes(item.name)) {
+                continue;
+            }
+            filesInTree(abs, carrier, found, exclude, false);
         } else if (item.isFile() && matchesCarrier(item.name, carrier)) {
             found.push(abs);
         }
@@ -88,7 +96,7 @@ function filesOf(entry: DataFileEntryLike, dirAbs: string): string[] {
     }
     if (entry.scope === 'tree') {
         const found: string[] = [];
-        filesInTree(dirAbs, entry.carrier, found);
+        filesInTree(dirAbs, entry.carrier, found, entry.exclude ?? [], true);
         return found.sort();
     }
     if (!entry.file.includes('{chapter}')) {
@@ -299,6 +307,11 @@ async function main(): Promise<void> {
     checkRegistryAgainstContract(project, mod, counters);
     const tops = refPathTopDirs(project);
     for (const entry of project.dataFiles) {
+        // 归档行不在读链里（5d）：不校它、不扫它（计入「跳过的种类」·文件留盘不删）
+        if (entry.role === '归档') {
+            counters.skippedKinds += 1;
+            continue;
+        }
         if (entry.carrier !== 'json') {
             counters.skippedKinds += 1;
             continue;
