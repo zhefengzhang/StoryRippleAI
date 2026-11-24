@@ -19,6 +19,7 @@ import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
 import { foreshadowRowViewSchema } from './foreshadowFile';
 import { libraryCountRowSchema, libraryFileViewSchema, libraryRowSchema, librarySliceSchema } from './libraryFile';
+import { libraryDocSchema } from './libraryJson';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
 import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
@@ -62,6 +63,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '会话分区', schema: sessionPartitionFileSchema },
     { group: '数据件', name: '会话请求', schema: sessReqFileSchema },
     { group: '数据件', name: '创作事实档', schema: assetDocSchema },
+    { group: '数据件', name: '文库档', schema: libraryDocSchema },
     { group: '投影', name: '会话请求行', schema: sessReqRowViewSchema },
     { group: '投影', name: '会话请求计数', schema: sessReqCountsSchema },
     { group: '投影', name: '会话请求切片', schema: sessReqSliceSchema },
@@ -108,9 +110,9 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
 ];
 
 /** 数据件种类 → 读器：登记里 `carrier: json` 的那几类在这里对上自己的 schema；
- *  没进来的种类（世界观／规则本体／伏笔账／资产库里仍是 md 载体的那部分）走 md 载体＝只读文本，不校形状。
- *  `asset` 是双载体那一格（`项目.json` 里 md／json 各一行）：只有 json 那行（`scope: 'tree'` 子树里已转 JSON 的档）
- *  过 `assetDocSchema`，md 那行照旧只读文本。 */
+ *  没进来的种类（伏笔账／资产库里仍是 md 载体的那部分／文库四类里还没转 JSON 的那几份）走 md 载体＝只读文本，不校形状。
+ *  `asset` 与文库四类（`worldview`／`rules`／`ruleIndex`／`standard`）都是双载体那几格：
+ *  `项目.json` 里既有 md 行（读链照旧认它）也有 json 行（已转成 JSON 的那几份过 `assetDocSchema`／`libraryDocSchema`）。 */
 export const dataFileSchemas = {
     skeleton: chapterSkeletonFileSchema,
     design: chapterDesignFileSchema,
@@ -124,6 +126,10 @@ export const dataFileSchemas = {
     sessreq: sessReqFileSchema,
     noteSession: sessionPartitionFileSchema,
     asset: assetDocSchema,
+    worldview: libraryDocSchema,
+    rules: libraryDocSchema,
+    ruleIndex: libraryDocSchema,
+    standard: libraryDocSchema,
 } as const;
 
 export type JsonDataFileKind = keyof typeof dataFileSchemas;
