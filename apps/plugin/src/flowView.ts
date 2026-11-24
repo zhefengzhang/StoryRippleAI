@@ -181,25 +181,9 @@ export function FlowView(props: ViewProps): unknown {
                 return;
             }
             if (msg.kind === 'sessync') {
-                // 页面点「刷新会话清单」：现在扫一遍宿主目录并上报（上报完回 `flow:sessions` 让页面重取·这一句只把成／败与条数说回去）。
-                const sid = sessionId || currentSessionId();
-                void (async () => {
-                    const out = await reportSessions(sid, true);
-                    postToPage({
-                        type: 'flow:sessions:done',
-                        ok: out.ok,
-                        count: out.count,
-                        touched: out.touched,
-                        reason: out.reason,
-                    });
-                    if (!out.ok) {
-                        try {
-                            console.warn('[novel-creator] 会话清单刷新没成：' + out.reason);
-                        } catch {
-                            /* 没有 console 环境就算了 */
-                        }
-                    }
-                })();
+                // 页面点「向宿主拉一次」（右栏设置面板顶部）或栏里那枚刷新：现在扫一遍宿主目录并上报。
+                // 成／败与原因、以及重取切片那一句，都由 `reportSessions` 自己回（`flow:sessions:done` 与 `flow:sessions`）。
+                void reportSessions(sessionId || currentSessionId(), true);
                 return;
             }
             const targetSid = sessionId || currentSessionId();

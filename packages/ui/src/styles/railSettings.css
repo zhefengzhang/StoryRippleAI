@@ -33,48 +33,104 @@
     top: calc(var(--topbar-h) + 46px);
     right: 12px;
     z-index: 40;
-    width: min(380px, calc(100vw - 220px));
-    max-height: min(520px, calc(100vh - var(--topbar-h) - 56px));
+    width: min(392px, calc(100vw - 220px));
+    max-height: min(560px, calc(100vh - var(--topbar-h) - 56px));
     overflow: auto;
     border: 1px solid var(--line2);
     border-radius: var(--r3);
     background: var(--layer2);
-    box-shadow: 0 10px 28px var(--shade);
-    padding: 10px;
+    box-shadow: 0 12px 30px var(--shade);
+    padding: 12px 12px 10px;
+}
+/* 顶部一行：标题居左、那一枚「向宿主拉一次」贴着右缘（面板里唯一的动作·不要它跟列表抢位置）。 */
+.ar-set-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
 }
 .ar-set-h {
+    flex: 1 1 auto;
+    min-width: 0;
     font-family: var(--sans);
     font-size: var(--fs1);
     color: var(--ink3);
-    letter-spacing: 0.08em;
-    margin-bottom: 8px;
+    letter-spacing: 0.1em;
 }
-.ar-set-grp {
-    margin-bottom: 6px;
-}
-.ar-set-grp-h {
+/* 上一次上报的说词：成则淡、没成则上颜色与左标，不把失败咽下去。 */
+.ar-set-note {
     font-family: var(--sans);
     font-size: var(--fs1);
-    color: var(--ink2);
+    line-height: 1.5;
+    color: var(--ink3);
+    padding: 7px 0 0;
+}
+.ar-set-note.bad {
+    color: var(--warn);
+    border-left: 2px solid var(--warn);
+    padding-left: 8px;
+}
+.ar-set-grp {
+    margin-top: 10px;
+}
+.ar-set-grp-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--sans);
+    font-size: 10px;
+    color: var(--ink3);
     font-weight: 600;
-    padding: 4px 2px;
+    letter-spacing: 0.12em;
+    padding: 0 2px 4px;
     border-bottom: 1px solid var(--line);
 }
 .ar-set-grp-b {
-    padding: 2px 0;
+    padding: 3px 0 0;
+}
+/* 会话那一串单独滚动：工作区选择器不能被顶出窗口（换区要点得到）。
+   底下留一道发丝线＋一点内边，半行被切时看着像「还能往下滚」，不像断在那儿。 */
+.ar-set-grp.sessions .ar-set-grp-b {
+    max-height: 252px;
+    overflow: auto;
+    padding: 0 3px 6px 0;
+    border-bottom: 1px solid var(--line);
+}
+.ar-set-grp.sessions .ar-set-grp-b::-webkit-scrollbar {
+    width: 8px;
+}
+.ar-set-grp.sessions .ar-set-grp-b::-webkit-scrollbar-thumb {
+    background: var(--line2);
+    border-radius: 99px;
 }
 .ar-set-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 6px;
+    gap: 7px;
+    padding: 6px 8px 6px 6px;
     border-radius: var(--r2);
+    border-left: 2px solid transparent;
     cursor: pointer;
 }
 .ar-set-row:hover {
     background: var(--layer3);
 }
+/* 选中那一区：左侧一道朱印竖标＋朱印淡底（不靠「已选」两个字讲话）。 */
+.ar-set-row.cur {
+    background: var(--accent-soft);
+    border-left-color: var(--seal);
+}
+/* 已经绑上的那一条不抢朱印：走墨底＋绿竖标（朱印只说「你现在挑的区」，绿只说「已绑」）。 */
+.ar-set-row.bound {
+    background: var(--wash2);
+    border-left-color: var(--ok);
+}
+.ar-set-row.bound b {
+    color: var(--ink);
+}
 .ar-set-row b {
+    flex: 0 1 auto;
     font-weight: 400;
     font-size: var(--fs2);
     color: var(--ink2);
@@ -83,9 +139,36 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.ar-set-row.cur b {
+    color: var(--ink);
+}
 .ar-set-row.arch b {
     color: var(--ink3);
     text-decoration: line-through;
+}
+/* 分工标签（剧情总监／作家这一类）走小牌，不与会话标题同重量。 */
+.ar-set-role {
+    flex: none;
+    font-style: normal;
+    font-family: var(--sans);
+    font-size: 10px;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line2);
+    color: var(--ink3);
+}
+/* 条数胶囊：选择器与会话表头都用它·数字上齐线。 */
+.ar-set-n {
+    flex: none;
+    font-family: var(--sans);
+    font-size: 10px;
+    line-height: 15px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--layer3);
+    color: var(--ink3);
+    font-variant-numeric: tabular-nums;
 }
 .ar-set-sid,
 .ar-set-cur {
@@ -102,12 +185,48 @@
     border: 1px solid var(--ok);
     color: var(--ok);
 }
+.ar-set-cur.pick {
+    border-color: var(--seal);
+    color: var(--seal);
+    background: var(--accent-soft);
+}
 .ar-set-empty {
     font-family: var(--sans);
     font-size: var(--fs1);
     color: var(--ink3);
     line-height: 1.6;
-    padding: 6px 2px;
+    padding: 8px 9px;
+    margin-top: 4px;
+    border: 1px dashed var(--line2);
+    border-radius: var(--r2);
+}
+
+/* 面板顶部那一枚＝手动「向宿主拉一次」（新规则·不进逐字节移植件）。
+   它是面板里唯一的一个动作，所以跟「交给 AI」那一枚同一套语言（朱印描边、淡底）；
+   等的时候只换颜与虚线边，不动尺寸（不抖位）。 */
+.ar-set-scan-btn {
+    flex: none;
+    font-family: var(--sans);
+    font-size: var(--fs1);
+    line-height: 1;
+    letter-spacing: 0.03em;
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--seal);
+    background: var(--accent-soft);
+    color: var(--seal);
+    cursor: pointer;
+}
+.ar-set-scan-btn:hover {
+    background: var(--seal);
+    color: var(--on);
+}
+.ar-set-scan-btn:disabled {
+    border-color: var(--line);
+    border-style: dashed;
+    background: transparent;
+    color: var(--ink3);
+    cursor: progress;
 }
 
 /* 对话流空态（上位后这一栏只剩对话·空态是它的第一屏）：

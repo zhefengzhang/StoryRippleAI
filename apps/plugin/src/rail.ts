@@ -124,7 +124,8 @@ export function AnnotationRail(props: SessionSlotProps): unknown {
         syncedRef.current = sid;
         lastSyncRef.current = Date.now();
         void syncFlowAnnotations(sid);
-        void reportSessions(sid);
+        // 挂载那一笔走 `force`：这一笔不能吞在 4 秒节流里（刚重启宿主、页面刚开，就指这一笔把登记里的会话名字带回来）。
+        void reportSessions(sid, true);
         return undefined;
     }, [sid]);
     useEffect(() => {

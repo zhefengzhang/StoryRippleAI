@@ -103,6 +103,9 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
                 return null;
             }
         },
+        scan: () => {
+            scanSessions();
+        },
     });
     const foldBtn = railIcon('ar-fold', 'ar-fold', '收起批注栏（N）', ['M12.4 3.6v8.8', 'M4.4 4.8 8.4 8l-4 3.2']);
     foldBtn.setAttribute('aria-label', '收起批注栏（N）');
@@ -142,6 +145,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             sessTimer = 0;
         }
         sessRefresh.classList.remove('on');
+        settings.scanBusy(false);
         if (!ok) {
             ctx.notify(`会话清单没刷新成：${why}`, 'warn');
             return;
@@ -151,12 +155,16 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             'info'
         );
     }
-    sessRefresh.addEventListener('click', () => {
+
+    /* 向宿主拉一次＝这一条链的两个入口共用的那一笔：栏头「交给」那一行的刷新（`#ar-sf`）、
+       与设置面板顶部那枚「向宿主拉一次」（负责人天天用的那一屏）。 */
+    function scanSessions(): void {
         if (sessPending) {
             return;
         }
         sessPending = true;
         sessRefresh.classList.add('on');
+        settings.scanBusy(true);
         const asked = deps.sessync();
         void ctx.store
             .load('sessions', { force: true })
@@ -172,6 +180,9 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         sessTimer = window.setTimeout(() => {
             sessSettle(false, '插件 8 秒没回这一笔（接这一屏的插件是旧版或没重载）·只重取了登记里那份', 0);
         }, 8000);
+    }
+    sessRefresh.addEventListener('click', () => {
+        scanSessions();
     });
     aiHead.append(bound, sessRefresh);
 
@@ -324,8 +335,12 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         },
         onFlow(event: FlowEvent): void {
             if (event.type === 'sessions') void refresh();
-            else if (event.type === 'sessions:done') sessSettle(event.ok, event.reason, event.count);
-            else askChain.onFlow(event);
+            else if (event.type === 'sessions:done') {
+                // 面板顶部那一行要把上一次上报说出来（成与败都算）；自动那一笔没人点钮·失败也得进状态条。
+                settings.setReport(event.ok, event.count, event.touched, event.reason);
+                if (sessPending) sessSettle(event.ok, event.reason, event.count);
+                else if (!event.ok) ctx.notify(`宿主会话清单没上报上来：${event.reason}`, 'warn');
+            } else askChain.onFlow(event);
         },
         destroy(): void {
             document.removeEventListener('keydown', onKey);

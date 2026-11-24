@@ -216,37 +216,60 @@ export interface ReportOutcome {
     reason: string;
 }
 
-/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒·只报同一工作区下没归档的会话）。
- *  `force`＝页面点名要刷新（跳过节流：手点这一枚就是要现在扫一遍）。上报完回嵌页一句 `flow:sessions`。 */
+/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒）。口径＝§4 L：报**全部**未归档会话、每条带自己的归属
+ *  `ws`／`wsPath`（一份清单可能跨几个工作区·不是只报承载会话那一区）；批次名 `ws: dir.wsName` 留着当兜底——
+ *  上报行里带不上归属的那几条归到承载会话那一区。
+ *  成／败与原因都回嵌页一句 `flow:sessions:done`（台面状态条要说得出为什么没成·禁静默）；
+ *  报成了再回一句 `flow:sessions` 让台面重取切片。`force`＝点名要刷新（跳过节流：手点这一枚就是要现在扫一遍）。 */
 export async function reportSessions(sid: string, force?: boolean): Promise<ReportOutcome> {
     const now = Date.now();
     if (!force && now - lastSessReport < 4000) {
         return { ok: false, count: 0, touched: 0, reason: '刚上报过（4 秒内不重复报）' };
     }
     lastSessReport = now;
+    /** 每一笔上报（成与败）都说回台面一句：失败那一屏不能一脸茫然，成了才叫它重取切片。 */
+    const tell = (out: ReportOutcome): ReportOutcome => {
+        if (out.ok) {
+            // 登记件变了：让嵌页去重取清单（否则页面一开始只能显裸会话 id）。
+            postToPage({ type: 'flow:sessions' });
+        }
+        postToPage({
+            type: 'flow:sessions:done',
+            ok: out.ok,
+            count: out.count,
+            touched: out.touched,
+            reason: out.reason,
+        });
+        if (!out.ok) {
+            try {
+                console.warn('[novel-creator] 会话分区上报没成：' + out.reason);
+            } catch {
+                /* 没有 console 环境就算了 */
+            }
+        }
+        return out;
+    };
     const dir = hostDirectory(sid);
     if (dir.items.length === 0 && dir.archived.length === 0) {
-        return { ok: false, count: 0, touched: 0, reason: '宿主会话目录这会儿扫不到东西（插件没拿到宿主那份清单）' };
+        return tell({
+            ok: false,
+            count: 0,
+            touched: 0,
+            reason: '宿主会话目录这会儿扫不到东西（插件没拿到宿主那份清单）',
+        });
     }
     try {
-        // replace：本次上报就是这本书的完整会话清单（其余会话属于别的工作区，不该出现在「交给」里）。
+        // replace：本次上报＝宿主目录里现在还在的那一圈（全部工作区）；不在圈里的（已删／已归档）从登记里摘掉。
         const out = (await apiCall('POST /api/sessions', {
             sessions: dir.items,
             archived: dir.archived,
             replace: true,
             ws: dir.wsName,
         })) as { touched?: number } | null;
-        // 上报完告诉嵌页：登记件变了，去重取清单（否则页面一开始只能显裸会话 id）。
-        postToPage({ type: 'flow:sessions' });
-        return { ok: true, count: dir.items.length, touched: Number(out?.touched) || 0, reason: '' };
+        return tell({ ok: true, count: dir.items.length, touched: Number(out?.touched) || 0, reason: '' });
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        try {
-            console.warn('[novel-creator] 会话分区上报失败：' + reason);
-        } catch {
-            /* 没有 console 环境就算了 */
-        }
-        return { ok: false, count: dir.items.length, touched: 0, reason };
+        return tell({ ok: false, count: dir.items.length, touched: 0, reason });
     }
 }
 
