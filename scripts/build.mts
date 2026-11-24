@@ -105,11 +105,12 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
     },
 ];
 
-/** 壳页写出去之前给 `./app/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·
- *  只在内存里替换再写出）。属性值里没有引号，匹配到引号前为止；已经带 `?`／`#` 的不重复加。 */
+/** 壳页写出去之前给 `./app/*` 与 `./vendor/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·
+ *  只在内存里替换再写出）。按引号里的路径匹·不按属性名：`href`／`src` 与 importmap 里的 `"./vendor/…"` 同一个口径。
+ *  属性值里没有引号，匹到引号前为止；已经带 `?`／`#` 的不重复加。 */
 async function writeStampedHtml(fromAbs: string, toAbs: string): Promise<void> {
     const html = await readFile(fromAbs, 'utf8');
-    const stamped = html.replace(/((?:href|src)="\.\/app\/[^"?#]+)/g, `$1?v=${buildStamp}`);
+    const stamped = html.replace(/("\.\/(?:app|vendor)\/[^"?#]+)/g, `$1?v=${buildStamp}`);
     await writeFile(toAbs, stamped, 'utf8');
 }
 

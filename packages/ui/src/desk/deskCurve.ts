@@ -1,6 +1,6 @@
 /** 台面张力曲线（旧 `drawDeskCurve()` 逐块照搬·真源 `tools/web/99b-layer.js:1489-1537`）。
  *  使用时机：台面 `.dtbar` 的曲线钮（或 C 键）展开 `.dcurve#d-curvebox` 之后画。
- *  口径：宽度只拿布局后的真宽（`getBoundingClientRect`）——量不到 240 px 就不画这一幅（面板在正文／骨架面是 `display:none`、
+ *  口径：宽度只拿布局后的真宽（台面按带子内容宽量好传进来·没传才退回量 svg 自己的框）——量不到 240 px 就不画这一幅（面板在正文／骶架面是 `display:none`、
  *        刚插进 DOM 也量得到 0），宽度到位后由台面重画（`deskPanel` 的 `ResizeObserver`·窗口改宽、右栏开合、
  *        Aa 改字号缩放都走同一条）；坐标空间跟着量到的宽走（`viewBox`）·宽度变了是整幅重画，不留旧尺子的痕迹。
  *  与旧版不同的一处（负责人 2026-11-24 点头）：点摆在绘图区两端（`ML` 与 `w-MR`），不再空半个格；
@@ -21,6 +21,8 @@ const BOT = H - 20;
 
 export interface DeskCurveArgs {
     rows: readonly BeatRowView[];
+    /** 绘图区宽＝带子内容宽（由台面量好传进来）。不传才自己量 svg 的框。 */
+    width?: number;
     selIndex: number;
     accepted(row: BeatRowView): boolean;
     openNotes(row: BeatRowView): number;
@@ -28,7 +30,7 @@ export interface DeskCurveArgs {
 }
 
 export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
-    const w = Math.round(svg.getBoundingClientRect().width);
+    const w = Math.round(args.width ?? svg.getBoundingClientRect().width);
     if (w < 240) {
         // 收着的一面（正文／骨架面把 `.dcurve` 整块 `display:none`）或还没排好版：
         // 宁可不画，也不能按 240 这一档兑——一旦按假宽画了，切回剧情面就是一幅错位的小曲线（负责人报的那条）。

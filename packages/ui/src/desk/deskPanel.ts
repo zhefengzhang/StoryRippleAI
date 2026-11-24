@@ -37,6 +37,8 @@ export function createDeskPanel(): PanelModule {
     /** 曲线带的宽度观察器（宽度一变就重画）与画过那一幅用的宽。 */
     let curveRo: ResizeObserver | null = null;
     let curveDrawnW = 0;
+    /** 面板宿主（观察器也盯它一份：带子自己不报尺吋变化时·排版挖了照样补画）。 */
+    let hostNode: HTMLElement | null = null;
     let strip: ReturnType<typeof createChapStrip> | null = null;
     let face: ReturnType<typeof createSkelFace> | null = null;
     let flow: ReturnType<typeof createDeskFlow> | null = null;
@@ -99,15 +101,28 @@ export function createDeskPanel(): PanelModule {
         }
         bar?.setCurvePressed(on);
         if (on) {
+            // 刚插回 DOM：先按现宽画一次，下一帧再按排版稳后的宽画一次（不相等也画·不让它停在旧宽上）。
             drawCurve();
+            requestAnimationFrame(() => drawCurve());
         }
+    }
+
+    /** 带子内容宽＝带子框宽减左右内边距（与带底那条线 `--cvpad` 同一个量）。
+     *  不拿 svg 自己的框当尺：它的框可能被上一次写进去的 `width` 属性拽住·越量越旧（两头各短一截那条）。 */
+    function curveContentWidth(): number {
+        if (curveBox === null) {
+            return 0;
+        }
+        const cs = getComputedStyle(curveBox);
+        const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        return Math.round(curveBox.getBoundingClientRect().width - pad);
     }
 
     function drawCurve(): void {
         if (curveSvg === null || ctx === null) {
             return;
         }
-        const w = Math.round(curveSvg.getBoundingClientRect().width);
+        const w = curveContentWidth();
         if (w < 240) {
             // 这一带被收着（正文／骨架面）或还没排好版：不画，宽度到位后由观察器补画
             return;
@@ -115,6 +130,7 @@ export function createDeskPanel(): PanelModule {
         curveDrawnW = w;
         drawDeskCurve(curveSvg, {
             rows: beats,
+            width: w,
             selIndex: sel.beat(),
             accepted: (row) => row.reviewState === 'ok' || row.reviewState === 'legacy',
             openNotes: (row) => row.openNoteCount,
@@ -128,16 +144,16 @@ export function createDeskPanel(): PanelModule {
             return;
         }
         curveRo = new ResizeObserver(() => {
-            if (curveSvg === null) {
-                return;
-            }
-            const w = Math.round(curveSvg.getBoundingClientRect().width);
+            const w = curveContentWidth();
             if (w < 240 || Math.abs(w - curveDrawnW) < 1) {
                 return;
             }
             drawCurve();
         });
         curveRo.observe(curveBox);
+        if (hostNode !== null) {
+            curveRo.observe(hostNode);
+        }
     }
 
     /** 台本 / 正文两段的展开（旧 `D.open[beatId]`）：台词已在切片里·不再按需取。 */
@@ -395,6 +411,7 @@ export function createDeskPanel(): PanelModule {
         },
         mount: (host, context) => {
             ctx = context;
+            hostNode = host;
             bar = createDeskBar({
                 initialCurve: curve,
                 pickFace: (next) => {
@@ -415,7 +432,7 @@ export function createDeskPanel(): PanelModule {
                 '<span class="cv-key"><i style="background:var(--ok)"></i>已验收</span>' +
                 '<span class="cv-key"><i style="background:var(--warn)"></i>待处理批注</span>' +
                 '<span class="cv-key">点一个点跳到那一拍</span></div>' +
-                '<svg id="d-svg" height="112" role="img" aria-label="本章张力曲线"></svg>';
+                '<svg id="d-svg" height="112" preserveAspectRatio="none" role="img" aria-label="本章张力曲线"></svg>';
             curveSvg = curveBox.querySelector<SVGSVGElement>('#d-svg');
             list = document.createElement('div');
             list.className = 'dscroll';
@@ -427,6 +444,8 @@ export function createDeskPanel(): PanelModule {
                 host.insertBefore(curveBox, list);
             }
             watchCurveWidth();
+            // 挂载这一帧排版还没稳（右栏、章轨、滚动条都在挨带子宽）·下一帧再按最终宽画一次。
+            requestAnimationFrame(() => drawCurve());
             writes = createDeskWrites({
                 ctx: () => ctx,
                 chapter: () => chapter,
@@ -516,6 +535,7 @@ export function createDeskPanel(): PanelModule {
             list = null;
             curveBox = null;
             curveSvg = null;
+            hostNode = null;
             wired = false;
             ctx = null;
         },
