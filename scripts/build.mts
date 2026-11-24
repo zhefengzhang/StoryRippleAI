@@ -1,18 +1,50 @@
 /** 出码＝四条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
  *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）；④ 会话侧插件两份：浏览器半（`client.ts`·宿主经 `__ModuleLoader__` 载）
  *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `apps/plugin/`（包目录里·不在 `dist/`）。
- *  使用时机：`npm run build`（一次）／`npm run dev`（watch）。产物只进 `dist/`（生成物·不进版本库、不进 `ci:arch` 扫描）。
+ *  使用时机：`npm run build`（一次·先全出到 `dist.tmp/`·五条都成功才一整片换上去）／`npm run dev`（watch·原地覆盖现役·不删）。
+ *  产物只进 `dist/`（生成物·不进版本库、不进 `ci:arch` 扫描；`dist.tmp/` 与 `dist.old/` 也不进版本库）。
  *  限制：不压缩、不做 hash 文件名（本地工具·改动即刷新）；HTML 与 CSS 原样拷贝（改样式＝重新拷贝·watch 里每次重建都拷）；
  *        插件两份只落 `apps/plugin/`（与 `package.json` 同目录）：宿主的 `client-modules` 按 `exports["./client"]` 取浏览器半，
  *        而 Node 不许 `exports`/`main` 指到包目录以外（`../../` 直接 `ERR_INVALID_PACKAGE_TARGET`）·落 `dist/` 就装不上；
  *        这两份产物不进版本库（`.gitignore`），link 给宿主时要先 `npm run build`。 */
 import { build, context, type Metafile, type PluginBuild } from 'esbuild';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
+/** 出码不再掏空现役：五条先全出到 `dist.tmp/`，都成功才按文件换上去（现役正被服务读着·整片改名 EPERM）。
+ *  任一入口语法错停在半路时，现役 `dist/` 一个字节不动——负责人那一页不会白屏（台账 §8 第 32 条）。 */
+const stageDir = path.join(root, 'dist.tmp');
+const oldDir = path.join(root, 'dist.old');
+/** 当前落点（相对仓根）：`oneShot` 出码期＝`dist.tmp`，换完与 `watch` 全程＝`dist`（原地覆盖·不删现役）。
+ *  五条出码选项与 `copyStatic()`／`stampSourceMaps()` 都读这一份。 */
+let outRel = 'dist';
+
+/** 产物绝对路径：把写死的 `dist/…` 重定到当前落点（文件系统侧）。 */
+function outPath(relUnderDist: string): string {
+    return path.join(root, relUnderDist.replace(/^dist\//, `${outRel}/`));
+}
+
+/** 同上，但给 esbuild 用（相对 `absWorkingDir`·posix 分隔）。 */
+function outRelPath(relUnderDist: string): string {
+    return path.posix.join(outRel, relUnderDist.replace(/^dist\//, ''));
+}
+
+/** 出码落点改写：选项里落在 `dist/` 下的 `outfile`／`outdir` 按当前落点覆盖，其余字段照旧
+ *  （插件两份不在 `dist/` 下·不进服务静态根·不换根）。 */
+function retarget(options: object): { outfile?: string; outdir?: string } {
+    const rec = options as { outfile?: unknown; outdir?: unknown };
+    const out: { outfile?: string; outdir?: string } = {};
+    if (typeof rec.outfile === 'string' && rec.outfile.startsWith('dist/')) {
+        out.outfile = outRelPath(rec.outfile);
+    }
+    if (typeof rec.outdir === 'string' && rec.outdir.startsWith('dist/')) {
+        out.outdir = outRelPath(rec.outdir);
+    }
+    return out;
+}
 
 /** 出码两种模式：默认＝开发（不压缩、带 sourcemap·改动即刷新）；`--production`＝交付（页面侧两份压缩、不带 sourcemap）。
  *  服务端件不压——留痕与报错里的行号要能对上（§十四）；`charset: 'utf8'` 让中文串不被打成 `\u` 转义。 */
@@ -120,7 +152,7 @@ async function writeStampedHtml(fromAbs: string, toAbs: string): Promise<void> {
  *  不会拿上一轮那张旧 map（跑的是新码、断点与行号却是旧的＝白验）。只改产物·源文件不动。 */
 async function stampSourceMaps(): Promise<void> {
     for (const rel of ['dist/app/ui.js', 'dist/vendor/contracts.js', 'dist/app/ui.css']) {
-        const abs = path.join(root, rel);
+        const abs = outPath(rel);
         if (!existsSync(abs)) {
             continue;
         }
@@ -137,7 +169,7 @@ async function stampSourceMaps(): Promise<void> {
 
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
-        const to = path.join(root, row.to);
+        const to = outPath(row.to);
         await mkdir(path.dirname(to), { recursive: true });
         if (typeof row.from === 'string') {
             if (row.to.endsWith('.html')) {
@@ -257,16 +289,82 @@ function summarize(label: string, metafile: Metafile | undefined): void {
     }
 }
 
+/** 换上去：整片改名现役 `dist/` 在这台机器上走不通——平台服务读着它，改名 EPERM（实测：试 5 次仍失败）。
+ *  所以按**文件**换：五条产物与静态件先全落 `dist.tmp/`，都成功才逐个换进现役 `dist/`，
+ *  `index.html` 最后换——它一换页面才开始引新戳的资源，前面的资源必须已就位。
+ *  任一文件换不上就报错停在哪个文件上，壳页不动＝页面仍指上一轮的戳（坏的东西不许上线）。 */
+async function promoteStage(): Promise<void> {
+    if (!existsSync(stageDir)) {
+        throw new Error(`换上去第一步就没成：暂存目录 ${outRel}/ 不在（五条没出东西？）`);
+    }
+    const files = await walkFiles(stageDir);
+    const leaf = (abs: string): string => path.relative(stageDir, abs).replace(/\\/g, '/');
+    const ordered = [
+        ...files.filter((one) => leaf(one) !== 'index.html'),
+        ...files.filter((one) => leaf(one) === 'index.html'),
+    ];
+    for (const src of ordered) {
+        const rel = leaf(src);
+        const dst = path.join(distDir, rel);
+        await mkdir(path.dirname(dst), { recursive: true });
+        try {
+            await replaceWithRetry(src, dst);
+        } catch (error) {
+            throw new Error(`换上去停在 ${rel}：${String(error)}·壳页未换·页面仍指上一轮的戳`);
+        }
+    }
+    await rm(stageDir, { recursive: true, force: true });
+}
+
+/** 单文件换上去：先改名（同卷·最快），改名不动就退回覆盖拷贝，两种都退让几次（服务偶尔正读同一个件）。 */
+async function replaceWithRetry(srcAbs: string, dstAbs: string): Promise<void> {
+    let lastError: unknown = null;
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+        try {
+            await rename(srcAbs, dstAbs);
+            return;
+        } catch (renameError) {
+            lastError = renameError;
+            try {
+                await copyFile(srcAbs, dstAbs);
+                await rm(srcAbs, { force: true });
+                return;
+            } catch (copyError) {
+                lastError = copyError;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+        }
+    }
+    throw new Error(`试了 5 次仍失败：${String(lastError)}`);
+}
+
+/** 递归列暂存根里的文件（绝对路径）。 */
+async function walkFiles(dirAbs: string): Promise<string[]> {
+    const found: string[] = [];
+    for (const entry of await readdir(dirAbs, { withFileTypes: true })) {
+        const abs = path.join(dirAbs, entry.name);
+        if (entry.isDirectory()) {
+            found.push(...(await walkFiles(abs)));
+        } else if (entry.isFile()) {
+            found.push(abs);
+        }
+    }
+    return found;
+}
+
 async function oneShot(): Promise<void> {
     console.log(production ? '出码＝交付模式（页面侧压缩·无 sourcemap）' : '出码＝开发模式（不压缩·带 sourcemap）');
-    await rm(distDir, { recursive: true, force: true });
-    const vendor = await build({ ...vendorOptions, metafile: true });
-    const ui = await build({ ...uiOptions, metafile: true });
-    const server = await build({ ...serverOptions, metafile: true });
-    const pluginClient = await build({ ...pluginClientOptions, metafile: true });
-    const pluginHost = await build({ ...pluginHostOptions, metafile: true });
+    outRel = 'dist.tmp';
+    await rm(stageDir, { recursive: true, force: true });
+    const vendor = await build({ ...vendorOptions, ...retarget(vendorOptions), metafile: true });
+    const ui = await build({ ...uiOptions, ...retarget(uiOptions), metafile: true });
+    const server = await build({ ...serverOptions, ...retarget(serverOptions), metafile: true });
+    const pluginClient = await build({ ...pluginClientOptions, ...retarget(pluginClientOptions), metafile: true });
+    const pluginHost = await build({ ...pluginHostOptions, ...retarget(pluginHostOptions), metafile: true });
     await copyStatic();
     await stampSourceMaps();
+    await promoteStage();
+    outRel = 'dist';
     summarize('vendor', vendor.metafile);
     summarize('ui', ui.metafile);
     summarize('server', server.metafile);
@@ -275,13 +373,20 @@ async function oneShot(): Promise<void> {
 }
 
 async function watch(): Promise<void> {
-    await rm(distDir, { recursive: true, force: true });
+    // watch 不整片换也不删现役：只在「dist 不在」时才从零出一份（esbuild 的 watch 本来就是原地覆盖）。
+    // 这样「watch 开着时改坏一行」只会让那一份产物暂时是旧的，不会白屏。
+    outRel = 'dist';
+    await rm(stageDir, { recursive: true, force: true });
+    await rm(oldDir, { recursive: true, force: true });
+    if (!existsSync(distDir)) {
+        console.log('出码 watch：现役 dist 不在·先全量出一份');
+    }
     const contexts = [
-        await context(vendorOptions),
-        await context(uiOptions),
-        await context(serverOptions),
-        await context(pluginClientOptions),
-        await context(pluginHostOptions),
+        await context({ ...vendorOptions, ...retarget(vendorOptions) }),
+        await context({ ...uiOptions, ...retarget(uiOptions) }),
+        await context({ ...serverOptions, ...retarget(serverOptions) }),
+        await context({ ...pluginClientOptions, ...retarget(pluginClientOptions) }),
+        await context({ ...pluginHostOptions, ...retarget(pluginHostOptions) }),
     ];
     await copyStatic();
     await stampSourceMaps();

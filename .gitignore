@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# 出码暂存与换上去时的备份（`scripts/build.mts`·成功才一整片换上去·都不进版本库）
+dist.tmp/
+dist.old/
 tmp/
 # 插件两份产物（出码第四条流水线·落包目录里·link 给宿主用）
 apps/plugin/index.js
