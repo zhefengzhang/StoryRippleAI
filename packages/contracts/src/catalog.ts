@@ -108,7 +108,9 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
 ];
 
 /** 数据件种类 → 读器：登记里 `carrier: json` 的那几类在这里对上自己的 schema；
- *  没进来的种类（世界观／资产待入文与候选／规则本体／伏笔账）本期走 md 载体＝只读文本，不校形状。 */
+ *  没进来的种类（世界观／规则本体／伏笔账／资产库里仍是 md 载体的那部分）走 md 载体＝只读文本，不校形状。
+ *  `asset` 是双载体那一格（`项目.json` 里 md／json 各一行）：只有 json 那行（`scope: 'tree'` 子树里已转 JSON 的档）
+ *  过 `assetDocSchema`，md 那行照旧只读文本。 */
 export const dataFileSchemas = {
     skeleton: chapterSkeletonFileSchema,
     design: chapterDesignFileSchema,
@@ -121,6 +123,7 @@ export const dataFileSchemas = {
     prefs: prefsFileSchema,
     sessreq: sessReqFileSchema,
     noteSession: sessionPartitionFileSchema,
+    asset: assetDocSchema,
 } as const;
 
 export type JsonDataFileKind = keyof typeof dataFileSchemas;

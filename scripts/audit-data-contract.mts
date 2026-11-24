@@ -14,6 +14,8 @@ interface DataFileEntryLike {
     dir: string;
     file: string;
     carrier: string;
+    /** `file`＝只认 `dir` 的直接子文件；`tree`＝这一棵子树里同载体的档都算这一类（照契约 `dataFileEntrySchema`）。 */
+    scope?: string;
     writeApi?: string;
 }
 
@@ -59,10 +61,34 @@ function parseArgs(argv: readonly string[]): Map<string, string | boolean> {
     return out;
 }
 
-/** 这一类登记在盘上实际对应哪些文件（`{chapter}` 占位按前后缀扫目录）。 */
+/** 载体对应的后缀＝`runtime/data/registry.ts` 的 `matchesCarrier` 同一把尺（`tree` 那一类只认同载体的档）。 */
+function matchesCarrier(base: string, carrier: string): boolean {
+    return carrier === 'md' ? base.endsWith('.md') : base.endsWith('.json');
+}
+
+/** `scope: 'tree'` 的扫法＝`dirAbs` 整棵子树里同载体的档都算（口径照 `runtime/data/registry.ts` 的 `kindOf`：
+ *  登记说子树就不看 `file` 那个名字·资产库是 `资产库/<库>/<区>/<档>.json` 这种多层的真源·不另发明一套递归）。
+ *  按路径排序：同样输入同样输出（`--full` 的清单不靠目录遍历顺序）。 */
+function filesInTree(dirAbs: string, carrier: string, found: string[]): void {
+    for (const item of readdirSync(dirAbs, { withFileTypes: true })) {
+        const abs = path.join(dirAbs, item.name);
+        if (item.isDirectory()) {
+            filesInTree(abs, carrier, found);
+        } else if (item.isFile() && matchesCarrier(item.name, carrier)) {
+            found.push(abs);
+        }
+    }
+}
+
+/** 这一类登记在盘上实际对应哪些文件（`{chapter}` 占位按前后缀扫目录；`scope: 'tree'` 按子树递归扫）。 */
 function filesOf(entry: DataFileEntryLike, dirAbs: string): string[] {
     if (!existsSync(dirAbs)) {
         return [];
+    }
+    if (entry.scope === 'tree') {
+        const found: string[] = [];
+        filesInTree(dirAbs, entry.carrier, found);
+        return found.sort();
     }
     if (!entry.file.includes('{chapter}')) {
         return existsSync(path.join(dirAbs, entry.file)) ? [path.join(dirAbs, entry.file)] : [];
