@@ -79,14 +79,26 @@ export interface NoteRowHandlers {
     onBind(row: NoteRowView): void;
     /** 追加一条方案往来（署「负责人」默认由页面提·AI 会话可署自己角色名）。 */
     onReply(row: NoteRowView, by: string, text: string): void;
+    /** 把这一条的引用递到右栏会话框（旧基线批注行上那枚「添加到会话」·`99b-layer.js:756`）。 */
+    onCite(row: NoteRowView): void;
+    /** 这一条的引用在不在会话框里（在＝钮显「已加入会话」并置灰）。 */
+    cited(row: NoteRowView): boolean;
 }
 
 /** 画一行批注（行可聚焦·Space 收口／退回、E 改正文——与面板登记的键位一致）。 */
-export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: NoteRowHandlers): void {
+export function renderNoteRow(
+    host: HTMLElement,
+    row: NoteRowView,
+    handlers: NoteRowHandlers,
+    opts: { showChapter?: boolean } = {}
+): void {
     const line = el('div', 'note-row');
     line.tabIndex = 0;
     line.dataset.nid = String(row.id);
     const head = el('div', 'note-head');
+    if (opts.showChapter === true) {
+        head.append(el('span', 'note-ch', row.chapter));
+    }
     head.append(
         el('span', 'note-id', `#${row.id}`),
         el('span', 'note-target', targetLabel(row)),
@@ -126,6 +138,15 @@ export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: Not
         back.addEventListener('click', () => handlers.onFlip(row, '☐ 待处理'));
         acts.append(back);
     }
+    const cited = handlers.cited(row);
+    const citeBtn = el('button', 'act-btn', cited ? '已加入会话' : '添加到会话') as HTMLButtonElement;
+    citeBtn.setAttribute('type', 'button');
+    citeBtn.disabled = cited;
+    citeBtn.title = cited
+        ? '这一条已经在右栏会话框的引用里（发出去时折成 @ 批注件路径带着走）·要去掉就点会话框上那枚 ×'
+        : '把这一条的引用加到右栏会话框（发出去时折成 @ 批注件路径带着走）';
+    citeBtn.addEventListener('click', () => handlers.onCite(row));
+    acts.append(citeBtn);
     const edit = el('button', 'act-btn', '改正文');
     edit.setAttribute('type', 'button');
     edit.title = '就地改这条的正文（正文不得清空·要移除走删除·旧基线只页面同源可改）';

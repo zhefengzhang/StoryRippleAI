@@ -51,6 +51,8 @@ export interface UiContext {
     /** 把一条引用从右栏会话框里摘掉（那条批注被删了）：回「真摘掉了」——面板据此只说摘过，不谎称。
      *  可选＝壳没接上时面板退回不报。 */
     uncite?(label: string): boolean;
+    /** 这条引用现在在不在会话框里（批注屏据此把「添加到会话」说成「已加入会话」）。可选＝壳没接上时一律按没加显。 */
+    cited?(label: string): boolean;
     /** 面板侧的「交给会话」出口＝右栏那条投递链（`shell/aiRailAsk`·闸门与「交给 AI」钮同一道·不自己发 postMessage）。
      *  可选＝壳没接上时面板自己报一句（写台账那一侧要能说出为什么没投递）。 */
     askSession?(draft: AskDraft): Promise<AskSessionResult>;

@@ -65,6 +65,8 @@ export interface AiRail {
     cite(label: string): void;
     /** 把一条引用从会话框里摘掉（`UiContext.uncite()` 的落点：那条批注被删了）。回「真摘掉了」。 */
     uncite(label: string): boolean;
+    /** 这条引用在不在会话框里（批注屏那枚「添加到会话」钮按它显）。 */
+    isCited(label: string): boolean;
     /** 面板侧的一笔「交给会话」（`UiContext.askSession` 的落点）：落到 `aiRailAsk` 那条链上·闸门不绕过。 */
     ask(draft: AskDraft): Promise<AskSessionResult>;
     /** 插件的回信（投递回执与会话回话·由壳从 `embed` 转过来）。 */
@@ -244,8 +246,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             persistQuotes();
         },
     });
-    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层都用现成的 `.ar-q`／`.ar-qpop` 一族样式——
-       之前这里挂的是 `.arq`／`.arq-x`，出货 CSS 里一条都没有＝引用上去是两团裸文本加一个没样式的裸叉）。 */
+    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层都用现成的 `.ar-q`／`.ar-qpop` 一族样式）。 */
     const chips = createQuoteChips({
         host: quoteBox,
         ctx,
@@ -372,6 +373,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             persistQuotes();
             return true;
         },
+        isCited: (label: string): boolean => quotes.includes(label),
         ask(draft: AskDraft): Promise<AskSessionResult> {
             return askChain.ask(draft);
         },

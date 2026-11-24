@@ -1,0 +1,173 @@
+/** 批注的五道写回（翻状态／改正文／删／回方案／改绑）＝只发请求、带锁、失败走共用冲突条。
+ *  使用时机：批注面板（`notesPanel.ts`）上那一排钮都走这一份；面板只管取数、筛与画。
+ *  限制：`chapter` 一律由行自己带（`row.chapter`）——批注面板现在能看「全书」，逐行各说各的章，
+ *        不能拿工作区选中的那一章当所有行的章（写错章＝写到别人那份件上去）；
+ *        写回都带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面）；
+ *        删成功之后顺手把右栏会话框里那条引用摘掉（`ctx.uncite()`·不摘就是发出去指到一条不存在的批注）。 */
+import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
+import type { UiContext } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
+
+export interface NoteWriteDeps {
+    ctx: UiContext;
+    /** 这一条属于哪一章（行自己带·兜底到工作区那一章）。 */
+    chapterOf(row: NoteRowView): string;
+    /** 写完之后重取这一圈（范围是全书就重拼全书）。 */
+    reload(): Promise<void>;
+    /** 写失败（409／网络）＝共用冲突条（「已提醒过仍要写」那道钮也在那一份里）。 */
+    onWriteError(error: unknown, row: NoteRowView, retry: () => Promise<unknown>): void;
+}
+
+export interface NoteWrites {
+    /** 翻状态（☐→◐→◇→☑／✗·状态只由负责人翻）。 */
+    flip(row: NoteRowView, status: NoteStatus, force: boolean): Promise<void>;
+    /** 改正文（返回是否写成）。 */
+    edit(row: NoteRowView, text: string, force: boolean): Promise<boolean>;
+    /** 删这一条（两下才落盘）。 */
+    remove(row: NoteRowView, force: boolean): Promise<void>;
+    /** 追加一条方案往来。 */
+    reply(row: NoteRowView, by: string, text: string): Promise<void>;
+    /** 归到绑定会话／退回未绑定。 */
+    bind(row: NoteRowView): Promise<void>;
+}
+
+export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
+    const { ctx } = deps;
+    /** 等第二下的那一条（删）——换了行就重新起算。 */
+    let armedRemove = '';
+
+    /** 这一条的会话引用标签（右栏与插件同一个口径：`第18章#78`）。 */
+    const labelOf = (row: NoteRowView): string => `${deps.chapterOf(row)}#${row.id}`;
+
+    async function flip(row: NoteRowView, status: NoteStatus, force: boolean): Promise<void> {
+        try {
+            const result = await requestApi('POST /api/note/status', {
+                chapter: deps.chapterOf(row),
+                id: row.id,
+                status,
+                rev: row.h,
+                ...(force ? { force: true } : {}),
+            });
+            ctx.notify(
+                `批注 #${row.id} → ${status}（状态只由负责人翻·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+            );
+            await deps.reload();
+        } catch (error) {
+            deps.onWriteError(error, row, () => flip(row, status, true));
+        }
+    }
+
+    async function edit(row: NoteRowView, text: string, force: boolean): Promise<boolean> {
+        try {
+            const result = await requestApi('POST /api/note/edit', {
+                chapter: deps.chapterOf(row),
+                id: row.id,
+                text,
+                rev: row.h,
+                ...(force ? { force: true } : {}),
+            });
+            ctx.notify(
+                `批注 #${row.id} 的正文已写回（正文只由负责人改·改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+            );
+            await deps.reload();
+            return true;
+        } catch (error) {
+            deps.onWriteError(error, row, () => edit(row, text, true));
+            return false;
+        }
+    }
+
+    async function remove(row: NoteRowView, force: boolean): Promise<void> {
+        if (!force && armedRemove !== String(row.id)) {
+            armedRemove = String(row.id);
+            ctx.notify(`再点一次「删除」才真的摘掉批注 #${row.id}（写前会备份）`, 'warn');
+            return;
+        }
+        armedRemove = '';
+        try {
+            const result = await requestApi('POST /api/note/delete', {
+                chapter: deps.chapterOf(row),
+                id: row.id,
+                rev: row.h,
+                ...(force ? { force: true } : {}),
+            });
+            const dropped = ctx.uncite?.(labelOf(row)) ?? false;
+            ctx.notify(
+                `批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）${dropped ? '·会话引用里也去掉了这一条' : ''}`
+            );
+            await deps.reload();
+        } catch (error) {
+            deps.onWriteError(error, row, () => remove(row, true));
+        }
+    }
+
+    async function reply(row: NoteRowView, by: string, text: string): Promise<void> {
+        try {
+            const result = await requestApi('POST /api/note/reply', {
+                chapter: deps.chapterOf(row),
+                noteId: row.id,
+                by,
+                text,
+                // 判 2：往来只动这一条条目·锁＝条目指纹（与状态／正文／删除同一把尺）。
+                rev: row.h,
+            });
+            ctx.notify(
+                `批注 #${row.id} 已回一条（rid ${result.reply.rid}·署名 ${by}·写前已备份 ${
+                    result.backupRel === '' ? '无' : result.backupRel
+                }）`
+            );
+            await deps.reload();
+        } catch (error) {
+            ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+        }
+    }
+
+    /** 平台当前绑定的会话（按需取会话分区切片·绑定本身在「会话」那屏做）。 */
+    async function boundSession(): Promise<{ sid: string; stit: string; srole: string }> {
+        const loaded = (await ctx.store.load('sessions')) as SessionsSlice;
+        if (loaded.bound === '') {
+            return { sid: '', stit: '', srole: '' };
+        }
+        for (const item of loaded.rows) {
+            if (item.sid === loaded.bound) {
+                return { sid: item.sid, stit: item.title === '' ? item.sid : item.title, srole: item.role };
+            }
+        }
+        return { sid: loaded.bound, stit: loaded.bound, srole: '' };
+    }
+
+    async function bind(row: NoteRowView): Promise<void> {
+        let bound: { sid: string; stit: string; srole: string };
+        try {
+            bound = await boundSession();
+        } catch (error) {
+            ctx.notify(`取不到会话分区：${error instanceof Error ? error.message : String(error)}`, 'error');
+            return;
+        }
+        if (row.sid === '' && bound.sid === '') {
+            ctx.notify('没有可归的会话——先去「会话」那屏把一个会话绑成当前会话', 'warn');
+            return;
+        }
+        const target = row.sid === '' ? bound : { sid: '', stit: '', srole: '' };
+        try {
+            const result = await requestApi('POST /api/note/bind', {
+                chapter: deps.chapterOf(row),
+                ids: [row.id],
+                sid: target.sid,
+                stit: target.stit,
+                srole: target.srole,
+            });
+            ctx.notify(
+                row.sid === ''
+                    ? `批注 #${row.id} 已归到「${target.stit}」的分区（写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+                    : `批注 #${row.id} 已退回未绑定（写前已备份）`
+            );
+            ctx.store.invalidate(['sessions']);
+            await deps.reload();
+        } catch (error) {
+            ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+        }
+    }
+
+    return { flip, edit, remove, reply, bind };
+}

@@ -4,13 +4,16 @@
  *        （AI 会话在该条的 `replies` 里回方案并署角色名·这里只呈出往来）；
  *        写回带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面），
  *        409 后给「已提醒过·仍要写入」那一道钮（强写也在留痕里记一笔）；
- *        改会话绑定在这一屏做（归到绑定会话／退回未绑定·绑定本身在「会话」那屏）。 */
-import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
+ *        改会话绑定在这一屏做（归到绑定会话／退回未绑定·绑定本身在「会话」那屏）；
+ *        范围自己选：「全书」或「本章」（默认全书——不拿工作区选中的那一章当约束），筛的是取到的数据不是屏上这一份。 */
+import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createNoteForm } from '@ui/common/noteCreateForm';
-import { paintNoteFilters, renderNoteRow, targetKind } from './noteRows';
+import { makeFilterChip, paintNoteFilters, renderNoteRow, targetKind } from './noteRows';
+import { createNoteWrites } from './noteWrites';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { allNotes } from '@ui/common/allNotes';
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -44,6 +47,7 @@ const panel: PanelModule = {
         bar.append(addBtn);
         const failure = createFetchFailure('取不到本章批注', () => void loadNotes());
         bar.append(failure.node);
+        const scopeBox = el('div', 'filter-group');
         const statusBox = el('div', 'filter-group');
         const targetBox = el('div', 'filter-group');
         const summary = el('span', 'panel-summary', '加载中…');
@@ -58,7 +62,14 @@ const panel: PanelModule = {
         let chapter: string = ctx.chapter.current();
         let statusFilter: NoteStatus | '' = '';
         let targetFilter: string = '';
+        /** 范围：全书（默认）／只看工作区当前章。 */
+        let scope: 'book' | 'chapter' = 'book';
         let rows: NoteRowView[] = [];
+
+        /** 这一条属于哪一章（全书范围下逐行各说各的章·本章范围就是工作区的那一章）。 */
+        const chapterOf = (row: NoteRowView): string => row.chapter || chapter;
+        /** 会话引用与「已加入会话」的判定都用这一串（`第18章#78`·右栏与插件同一个口径）。 */
+        const noteLabel = (row: NoteRowView): string => `${chapterOf(row)}#${row.id}`;
 
         const paintChips = (): void => {
             paintNoteFilters({
@@ -76,6 +87,23 @@ const panel: PanelModule = {
             });
         };
 
+        /** 范围两枚（全书／本章）：换范围得重取那一圈，不是在屏上这份里筛。 */
+        const paintScope = (): void => {
+            const chip = (next: 'book' | 'chapter', label: string): HTMLButtonElement =>
+                makeFilterChip(
+                    label,
+                    scope === next,
+                    () => {
+                        scope = next;
+                    },
+                    () => {
+                        paintScope();
+                        void loadNotes();
+                    }
+                );
+            scopeBox.replaceChildren(chip('book', '全书'), chip('chapter', '本章'));
+        };
+
         const paint = (): void => {
             const shown = rows.filter(
                 (row) =>
@@ -89,36 +117,56 @@ const panel: PanelModule = {
                         'div',
                         'panel-empty',
                         rows.length === 0
-                            ? '这一章没有批注（旧平台划选与插件送进来的都落在这件里）'
-                            : '这一类没有批注。'
+                            ? scope === 'book'
+                                ? '全书没有批注（各章的批注都算在这一圈里）'
+                                : '这一章没有批注（旧平台划选与插件送进来的都落在这件里）'
+                            : '这一类没有批注——换一个状态／落点，或把范围切到「全书」。'
                     )
                 );
             } else {
                 for (const row of shown) {
-                    renderNoteRow(body, row, {
-                        onFlip: (target, status) => void flip(target, status, false),
-                        onEdit: (target, line) => startEdit(target, line),
-                        onRemove: (target) => void removeNote(target, false),
-                        onBind: (target) => void bindRow(target),
-                        onReply: (target, by, text) => void replyRow(target, by, text),
-                    });
+                    renderNoteRow(
+                        body,
+                        row,
+                        {
+                            onFlip: (target, status) => void writes.flip(target, status, false),
+                            onEdit: (target, line) => startEdit(target, line),
+                            onRemove: (target) => void writes.remove(target, false),
+                            onBind: (target) => void writes.bind(target),
+                            onReply: (target, by, text) => void writes.reply(target, by, text),
+                            // 旧基线批注行上那枚「添加到会话」：这一条递进右栏会话框（发时折成 @ 批注件路径）。
+                            onCite: (target) => {
+                                ctx.cite(noteLabel(target));
+                                paint();
+                            },
+                            cited: (target) => ctx.cited?.(noteLabel(target)) ?? false,
+                        },
+                        { showChapter: scope === 'book' }
+                    );
                 }
             }
             const open = rows.filter((row) => row.open).length;
-            summary.textContent = `${chapter} · 批注 ${rows.length} · 未收口 ${open} · 已收口 ${rows.length - open} · 屏上 ${shown.length} 条`;
+            const where = scope === 'book' ? '全书' : chapter;
+            summary.textContent = `${where} · 批注 ${rows.length} · 未收口 ${open} · 已收口 ${rows.length - open} · 屏上 ${shown.length} 条`;
             if (diskNum !== null) {
                 diskNum.textContent = String(rows.length);
             }
         };
 
+        /** 取这一圈批注：范围是「全书」就逐章拼一片、是「本章」就只取工作区那一章（范围只在这里生效）。 */
         async function loadNotes(): Promise<void> {
-            summary.textContent = `${chapter} · 取批注中…`;
+            summary.textContent = `${scope === 'book' ? '全书' : chapter} · 取批注中…`;
             try {
-                const slice = await Promise.race([
-                    ctx.store.loadAs('notes', { chapter, force: true }),
-                    timeoutAfter(8000, '取本章批注超时'),
+                const loaded = await Promise.race([
+                    scope === 'book'
+                        ? allNotes(ctx)
+                        : ctx.store.loadAs('notes', { chapter, force: true }).then((slice) => [...slice.rows]),
+                    timeoutAfter(
+                        scope === 'book' ? 15000 : 8000,
+                        scope === 'book' ? '取全书批注超时' : '取本章批注超时'
+                    ),
                 ]);
-                rows = slice.rows;
+                rows = loaded;
                 failure.clear();
                 paint();
             } catch (error) {
@@ -128,44 +176,19 @@ const panel: PanelModule = {
             }
         }
 
-        async function flip(row: NoteRowView, status: NoteStatus, force: boolean): Promise<void> {
-            try {
-                const result = await requestApi('POST /api/note/status', {
-                    chapter,
-                    id: row.id,
-                    status,
-                    rev: row.h,
-                    ...(force ? { force: true } : {}),
-                });
-                ctx.notify(
-                    `批注 #${row.id} → ${status}（状态只由负责人翻·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-                );
-                await loadNotes();
-            } catch (error) {
-                handleWriteError(error, row, () => flip(row, status, true));
-            }
-        }
-
-        /** 提一笔正文改写（返回是否写成·`force`＝已提醒过仍要写）。 */
-        async function submitEdit(row: NoteRowView, text: string, force: boolean): Promise<boolean> {
-            try {
-                const result = await requestApi('POST /api/note/edit', {
-                    chapter,
-                    id: row.id,
-                    text,
-                    rev: row.h,
-                    ...(force ? { force: true } : {}),
-                });
-                ctx.notify(
-                    `批注 #${row.id} 的正文已写回（正文只由负责人改·改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-                );
-                await loadNotes();
-                return true;
-            } catch (error) {
-                handleWriteError(error, row, () => submitEdit(row, text, true));
-                return false;
-            }
-        }
+        /** 五道写回都带着「这一条是哪一章」（全书范围下逐行不同）。 */
+        const writes = createNoteWrites({
+            ctx,
+            chapterOf,
+            reload: () => loadNotes(),
+            onWriteError: (error, target, retry) =>
+                handleWriteFailure(error, {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () => void retry(),
+                    reload: () => void loadNotes(),
+                    anchor: () => body.querySelector(`.note-row[data-nid="${target.id}"]`),
+                }),
+        });
 
         /** 开／关录入表单（同一个表单实例·收起来不丢已写的字）。 */
         const form = createNoteForm(async (draft) => {
@@ -198,7 +221,6 @@ const panel: PanelModule = {
                 return false;
             }
         });
-        let armedRemove: string = '';
         addBtn.addEventListener('click', () => {
             if (form.node.parentElement !== null) {
                 form.node.remove();
@@ -208,110 +230,8 @@ const panel: PanelModule = {
             form.focus();
         });
 
-        /** 删一条（两下才落盘·409 走同一道冲突条）。 */
-        async function removeNote(row: NoteRowView, force: boolean): Promise<void> {
-            if (!force && armedRemove !== String(row.id)) {
-                armedRemove = String(row.id);
-                ctx.notify(`再点一次「删除」才真的摘掉批注 #${row.id}（写前会备份）`, 'warn');
-                return;
-            }
-            armedRemove = '';
-            try {
-                const result = await requestApi('POST /api/note/delete', {
-                    chapter,
-                    id: row.id,
-                    rev: row.h,
-                    ...(force ? { force: true } : {}),
-                });
-                // 这条批注没了＝会话框上那枚引用也一并摘掉（不摘就是发出去指到一条不存在的批注）。
-                const dropped = ctx.uncite?.(`${chapter}#${row.id}`) ?? false;
-                ctx.notify(
-                    `批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）${dropped ? '·会话引用里也去掉了这一条' : ''}`
-                );
-                await loadNotes();
-            } catch (error) {
-                handleWriteError(error, row, () => removeNote(row, true));
-            }
-        }
-
-        /** 平台当前绑定的会话（按需取会话分区切片·绑定本身在「会话」那屏做）。 */
-        async function boundSession(): Promise<{ sid: string; stit: string; srole: string }> {
-            const loaded = (await ctx.store.load('sessions')) as SessionsSlice;
-            if (loaded.bound === '') {
-                return { sid: '', stit: '', srole: '' };
-            }
-            for (const row of loaded.rows) {
-                if (row.sid === loaded.bound) {
-                    return { sid: row.sid, stit: row.title === '' ? row.sid : row.title, srole: row.role };
-                }
-            }
-            return { sid: loaded.bound, stit: loaded.bound, srole: '' };
-        }
-
-        /** 归到绑定会话／退回未绑定（只页面同源·写的是批注件里的 `sid/stit/srole`）。 */
-        /** 追加一条方案往来（只追加·不盖别人的回复·旧基线 `POST /api/notes/reply` 同口径）。 */
-        async function replyRow(row: NoteRowView, by: string, text: string): Promise<void> {
-            try {
-                const result = await requestApi('POST /api/note/reply', {
-                    chapter,
-                    noteId: row.id,
-                    by,
-                    text,
-                    // 判 2：往来只动这一条条目·锁＝条目指纹（与状态／正文／删除同一把尺）。
-                    rev: row.h,
-                });
-                ctx.notify(
-                    `批注 #${row.id} 已回一条（rid ${result.reply.rid}·署名 ${by}·写前已备份 ${
-                        result.backupRel === '' ? '无' : result.backupRel
-                    }）`
-                );
-                await loadNotes();
-            } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-            }
-        }
-
-        async function bindRow(row: NoteRowView): Promise<void> {
-            let bound: { sid: string; stit: string; srole: string };
-            try {
-                bound = await boundSession();
-            } catch (error) {
-                ctx.notify(`取不到会话分区：${error instanceof Error ? error.message : String(error)}`, 'error');
-                return;
-            }
-            if (row.sid === '' && bound.sid === '') {
-                ctx.notify('没有可归的会话——先去「会话」那屏把一个会话绑成当前会话', 'warn');
-                return;
-            }
-            const target = row.sid === '' ? bound : { sid: '', stit: '', srole: '' };
-            try {
-                const result = await requestApi('POST /api/note/bind', {
-                    chapter,
-                    ids: [row.id],
-                    sid: target.sid,
-                    stit: target.stit,
-                    srole: target.srole,
-                });
-                ctx.notify(
-                    row.sid === ''
-                        ? `批注 #${row.id} 已归到「${target.stit}」的分区（写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-                        : `批注 #${row.id} 已退回未绑定（写前已备份）`
-                );
-                ctx.store.invalidate(['sessions']);
-                await loadNotes();
-            } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-            }
-        }
-
-        function handleWriteError(error: unknown, row: NoteRowView, forceRetry: () => Promise<unknown>): void {
-            handleWriteFailure(error, {
-                notify: (message, level) => ctx.notify(message, level),
-                forceRetry: () => void forceRetry(),
-                reload: () => void loadNotes(),
-                anchor: () => body.querySelector(`.note-row[data-nid="${row.id}"]`),
-            });
-        }
+        /** 这一圈重取（范围是全书就重拼全书）；范围／章换了也走这一条。 */
+        //
 
         function startEdit(row: NoteRowView, line: HTMLElement): void {
             if (line.querySelector('.note-edit') !== null) {
@@ -327,7 +247,7 @@ const panel: PanelModule = {
             cancel.setAttribute('type', 'button');
             cancel.addEventListener('click', () => box.remove());
             save.addEventListener('click', () => {
-                void submitEdit(row, area.value, false).then((ok) => {
+                void writes.edit(row, area.value, false).then((ok) => {
                     if (ok) {
                         box.remove();
                     }
@@ -351,6 +271,7 @@ const panel: PanelModule = {
             void loadNotes();
         });
         paintChips();
+        paintScope();
         void (async () => {
             try {
                 chapter = await resolveChapter(ctx.store, 'note', ctx.chapter);
@@ -367,7 +288,7 @@ const panel: PanelModule = {
             onChapter();
         };
         host.append(wrap);
-        wrap.append(bar, statusBox, targetBox, summary, body);
+        wrap.append(bar, scopeBox, statusBox, targetBox, summary, body);
     },
 };
 

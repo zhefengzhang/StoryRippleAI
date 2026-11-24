@@ -199,6 +199,8 @@ const ctx: UiContext = {
     },
     // 那条批注被删了就把它从会话引用里摘掉（回「真摘掉了」·`notes/notesPanel.ts` 删成功后调）。
     uncite: (label) => rail?.uncite(label) ?? false,
+    // 这条引用在不在会话框里（批注屏那枚「添加到会话」钮按它显）。
+    cited: (label) => rail?.isCited(label) ?? false,
     // 面板侧的一笔「交给会话」（新段／新拍这类）＝右栏那条投递链·没右栏就报原因·不谎称已送出。
     askSession: (draft) => rail?.ask(draft) ?? Promise.resolve(askRefused()),
 };

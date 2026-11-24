@@ -6,6 +6,7 @@
 import type { ArchivedSession, ChapterName, NoteRowView, NoteStatus, SessionReportRow } from '@contracts';
 import { toChapterRef } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
+import { allNotes } from '@ui/common/allNotes';
 import { requestApi } from '@ui/common/requestApi';
 
 /** 批注状态只有这五态（契约枚举·插件送的词不在表里就报错，不猜）。 */
@@ -80,15 +81,6 @@ async function noteLocks(ctx: UiContext, chapter: ChapterName, id: number): Prom
         throw new Error(`这一章没有 id=${id} 这条批注（先在页面上重取）`);
     }
     return { rev: slice.rev, h: row.h };
-}
-
-/** 全书批注＝按章清单逐章取（与右栏「全书」同一口径·不另开一条「全部批注」的口子）。 */
-async function allNotes(ctx: UiContext): Promise<NoteRowView[]> {
-    const list = await ctx.store.loadAs('chapters', { params: { kind: 'note' } });
-    const packs = await Promise.all(
-        list.chapters.map((row) => ctx.store.loadAs('notes', { chapter: row.chapter }).catch(() => null))
-    );
-    return packs.flatMap((pack) => (pack === null ? [] : pack.rows));
 }
 
 /** 折成会话侧要的形（旧 `/api/notes/all` 的回体字段名：`_ch`／`_side`／`assetPath`）。 */
