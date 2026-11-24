@@ -62,18 +62,18 @@ export interface AiRailAsk {
 }
 
 /** 引用标签里认章号：`第18章·拍3.2`／`第18章#7` 去掉尾巴就是章（旧 `99b-layer.js:1719` 那个拼法的来源）。 */
-function chapterOfLabel(label: string): string {
+export function chapterOfLabel(label: string): string {
     return label
         .replace(/·拍\S+$/, '')
         .replace(/#\d+$/, '')
         .trim();
 }
 
-function beatOfLabel(label: string): string {
+export function beatOfLabel(label: string): string {
     return /·拍(\S+)$/.exec(label)?.[1] ?? '';
 }
 
-function noteIdOfLabel(label: string): string {
+export function noteIdOfLabel(label: string): string {
     return /#(\d+)$/.exec(label)?.[1] ?? '';
 }
 

@@ -10,6 +10,7 @@ import { el } from '@ui/common/cells';
 import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
+import { createQuoteChips } from '@ui/shell/quoteChip';
 import type { FlowAskItem, FlowEvent } from '@ui/shell/embed';
 
 /** 栏头图标钮（原 `aiRailNotes.ts` 的 `railIcon()`·批注卡一族拆走后这里只剩三枚钮·就近收编）。 */
@@ -186,7 +187,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     });
     aiHead.append(bound, sessRefresh);
 
-    /* 引用芯片区（§4 M／O 会在这条线上继续做·本单只把它挪进输入框上沿一条·类名不动）。 */
+    /* 引用芯片区（§4 O：芯片怎么画、序号详情怎么出都在 `quoteChip.ts`·这一行只是容器 `#ar-quotes`）。 */
     const quoteBox = el('div', 'ar-quotes');
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
@@ -226,9 +227,12 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         quotes: () => quotes,
         clearQuotes: () => {
             quotes.length = 0;
-            paintQuotes();
+            chips.paint();
         },
     });
+    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层都用现成的 `.ar-q`／`.ar-qpop` 一族样式——
+       之前这里挂的是 `.arq`／`.arq-x`，出货 CSS 里一条都没有＝引用上去是两团裸文本加一个没样式的裸叉）。 */
+    const chips = createQuoteChips({ host: quoteBox, ctx, quotes: () => quotes, onChange: () => askChain.sync() });
     send.addEventListener('click', () => {
         void askChain.submit();
     });
@@ -252,32 +256,10 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         clearArmed = false;
         clr.classList.remove('arm');
         quotes.length = 0;
-        paintQuotes();
+        chips.paint();
         chat.clear();
         ctx.notify('对话记录已清空（本机）', 'info');
     });
-
-    function paintQuotes(): void {
-        quoteBox.replaceChildren();
-        for (const key of quotes) {
-            const chip = el('span', 'arq');
-            chip.append(el('b', null, key));
-            const off = document.createElement('button');
-            off.type = 'button';
-            off.className = 'arq-x';
-            off.textContent = '×';
-            off.title = '不带走这一条引用';
-            off.addEventListener('click', () => {
-                const at = quotes.indexOf(key);
-                if (at >= 0) {
-                    quotes.splice(at, 1);
-                }
-                paintQuotes();
-            });
-            chip.append(off);
-            quoteBox.append(chip);
-        }
-    }
 
     /** 绑定会话的名字（投递那一行要说「已送到哪」）。 */
     function boundTitle(): string {
@@ -326,7 +308,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             if (!quotes.includes(label)) {
                 quotes.push(label);
             }
-            paintQuotes();
+            chips.paint();
             input.focus();
             ctx.notify(`已把 ${label} 引用到会话框（发出去时折成 @ 数据件路径带着走）`, 'info');
         },
