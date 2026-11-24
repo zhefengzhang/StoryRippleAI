@@ -1,7 +1,8 @@
 /** dsh-novel-creator — 宿主半（ESM·旧 `插件/dsh-novel-creator/index.js` 的行为照搬·只换三处）。
  *  宿主侧只做一件事：**把这本书的平台服务（127.0.0.1:8766）随 dsh 启动自动拉起来**。
  *  启动时探端口 → 没人应答就在项目目录里 `node dist/server.mjs --project "<项目目录>" --port 8766`，
- *  日志落项目 `tmp/可视化服务.log`；dsh 退出时收掉自己拉起的子进程；子进程意外退出按 60 秒一次、最多补两次。
+ *  日志落项目 `tmp/可视化服务.log`；收摊挂在**宿主进程退出**（不是 cordis effect·见 `startService` 里的 A 条）：
+ *  dsh 退出时带走自己拉起的子进程（不常驻）；子进程意外退出按 60 秒一次、最多补两次。
  *  换的三处：端口 8765→8766；拉起命令 Python 可视化服务→新平台出码件；探活路径 `/api/designs`（已判不迁）→`/api/health`。
  *  环境变量语义不变：关掉自动拉起 `DSH_PLOTFLOW_NO_AUTOSTART=1`；换项目目录 `DSH_PLOTFLOW_DIR`；换端口 `DSH_PLOTFLOW_PORT`；
  *  另加两个指路用的：平台仓目录 `DSH_PLOTFLOW_PLATFORM`（默认取本插件所在仓的 `dist/server.mjs`）、
@@ -209,17 +210,17 @@ function startService(ctx: CordisContext): void {
         breadcrumb(platform, `已拉起 pid=${child.pid}·因 ${why}`);
     };
 
-    timers.push(
-        setTimeout(() => {
-            breadcrumb(platform, '300 ms 定时器到点·进 start');
-            void start('自动拉起').catch((error: unknown) => {
-                breadcrumb(
-                    platform,
-                    'start 抛了：' + (error instanceof Error ? (error.stack ?? error.message) : String(error))
-                );
-            });
-        }, 300)
-    );
+    // A（负责人 2026-11-24）：**同步**探端口并拉起，不再挂 300 ms 定时器。
+    // 为什么必须同步：宿主这一行的 `ctx.effect` 在 apply 之后 1 ms 内就被收掉（`tmp/插件宿主半.log` 实测：
+    // `apply 已跑` 紧接一行就是 `effect 收掉了…child=无`），300 ms 定时器与 45 秒心跳都活不到点，
+    // 服务从来没被自动拉起过——每次重启 dsh 都得手工起。
+    breadcrumb(platform, 'apply 当场进 start（不再等 300 ms）');
+    void start('自动拉起').catch((error: unknown) => {
+        breadcrumb(
+            platform,
+            'start 抛了：' + (error instanceof Error ? (error.stack ?? error.message) : String(error))
+        );
+    });
 
     // 心跳：每 45 秒探一次。服务在别处被杀／自己重启／换了端口都靠这一句补回来（只看子进程退出看不见）。
     let heartbeatBeats = 0;
@@ -241,27 +242,38 @@ function startService(ctx: CordisContext): void {
         })();
     }, heartbeatMs);
 
+    // 收摊挂到**进程退出**，不挂 cordis `ctx.effect`：effect 在 apply 后 1 ms 就被收（上面那条实测），
+    // 挂在它上面＝「刚起来就把刚拉起的进程掐死」。服务仍不常驻——dsh 退出时这一行照样带走自己拉的那一个。
+    const stop = (): void => {
+        try {
+            clearInterval(heartbeat);
+        } catch {
+            /* 已停 */
+        }
+        for (const timer of timers) {
+            try {
+                clearTimeout(timer);
+            } catch {
+                /* 已清 */
+            }
+        }
+        try {
+            child?.kill();
+        } catch {
+            /* 已退 */
+        }
+    };
+    process.once('exit', stop);
+    // 不抢 SIGINT／SIGTERM：那是宿主自己的退出路径（插件里挂信号会拦住它默认的收尾）。
     try {
+        // effect 只留一行痕：这里不清心跳、不杀子进程（清了就把刚起的服务掐死·也丢了「服务在别处被杀就补回来」那条心跳）。
         ctx?.effect?.(() => {
-            breadcrumb(platform, 'effect 收掉了：清定时器与心跳·child=' + (child === null ? '无' : String(child.pid)));
-            try {
-                clearInterval(heartbeat);
-            } catch {
-                /* 已停 */
-            }
-            for (const timer of timers) {
-                try {
-                    clearTimeout(timer);
-                } catch {
-                    /* 已清 */
-                }
-            }
-            try {
-                child?.kill();
-            } catch {
-                /* 已退 */
-            }
-        }, 'dsh-novel-creator: 平台服务子进程');
+            breadcrumb(
+                platform,
+                'effect 收掉了（只留痕·不收子进程·收摊挂在进程退出）·child=' +
+                    (child === null ? '无' : String(child.pid))
+            );
+        }, 'dsh-novel-creator: 平台服务定时器');
     } catch {
         /* 没有 effect 面就靠进程退出收 */
     }
