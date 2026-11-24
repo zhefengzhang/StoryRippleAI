@@ -4,6 +4,7 @@
 import type { BookRowView } from '@contracts';
 import type { PanelModule, PanelRegistry } from '@ui/common/panelSlot';
 import { createBookPop } from '@ui/shell/bookPop';
+import { createBookBtn } from '@ui/shell/bookBtn';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -49,6 +50,8 @@ export interface TopBarDeps {
 
 export interface TopBar {
     render(): void;
+    /** 只重画书胶囊那一枚（书目变了：顶栏其余两块与书目无关·不整块清空重画）。 */
+    renderBook(): void;
     setLive(): void;
     setRailState(): void;
 }
@@ -119,7 +122,6 @@ export function createTopBar(deps: TopBarDeps): TopBar {
     const toolsHost = document.getElementById('tools');
     const brandSub = document.getElementById('brandSub');
     let openPop: HTMLElement | null = null;
-    let bookWired = false;
     /** 书胶囊点开的「书库」菜单（旧 `bookPop()`）：开合与切书都在这一处·菜单里不取数。 */
     const bookPop = createBookPop({
         rows: () => deps.bookRows(),
@@ -127,6 +129,10 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         switchTo: (id) => deps.switchBook(id),
         newBook: () => deps.newBook(),
         removeBook: (id) => deps.removeBook(id),
+    });
+    /** 书胶囊那一枚（只画它自己那三个子节点·书目变了不碰顶栏别的两块）。 */
+    const bookBtn = createBookBtn((anchor) => {
+        bookPop.toggle(anchor);
     });
 
     function closePop(): void {
@@ -356,41 +362,19 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         ai.classList.toggle('st-todo', open > 0);
     }
 
+    /** 书胶囊那一枚：首字方块＋书名＋下拉小角（旧 `paintBookBtn()`·`legacy-2.css:83`）。书目变了只重画这一枚。 */
+    function renderBook(): void {
+        bookBtn.paint(deps.bookLabel());
+    }
+
     function render(): void {
         if (brandSub !== null) {
             brandSub.textContent = 'novel-creator · studio v1';
         }
-        const book = document.getElementById('bkbtn');
-        if (book !== null) {
-            // 旧 `paintBookBtn()`：首字一枚小方块＋书名＋下拉小角（`legacy-2.css:83`）。
-            const title = deps.bookLabel() === '' ? '…' : deps.bookLabel();
-            const ic = document.createElement('span');
-            ic.className = 'bkic';
-            ic.setAttribute('aria-hidden', 'true');
-            ic.textContent = title.slice(0, 1);
-            const name = document.createElement('b');
-            name.textContent = title;
-            const caret = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            caret.setAttribute('class', 'bkar');
-            caret.setAttribute('viewBox', '0 0 16 16');
-            caret.setAttribute('aria-hidden', 'true');
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('d', 'M4.6 6.4 8 9.8l3.4-3.4');
-            caret.append(path);
-            book.replaceChildren(ic, name, caret);
-            if (!bookWired) {
-                bookWired = true;
-                // 旧平台那一排入口里没有「书目」标签·建书与书目清单从这一枚书胶囊进（旧 `ensureBookBtn()` `:2615`：点开就是书库菜单）。
-                book.title = '书库：切换书 / 新建书';
-                book.addEventListener('click', (event) => {
-                    event.stopPropagation();
-                    bookPop.toggle(book);
-                });
-            }
-        }
+        renderBook();
         renderTabs();
         renderTools();
     }
 
-    return { render, setLive, setRailState };
+    return { render, renderBook, setLive, setRailState };
 }

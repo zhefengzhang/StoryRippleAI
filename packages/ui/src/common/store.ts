@@ -127,6 +127,11 @@ export class SliceStore {
         }
     }
 
+    /** 丢掉全部已取到的读数（换书／删当前书时用：缓存键只带章号·换书后同名章会串到上一本的读数）。 */
+    public reset(): void {
+        this._entries.clear();
+    }
+
     public stats(): { entries: number; max: number } {
         return { entries: this._entries.size, max: this._maxEntries };
     }

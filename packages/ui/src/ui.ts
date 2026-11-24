@@ -25,6 +25,7 @@ import { citeFlowAdd, createEmbed } from '@ui/shell/embed';
 import type { Embed } from '@ui/shell/embed';
 import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/shell/deepLink';
 import { createBookSwitch } from '@ui/shell/bookSwitch';
+import { createBookRebase } from '@ui/shell/bookRebase';
 
 const registry = new PanelRegistry();
 
@@ -139,7 +140,7 @@ const feed = new FeedClient({
         if (embed !== null && events.some((event) => event.slice === 'notes')) {
             embed.status(rememberedChapter);
         }
-        void refreshChapterReadings();
+        void refreshChapterReadings(false);
     },
     onGap: () => {
         void mountPanel(activeId, true);
@@ -199,6 +200,8 @@ const ctx: UiContext = {
         // 「交给 AI」这条引用也递给出嵌的会话侧插件（`flow:add`·旧页面划选→带进会话那一条链的对应物）。
         embed?.add(citeFlowAdd(label, rememberedChapter));
     },
+    // 那条批注被删了就把它从会话引用里摘掉（回「真摘掉了」·`notes/notesPanel.ts` 删成功后调）。
+    uncite: (label) => rail?.uncite(label) ?? false,
     // 面板侧的一笔「交给会话」（新段／新拍这类）＝右栏那条投递链·没右栏就报原因·不谎称已送出。
     askSession: (draft) => rail?.ask(draft) ?? Promise.resolve(askRefused()),
 };
@@ -210,13 +213,35 @@ let rail: AiRail | null = null;
 /** 嵌入协议（会话侧插件把这一页嵌进宿主页的标签里）·没嵌就这一层不开。 */
 let embed: Embed | null = null;
 
+/** 删掉的是当前书：服务端已把 `cur` 移到剩下第一本·就地换过去（不整页重载）。
+ *  接线在这里·顺序与口径在 `shell/bookRebase.ts`（中心文件只管装配）。 */
+const rebaseBook = createBookRebase({
+    store,
+    forgetChapter: () => {
+        rememberedChapter = '';
+        try {
+            window.localStorage.removeItem('novel-platform:c');
+        } catch {
+            // 记不进去只影响下一局的开屏落点。
+        }
+    },
+    resolveChapter,
+    refreshReadings: () => refreshChapterReadings(false),
+    refreshRail: async () => {
+        await rail?.refresh();
+    },
+    remount: () => mountPanel(activeId, true),
+});
+
 const bookSwitch = createBookSwitch({
     store,
     notify,
-    // 书目变了（删了一本）：只把顶栏与书库菜单那一枚胶囊重画·不重载页面（整页重载看着就是闪一下）。
+    // 书目变了（删了一本）：只把顶栏那一枚书胶囊重画。页签与工具条跟书目无关，
+    // 整块清空重画就是屏幕上看得见的那一下（负责人 2026-11-26 报的「闪」）。
     onBooksChanged: () => {
-        topBar.render();
+        topBar.renderBook();
     },
+    rebase: () => rebaseBook.run(),
 });
 
 const topBar = createTopBar({
@@ -275,15 +300,22 @@ function renderStatus(): void {
     });
 }
 
-/** 章表与顶栏胶囊用的读数：一次取齐，别的地方只引用。 */
-async function refreshChapterReadings(): Promise<void> {
+/** 章表与顶栏胶囊用的读数：一次取齐，别的地方只引用。`full`＝连顶栏那两排页签与工具条一起重画。 */
+async function refreshChapterReadings(full: boolean = true): Promise<void> {
     if (nav === null) {
         return;
     }
     await nav.refresh();
     statusRows = nav.rows();
     chapterCount = statusRows.length;
-    topBar.render();
+    if (full) {
+        topBar.render();
+    } else {
+        // 事件流报的是一条切片变动（删书那条把 `books` 与 `chapters` 一起推）：
+        // 页签与工具条只吃面板登记与显示控件，跟这里的读数无关——整块清空重画就是屏幕上那一下闪。
+        topBar.renderBook();
+        topBar.setLive();
+    }
     renderStatus();
 }
 
@@ -431,11 +463,10 @@ const deep = createDeepLink({
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
-    // 切书／删书／建书都是整页重载：过来一句才看得出刚做了什么（旧 `resetToBook` 那句 toast 的对应物）。
+    // 切书与建书是整页重载：过来一句才看得出刚做了什么（旧 `resetToBook` 那句 toast 的对应物）。
+    // 删书不再整页重载（见 `bookSwitch.deleteBook`）·删掉的那一句就地报，不走这一条。
     const switched = urlParam('sw');
     if (switched !== '') notify(`已切到「${switched}」`, 'info');
-    const removedBook = urlParam('rm');
-    if (removedBook !== '') notify(`已删掉「${removedBook}」（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
     const newTitle = urlParam('nb');
     if (newTitle !== '') notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）

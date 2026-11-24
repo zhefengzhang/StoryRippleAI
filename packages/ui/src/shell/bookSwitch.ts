@@ -17,8 +17,13 @@ export interface BookSwitchDeps {
     store: SliceStore;
     /** 提示一句（顶栏那三件事出错时显性报错·禁静默）。 */
     notify: (message: string, level?: 'info' | 'warn' | 'error') => void;
-    /** 书目那一族变了（删了一本·切了一本）：让壳把顶栏与书库菜单那一枚胶囊重画·不重载页面。 */
+    /** 书目那一族变了（删了一本·切了一本）：让壳把顶栏那一枚书胶囊与书库菜单重画·不重载页面。
+     *  只重画那一枚：顶栏的页签与工具条与书目无关，整块清空重画就是闪一下（§0.2 ③）。 */
     onBooksChanged(): void;
+    /** 删掉的是当前书：服务端已把 `cur` 移到剩下第一本·壳就地换到那一本（清切片缓存·重认章·重挂当前屏）。
+     *  不整页重载：新建的书就是当前书（`planBookCreate` 把 `cur` 指过去），删它必然走到这一条路——
+     *  整页重载在真机上就是白一下（负责人 2026-11-26 报「删完还是会闪」的真因）。 */
+    rebase(): Promise<void>;
 }
 
 export interface BookSwitch {
@@ -87,27 +92,28 @@ export function createBookSwitch(deps: BookSwitchDeps): BookSwitch {
 
     /** 书库菜单行尾那枚 🗑＝删书（旧基线没这一钮·负责人 2026-11-23 要）：登记里摘掉这一本，
      *  整本目录归档进 `tmp/备份/删除/<书目录>`（不销毁·可撤销·与条目删除同一口径）。锁＝这份登记件的现值指纹（判 2）。
-     *  删掉的不是当前书＝原地重取书目切片（页面不重载·不闪）；删掉的是当前书＝服务端把 `cur` 移到剩下第一本·
-     *  那时当前书换了·章级件两头要对上·才整页重载（负责人 2026-11-26：整页重载看着就是闪一下·能免就免）。 */
+     *  两种情形都不整页重载（§0.2 ③：没必要的整页重载就是闪一下——负责人 2026-11-26 报的那一闪）：
+     *  删掉的**不是**当前书＝当前书没换·只重画书目那一枚；
+     *  删掉的**是**当前书＝服务端把 `cur` 移到剩下第一本·壳就地换过去（清切片与章号·重认章·重挂当前屏）。
+     *  新建的书就是当前书（`planBookCreate` 把 `cur` 指到新那一本），所以「删掉刚建的那本别的书」走的是第二条路。 */
     async function deleteBook(id: string): Promise<void> {
         try {
             const rev = await booksRev();
             const wasCur = booksSlice?.cur === id;
             const out = await requestApi('POST /api/book', { op: 'delete', id, rev });
             const label = out.removed === '' ? out.id : out.removed;
+            // 重取书目切片：删的是当前书时这一份里的 `cur` 已经是剩下的第一本。
+            await booksRev();
             if (!wasCur) {
-                // 删的不是当前书：当前书没换·章级件还是那些·只需把书目列表与顶栏那一枚胶囊重画（不重载·不闪）。
-                await booksRev();
+                // 删的不是当前书：当前书没换·章级件还是那些·只需把书库菜单与顶栏那一枚胶囊重画（不重载·不闪）。
                 deps.onBooksChanged();
                 deps.notify(`已删掉《${label}》`, 'info');
                 return;
             }
-            try {
-                window.localStorage.removeItem('novel-platform:c');
-            } catch {
-                // 清不掉就算了：重载后按新书的章清单重认。
-            }
-            window.location.assign(`/desk?rm=${encodeURIComponent(label)}`);
+            // 删的是当前书：章级件两头要对上（章轨、正文、拍、批注都按新书的目录解析）·但不必整页重载。
+            deps.onBooksChanged();
+            await deps.rebase();
+            deps.notify(`已删掉《${label}》（整本目录已归档 tmp/备份/删除/·可撤销）`, 'info');
         } catch (error) {
             deps.notify(error instanceof Error ? error.message : String(error), 'warn');
         }
