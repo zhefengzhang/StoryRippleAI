@@ -177,11 +177,11 @@ function workspaceRows(): Record<string, unknown>[] | null {
         if (typeof wsRaw !== 'object' || wsRaw === null) {
             return null;
         }
-        const ws = wsRaw as {
-            list?: { getSnapshot(): { workspaces?: unknown[]; groups?: unknown[]; list?: unknown[] } };
-        };
+        const ws = wsRaw as { list?: { getSnapshot(): { items?: unknown[] } } };
         const wst = ws.list && typeof ws.list.getSnapshot === 'function' ? ws.list.getSnapshot() : null;
-        const rows = wst ? (wst.workspaces ?? wst.groups ?? wst.list ?? null) : null;
+        // 宿主真源是 `WorkspaceSnapshot.items`（`api/workspace-controller/src/client/model.ts`）——
+        // 早先猜的 `workspaces`／`groups`／`list` 三个都不存在，所以 rows 永远 null、每条会话 `ws` 空串。
+        const rows = wst?.items ?? null;
         return Array.isArray(rows) ? (rows as Record<string, unknown>[]) : null;
     } catch {
         return null;
@@ -206,8 +206,7 @@ function workspaceOf(sid: string): { ids: string[]; name: string } | null {
     return null;
 }
 
-/** 整份工作区表一次建成 `sid → { 名, 根路径 }`（§4 L：报全部会话时逐条查归属·不每条调一次 `ctx.get()`）。
- *  同名 sid 落在多组时按表里先出现的那一组·不猜。 */
+/** 整份工作区表一次建成 `sid → { 名, 根路径 }`（§4 L：逐条查归属·不每条调一次 `ctx.get()`）。同名 sid 落在多组时按表里先出现的·不猜。 */
 function workspaceTable(): Map<string, { name: string; path: string }> {
     const table = new Map<string, { name: string; path: string }>();
     const rows = workspaceRows();
