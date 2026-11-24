@@ -8,7 +8,11 @@ import type { SessionsSlice } from '@contracts';
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
+import { ungroupedName, workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
+import { localGet, localSet } from '@ui/common/uiState';
+
+/** 上一回选的工作区（落本机·重载后接着它）。 */
+const wsLsKey = 'novel-platform:sess:ws';
 
 export interface RailSettingsDeps {
     /** 当前绑定的会话 id（空串＝未绑定·列表里把它标出来）。 */
@@ -122,8 +126,9 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         void paint();
     }
 
-    /** 选中的工作区（面板内状态·换区只重画这一片、不重取清单）。 */
-    let chosenWs = '';
+    /** 选中的工作区（面板内状态·换区只重画这一片、不重取清单）。重载后接着上一回的区
+     *  （负责人 2026-11-24：刷新页面就看不到之前绑的会话）。 */
+    let chosenWs = localGet(wsLsKey);
 
     /** 顶部那枚钮的「进行中」态与上一次上报的结果（都只在这一片里显·禁静默）。 */
     let busy = false;
@@ -250,8 +255,11 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
      *  默认不选区：没选就没有可选的会话（选完自动去拉那一区）。换区不重取数·只重画这一片。 */
     function renderPanel(slice: SessionsSlice): void {
         const buckets = workspacesOf(slice);
-        if (chosenWs !== '' && !buckets.some((one) => one.name === chosenWs)) {
-            chosenWs = '';
+        if (chosenWs === '' || !buckets.some((one) => one.name === chosenWs)) {
+            // 没选过、或上一回那个区这会儿不在了：认到「已绑那条所在的区」（重载后绑定不会看不见）；
+            // 没绑定也认不出才留空（留空＝不列会话、也不去拉）。
+            const bound = slice.rows.find((one) => one.sid === slice.bound);
+            chosenWs = bound === undefined ? '' : bound.ws === '' ? ungroupedName : bound.ws;
         }
         lastSlice = slice;
         pop.replaceChildren(...headRows());
@@ -279,6 +287,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
             }
             const pick = (): void => {
                 chosenWs = bucket.name;
+                localSet(wsLsKey, bucket.name);
                 renderPanel(slice);
                 // 选完就自动拉这一区：面板不靠人再点一次（负责人 2026-11-24：选区之后自动拉该区的会话）。
                 deps.scan('ws', wsKeyOf(bucket.name));
