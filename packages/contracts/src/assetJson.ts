@@ -169,6 +169,9 @@ export const assetDocSchema = z.object({
     meta: z.array(assetMetaEntrySchema).default([]),
     /** 原 md 的相对路径：JSON 成为唯一真相之后它只作溯源，原 md 不进模型。 */
     sourcePath: z.string().default(''),
+    /** 第一个分节之前的说明区（原 md 第一个 `##` 之前那些 `>` 行：总口径指针／现实依据／房号行）。
+     *  这些是内容不是元信息——`meta` 只装 key-value，装不下一整句。`heading:''` 那种假节不再用。 */
+    lead: z.array(assetBlockSchema).default([]),
     sections: z.array(assetSectionSchema).default([]),
 });
 export type AssetDoc = z.infer<typeof assetDocSchema>;
