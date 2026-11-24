@@ -21,6 +21,7 @@ export * from './prefsFile';
 export * from './booksFile';
 export * from './sessreqFile';
 export * from './assetFile';
+export * from './assetJson';
 export * from './foreshadowFile';
 export * from './skills';
 export * from './libraryFile';

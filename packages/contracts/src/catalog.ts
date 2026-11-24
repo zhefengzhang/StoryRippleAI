@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { contractRowViewSchema, contractTableSliceSchema } from './apiViews';
 import { assetCardViewSchema, assetIndexRowSchema, assetListSliceSchema } from './assetFile';
+import { assetDocSchema } from './assetJson';
 import { booksFileSchema, booksSliceSchema, bookRowViewSchema } from './booksFile';
 import {
     chapterFilesSchema,
@@ -60,6 +61,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '偏好切片', schema: prefsSliceSchema },
     { group: '数据件', name: '会话分区', schema: sessionPartitionFileSchema },
     { group: '数据件', name: '会话请求', schema: sessReqFileSchema },
+    { group: '数据件', name: '创作事实档', schema: assetDocSchema },
     { group: '投影', name: '会话请求行', schema: sessReqRowViewSchema },
     { group: '投影', name: '会话请求计数', schema: sessReqCountsSchema },
     { group: '投影', name: '会话请求切片', schema: sessReqSliceSchema },
