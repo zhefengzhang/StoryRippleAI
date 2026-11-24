@@ -3,9 +3,8 @@
  *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长·§十七 1）；
  *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
-import type { BooksSlice, ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
+import type { ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
-import { openNewBookCard } from '@ui/common/newBookCard';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
 import { PanelRegistry } from '@ui/common/panelSlot';
 import { askRefused } from '@ui/common/sessReqQueue';
@@ -18,7 +17,6 @@ import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/shell/toast';
-import { requestApi } from '@ui/common/requestApi';
 import { urlParam } from '@ui/common/uiState';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
@@ -26,6 +24,7 @@ import { watchTopBarHeight } from '@ui/shell/topBarHeight';
 import { citeFlowAdd, createEmbed } from '@ui/shell/embed';
 import type { Embed } from '@ui/shell/embed';
 import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/shell/deepLink';
+import { createBookSwitch } from '@ui/shell/bookSwitch';
 
 const registry = new PanelRegistry();
 
@@ -50,12 +49,6 @@ const display = createDisplayCtl(() => {
 const statusLine = createStatusLine();
 
 let platformVersion = '0.1.0';
-
-/** 当前书名（顶栏品牌旁那一枚胶囊·点开就是书库菜单）。 */
-let bookLabel = '';
-
-/** 书目切片（壳在启动时取一份·书胶囊点开的菜单与建书后的重取都用这一份·面板不各自再取）。 */
-let booksSlice: BooksSlice | null = null;
 
 let chapterCount = 0;
 
@@ -217,6 +210,8 @@ let rail: AiRail | null = null;
 /** 嵌入协议（会话侧插件把这一页嵌进宿主页的标签里）·没嵌就这一层不开。 */
 let embed: Embed | null = null;
 
+const bookSwitch = createBookSwitch({ store, notify });
+
 const topBar = createTopBar({
     registry,
     activeId: () => activeId,
@@ -224,12 +219,12 @@ const topBar = createTopBar({
         void mountPanel(id, false);
     },
     version: () => platformVersion,
-    bookLabel: () => bookLabel,
-    bookRows: () => booksSlice?.rows ?? [],
-    bookCur: () => booksSlice?.cur ?? '',
-    switchBook: (id) => void switchBook(id),
-    removeBook: (id) => void deleteBook(id),
-    newBook: () => openNewBookCard({ notify, revOf: booksRev, onCreated: (title) => createdBook(title) }),
+    bookLabel: () => bookSwitch.bookLabel(),
+    bookRows: () => bookSwitch.bookRows(),
+    bookCur: () => bookSwitch.bookCur(),
+    switchBook: (id) => bookSwitch.switchBook(id),
+    removeBook: (id) => bookSwitch.deleteBook(id),
+    newBook: () => bookSwitch.newBook(),
     chapterName: () => rememberedChapter,
     chapterStage: () => stageWord(currentRow()),
     beats: () => currentRow()?.beats ?? 0,
@@ -271,63 +266,6 @@ function renderStatus(): void {
         keymap: current?.keymap ?? [],
         runtime: display.label(),
     });
-}
-
-/** 书目登记里的当前书指针与每一本（建书与切书都要带那份登记件的现值指纹·判 2）。 */
-async function booksRev(): Promise<string> {
-    const slice = await store.loadAs('books', { force: true });
-    booksSlice = slice;
-    bookLabel = slice.rows.find((row) => row.cur)?.title ?? '';
-    return slice.rev;
-}
-
-/** 「新建作品」卡片建成之后：建书也把登记里的 `cur` 指到新那一本（服务端句柄跟着换目录＋监听重挂），
- *  页上同样清掉本机章号、整页重载到工作台（同切书／删书那两条）——不重载就还挂着上一本的章·章级件两头对不上。 */
-function createdBook(title: string): void {
-    try {
-        window.localStorage.removeItem('novel-platform:c');
-    } catch {
-        // 清不掉就算了：重载后按新书的章清单重认（新书只带它自带的那一章）。
-    }
-    window.location.assign(`/desk?nb=${encodeURIComponent(title)}`);
-}
-
-/** 书库菜单里点非当前书那一行＝切书（旧 `switchBook()`＋`resetToBook()`：切完书内状态清零、重拉这一本的章表、回工作台）。
- *  新平台走整页重载：上一本书的切片缓存、选中、滚动位都不留在页上（§陷阱「状态不泄漏」）；
- *  开屏落在哪一章由 `resolveChapter` 按新书的章清单重认（本机存的旧章号不在清单里就回落到第一本有正文的章）。 */
-async function switchBook(id: string): Promise<void> {
-    try {
-        const rev = await booksRev();
-        const out = await requestApi('POST /api/book', { op: 'switch', id, rev });
-        try {
-            window.localStorage.removeItem('novel-platform:c');
-        } catch {
-            // 存不进去就算了：重载后会按新书的章清单重认。
-        }
-        const label = out.switched === '' ? out.id : out.switched;
-        window.location.assign(`/desk?sw=${encodeURIComponent(label)}`);
-    } catch (error) {
-        notify(error instanceof Error ? error.message : String(error), 'warn');
-    }
-}
-
-/** 书库菜单行尾那枚 🗑＝删书（旧基线没这一钮·负责人 2026-11-23 要）：登记里摘掉这一本，
- *  整本目录归档进 `tmp/备份/删除/<书目录>`（不销毁·可撤销·与条目删除同一口径）。锁＝这份登记件的现值指纹（判 2）。
- *  删完同样整页重载：上一本的书内状态不留在页上（同切书那一条）；删的是当前书时服务端把 `cur` 移到剩下第一本。 */
-async function deleteBook(id: string): Promise<void> {
-    try {
-        const rev = await booksRev();
-        const out = await requestApi('POST /api/book', { op: 'delete', id, rev });
-        try {
-            window.localStorage.removeItem('novel-platform:c');
-        } catch {
-            // 清不掉就算了：重载后按新书的章清单重认。
-        }
-        const label = out.removed === '' ? out.id : out.removed;
-        window.location.assign(`/desk?rm=${encodeURIComponent(label)}`);
-    } catch (error) {
-        notify(error instanceof Error ? error.message : String(error), 'warn');
-    }
 }
 
 /** 章表与顶栏胶囊用的读数：一次取齐，别的地方只引用。 */
@@ -531,12 +469,7 @@ async function boot(): Promise<void> {
     } catch (error) {
         notify(error instanceof Error ? `取不到项目登记：${error.message}` : '取不到项目登记', 'error');
     }
-    try {
-        booksSlice = await store.loadAs('books');
-        bookLabel = booksSlice.rows.find((row) => row.cur)?.title ?? '';
-    } catch {
-        // 书目读不到就不填顶栏那一枚胶囊·不拦启动。
-    }
+    await bookSwitch.loadInitial();
     topBar.render();
     renderStatus();
     try {
