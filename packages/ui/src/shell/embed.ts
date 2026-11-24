@@ -73,7 +73,7 @@ export type FlowEvent =
     | { type: 'reply'; sid: string; text: string; at: number }
     | { type: 'replyEnd'; sid: string; got: number }
     | { type: 'sessions' }
-    | { type: 'sessions:done'; ok: boolean; count: number; touched: number; reason: string };
+    | { type: 'sessions:done'; ok: boolean; count: number; touched: number; scope: string; reason: string };
 
 export interface EmbedDeps {
     readonly ctx: UiContext;
@@ -96,8 +96,8 @@ export interface Embed {
     status(chapter: string): void;
     /** 一笔处理请求交给会话（右栏「交给 AI」的出口·`false`＝这一屏没嵌在会话标签里·发不出去）。 */
     ask(item: FlowAskItem): boolean;
-    /** 要插件现在扫一遍宿主会话目录再上报（右栏那枚刷新钮·`false`＝这一屏没插件桥）。 */
-    sessync(): boolean;
+    /** 要插件现在扫一遍宿主会话目录再上报（栏头那枚刷新＝整份、面板那两枚＝只取区名单／只取选中那一区）。 */
+    sessync(scope: 'all' | 'ws' | 'wsOnly', ws: string): boolean;
     /** 接这一屏的插件报的版本（`flow:hello`·没听到＝空串：投递没回执时要把这一句说出来）。 */
     bridgeVer(): string;
     destroy(): void;
@@ -230,6 +230,7 @@ export function createEmbed(deps: EmbedDeps): Embed {
                 ok: body['ok'] === true,
                 count: Number(body['count']) || 0,
                 touched: Number(body['touched']) || 0,
+                scope: textOf(body['scope']),
                 reason: textOf(body['reason']),
             });
             return;
@@ -335,11 +336,11 @@ export function createEmbed(deps: EmbedDeps): Embed {
             post({ type: 'flow:ask', askId: item.askId, sid: item.sid, refs, text: item.text });
             return true;
         },
-        sessync(): boolean {
+        sessync(scope: 'all' | 'ws' | 'wsOnly', ws: string): boolean {
             if (!embedded || destroyed) {
                 return false;
             }
-            post({ type: 'flow:sessions:sync' });
+            post({ type: 'flow:sessions:sync', scope, ws });
             return true;
         },
         bridgeVer(): string {

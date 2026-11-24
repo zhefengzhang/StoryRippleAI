@@ -204,6 +204,32 @@
 /* 面板顶部那一枚＝手动「向宿主拉一次」（新规则·不进逐字节移植件）。
    它是面板里唯一的一个动作，所以跟「交给 AI」那一枚同一套语言（朱印描边、淡底）；
    等的时候只换颜与虚线边，不动尺寸（不抖位）。 */
+/* 两枚钮一套轻重：「刷新工作区会话」是朱印胶囊（选中那一区的主动作），
+   「获取工作区」是发丝描边的次动作（只换区名单·不动会话）。 */
+.ar-set-ghost {
+    flex: none;
+    font-family: var(--sans);
+    font-size: var(--fs1);
+    line-height: 1;
+    letter-spacing: 0.03em;
+    padding: 6px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line2);
+    background: transparent;
+    color: var(--ink3);
+    cursor: pointer;
+}
+.ar-set-ghost:hover {
+    border-color: var(--ink3);
+    color: var(--ink);
+    background: var(--layer3);
+}
+.ar-set-ghost:disabled {
+    border-color: var(--line);
+    border-style: dashed;
+    color: var(--ink3);
+    cursor: progress;
+}
 .ar-set-scan-btn {
     flex: none;
     font-family: var(--sans);

@@ -94,6 +94,35 @@
         "additionalProperties": {}
       }
     },
+    "workspaces": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ws": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wsPath": {
+            "default": "",
+            "type": "string"
+          },
+          "count": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "ws",
+          "wsPath",
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
     "updatedAt": {
       "default": "",
       "type": "string"
@@ -104,6 +133,7 @@
     "bound",
     "sessions",
     "archived",
+    "workspaces",
     "updatedAt"
   ],
   "additionalProperties": {}

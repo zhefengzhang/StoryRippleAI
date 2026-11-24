@@ -44,7 +44,7 @@ import type { Router } from '@server/http/router';
 
 /** 缺登记件时的空壳（旧基线 `load_sessions` 同口径：读不到就给空清单·不报错）。 */
 function emptyPartition(): SessionPartitionFile {
-    return { schema: 'note-sessions-v1', bound: '', sessions: [], archived: [], updatedAt: '' };
+    return { schema: 'note-sessions-v1', bound: '', sessions: [], archived: [], workspaces: [], updatedAt: '' };
 }
 
 /** 按分区聚合的批注计数缓存（判 9）：每次全量重扫所有章批注是「随章数线性增长」的那类·
@@ -235,6 +235,8 @@ export async function reportSessions(ctx: ServerContext, request: SessionReportR
         current,
         sessions: request.sessions,
         archived: request.archived,
+        workspaces: request.workspaces,
+        scope: request.scope,
         replace: request.replace,
         ws: request.ws,
         at: nowStamp(),
@@ -250,7 +252,9 @@ export async function reportSessions(ctx: ServerContext, request: SessionReportR
     journalAndPublish(ctx, 'POST /api/sessions', relPath, 'noteSession', ids, slicesOfDataFile('noteSession'), {
         touched: plan.touched,
         replace: request.replace,
+        scope: request.scope,
         ws: request.ws,
+        workspaces: request.workspaces.length,
         attempts: written.attempts,
         force: forcedReport,
     });

@@ -24,11 +24,22 @@ export const archivedSessionSchema = z.looseObject({
 });
 export type ArchivedSession = z.infer<typeof archivedSessionSchema>;
 
+/** 一个工作区条目（§4 L：面板先挑区、再只拉那一区的会话——区名单由插件上报，不靠会话行反推）。
+ *  `count` ＝插件这会儿在该区看到多少条可绑会话（认不出＝0）。 */
+export const sessionWorkspaceRowSchema = z.object({
+    ws: z.string().min(1),
+    wsPath: z.string().default(''),
+    count: z.number().int().nonnegative().default(0),
+});
+export type SessionWorkspaceRow = z.infer<typeof sessionWorkspaceRowSchema>;
+
 export const sessionPartitionFileSchema = z.looseObject({
     schema: z.string().default(''),
     bound: z.string().default(''),
     sessions: z.array(sessionRowSchema).default([]),
     archived: z.array(archivedSessionSchema).default([]),
+    /** 宿主那边有哪些工作区（面板的选择器读这一份·与会话行带来的归属对得上）。 */
+    workspaces: z.array(sessionWorkspaceRowSchema).default([]),
     updatedAt: z.string().default(''),
 });
 export type SessionPartitionFile = z.infer<typeof sessionPartitionFileSchema>;
@@ -66,6 +77,8 @@ export const sessionsSliceSchema = z.object({
     file: z.string(),
     unbound: sessionCountsSchema,
     rows: z.array(sessionRowViewSchema),
+    /** 工作区名单（选择器读这一份；没上报过就为空数组）。 */
+    workspaces: z.array(sessionWorkspaceRowSchema).default([]),
     /** 这份分区件的现值指纹（写回时要带回去·判 2）。 */
     rev: z.string(),
 });
@@ -106,12 +119,16 @@ export const sessionReportRowSchema = z.object({
 export type SessionReportRow = z.infer<typeof sessionReportRowSchema>;
 
 /** 宿主会话目录上报（只页面与插件写·AI 会话不得写·旧基线 `_post_api_sessions` 同口径）。
- *  限制：`replace` ＝本次上报是这本书所在工作区的完整清单（不在清单里的会话摘掉·带分工标签 `role` 的与当前绑定的照旧留）；
+ *  限制：`scope` 决定这一笔动到哪一圈：`all`＝整份清单（挂载那一笔）、`ws`＝只换 `ws` 那一区的会话（其余区的行照旧留）、
+ *        `wsOnly`＝只登记区名单（面板上那枚「获取工作区」）；
+ *        `replace` ＝本次上报是这一圈的完整清单（不在清单里的会话摘掉·带分工标签 `role` 的与当前绑定的照旧留）；
  *        归档名单整份替换（上限 4000·旧基线同尺）；`ws` 给新会话打上工作区名。
  *        锁＝这份分区件的现值指纹（`GET /api/sessions` 切片上的 `rev`·判 2）。 */
 export const sessionReportRequestSchema = z.object({
     sessions: z.array(sessionReportRowSchema).default([]),
     archived: z.array(archivedSessionSchema).default([]),
+    workspaces: z.array(sessionWorkspaceRowSchema).default([]),
+    scope: z.enum(['all', 'ws', 'wsOnly']).default('all'),
     replace: z.boolean().default(false),
     ws: z.string().default(''),
     rev: z.string().default(''),

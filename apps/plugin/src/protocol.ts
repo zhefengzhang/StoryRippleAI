@@ -121,7 +121,13 @@ export function parseFlowMessage(data: unknown, allowedOrigin: string, eventOrig
         return { kind: 'status', ch: textOf(body['ch']) };
     }
     if (body['type'] === 'flow:sessions:sync') {
-        return { kind: 'sessync' };
+        // 台面点名要拉哪一圈：`wsOnly`＝只取区名单、`ws`＝只取那一区的会话（`ws` 空串＝未分组那一区）。
+        const scope = textOf(body['scope']);
+        return {
+            kind: 'sessync',
+            scope: scope === 'ws' || scope === 'wsOnly' ? scope : 'all',
+            ws: textOf(body['ws']),
+        };
     }
     if (body['type'] === 'flow:api:done') {
         const rawError = body['error'];

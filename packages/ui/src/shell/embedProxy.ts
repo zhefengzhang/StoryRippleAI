@@ -193,9 +193,16 @@ export async function runProxyCall(ctx: UiContext, key: string, input: Record<st
     }
     if (key === 'POST /api/sessions') {
         const sessions = await ctx.store.loadAs('sessions', { force: true });
+        const scope = input['scope'];
+        const roster = Array.isArray(input['workspaces']) ? input['workspaces'] : [];
         return requestApi('POST /api/sessions', {
             sessions: reportRows(input['sessions']),
             archived: archivedRows(input['archived']),
+            workspaces: roster.map((row) => {
+                const one = (row ?? {}) as Record<string, unknown>;
+                return { ws: asTextOr(one['ws']), wsPath: asTextOr(one['wsPath']), count: Number(one['count']) || 0 };
+            }),
+            scope: scope === 'ws' || scope === 'wsOnly' ? scope : 'all',
             replace: asFlag(input['replace']),
             ws: asTextOr(input['ws']),
             rev: sessions.rev,

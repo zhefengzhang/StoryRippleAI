@@ -8,56 +8,7 @@ import type { SessionsSlice } from '@contracts';
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-
-/** 一个工作区桶＝区名＋它那一区的会话＋可绑条数（§4 L：面板先选区、再只列选中那区的会话）。 */
-export interface RailSettingsGroup {
-    readonly name: string;
-    readonly rows: readonly { sid: string; title: string; role: string; archived?: boolean }[];
-    /** 这一区里可绑（未归档）的会话条数·选择器那一行带它。 */
-    readonly count: number;
-}
-
-/** 认不出归属（上报里 `ws` 空串）的会话归这一组。 */
-const ungroupedName = '未分组';
-
-/** 归一工作区根（旧基线里 `slice.ws` 存的其实是绑定会话的 `cwd`·反斜杠单截归一路径口径）。 */
-function normRoot(value: string): string {
-    return value.replace(/\\/g, '/').replace(/\/+$/, '');
-}
-
-/** 按上报带来的归属 `ws` 切桶（不是展示用的分组：面板只列选中那一桶）·当前工作区排第一——旧基线里 `slice.ws` 是个**根路径**而不是名字，
- *  所以名字对上、或该组里任一行的 `wsPath` 对上都算当前区；一个都对不上就默认选排第一的那一桶
- *  （面板打开不会是一片空白）。其余按名字排、「未分组」永远排最后。 */
-function workspacesOf(slice: SessionsSlice): RailSettingsGroup[] {
-    type Bucket = { rows: { sid: string; title: string; role: string; archived?: boolean }[]; roots: Set<string> };
-    const byName = new Map<string, Bucket>();
-    for (const row of slice.rows) {
-        const name = row.ws === '' ? ungroupedName : row.ws;
-        const bucket = byName.get(name) ?? { rows: [], roots: new Set<string>() };
-        bucket.rows.push({ sid: row.sid, title: row.title, role: row.role, archived: row.archived });
-        if (row.wsPath !== '') {
-            bucket.roots.add(normRoot(row.wsPath));
-        }
-        byName.set(name, bucket);
-    }
-    const want = normRoot(slice.ws);
-    const isCurrent = (name: string): boolean => {
-        const bucket = byName.get(name);
-        return name === slice.ws || (want !== '' && (bucket?.roots.has(want) ?? false));
-    };
-    const names = [...byName.keys()].sort((a, b) => {
-        if (isCurrent(a) !== isCurrent(b)) {
-            return isCurrent(a) ? -1 : 1;
-        }
-        if (a === ungroupedName) return 1;
-        if (b === ungroupedName) return -1;
-        return a < b ? -1 : a > b ? 1 : 0;
-    });
-    return names.map((name) => {
-        const rows = byName.get(name)?.rows ?? [];
-        return { name, rows, count: rows.filter((row) => row.archived !== true).length };
-    });
-}
+import { workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
 
 export interface RailSettingsDeps {
     /** 当前绑定的会话 id（空串＝未绑定·列表里把它标出来）。 */
@@ -68,9 +19,9 @@ export interface RailSettingsDeps {
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 判 2 的锁：绑定写回要带分区件现值指纹·这里按需现取。 */
     slice(): Promise<SessionsSlice | null>;
-    /** 面板顶部那枚「向宿主拉一次」：要接这一屏的插件现在扫一遍宿主会话目录再上报（`flow:sessions:sync`）。
+    /** 面板顶部那两枚：`scope`＝只取区名单（`wsOnly`）／只取选中那一区的会话（`ws`）／整份（`all`），`ws`＝那一区的真名。
      *  成／败与原因由插件回一句 `flow:sessions:done`·壳收到后回灌 `setReport`（禁静默）。 */
-    scan(): void;
+    scan(scope: 'all' | 'ws' | 'wsOnly', ws: string): void;
 }
 
 export interface RailSettings {
@@ -85,8 +36,8 @@ export interface RailSettings {
     paint(): Promise<void>;
     /** 上报进行中／结束：面板顶部那枚钮跟着转与置灰（两处入口共用一笔·由 `aiRail` 那一侧驱动）。 */
     scanBusy(on: boolean): void;
-    /** 插件回了一句上报结果（成／败与原因）：面板顶部那一行跟着说·不把失败咽下去。 */
-    setReport(ok: boolean, count: number, touched: number, reason: string): void;
+    /** 插件回了一句上报结果（成／败与原因、这一笔是哪一圈）：面板顶部那一行跟着说·不把失败咽下去。 */
+    setReport(ok: boolean, count: number, touched: number, reason: string, scope: string): void;
     destroy(): void;
 }
 
@@ -176,7 +127,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
 
     /** 顶部那枚钮的「进行中」态与上一次上报的结果（都只在这一片里显·禁静默）。 */
     let busy = false;
-    let report: { ok: boolean; count: number; touched: number; reason: string } | null = null;
+    let report: { ok: boolean; count: number; touched: number; reason: string; scope: string } | null = null;
     /** 上一次画进面板的那份清单（换态重画不必再取一次数）。 */
     let lastSlice: SessionsSlice | null = null;
 
@@ -215,24 +166,52 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         return line;
     }
 
-    /** 面板顶部：标题＋「向宿主拉一次」同一行；上一次上报的结果另起一小行（报成了要看得见、没报上更要看得见）。 */
+    /** 顶部两枚钮的公共形（两枚同一套·等的时候都置灰·不动尺寸）。 */
+    function scanBtn(className: string, text: string, title: string, on: () => void): HTMLButtonElement {
+        const btn = el('button', className, busy ? '拉取中…' : text) as HTMLButtonElement;
+        btn.type = 'button';
+        btn.disabled = busy;
+        btn.title = title;
+        btn.addEventListener('click', on);
+        return btn;
+    }
+
+    /** 面板顶部：标题＋两枚钮（「获取工作区」只取区名单、「刷新工作区会话」只取选中那一区的会话）；
+     *  上一次上报的结果另起一小行（报成了要看得见、没报上更要看得见）。 */
     function headRows(): HTMLElement[] {
         const top = el('div', 'ar-set-top');
         top.append(el('div', 'ar-set-h', '交给哪条会话'));
-        const btn = el('button', 'ar-set-scan-btn', busy ? '拉取中…' : '向宿主拉一次') as HTMLButtonElement;
-        btn.type = 'button';
-        btn.disabled = busy;
-        btn.title =
-            '让接这一屏的插件现在扫一遍宿主会话目录再上报（刚重启宿主、刚换工作区，或这一屏的会话看着不对，就点这一枚）';
-        btn.addEventListener('click', () => {
-            deps.scan();
-        });
-        top.append(btn);
+        top.append(
+            scanBtn(
+                'ar-set-ghost',
+                '获取工作区',
+                '让插件把宿主那边有哪些工作区报上来（只动区名单·会话一行不动）',
+                () => {
+                    deps.scan('wsOnly', '');
+                }
+            ),
+            scanBtn(
+                'ar-set-scan-btn',
+                '刷新工作区会话',
+                '让插件只把选中这一区的会话重新报一遍（没选区时这一枚点不动）',
+                () => {
+                    deps.scan('ws', wsKeyOf(chosenWs));
+                }
+            )
+        );
+        const sess = top.lastElementChild as HTMLButtonElement;
+        sess.disabled = busy || chosenWs === '';
         if (report === null) {
             return [top];
         }
-        const note =
-            report.ok === true ? `刚报了 ${report.count} 条·改到 ${report.touched} 条` : `没报上：${report.reason}`;
+        let note: string;
+        if (report.ok !== true) {
+            note = `没报上：${report.reason}`;
+        } else if (report.scope === 'wsOnly') {
+            note = `刚取了 ${report.count} 个工作区`;
+        } else {
+            note = `刚报了 ${report.count} 条会话·改到 ${report.touched} 条`;
+        }
         return [top, el('div', report.ok === true ? 'ar-set-note' : 'ar-set-note bad', note)];
     }
 
@@ -262,34 +241,33 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         repaintCurrent();
     }
 
-    function setReport(ok: boolean, count: number, touched: number, reason: string): void {
-        report = { ok, count, touched, reason };
+    function setReport(ok: boolean, count: number, touched: number, reason: string, scope: string): void {
+        report = { ok, count, touched, reason, scope };
         repaintCurrent();
     }
 
     /** 面板＝工作区选择器（一行一个区、选中那行带「已选」）＋选中那一区的会话列表。
-     *  换区不重取数（清单已在手上）·只重画这一片。 */
+     *  默认不选区：没选就没有可选的会话（选完自动去拉那一区）。换区不重取数·只重画这一片。 */
     function renderPanel(slice: SessionsSlice): void {
         const buckets = workspacesOf(slice);
-        if (!buckets.some((one) => one.name === chosenWs)) {
-            chosenWs = buckets[0]?.name ?? '';
+        if (chosenWs !== '' && !buckets.some((one) => one.name === chosenWs)) {
+            chosenWs = '';
         }
         lastSlice = slice;
         pop.replaceChildren(...headRows());
 
         const picker = el('div', 'ar-set-grp');
         const pickerHead = el('div', 'ar-set-grp-h');
-        pickerHead.append(el('span', null, '工作区'), el('span', 'ar-set-n', String(buckets.length)));
+        const shown = buckets.filter((one) => one.count > 0 || one.known || one.name === chosenWs);
+        pickerHead.append(el('span', null, '工作区'), el('span', 'ar-set-n', String(shown.length)));
         picker.append(pickerHead);
         const pickerBody = el('div', 'ar-set-grp-b');
         if (buckets.length === 0) {
-            pickerBody.append(el('div', 'ar-set-empty', '还没有工作区可挑（宿主上报过之后这里才有）'));
+            pickerBody.append(
+                el('div', 'ar-set-empty', '还没有工作区可挑（点上面那枚「获取工作区」让插件把区名单报上来）')
+            );
         }
-        for (const bucket of buckets) {
-            if (bucket.count === 0 && bucket.name !== chosenWs) {
-                // 区里一条可绑的都没有就不占一行（这一屏是挑会话绑的，不是看盘点的）。
-                continue;
-            }
+        for (const bucket of shown) {
             const line = el('div', 'ar-set-row');
             line.setAttribute('role', 'button');
             line.tabIndex = 0;
@@ -302,6 +280,8 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
             const pick = (): void => {
                 chosenWs = bucket.name;
                 renderPanel(slice);
+                // 选完就自动拉这一区：面板不靠人再点一次（负责人 2026-11-24：选区之后自动拉该区的会话）。
+                deps.scan('ws', wsKeyOf(bucket.name));
             };
             line.addEventListener('click', pick);
             line.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -325,9 +305,11 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         );
         list.append(listHead);
         const body = el('div', 'ar-set-grp-b');
-        if (rows.length === 0) {
+        if (chosenWs === '') {
+            body.append(el('div', 'ar-set-empty', '先选一个工作区（选完自动去拉那一区的会话）'));
+        } else if (rows.length === 0) {
             body.append(
-                el('div', 'ar-set-empty', '这个工作区这会儿没有可绑的会话（点上面那枚「向宿主拉一次」拉最新的）')
+                el('div', 'ar-set-empty', '这个工作区这会儿没有可绑的会话（点上面那枚「刷新工作区会话」拉最新的）')
             );
         } else {
             for (const row of rows) {

@@ -235,7 +235,7 @@ export function diagnostics(): DiagnosticsWindow {
 export type FlowMessage =
     | { kind: 'ready' }
     | { kind: 'status'; ch: string }
-    | { kind: 'sessync' }
+    | { kind: 'sessync'; scope: 'all' | 'ws' | 'wsOnly'; ws: string }
     | { kind: 'api'; id: string; ok: boolean; data: unknown; error: string }
     | {
           kind: 'ask';

@@ -50,8 +50,8 @@ export interface AiRailDeps {
     embedded(): boolean;
     /** 接这一屏的插件报的版本（`embed.bridgeVer()`·没听到握手＝空串）。 */
     bridgeVer(): string;
-    /** 要插件现在扫一遍宿主会话目录再上报（那枚刷新钮·`false`＝这一屏没插件桥）。 */
-    sessync(): boolean;
+    /** 要插件现在扫一遍宿主会话目录再上报（栏头那枚刷新＝整份、面板那两枚＝只取区名单／只取选中那一区）。 */
+    sessync(scope: 'all' | 'ws' | 'wsOnly', ws: string): boolean;
 }
 
 export interface AiRail {
@@ -103,8 +103,8 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
                 return null;
             }
         },
-        scan: () => {
-            scanSessions();
+        scan: (scope: 'all' | 'ws' | 'wsOnly', ws: string) => {
+            scanSessions(scope, ws);
         },
     });
     const foldBtn = railIcon('ar-fold', 'ar-fold', '收起批注栏（N）', ['M12.4 3.6v8.8', 'M4.4 4.8 8.4 8l-4 3.2']);
@@ -158,14 +158,14 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
 
     /* 向宿主拉一次＝这一条链的两个入口共用的那一笔：栏头「交给」那一行的刷新（`#ar-sf`）、
        与设置面板顶部那枚「向宿主拉一次」（负责人天天用的那一屏）。 */
-    function scanSessions(): void {
+    function scanSessions(scope: 'all' | 'ws' | 'wsOnly', ws: string): void {
         if (sessPending) {
             return;
         }
         sessPending = true;
         sessRefresh.classList.add('on');
         settings.scanBusy(true);
-        const asked = deps.sessync();
+        const asked = deps.sessync(scope, ws);
         void ctx.store
             .load('sessions', { force: true })
             .then(() => refresh())
@@ -182,7 +182,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         }, 8000);
     }
     sessRefresh.addEventListener('click', () => {
-        scanSessions();
+        scanSessions('all', '');
     });
     aiHead.append(bound, sessRefresh);
 
@@ -337,7 +337,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             if (event.type === 'sessions') void refresh();
             else if (event.type === 'sessions:done') {
                 // 面板顶部那一行要把上一次上报说出来（成与败都算）；自动那一笔没人点钮·失败也得进状态条。
-                settings.setReport(event.ok, event.count, event.touched, event.reason);
+                settings.setReport(event.ok, event.count, event.touched, event.reason, event.scope);
                 if (sessPending) sessSettle(event.ok, event.reason, event.count);
                 else if (!event.ok) ctx.notify(`宿主会话清单没上报上来：${event.reason}`, 'warn');
             } else askChain.onFlow(event);

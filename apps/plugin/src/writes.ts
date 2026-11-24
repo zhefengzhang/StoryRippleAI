@@ -216,12 +216,34 @@ export interface ReportOutcome {
     reason: string;
 }
 
-/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒）。口径＝§4 L：报**全部**未归档会话、每条带自己的归属
- *  `ws`／`wsPath`（一份清单可能跨几个工作区·不是只报承载会话那一区）；批次名 `ws: dir.wsName` 留着当兜底——
- *  上报行里带不上归属的那几条归到承载会话那一区。
+/** 上报动到哪一圈：`all`＝整份清单、`ws`＝只换那一区的会话、`wsOnly`＝只登记区名单。 */
+export type ReportScope = 'all' | 'ws' | 'wsOnly';
+
+/** 这会儿扫到的工作区名单（区名＋根＋可绑条数）——面板的选择器读这一份（这会儿一条会话都没有的区就不列）。 */
+function rosterOf(items: readonly { ws: string; wsPath: string }[]): { ws: string; wsPath: string; count: number }[] {
+    const byName = new Map<string, { ws: string; wsPath: string; count: number }>();
+    for (const row of items) {
+        if (row.ws === '') {
+            continue;
+        }
+        const one = byName.get(row.ws) ?? { ws: row.ws, wsPath: row.wsPath, count: 0 };
+        one.count += 1;
+        byName.set(row.ws, one);
+    }
+    return [...byName.values()];
+}
+
+/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒）。口径＝§4 L：每条会话都带自己的归属 `ws`／`wsPath`。
+ *  `scope` 决定这一笔动到哪一圈：`all`＝整份清单（挂载那一笔）、`ws`＝只换那一区的会话（面板上那枚「刷新工作区会话」）、
+ *  `wsOnly`＝只登记区名单（那枚「获取工作区」·会话一行不动）；批次名 `ws: dir.wsName` 只在 `all` 那一笔当兜底。
  *  成／败与原因都回嵌页一句 `flow:sessions:done`（台面状态条要说得出为什么没成·禁静默）；
  *  报成了再回一句 `flow:sessions` 让台面重取切片。`force`＝点名要刷新（跳过节流：手点这一枚就是要现在扫一遍）。 */
-export async function reportSessions(sid: string, force?: boolean): Promise<ReportOutcome> {
+export async function reportSessions(
+    sid: string,
+    force?: boolean,
+    scope: ReportScope = 'all',
+    ws: string = ''
+): Promise<ReportOutcome> {
     const now = Date.now();
     if (!force && now - lastSessReport < 4000) {
         return { ok: false, count: 0, touched: 0, reason: '刚上报过（4 秒内不重复报）' };
@@ -238,6 +260,7 @@ export async function reportSessions(sid: string, force?: boolean): Promise<Repo
             ok: out.ok,
             count: out.count,
             touched: out.touched,
+            scope,
             reason: out.reason,
         });
         if (!out.ok) {
@@ -259,14 +282,25 @@ export async function reportSessions(sid: string, force?: boolean): Promise<Repo
         });
     }
     try {
-        // replace：本次上报＝宿主目录里现在还在的那一圈（全部工作区）；不在圈里的（已删／已归档）从登记里摘掉。
+        // `ws` 那一笔只报选中那一区的会话；`wsOnly` 那一笔不报会话、只把区名单递上去。其余区的行在登记里照旧留。
+        const items = scope === 'ws' ? dir.items.filter((row) => row.ws === ws) : scope === 'wsOnly' ? [] : dir.items;
         const out = (await apiCall('POST /api/sessions', {
-            sessions: dir.items,
+            sessions: items,
             archived: dir.archived,
-            replace: true,
-            ws: dir.wsName,
+            workspaces: rosterOf(dir.items),
+            scope,
+            // 防版本错配：只认 `replace` 的旧服务见到 `replace:true` 会按整份清单摘行，而 `ws`／`wsOnly` 这一两笔只报了一部分。
+            // 那一两笔的圈定由新服务的 `scope` 自己管，旧服务就只 upsert、不摘行。
+            replace: scope === 'all',
+            ws: scope === 'all' ? dir.wsName : ws,
         })) as { touched?: number } | null;
-        return tell({ ok: true, count: dir.items.length, touched: Number(out?.touched) || 0, reason: '' });
+        const roster = rosterOf(dir.items);
+        return tell({
+            ok: true,
+            count: scope === 'wsOnly' ? roster.length : items.length,
+            touched: Number(out?.touched) || 0,
+            reason: '',
+        });
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         return tell({ ok: false, count: dir.items.length, touched: 0, reason });

@@ -2,7 +2,13 @@
  *  使用时机：会话分区屏取数（哪条批注交给哪个会话处理·平台现在绑着谁）。
  *  限制：这里不读盘——计数由调用方从各章批注件聚好递进来（批注的真源在批注档里·§0.8）；
  *        排序照旧：批注多的在前，同数按标题；归档的排在活会话之后。 */
-import type { SessionCounts, SessionPartitionFile, SessionsSlice, SessionRowView } from '@contracts';
+import type {
+    SessionCounts,
+    SessionPartitionFile,
+    SessionsSlice,
+    SessionRowView,
+    SessionWorkspaceRow,
+} from '@contracts';
 
 const zeroCounts: SessionCounts = { total: 0, open: 0, closed: 0 };
 
@@ -101,12 +107,28 @@ export function assembleSessionsSlice(sources: SessionsSliceSources): SessionsSl
             }
         }
     }
+    /** 区名单：登记件里有就用那份；没上报过就从会话行现推一份（旧登记件过渡期里别选不出区）。 */
+    const named = sources.file.workspaces ?? [];
+    const workspaces: SessionWorkspaceRow[] = [...named];
+    if (workspaces.length === 0) {
+        const byName = new Map<string, SessionWorkspaceRow>();
+        for (const row of rows) {
+            if (row.ws === '') {
+                continue;
+            }
+            const one = byName.get(row.ws) ?? { ws: row.ws, wsPath: row.wsPath, count: 0 };
+            one.count += 1;
+            byName.set(row.ws, one);
+        }
+        workspaces.push(...byName.values());
+    }
     return {
         bound,
         ws,
         file: sources.relPath,
         unbound: countsOf(sources.counts, ''),
         rows: [...rows, ...archivedRows],
+        workspaces,
         rev: sources.rev,
     };
 }

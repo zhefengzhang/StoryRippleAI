@@ -181,9 +181,9 @@ export function FlowView(props: ViewProps): unknown {
                 return;
             }
             if (msg.kind === 'sessync') {
-                // 页面点「向宿主拉一次」（右栏设置面板顶部）或栏里那枚刷新：现在扫一遍宿主目录并上报。
-                // 成／败与原因、以及重取切片那一句，都由 `reportSessions` 自己回（`flow:sessions:done` 与 `flow:sessions`）。
-                void reportSessions(sessionId || currentSessionId(), true);
+                // 台面点名了哪一圈：「获取工作区」＝只递区名单、「刷新工作区会话」＝只拉那一区的会话、
+                // 栏头那枚刷新＝整份。成／败与原因与重取切片那一句都由 `reportSessions` 自己回。
+                void reportSessions(sessionId || currentSessionId(), true, msg.scope, msg.ws);
                 return;
             }
             const targetSid = sessionId || currentSessionId();
