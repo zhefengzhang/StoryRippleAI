@@ -3,7 +3,7 @@
  *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算（§十七 3）；
  *        段上那一枚动作按「生效态＋是不是自己判的」给（归档与批注派生的「已验收」不能靠再点一下撤销）；
  *        「重算」钮旧版走 `POST /api/studio/prose`（重算段指纹与章级统计）·新平台未迁→摆 disabled 并写明原因，不留假钮。 */
-import type { ProseRowView, ProseSlice } from '@contracts';
+import type { DialogueScan, ProseRowView, ProseSlice } from '@contracts';
 
 /** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
 export function proseFaceOf(paras: readonly ProseRowView[], last: ProseSlice | null, chapter: string): ProseSlice {
@@ -80,6 +80,43 @@ export interface ProseFaceArgs {
     hasBody: boolean;
 }
 
+/** 台词标记的色（旧 `20-prose.js:190`：`d.cast[].color`·缺省 `#5bbcd6`）。
+ *  限制：新平台还没把 cast 配色投进切片（`剧情.json` 的 `cast[].color` 只在契约里解析、没有投影口·
+ *  `ProseRowView.dialogues` 现在恒为空），所以一律走缺省色；说话人色靠 `markTextHtml()` 里的 `--spk` 接口等那条投影。 */
+const spkDefault = '#5bbcd6';
+
+/** 属性值转义（引号要吃掩·`data-spk`／`data-v` 里是作者的原文）。 */
+function attrEsc(value: string): string {
+    return escText(value).replace(/"/g, '&quot;');
+}
+
+/** 台词与心理话的标记（旧 `20-prose.js:187 markText()`）：把正文里每句「…」包成
+ *  `.mk.dlg`／`.mk.inner`（样式在逐字节件 `shell-legacy-1.css:198-199`·下划线取 `--spk`）。
+ *  口径：说话人与 kind 取这一段的 `dialogues` 里 `text` 对上的那一句；对不上就按普通台词给（`dlg`），
+ *        `kind === 'inner'` 的那几句改走虚线。 */
+export function markTextHtml(row: ProseRowView): string {
+    const known = new Map<string, DialogueScan>();
+    for (const line of row.dialogues) {
+        if (line.text !== '') {
+            known.set(line.text, line);
+        }
+    }
+    return row.text.replace(/「[^「」]*」/g, (quote) => {
+        const inner = quote.slice(1, -1);
+        if (inner.trim() === '') {
+            return escText(quote);
+        }
+        const hit = known.get(inner);
+        const kind = hit?.kind === 'inner' ? 'inner' : 'dlg';
+        const speaker = hit?.speaker ?? '';
+        return (
+            `<span class="mk ${kind}" style="--spk:${spkDefault}" data-mk="${kind}"` +
+            (speaker === '' ? '' : ` data-spk="${attrEsc(speaker)}"`) +
+            ` data-v="${attrEsc(inner)}">${escText(quote)}</span>`
+        );
+    });
+}
+
 function layerStripHtml(slice: ProseSlice, done: number, stale: number): string {
     const tip =
         `正文真源＝章节创作/${slice.chapter}正文.json（段 ${slice.stats.paras} · 字 ${slice.stats.chars} · 台词 ${slice.stats.dlg}）` +
@@ -145,7 +182,7 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
                     ? `<span class="pv-nt" title="${row.openNoteCount} 条批注">${row.openNoteCount}</span>`
                     : '') +
                 '</div>' +
-                `<p class="pv-tx">${escText(row.text)}</p>` +
+                `<p class="pv-tx">${markTextHtml(row)}</p>` +
                 `<div class="pv-acts"><button class="pv-acc${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
                 '<div class="pv-act">' +
                 `<button class="act" data-pnote="${i}" type="button" title="给这一段写批注">＋</button>` +
