@@ -24,12 +24,16 @@ export const assetValueStateSchema = z.enum(assetValueStates);
 /** 正文引用＝可校验的章节坐标（原 md 的 `〔第12章:6、:9〕`／`第16章 3.3`／`仙管所.md:22`）。
  *  JSON 化最大的好处就在这一条：章号与行号都能对着正文验，不是一句模糊的「见第12章」。 */
 export const assetCiteSchema = z.object({
-    /** 章号（数字·`序章` 这类非数字章另外落 `note`）。 */
-    chapter: z.number().int().positive(),
+    /** 章号（数字·**`0`＝序章**：`序章`／`楔子` 这类没有编号的章用它，别再挤到 `note` 里）。 */
+    chapter: z.number().int().nonnegative(),
     /** 章内行号（1 起）；0＝只说章、没给行。 */
     line: z.number().int().nonnegative().default(0),
     /** 拍号（`3.3` 这种）；空串＝没给。 */
     beat: z.string().default(''),
+    /** 节坐标（`§4.3` 这种·原 md 的 `〔世界观 §4.3〕` 落这里）。
+     *  **`chapter:0` ＋ `section:'§4.3'` ＝指向另一份档的某节**：哪一份由同一段的 `refs` 认（`refs.path`），
+     *  本件自己的节由 `assetSectionSchema` 认，不重复落。空串＝没给。 */
+    section: z.string().default(''),
     note: z.string().default(''),
 });
 export type AssetCite = z.infer<typeof assetCiteSchema>;
@@ -45,6 +49,8 @@ export const assetRefSchema = z.object({
     line: z.number().int().nonnegative().default(0),
     /** `see` 另见／`defers` 见而不复制（原 md 明写「不复制」的用后者）。 */
     relation: z.enum(['see', 'defers']).default('see'),
+    /** 引它干什么（`组织总口径`／`编制含妖族·已回写` 这类一句话说明）；空串＝没给。 */
+    note: z.string().default(''),
     cites: z.array(assetCiteSchema).default([]),
 });
 export type AssetRef = z.infer<typeof assetRefSchema>;
@@ -69,7 +75,10 @@ export const assetContentSchema = z.object({
     inline: z.array(assetInlineSchema).default([]),
     cites: z.array(assetCiteSchema).default([]),
     state: assetValueStateSchema.default('given'),
-    ref: assetRefSchema.nullable().default(null),
+    /** 跨件引用（0 条或多条）：一段里「见 A、见 B」两条以上全装得下（缺口 4）。
+     *  **单数 `ref` 键已去掉、不并存**——并存就是两处真相。唯一保持单条 `ref` 的地方是
+     *  `assetBlockSchema` 的 `type:'ref'` 块：那个块本身就是一条引用。 */
+    refs: z.array(assetRefSchema).default([]),
 });
 export type AssetContent = z.infer<typeof assetContentSchema>;
 
@@ -81,7 +90,8 @@ export const assetMetaEntrySchema = z.object({
     key: z.string().min(1),
     value: z.string().default(''),
     cites: z.array(assetCiteSchema).default([]),
-    ref: assetRefSchema.nullable().default(null),
+    /** 同 `assetContentSchema.refs`：一行元信息也可能同时指向两处（`档源＝…见 A、见 B`）。 */
+    refs: z.array(assetRefSchema).default([]),
 });
 export type AssetMetaEntry = z.infer<typeof assetMetaEntrySchema>;
 
