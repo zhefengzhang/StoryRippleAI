@@ -4,7 +4,6 @@
  *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
 import type { BooksSlice, ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
-import { toChapterRef } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import { openNewBookCard } from '@ui/common/newBookCard';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -25,7 +24,8 @@ import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
 import { citeFlowAdd, createEmbed } from '@ui/shell/embed';
-import type { Embed, EmbedTarget } from '@ui/shell/embed';
+import type { Embed } from '@ui/shell/embed';
+import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/shell/deepLink';
 
 const registry = new PanelRegistry();
 
@@ -153,26 +153,6 @@ const feed = new FeedClient({
     },
 });
 
-/** 面板定位写在查询里（`?w=prose`）·旧写法优先；也认路径（`/prose`）与 hash（`#prose`）。 */
-function panelIdFromUrl(): string {
-    const fromQuery = new URLSearchParams(window.location.search).get('w') ?? '';
-    if (fromQuery !== '') {
-        return fromQuery;
-    }
-    const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
-    if (fromPath !== '' && fromPath !== 'index.html' && !fromPath.includes('.')) {
-        return fromPath;
-    }
-    return window.location.hash.replace(/^#/, '');
-}
-
-/** 章号写在查询里（`?c=第16章`·也认 `16` 与旧的 `?chapter=`）：链接能直达「某一章的某一屏」。 */
-function chapterFromUrl(): string {
-    const params = new URLSearchParams(window.location.search);
-    const raw = params.get('c') ?? params.get('chapter') ?? '';
-    return raw === '' ? '' : (toChapterRef(raw) ?? '');
-}
-
 const chapterHandlers = new Set<(chapter: string) => void>();
 
 let rememberedChapter: string = chapterFromUrl();
@@ -189,7 +169,7 @@ const chapterChoice: ChapterChoice = {
         } catch {
             // 存不进去不影响这一屏。
         }
-        writeUrl();
+        writeUrl(activeId, rememberedChapter);
         for (const handler of chapterHandlers) {
             handler(next);
         }
@@ -280,15 +260,6 @@ const topBar = createTopBar({
 let current: PanelModule | null = null;
 
 let activeId: string = registry.find(panelIdFromUrl())?.id ?? registry.list()[0]?.id ?? '';
-
-function writeUrl(): void {
-    const url = new URL(window.location.href);
-    url.searchParams.set('w', activeId);
-    if (rememberedChapter !== '') {
-        url.searchParams.set('c', rememberedChapter);
-    }
-    window.history.replaceState(null, '', url);
-}
 
 function renderStatus(): void {
     statusLine.render({
@@ -426,7 +397,7 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     } catch {
         // 存不进去不影响这一屏。
     }
-    writeUrl();
+    writeUrl(activeId, rememberedChapter);
     topBar.render();
     renderStatus();
     wireScrollMemory(stage, `${id}|${rememberedChapter}`);
@@ -457,7 +428,7 @@ async function resolveChapter(): Promise<void> {
         const firstWritten = list.chapters.find((row) => row.paras > 0);
         rememberedChapter = firstWritten?.chapter ?? names[0] ?? '';
     }
-    writeUrl();
+    writeUrl(activeId, rememberedChapter);
 }
 
 function wireKeys(): void {
@@ -503,27 +474,15 @@ function wireKeys(): void {
     });
 }
 
-/** 深链落点＝换屏＋换面＋换章＋落那一拍（右栏「定位」与会话侧插件的 `flow:locate` 共用这一条）。
- *  已经挂着的屏先让它在原地接（`PanelModule.locate`）：重挂会把屏头那一行（章轨＋四面页签）拆了重建＝点一下闪一下。 */
-function gotoFace(target: EmbedTarget): void {
-    const url = new URL(window.location.href);
-    url.searchParams.set('w', target.panel);
-    if (target.face !== '') {
-        url.searchParams.set('face', target.face);
-    }
-    if (target.beat === '') url.searchParams.delete('beat');
-    else url.searchParams.set('beat', target.beat);
-    window.history.replaceState(null, '', url);
-    const chapterMoved = target.chapter !== '' && target.chapter !== rememberedChapter;
-    if (chapterMoved) {
-        chapterChoice.set(target.chapter);
-    }
-    const taken = current !== null && current.id === target.panel && current.locate?.(target) === true;
-    // 这一屏没接住（或不是当前屏）才重挂：认章的屏换章只重取不重挂。
-    if (!taken && (!chapterMoved || current?.chapterLocal === true)) {
-        void mountPanel(target.panel, false);
-    }
-}
+/** 深链落点（`?w=`／`?c=`／`?face=`／`?beat=`）都在 `shell/deepLink.ts`·这里只把当前屏与当前章交给它。 */
+const deep = createDeepLink({
+    currentChapter: () => rememberedChapter,
+    setChapter: (next) => chapterChoice.set(next),
+    currentPanel: () => current,
+    mount: (panel) => {
+        void mountPanel(panel, false);
+    },
+});
 
 async function boot(): Promise<void> {
     document.body.dataset.rail = railOn ? 'on' : 'off';
@@ -545,7 +504,7 @@ async function boot(): Promise<void> {
         reveal: () => {
             if (!railOn) setRail(true);
         },
-        locate: (chapter, beatId) => gotoFace({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
+        locate: (chapter, beatId) => deep.goto({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
         askOut: (item) => embed?.ask(item) ?? false,
         embedded: () => embed?.embedded ?? false,
         bridgeVer: () => embed?.bridgeVer() ?? '',
@@ -553,7 +512,7 @@ async function boot(): Promise<void> {
     });
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）。
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）·推回来的都走 `onFlow`。
-    embed = createEmbed({ ctx, locate: gotoFace, onFlow: (event) => rail?.onFlow(event) });
+    embed = createEmbed({ ctx, locate: (target) => deep.goto(target), onFlow: (event) => rail?.onFlow(event) });
     embed.announce();
     await rail.refresh();
     wireKeys();
