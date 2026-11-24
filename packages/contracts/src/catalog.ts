@@ -34,6 +34,7 @@ import {
 } from './review';
 import { chapterSkeletonFileSchema, skeletonOptionViewSchema, skeletonSliceSchema } from './skeletonFile';
 import { sessReqCountsSchema, sessReqFileSchema, sessReqRowViewSchema, sessReqSliceSchema } from './sessreqFile';
+import { skillRowSchema, skillsSliceSchema } from './skills';
 import { sessionPartitionFileSchema, sessionRowViewSchema, sessionsSliceSchema } from './sessionsFile';
 import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
 
@@ -94,6 +95,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '书目切片', schema: booksSliceSchema },
     { group: '投影', name: '书目行', schema: bookRowViewSchema },
     { group: '投影', name: '项目切片', schema: projectSliceSchema },
+    { group: '投影', name: '技能行', schema: skillRowSchema },
+    { group: '投影', name: '技能切片', schema: skillsSliceSchema },
     { group: '投影', name: '骨架切片', schema: skeletonSliceSchema },
     { group: '投影', name: '骨架候选行', schema: skeletonOptionViewSchema },
     { group: '投影', name: '会话行', schema: sessionRowViewSchema },

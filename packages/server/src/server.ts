@@ -38,6 +38,7 @@ import { register as registerSessions } from '@server/features/sessions/register
 import { register as registerLibrary } from '@server/features/library/register';
 import { register as registerSessReq } from '@server/features/sessreq/register';
 import { register as registerSkeleton } from '@server/features/skeleton/register';
+import { register as registerSkills } from '@server/features/skills/register';
 import { register as registerSystem } from '@server/features/system/register';
 import { errorEnvelope, sendJson } from '@server/http/respond';
 import { Router } from '@server/http/router';
@@ -88,6 +89,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'delivlog', register: registerDelivLog },
     { name: 'sessreq', register: registerSessReq },
     { name: 'review', register: registerReview },
+    { name: 'skills', register: registerSkills },
     { name: 'feed', register: registerFeed },
 ];
 

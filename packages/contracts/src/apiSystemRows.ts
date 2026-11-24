@@ -32,6 +32,7 @@ import {
     sessionsSliceSchema,
 } from './sessionsFile';
 import { sessReqSliceSchema, sessReqWriteRequestSchema, sessReqWriteResultSchema } from './sessreqFile';
+import { skillsSliceSchema } from './skills';
 
 export const apiSystemRows = [
     {
@@ -178,6 +179,20 @@ export const apiSystemRows = [
         handler: 'packages/server/src/features/feed/register.ts',
         usecase: 'subscribeFeed',
         note: 'SSE·每一帧是一个 changeEvent·`req.on(close)` 强制注销订阅',
+    },
+    {
+        key: 'GET /api/skills',
+        scope: 'project',
+        route: '/api/skills',
+        method: 'GET',
+        guard: 'none',
+        req: z.object({}),
+        res: skillsSliceSchema,
+        writes: [],
+        slices: [],
+        handler: 'packages/server/src/features/skills/register.ts',
+        usecase: 'skillsSlice',
+        note: '技能目录清单＝扫 .agents/skills/*/SKILL.md 的 frontmatter（只取 name／description／目录路径）·目录不在位回空表并留痕',
     },
     {
         key: 'GET /api/assets',

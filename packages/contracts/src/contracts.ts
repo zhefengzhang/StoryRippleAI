@@ -22,6 +22,7 @@ export * from './booksFile';
 export * from './sessreqFile';
 export * from './assetFile';
 export * from './foreshadowFile';
+export * from './skills';
 export * from './libraryFile';
 export * from './factsWrites';
 export * from './project';
