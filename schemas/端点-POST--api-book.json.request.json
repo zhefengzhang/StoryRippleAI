@@ -7,7 +7,8 @@
       "enum": [
         "create",
         "switch",
-        "delete"
+        "delete",
+        "pick"
       ]
     },
     "title": {
@@ -32,6 +33,10 @@
     "force": {
       "default": false,
       "type": "boolean"
+    },
+    "dir": {
+      "default": "",
+      "type": "string"
     }
   },
   "required": [
@@ -39,7 +44,8 @@
     "title",
     "id",
     "rev",
-    "force"
+    "force",
+    "dir"
   ],
   "additionalProperties": false
 }

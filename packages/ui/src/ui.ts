@@ -210,7 +210,14 @@ let rail: AiRail | null = null;
 /** 嵌入协议（会话侧插件把这一页嵌进宿主页的标签里）·没嵌就这一层不开。 */
 let embed: Embed | null = null;
 
-const bookSwitch = createBookSwitch({ store, notify });
+const bookSwitch = createBookSwitch({
+    store,
+    notify,
+    // 书目变了（删了一本）：只把顶栏与书库菜单那一枚胶囊重画·不重载页面（整页重载看着就是闪一下）。
+    onBooksChanged: () => {
+        topBar.render();
+    },
+});
 
 const topBar = createTopBar({
     registry,

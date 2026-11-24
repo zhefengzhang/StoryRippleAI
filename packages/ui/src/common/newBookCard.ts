@@ -16,6 +16,7 @@ import {
     nbGrad,
     nbInk,
 } from '@ui/common/newBookForm';
+import { createDirRow } from '@ui/common/newBookDirRow';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NewBookDeps {
@@ -139,6 +140,10 @@ export function openNewBookCard(deps: NewBookDeps): void {
     right.append(tagRow);
 
     right.append(inputRow(3));
+
+    // 目录那一行：真系统文件夹窗口（可选到工作区之外·§4 Q(a)·2026-11-26 判）·不让人手打路径。
+    const dirRow = createDirRow({ notify: (m, l) => deps.notify(m, l) });
+    right.append(dirRow.row);
 
     const body = el('div', 'nbk-body');
     body.append(left, right);
@@ -280,7 +285,8 @@ export function openNewBookCard(deps: NewBookDeps): void {
         go.textContent = '正在建…';
         try {
             const rev = await deps.revOf();
-            const result = await requestApi('POST /api/book', { op: 'create', title: name, meta, rev });
+            const dir = dirRow.input.value.trim();
+            const result = await requestApi('POST /api/book', { op: 'create', title: name, meta, rev, dir });
             close();
             deps.onCreated(result.created);
             deps.notify(

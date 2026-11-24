@@ -3,3 +3,4 @@
 export * from './projectHandle';
 export * from './atomicWriteLf';
 export * from './writeJournal';
+export * from './pickFolder';

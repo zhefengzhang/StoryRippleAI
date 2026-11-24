@@ -46,6 +46,18 @@
     },
     "forced": {
       "type": "boolean"
+    },
+    "picked": {
+      "default": "",
+      "type": "string"
+    },
+    "pickedRel": {
+      "default": "",
+      "type": "string"
+    },
+    "pickError": {
+      "default": "",
+      "type": "string"
     }
   },
   "required": [
@@ -60,7 +72,10 @@
     "seeded",
     "attempts",
     "backupRel",
-    "forced"
+    "forced",
+    "picked",
+    "pickedRel",
+    "pickError"
   ],
   "additionalProperties": false
 }

@@ -5,7 +5,9 @@
  *        取不出可用片段时退回 `book-<时刻>`；`id`＝`b-<片段>`；已登记过同一本书＝错（旧句「这本书的目录已存在（books/…）」·
  *        盘上已存在由处理器校同一句）；首章子件的形状与 `_guide` 行照旧基线一份不改。
  *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把九步建出来，
- *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）。 */
+ *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）。
+ *        建书目录可由 `dir` 指定（§4 Q(a)·2026-11-26 判）：只认项目根内的相对路径·不许 `..`／绝对路径／盘符；
+ *        空＝沿用 `books/<书名>`。`id` 仍按书名生成（目录改名不改 id 规则）。 */
 import type { BooksFile, FlowStep } from '@contracts';
 import { stepNames } from '@contracts';
 
@@ -18,6 +20,9 @@ export interface BookCreatePlanInput {
     readonly at: string;
     /** 九步模板＝当前书最近一份流程件的 `steps`（事务带 tid／title／owner·状态重置、证据清空）；空表＝只摆九步、不带事务。 */
     readonly flowTemplate?: readonly FlowStep[] | undefined;
+    /** 建书时指定的**父目录**（系统文件夹窗口选来的那个目录）：书目录建在它下面·以书名命名。
+     *  空＝父目录是项目内的 `books`（旧口径 `books/<书名>`）。工作区之内或之外都行（§4 Q(a)·2026-11-26 判）。 */
+    readonly dir?: string | undefined;
 }
 
 export interface BookSeed {
@@ -142,6 +147,55 @@ function flowSeedValue(chapter: string, template: readonly FlowStep[], at: strin
     };
 }
 
+/** 目录名里不许出现的字符（盘上落不下来的那批：`< > : " | ? *`）。盘符那一段不算·它是路径的一部分。 */
+const illegalDirChars = /[<>:"|?*]/;
+
+/** 段名里有没有控制字符（码位 0–31：盘上与 JSON 都不认）。 */
+function hasControlChar(segment: string): boolean {
+    for (const char of segment) {
+        const code = char.codePointAt(0) ?? 0;
+        if (code < 32) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** 目录的判定：绝对路径（系统文件夹窗口选来的·工作区内外都行）或项目内相对路径，都行。
+ *  返回 `{ dir }`＝通过（`dir` 已归一）；返回 `{ error }`＝不通过（文案说清是哪个值不对）。 */
+function checkBookDir(raw: string): { dir: string; error: string } {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+        return { dir: '', error: '' };
+    }
+    const isAbs = /^[A-Za-z]:[\\/]/.test(trimmed) || trimmed.startsWith('/') || trimmed.startsWith('\\');
+    const body = trimmed.replace(/[\\/]+$/, '');
+    const segments = body.split(/[\\/]/);
+    // 盘符那一段（`D:`）是路径的一部分·不算非法字符·也不当目录名的一部分。
+    const hasDrive = /^[A-Za-z]:$/.test(segments[0] ?? '');
+    for (const [index, segment] of segments.entries()) {
+        if (segment === '') {
+            if (isAbs) {
+                continue;
+            }
+            return { dir: '', error: `目录「${trimmed}」里有空的一段（路径不能出现连续分隔符或空段）` };
+        }
+        if (segment === '.' || segment === '..') {
+            return { dir: '', error: `目录「${trimmed}」里有「${segment}」这一段——路径里不该有它` };
+        }
+        if (hasDrive && index === 0) {
+            continue;
+        }
+        if (illegalDirChars.test(segment) || hasControlChar(segment)) {
+            return { dir: '', error: `目录「${trimmed}」里的「${segment}」含盘上不能用的字符` };
+        }
+    }
+    if (isAbs) {
+        return { dir: body, error: '' };
+    }
+    return { dir: segments.join('/'), error: '' };
+}
+
 /** 排一次建书：登记追加＋`cur` 指过去＋首章五件（落盘由处理器做）。 */
 export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
     const empty: BookCreatePlan = {
@@ -158,10 +212,20 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         return { ...empty, error: '书名至少 2 个字' };
     }
     const slug = bookSlug(title, input.at);
-    const dir = `books/${slug}`;
+    const asked = checkBookDir(input.dir ?? '');
+    if (asked.error !== '') {
+        return { ...empty, error: asked.error };
+    }
+    // `dir` 是**父目录**（系统文件夹窗口选来的那个目录）：书目录在它下面·以书名命名。
+    // 不选＝父目录是项目内的 `books`·书目录是 `books/<书名>`（旧口径一份不改）。
+    const parent = asked.dir === '' ? 'books' : asked.dir.replace(/\/+$/, '');
+    const dir = `${parent}/${slug}`;
     const id = `b-${slug.slice(0, 40)}`;
-    if (input.current.books.some((book) => book.dir === dir || book.id === id)) {
+    if (input.current.books.some((book) => book.dir === dir)) {
         return { ...empty, error: `这本书的目录已存在（${dir}）` };
+    }
+    if (input.current.books.some((book) => book.id === id)) {
+        return { ...empty, error: `已经有一本同名书了（${title}）——换个书名，或指定别的目录` };
     }
     const row = {
         id,

@@ -43,9 +43,10 @@ export type BooksSlice = z.infer<typeof booksSliceSchema>;
 
 /** 建书／切书／删书请求（旧基线 `POST /api/studio/book` 同口径：只页面同源·
  *  `create` 照旧排首章五件；`switch` 在新平台接了真切书（P6）：把 `cur` 指过去＋句柄按那一本的 `dir` 解析章级件；
- *  `delete` ＝从登记里摘掉这一本＋整本目录归档进备份目录（不销毁·可撤销）。 */
+ *  `delete` ＝从登记里摘掉这一本＋整本目录归档进备份目录（不销毁·可撤销）；
+ *  `pick` ＝弹系统文件夹选择窗（§4 Q(a)·2026-11-26 判：建书要能指定建在本机哪个目录·可以选到工作区之外）。 */
 export const bookWriteRequestSchema = z.object({
-    op: z.enum(['create', 'switch', 'delete']),
+    op: z.enum(['create', 'switch', 'delete', 'pick']),
     title: z.string().default(''),
     /** 切书或删书的目标书 id（旧基线 `switchBook()` 带的那一个）。 */
     id: z.string().default(''),
@@ -53,6 +54,8 @@ export const bookWriteRequestSchema = z.object({
     /** 判 2：建书是往书目登记里追加·锁＝这份登记件的现值指纹（从 `GET /api/books` 的 `rev` 带回来）。 */
     rev: z.string().default(''),
     force: z.boolean().default(false),
+    /** 建书时指定的目录：项目内相对路径，或系统文件夹窗口选来的绝对路径（工作区之外也行·§4 Q(a)·2026-11-26 判）。空＝沿用书名生成。 */
+    dir: z.string().default(''),
 });
 export type BookWriteRequest = z.infer<typeof bookWriteRequestSchema>;
 
@@ -75,5 +78,11 @@ export const bookWriteResultSchema = z.object({
     attempts: z.number().int().positive(),
     backupRel: z.string(),
     forced: z.boolean(),
+    /** `op:'pick'` 那笔：选中的绝对路径（没选＝空串）。 */
+    picked: z.string().default(''),
+    /** `op:'pick'` 那笔：选中的路径折成项目内相对路径（选在工作区之外＝空串·登记里存绝对路径）。 */
+    pickedRel: z.string().default(''),
+    /** `op:'pick'` 那笔：弹窗没弹起来／出错时的原因（空串＝没出错）。 */
+    pickError: z.string().default(''),
 });
 export type BookWriteResult = z.infer<typeof bookWriteResultSchema>;

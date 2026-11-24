@@ -31,16 +31,18 @@ export interface ProjectHandle {
     readonly name: string;
     readonly rootAbs: string;
     readonly file: ProjectFile;
-    /** 项目内相对路径 → 绝对路径（越出根＝抛错）。 */
+    /** 项目内相对路径 → 绝对路径（越出项目根且不在当前书目录里＝抛错）。 */
     absOf(rel: string): string;
-    /** 绝对路径 → 项目内相对路径（一律正斜杠·登记与留痕都用这一种写法）。 */
+    /** 书目录 → 绝对路径：项目内相对路径或项目外的绝对路径都行（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
+    absOfBook(rel: string): string;
+    /** 绝对路径 → 项目内相对路径（项目内一律正斜杠；项目外回绝对路径本身·日志与留痕照旧看得懂）。 */
     relOf(absPath: string): string;
     entriesOf(kind: DataFileKind): readonly DataFileEntry[];
     /** 章名占位是 `{chapter}`（如 `第18章`／`序章`）·不带占位的 kinds 不传章名。 */
     dataFileOf(kind: DataFileKind, chapter?: string): string;
     /** 登记行落在哪个目录（绝对）：章级行按当前书目录解析，其余按项目根。 */
     dataDirAbs(entry: DataFileEntry): string;
-    /** 当前书在项目里的目录（`.`＝项目根本身·单书期就是这一种）。 */
+    /** 当前书在项目里的目录（`.`＝项目根本身·单书期就是这一种；可以是项目外的绝对路径）。 */
     bookDir(): string;
     /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。 */
     useBook(dir: string): void;
@@ -82,19 +84,43 @@ export function openProject(rootArg: string): ProjectHandle {
         }
     }
 
+    const absOfBook = (rel: string): string => {
+        const clean = rel.trim();
+        if (clean === '') {
+            throw new ProjectHandleError('书目录是空串');
+        }
+        // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本自己选的·放行。
+        if (isAbsDir(clean)) {
+            return path.resolve(clean);
+        }
+        const abs = path.resolve(rootAbs, clean);
+        if (!sameOrInside(abs, rootAbs)) {
+            throw new ProjectHandleError(`路径越出项目根：${clean}`);
+        }
+        return abs;
+    };
+
     const absOf = (rel: string): string => {
         const abs = path.resolve(rootAbs, rel);
-        if (!sameOrInside(abs, rootAbs)) {
+        // 项目内一律放行；项目外只放行当前书目录里的路径（负责人 2026-11-26 判：书可以建在工作区之外·
+        // 那一本自己的章级数据件就在那儿·除它之外仍不许写出项目根）。
+        if (!sameOrInside(abs, rootAbs) && !sameOrInside(abs, bookAbsRoot)) {
             throw new ProjectHandleError(`路径越出项目根：${rel}`);
         }
         return abs;
     };
 
-    /** 当前书目录（`.`＝项目根）。只有章级行跟着走，所以这一处就是多书的唯一开关。 */
+    /** 当前书目录（`.`＝项目根）。只有章级行跟着走，所以这一处就是多书的唯一开关。
+     *  `bookAbsRoot`＝当前书的绝对目录（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
     let bookRel = '.';
+    let bookAbsRoot = rootAbs;
+    const isAbsDir = (dir: string): boolean => /^[A-Za-z]:[\\/]/.test(dir) || dir.startsWith('/');
     const bookPrefix = (): string => {
         if (bookRel === '' || bookRel === '.') {
             return '';
+        }
+        if (isAbsDir(bookRel)) {
+            return `${bookAbsRoot}${path.sep}`;
         }
         return `${bookRel.replace(/\/+$/, '').replace(/^\/+/, '')}/`;
     };
@@ -107,7 +133,15 @@ export function openProject(rootArg: string): ProjectHandle {
         rootAbs,
         file,
         absOf,
-        relOf: (absPath: string): string => toPosix(path.relative(rootAbs, absPath)),
+        absOfBook,
+        relOf: (absPath: string): string => {
+            const abs = path.resolve(absPath);
+            // 项目外（＝当前书建在工作区之外）的绝对路径：回它自己·不折成 `../../..`（那一串看不出是哪）。
+            if (!sameOrInside(abs, rootAbs) && abs !== rootAbs) {
+                return abs;
+            }
+            return toPosix(path.relative(rootAbs, abs));
+        },
         entriesOf: (kind: DataFileKind): readonly DataFileEntry[] => byKind.get(kind) ?? [],
         dataFileOf: (kind: DataFileKind, chapter?: string): string => {
             const entries = byKind.get(kind);
@@ -125,8 +159,15 @@ export function openProject(rootArg: string): ProjectHandle {
             if (clean === '') {
                 throw new ProjectHandleError('书目录是空串（书目登记里这一本的 dir 没写）');
             }
-            absOf(clean); // 越出项目根＝抛错（书目录必须在项目里）
+            // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本是负责人自己选的·放行。
+            if (isAbsDir(clean)) {
+                bookAbsRoot = path.resolve(clean);
+                bookRel = bookAbsRoot;
+                return;
+            }
+            const abs = absOfBook(clean);
             bookRel = clean.replace(/\/+$/, '');
+            bookAbsRoot = abs;
         },
     };
 }

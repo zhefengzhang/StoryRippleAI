@@ -1,7 +1,9 @@
 /** 书目一族＝书目登记件的现值指纹、建书后的收尾、切书与删书（从 `ui.ts` 抽出来·行为一字不变）。
  *  使用时机：顶栏那枚书胶囊点开的书库菜单（切书／删书／新建作品三件事都从这里出）；
  *            壳开局取一份书目切片填顶栏读数（`loadInitial()`）。
- *  口径：三条动作都是整页重载（`?sw=`／`?rm=`／`?nb=`）·过来一句 toast 讲刚做了什么（旧 `resetToBook` 那句的对应物）；
+ *  口径：切书与建书是整页重载（`?sw=`／`?nb=`）·过来一句 toast 讲刚做了什么（旧 `resetToBook` 那句的对应物）；
+ *        删书分两种：删掉的**不是**当前书＝原地重取书目切片（不重载·不闪·§0.2 ③：没必要的整页重载就是闪一下）；
+ *        删掉的**是**当前书＝服务端把 `cur` 移到剩下第一本·那时才整页重载（当前书换了·章级件两头要对上）。
  *        动之前都带登记件的现值指纹做锁（判 2·`booksRev()` 取的就是那一份）；
  *        本机章号（`novel-platform:c`）在重载前清掉：留着就还挂着上一本的章·章级件两头对不上。
  *  限制：这一件只管书这一族·不碰章表与底栏读数；不挂监听（整页重载后自然重来）。 */
@@ -15,6 +17,8 @@ export interface BookSwitchDeps {
     store: SliceStore;
     /** 提示一句（顶栏那三件事出错时显性报错·禁静默）。 */
     notify: (message: string, level?: 'info' | 'warn' | 'error') => void;
+    /** 书目那一族变了（删了一本·切了一本）：让壳把顶栏与书库菜单那一枚胶囊重画·不重载页面。 */
+    onBooksChanged(): void;
 }
 
 export interface BookSwitch {
@@ -83,17 +87,26 @@ export function createBookSwitch(deps: BookSwitchDeps): BookSwitch {
 
     /** 书库菜单行尾那枚 🗑＝删书（旧基线没这一钮·负责人 2026-11-23 要）：登记里摘掉这一本，
      *  整本目录归档进 `tmp/备份/删除/<书目录>`（不销毁·可撤销·与条目删除同一口径）。锁＝这份登记件的现值指纹（判 2）。
-     *  删完同样整页重载：上一本的书内状态不留在页上（同切书那一条）；删的是当前书时服务端把 `cur` 移到剩下第一本。 */
+     *  删掉的不是当前书＝原地重取书目切片（页面不重载·不闪）；删掉的是当前书＝服务端把 `cur` 移到剩下第一本·
+     *  那时当前书换了·章级件两头要对上·才整页重载（负责人 2026-11-26：整页重载看着就是闪一下·能免就免）。 */
     async function deleteBook(id: string): Promise<void> {
         try {
             const rev = await booksRev();
+            const wasCur = booksSlice?.cur === id;
             const out = await requestApi('POST /api/book', { op: 'delete', id, rev });
+            const label = out.removed === '' ? out.id : out.removed;
+            if (!wasCur) {
+                // 删的不是当前书：当前书没换·章级件还是那些·只需把书目列表与顶栏那一枚胶囊重画（不重载·不闪）。
+                await booksRev();
+                deps.onBooksChanged();
+                deps.notify(`已删掉《${label}》`, 'info');
+                return;
+            }
             try {
                 window.localStorage.removeItem('novel-platform:c');
             } catch {
                 // 清不掉就算了：重载后按新书的章清单重认。
             }
-            const label = out.removed === '' ? out.id : out.removed;
             window.location.assign(`/desk?rm=${encodeURIComponent(label)}`);
         } catch (error) {
             deps.notify(error instanceof Error ? error.message : String(error), 'warn');

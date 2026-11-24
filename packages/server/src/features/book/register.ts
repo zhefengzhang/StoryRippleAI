@@ -6,7 +6,7 @@
  *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
  *        九步与事务从当前书最近一份流程件拿）；书目登记件写前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
-import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { BooksFile, BooksSlice, BookWriteRequest, BookWriteResult, FlowStep } from '@contracts';
 import { bookWriteRequestSchema } from '@contracts';
@@ -17,11 +17,13 @@ import {
     defaultJsonStyle,
     digest,
     nowStamp,
+    pickFolderDialog,
     planBookCreate,
     planBookDelete,
     renderJson,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { archiveBookDir } from '@server/features/book/bookDelete';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
@@ -63,7 +65,7 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
     }
     let bookAbs: string;
     try {
-        bookAbs = ctx.handle.absOf(hit.dir);
+        bookAbs = ctx.handle.absOfBook(hit.dir);
     } catch {
         throw new ClientRequestError(400, `这本书的目录不在项目里：${hit.dir}`);
     }
@@ -115,6 +117,9 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
         attempts,
         backupRel,
         forced,
+        picked: '',
+        pickedRel: '',
+        pickError: '',
     };
 }
 
@@ -151,23 +156,14 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
     }
     let bookAbs: string;
     try {
-        bookAbs = ctx.handle.absOf(plan.dir);
+        bookAbs = ctx.handle.absOfBook(plan.dir);
     } catch {
         throw new ClientRequestError(400, `这本书的目录不在项目里：${plan.dir}`);
     }
     const chapters = countDesignChapters(ctx.handle, plan.dir);
-    const dirOnDisk = existsSync(bookAbs) && statSync(bookAbs).isDirectory();
-    let targetAbs = ctx.handle.absOf(`${ctx.handle.file.backup}/删除/${plan.dir}`);
-    // 先摘监听再搬目录：Windows 上 watcher 开着的目录句柄会让整本目录的 rename 报 EPERM（真机踩过一次）。
+    // 归档：项目内的书搬整本目录；工作区之外的书只搬它的章件那一份（`features/book/bookDelete.ts`）。
     ctx.watcher.stop();
-    if (dirOnDisk) {
-        if (existsSync(targetAbs)) {
-            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-            targetAbs = `${targetAbs}-${stamp}`;
-        }
-        mkdirSync(path.dirname(targetAbs), { recursive: true });
-        renameSync(bookAbs, targetAbs);
-    }
+    const archived = archiveBookDir(ctx, plan.dir, bookAbs);
     if (plan.curMovedTo !== '') {
         // 删的是当前书：句柄先指到新 `cur` 那一本，监听才挂得对（登记索引按当前书现算）。
         ctx.handle.useBook(plan.next.books.find((book) => book.id === plan.curMovedTo)?.dir ?? '.');
@@ -182,7 +178,8 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
         title: plan.title,
         dir: plan.dir,
         chapters,
-        archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+        archive: archived.targetAbs === '' ? '' : ctx.handle.relOf(archived.targetAbs),
+        outsideRoot: archived.outsideRoot,
     });
     void ctx.journal.append({
         at: new Date().toISOString(),
@@ -195,7 +192,7 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
             id: request.id,
             dir: plan.dir,
             chapters,
-            archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+            archive: archived.targetAbs === '' ? '' : ctx.handle.relOf(archived.targetAbs),
             attempts: written.attempts,
             ...(forced ? { force: 'rev-mismatch' } : {}),
         },
@@ -207,7 +204,7 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
         created: '',
         switched: '',
         removed: plan.title,
-        archive: dirOnDisk ? ctx.handle.relOf(targetAbs) : '',
+        archive: archived.targetAbs === '' ? '' : ctx.handle.relOf(archived.targetAbs),
         id: request.id,
         dir: plan.dir,
         firstChapter: '',
@@ -215,6 +212,9 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
         attempts: written.attempts,
         backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
         forced,
+        picked: '',
+        pickedRel: '',
+        pickError: '',
     };
 }
 
@@ -225,6 +225,9 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     }
     if (request.op === 'delete') {
         return await deleteBook(ctx, request);
+    }
+    if (request.op === 'pick') {
+        return await pickBookDir(ctx);
     }
     const at = nowStamp();
     const raw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
@@ -237,18 +240,31 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         ...(request.meta === undefined ? {} : { meta: request.meta }),
         at,
         flowTemplate: await flowTemplateOf(ctx),
+        ...(request.dir === '' ? {} : { dir: request.dir }),
     });
     if (plan.error !== '') {
         throw new ClientRequestError(plan.error.startsWith('这本书的目录已存在') ? 409 : 400, plan.error);
     }
     // 盘上已有同名书目录＝409（旧基线校的是盘，不是登记）。
-    const bookRootAbs = ctx.handle.absOf(plan.dir);
+    // 明确选了父目录时（系统文件夹窗口选来的）书目录是 `<父目录>/<书名>`——那个文件夹本来就可能存在
+    // （负责人自己挑的父目录里可能已经有同名文件夹）·所以只拦“真被另一本书占了”的情形：里面已躺着章件。
+    const bookRootAbs = ctx.handle.absOfBook(plan.dir);
     if (existsSync(bookRootAbs) && statSync(bookRootAbs).isDirectory()) {
-        throw new ClientRequestError(409, `这本书的目录已存在（${plan.dir}）`);
+        const chapterDirAbs = path.join(bookRootAbs, '章节创作');
+        const taken =
+            existsSync(chapterDirAbs) &&
+            statSync(chapterDirAbs).isDirectory() &&
+            readdirSync(chapterDirAbs).some((name) => name.endsWith('剧情.json'));
+        if (taken) {
+            throw new ClientRequestError(409, `这个目录里已经有一本书的章件了（${plan.dir}）——换一个空的父目录`);
+        }
+        if (request.dir.trim() === '') {
+            throw new ClientRequestError(409, `这本书的目录已存在（${plan.dir}）`);
+        }
     }
     const seeded: string[] = [];
     for (const seed of plan.seeds) {
-        const abs = ctx.handle.absOf(seed.relPath);
+        const abs = ctx.handle.absOfBook(seed.relPath);
         mkdirSync(path.dirname(abs), { recursive: true });
         await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
@@ -301,6 +317,50 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         attempts: written.attempts,
         backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
         forced: forcedBook,
+        picked: '',
+        pickedRel: '',
+        pickError: '',
+    };
+}
+
+/** 弹系统文件夹选择窗（§4 Q(a)·2026-11-26 判：建书要能指定建在本机哪个目录·可以选到工作区之外）。
+ *  这一笔不写任何数据件·只回选中的绝对路径（项目外的书登记里就存那个绝对路径）。
+ *  窗口在服务端弹（页面没有系统权限）·macOS 这版不做（明确回「不支持」·不静默退成手打路径）。 */
+async function pickBookDir(ctx: ServerContext): Promise<BookWriteResult> {
+    const picked = await pickFolderDialog({
+        title: '选这本书建在哪（可以选到工作区之外）',
+        startAbs: ctx.handle.rootAbs,
+    });
+    if (picked.error !== '') {
+        throw new ClientRequestError(400, picked.error);
+    }
+    const blank = {
+        ok: true as const,
+        created: '',
+        switched: '',
+        removed: '',
+        archive: '',
+        id: '',
+        dir: '',
+        firstChapter: '',
+        seeded: [],
+        attempts: 1,
+        backupRel: '',
+        forced: false,
+        picked: '',
+        pickedRel: '',
+        pickError: '',
+    };
+    if (!picked.picked) {
+        return blank;
+    }
+    const abs = path.resolve(picked.absPath);
+    const rel = ctx.handle.relOf(abs);
+    return {
+        ...blank,
+        dir: abs,
+        picked: abs,
+        pickedRel: rel === abs ? '' : rel,
     };
 }
 
