@@ -9,8 +9,9 @@
  *        这两份产物不进版本库（`.gitignore`），link 给宿主时要先 `npm run build`。 */
 import { build, context, type Metafile, type PluginBuild } from 'esbuild';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { replaceWithRetry, walkFiles } from './fsOps.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
@@ -314,42 +315,6 @@ async function promoteStage(): Promise<void> {
         }
     }
     await rm(stageDir, { recursive: true, force: true });
-}
-
-/** 单文件换上去：先改名（同卷·最快），改名不动就退回覆盖拷贝，两种都退让几次（服务偶尔正读同一个件）。 */
-async function replaceWithRetry(srcAbs: string, dstAbs: string): Promise<void> {
-    let lastError: unknown = null;
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
-        try {
-            await rename(srcAbs, dstAbs);
-            return;
-        } catch (renameError) {
-            lastError = renameError;
-            try {
-                await copyFile(srcAbs, dstAbs);
-                await rm(srcAbs, { force: true });
-                return;
-            } catch (copyError) {
-                lastError = copyError;
-            }
-            await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
-        }
-    }
-    throw new Error(`试了 5 次仍失败：${String(lastError)}`);
-}
-
-/** 递归列暂存根里的文件（绝对路径）。 */
-async function walkFiles(dirAbs: string): Promise<string[]> {
-    const found: string[] = [];
-    for (const entry of await readdir(dirAbs, { withFileTypes: true })) {
-        const abs = path.join(dirAbs, entry.name);
-        if (entry.isDirectory()) {
-            found.push(...(await walkFiles(abs)));
-        } else if (entry.isFile()) {
-            found.push(abs);
-        }
-    }
-    return found;
 }
 
 async function oneShot(): Promise<void> {
