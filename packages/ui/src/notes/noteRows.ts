@@ -55,7 +55,41 @@ function quoteCell(row: NoteRowView): HTMLElement {
     return node;
 }
 
-function renderReplies(host: HTMLElement, row: NoteRowView): void {
+/** 展开了「方案回复」的那几条（`章#id`）：重画不丢（筛一下、改个状态不应把看过的又收回去）。 */
+const openedReplies = new Set<string>();
+
+/** 把这一条的方案回复展开（新回的那一条要看得见·`回方案`写完调）。 */
+export function expandReplies(row: NoteRowView): void {
+    openedReplies.add(`${row.chapter}#${row.id}`);
+}
+
+/** 方案与回复（AI 的回复默认折起来·要看的人自己点开）——头一行是折叠钮，下面才是往来。 */
+function repliesBlock(row: NoteRowView): HTMLElement {
+    const key = `${row.chapter}#${row.id}`;
+    const box = el('div', 'note-fold');
+    const on = (): boolean => openedReplies.has(key);
+    const head = el('button', 'note-fold-h', '');
+    head.setAttribute('type', 'button');
+    const list = el('div', 'note-replies');
+    list.hidden = !on();
+    const paintHead = (): void => {
+        head.textContent = `${on() ? '▾' : '▸'} 方案回复 ${row.replies.length}`;
+        head.title = on()
+            ? '收起 AI 的方案回复（默认就是收着的）'
+            : '展开 AI 的方案回复（默认折叠·要看的时候自己点开）';
+        head.setAttribute('aria-expanded', on() ? 'true' : 'false');
+        head.classList.toggle('on', on());
+    };
+    head.addEventListener('click', () => {
+        if (on()) {
+            openedReplies.delete(key);
+        } else {
+            openedReplies.add(key);
+        }
+        list.hidden = !on();
+        paintHead();
+    });
+    paintHead();
     for (const reply of row.replies) {
         const line = el('div', 'note-reply');
         const verdict = reply.verdict === undefined || reply.verdict === '' ? '' : ` · 裁定 ${reply.verdict}`;
@@ -64,8 +98,10 @@ function renderReplies(host: HTMLElement, row: NoteRowView): void {
             el('span', 'note-reply-text', reply.text),
             el('span', 'note-reply-at', `${reply.created}${verdict}`)
         );
-        host.append(line);
+        list.append(line);
     }
+    box.append(head, list);
+    return box;
 }
 
 export interface NoteRowHandlers {
@@ -112,9 +148,7 @@ export function renderNoteRow(
     }
     line.append(el('div', 'note-comment', row.comment));
     if (row.replies.length > 0) {
-        const box = el('div', 'note-replies');
-        renderReplies(box, row);
-        line.append(box);
+        line.append(repliesBlock(row));
     }
     const acts = el('div', 'note-acts');
     if (!isSettledRow(row)) {
@@ -216,19 +250,6 @@ export function renderNoteRow(
     host.append(line);
 }
 
-/** 一枚筛选片（状态与落点共用）：点下去先改筛选条件，然后把筛选片自己与列表各重画一次。
- *  两件事都得做——只重画筛选片＝列表不变（看着点不动）；只重画列表＝`active` 不换（看着没选中）。 */
-export function makeFilterChip(label: string, on: boolean, onPick: () => void, repaint: () => void): HTMLButtonElement {
-    const button = el('button', on ? 'filter-chip active' : 'filter-chip', label) as HTMLButtonElement;
-    button.setAttribute('type', 'button');
-    button.setAttribute('aria-pressed', on ? 'true' : 'false');
-    button.addEventListener('click', () => {
-        onPick();
-        repaint();
-    });
-    return button;
-}
-
 /** 五态的中文就是枚举值本身（数据件里存的是带符号的中文·界面照呈）。 */
 export const statusFilters: readonly (NoteStatus | '')[] = [
     '',
@@ -247,48 +268,3 @@ export const targetFilters: readonly (readonly [string, string])[] = [
     ['para', '¶段落'],
     ['asset', '资产档'],
 ];
-
-export interface NoteFilterDeps {
-    readonly statusBox: HTMLElement;
-    readonly targetBox: HTMLElement;
-    statusOf(): NoteStatus | '';
-    targetOf(): string;
-    setStatus(next: NoteStatus | ''): void;
-    setTarget(next: string): void;
-    /** 筛选条件改了之后重画列表（筛选片自己这一轮也在这里重画）。 */
-    repaint(): void;
-}
-
-/** 画两组筛选片（状态＋落点）：选中的那枚给 `active`；点下去改条件并把两边一起重画。 */
-export function paintNoteFilters(deps: NoteFilterDeps): void {
-    const both = (): void => {
-        paintNoteFilters(deps);
-        deps.repaint();
-    };
-    deps.statusBox.replaceChildren();
-    deps.targetBox.replaceChildren();
-    for (const value of statusFilters) {
-        deps.statusBox.append(
-            makeFilterChip(
-                value === '' ? '全部状态' : value,
-                deps.statusOf() === value,
-                () => {
-                    deps.setStatus(value);
-                },
-                both
-            )
-        );
-    }
-    for (const [value, label] of targetFilters) {
-        deps.targetBox.append(
-            makeFilterChip(
-                label,
-                deps.targetOf() === value,
-                () => {
-                    deps.setTarget(value);
-                },
-                both
-            )
-        );
-    }
-}

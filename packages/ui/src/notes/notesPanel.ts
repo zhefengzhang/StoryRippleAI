@@ -8,14 +8,13 @@
  *        范围自己选：「全书」或「本章」（默认全书——不拿工作区选中的那一章当约束），筛的是取到的数据不是屏上这一份。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
-import { createNoteForm } from '@ui/common/noteCreateForm';
-import { makeFilterChip, paintNoteFilters, renderNoteRow, targetKind } from './noteRows';
+import { createFilterMenu } from './filterMenu';
+import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from './noteRows';
 import { createNoteWrites } from './noteWrites';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';
 import { el } from '@ui/common/cells';
-import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 const panel: PanelModule = {
@@ -40,16 +39,8 @@ const panel: PanelModule = {
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', 'panel-notes');
-        const bar = el('div', 'panel-bar');
-        const addBtn = el('button', 'act-btn', '＋加批注');
-        addBtn.setAttribute('type', 'button');
-        addBtn.title = '手写一条批注（落点可指到段／拍／批／整章／资产档·只页面同源·id＝本章最大值＋1）';
-        bar.append(addBtn);
-        const failure = createFetchFailure('取不到本章批注', () => void loadNotes());
-        bar.append(failure.node);
-        const scopeBox = el('div', 'filter-group');
-        const statusBox = el('div', 'filter-group');
-        const targetBox = el('div', 'filter-group');
+        const filterRow = el('div', 'nsel-row');
+        const failure = createFetchFailure('取不到批注', () => void loadNotes());
         const summary = el('span', 'panel-summary', '加载中…');
         const body = el('div', 'panel-body');
         // 屏头读数＝旧 `00-core.js:202` 那枚胶囊（id 照旧·面板自己填值·十项③）
@@ -71,37 +62,47 @@ const panel: PanelModule = {
         /** 会话引用与「已加入会话」的判定都用这一串（`第18章#78`·右栏与插件同一个口径）。 */
         const noteLabel = (row: NoteRowView): string => `${chapterOf(row)}#${row.id}`;
 
-        const paintChips = (): void => {
-            paintNoteFilters({
-                statusBox,
-                targetBox,
-                statusOf: () => statusFilter,
-                targetOf: () => targetFilter,
-                setStatus: (next) => {
-                    statusFilter = next;
+        /** 三枚折叠选择（范围／状态／落点）：栏头就这一行，换一枚只看它自己的代价。 */
+        const menus = [
+            createFilterMenu({
+                head: '范围',
+                options: () => [
+                    { value: 'book', label: '全书' },
+                    { value: 'chapter', label: '本章' },
+                ],
+                current: () => scope,
+                pick: (next) => {
+                    scope = next === 'chapter' ? 'chapter' : 'book';
+                    paintMenus();
+                    void loadNotes();
                 },
-                setTarget: (next) => {
+            }),
+            createFilterMenu({
+                head: '状态',
+                options: () => statusFilters.map((value) => ({ value, label: value === '' ? '全部状态' : value })),
+                current: () => statusFilter,
+                pick: (next) => {
+                    statusFilter = next as NoteStatus | '';
+                    paintMenus();
+                    paint();
+                },
+            }),
+            createFilterMenu({
+                head: '落点',
+                options: () => targetFilters.map(([value, label]) => ({ value, label })),
+                current: () => targetFilter,
+                pick: (next) => {
                     targetFilter = next;
+                    paintMenus();
+                    paint();
                 },
-                repaint: paint,
-            });
-        };
+            }),
+        ];
 
-        /** 范围两枚（全书／本章）：换范围得重取那一圈，不是在屏上这份里筛。 */
-        const paintScope = (): void => {
-            const chip = (next: 'book' | 'chapter', label: string): HTMLButtonElement =>
-                makeFilterChip(
-                    label,
-                    scope === next,
-                    () => {
-                        scope = next;
-                    },
-                    () => {
-                        paintScope();
-                        void loadNotes();
-                    }
-                );
-            scopeBox.replaceChildren(chip('book', '全书'), chip('chapter', '本章'));
+        const paintMenus = (): void => {
+            for (const menu of menus) {
+                menu.paint();
+            }
         };
 
         const paint = (): void => {
@@ -133,7 +134,11 @@ const panel: PanelModule = {
                             onEdit: (target, line) => startEdit(target, line),
                             onRemove: (target) => void writes.remove(target, false),
                             onBind: (target) => void writes.bind(target),
-                            onReply: (target, by, text) => void writes.reply(target, by, text),
+                            onReply: (target, by, text) => {
+                                // 新回的那一条让人看得见（写完后重画会把它再收起来就白写了）。
+                                expandReplies(target);
+                                void writes.reply(target, by, text);
+                            },
                             // 旧基线批注行上那枚「添加到会话」：这一条递进右栏会话框（发时折成 @ 批注件路径）。
                             onCite: (target) => {
                                 ctx.cite(noteLabel(target));
@@ -190,48 +195,7 @@ const panel: PanelModule = {
                 }),
         });
 
-        /** 开／关录入表单（同一个表单实例·收起来不丢已写的字）。 */
-        const form = createNoteForm(async (draft) => {
-            if (draft.quote === '') {
-                ctx.notify('引文不能为空——批注要指到原文里的一句话（划选带进来最快）', 'warn');
-                return false;
-            }
-            try {
-                // 判 2：新建是往这份批注件里追加·锁＝件的现值指纹（本屏已取过·从 store 拿）。
-                const notesRev = (await ctx.store.loadAs('notes', { chapter })).rev;
-                const result = await requestApi('POST /api/note', {
-                    chapter,
-                    target: draft.target,
-                    quote: draft.quote,
-                    comment: draft.comment,
-                    prefix: draft.prefix,
-                    suffix: draft.suffix,
-                    beatId: draft.beatId,
-                    sceneId: draft.sceneId,
-                    path: draft.path,
-                    pid: draft.pid,
-                    ...(draft.paraId === undefined ? {} : { paraId: draft.paraId }),
-                    rev: notesRev,
-                });
-                ctx.notify(`批注 #${result.note.id} 已落盘（新建只页面同源·id＝本章最大值＋1）`);
-                await loadNotes();
-                return true;
-            } catch (error) {
-                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
-                return false;
-            }
-        });
-        addBtn.addEventListener('click', () => {
-            if (form.node.parentElement !== null) {
-                form.node.remove();
-                return;
-            }
-            wrap.insertBefore(form.node, body);
-            form.focus();
-        });
-
-        /** 这一圈重取（范围是全书就重拼全书）；范围／章换了也走这一条。 */
-        //
+        /** 开／关录入表单那一套随「＋加批注」钮一起撤了（负责人 2026-11-24：批注只由划词起） */
 
         function startEdit(row: NoteRowView, line: HTMLElement): void {
             if (line.querySelector('.note-edit') !== null) {
@@ -270,8 +234,6 @@ const panel: PanelModule = {
             chapter = next;
             void loadNotes();
         });
-        paintChips();
-        paintScope();
         void (async () => {
             try {
                 chapter = await resolveChapter(ctx.store, 'note', ctx.chapter);
@@ -286,9 +248,17 @@ const panel: PanelModule = {
         panel.unmount = () => {
             unsubscribe();
             onChapter();
+            for (const menu of menus) {
+                menu.destroy();
+            }
         };
+        for (const menu of menus) {
+            filterRow.append(menu.node);
+        }
+        filterRow.append(failure.node, summary);
+        wrap.append(filterRow, body);
+        paintMenus();
         host.append(wrap);
-        wrap.append(bar, scopeBox, statusBox, targetBox, summary, body);
     },
 };
 

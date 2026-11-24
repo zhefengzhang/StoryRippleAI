@@ -1,7 +1,8 @@
 /** 批注屏（`notes/notesPanel.ts`）的屏级排版＝这一屏上位成顶栏一面之后新加的那几条。
  *  为什么单独一件：`review.css` 已到 600 行硬上限（`ci:arch` 拦红），而这批规则属于「批注屏」这一个功能域，
  *  放进 `review.css` 会把那一件顶破。按 §十七 1（按功能域分件）另立一件，登记在 `scripts/build.mts` 的拼接表末位。
- *  限制：只写这一屏自己的容器与屏头；行卡（`.note-row`／`.note-head`／`.note-acts`）仍在 `review.css`，不在这里重写。 */
+ *  限制：只写这一屏自己的容器与屏头；行卡（`.note-row`／`.note-head`／`.note-acts`）仍在 `review.css`，不在这里重写。
+ *        （行卡里那枚「方案回复」折叠钮写在这里：`review.css` 已到 550 行、再添就顶到软上限 600。） */
 
 /* 屏容器：这一屏原来被 `hideFromNav` 藏着、从没在 `#body` 里真跑过，
    所以只有行级规则、没有页级容器——58 条批注会挤在容器外，看着就是整屏空白。 */
@@ -43,9 +44,112 @@ body[data-win='notes'] .winhead .stat {
     margin-left: auto;
 }
 
-.panel-notes .filter-group {
-    margin-top: 0;
-    padding: 6px 0;
+/* 栏头：三枚折叠选择（范围／状态／落点）与计数行同在一行（原来三排筛选片把屏头撑成三行）。 */
+.panel-notes .nsel-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* 一枚折叠选择：左半边是它管什么、右半边是现在选的是哪个 */
+.panel-notes .nsel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink2);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.panel-notes .nsel:hover {
+    border-color: var(--line2);
+}
+
+.panel-notes .nsel.on {
+    border-color: var(--accent);
+    background: var(--wash);
+}
+
+.panel-notes .nsel-k {
+    color: var(--ink3);
+}
+
+.panel-notes .nsel-v {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.panel-notes .nsel.on .nsel-v {
+    color: var(--accent);
+}
+
+.panel-notes .nsel-c {
+    color: var(--ink3);
+    font-style: normal;
+    font-size: 10px;
+    transition: transform 0.16s;
+}
+
+.panel-notes .nsel.on .nsel-c {
+    color: var(--accent);
+    transform: rotate(180deg);
+}
+
+/* 折开的那一列（挂在 `body` 上·浮在按钮下方）：竖着排的选项，选中那条走朱印 */
+.nsel-pop {
+    position: fixed;
+    z-index: 90;
+    min-width: 148px;
+    max-height: 320px;
+    overflow: auto;
+    padding: 6px;
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    background: var(--on);
+    box-shadow: 0 14px 40px rgba(42, 37, 31, 0.3);
+}
+
+.nsel-ph {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink3);
+    padding: 5px 8px 4px;
+}
+
+.nsel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.nsel-o {
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink2);
+    text-align: left;
+    padding: 6px 9px;
+    cursor: pointer;
+}
+
+.nsel-o:hover {
+    background: var(--wash);
+    color: var(--ink);
+}
+
+.nsel-o.on {
+    color: var(--accent);
+    font-weight: 600;
 }
 
 .panel-notes .panel-body {
@@ -60,4 +164,35 @@ body[data-win='notes'] .winhead .stat {
     padding: 24px 4px;
     color: var(--ink3);
     font-size: 13px;
+}
+
+/* 行卡里的「方案回复」折叠钮：AI 的回复默认收着，头一行就是钮，点一下才出往来。 */
+.note-fold {
+    margin-top: 8px;
+}
+
+.note-fold-h {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink2);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.note-fold-h:hover {
+    border-color: var(--line2);
+    color: var(--ink);
+}
+
+.note-fold-h.on {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--wash);
+}
+
+/* 收着时往来那一段不进版面（`.note-replies` 自己没定 display·`[hidden]` 就够了） */
+.note-fold .note-replies {
+    margin-top: 6px;
 }
