@@ -39,6 +39,7 @@ interface AuditCounters {
     badFiles: Set<string>;
     badLines: string[];
     registryIssues: number;
+    refPathIssues: number;
     aggregate: Map<string, AggregateRow>;
 }
 
@@ -194,6 +195,81 @@ function findFloatTokens(text: string): string[] {
     return found;
 }
 
+/** 判 5：`refs[].path` 的口径＝**从项目根算的完整文件路径**（posix 写法·带扩展名·不带 `../`·不指目录）。
+ *  契约 `assetRefSchema.path` 与 `assetIndexRowSchema.path` 同一把尺（`资产库/<库>/<区>/<档>.md` 这种），可试点那 9 份里
+ *  混出过四种写法（全路径／裸文件名／`../` 相对上级／省略库层的半截），裸名还撞出过歧义（`虚面.md` 道具库与组织库各一份）。
+ *  这一道是给「批量转 JSON」那一步兜底的：一百多份靠人转必写歪，写歪的引用在索引与关系图上就是断边。
+ *  合法顶层前缀从 `项目.json` 的登记里推（登记改了闸门跟着走·不在这里另写死一份清单）。 */
+function refPathTopDirs(project: ProjectFileLike): Set<string> {
+    const tops = new Set<string>();
+    for (const entry of project.dataFiles) {
+        const top = entry.dir === '.' ? entry.file : entry.dir.split('/')[0];
+        if (typeof top === 'string' && top !== '') {
+            tops.add(top);
+        }
+    }
+    return tops;
+}
+
+/** 一条 `refs[].path` 的口径违规原因（全合规回空数组）。 */
+function refPathViolations(value: string, tops: ReadonlySet<string>): string[] {
+    const reasons: string[] = [];
+    if (value.includes('..')) {
+        reasons.push('含 ../（不许相对上级）');
+    }
+    if (value.endsWith('/')) {
+        reasons.push('目录级（path 必须指到一份文件）');
+    }
+    if (!value.includes('/')) {
+        reasons.push('裸文件名（必须从项目根算）');
+    } else if (!tops.has(value.split('/')[0] ?? '')) {
+        reasons.push('不是从项目根算（顶层不在 项目.json 登记里）');
+    }
+    if (!/\.(md|json)$/.test(value)) {
+        reasons.push('不带 .md/.json 扩展名');
+    }
+    return reasons;
+}
+
+/** 扫一份件里所有 `path` 字段（`refs[].path` 与块级 `ref.path`）：口径违规与「目标不在盘上」都记进对账。 */
+function checkRefPaths(
+    raw: unknown,
+    rel: string,
+    tops: ReadonlySet<string>,
+    projectRoot: string,
+    counters: AuditCounters
+): void {
+    const seen = new WeakSet<object>();
+    const walk = (node: unknown, pointer: string): void => {
+        if (node === null || typeof node !== 'object' || seen.has(node)) {
+            return;
+        }
+        seen.add(node);
+        if (Array.isArray(node)) {
+            node.forEach((item, index) => walk(item, `${pointer}[${index}]`));
+            return;
+        }
+        for (const [key, value] of Object.entries(node)) {
+            if (key === 'path' && typeof value === 'string') {
+                const where = `${rel}｜${pointer}.path`;
+                const reasons = refPathViolations(value, tops);
+                if (reasons.length > 0) {
+                    counters.refPathIssues += 1;
+                    counters.badFiles.add(rel);
+                    counters.badLines.push(`${where}：refs[].path 口径违规「${value}」——${reasons.join('；')}`);
+                } else if (!existsSync(path.join(projectRoot, value))) {
+                    counters.refPathIssues += 1;
+                    counters.badFiles.add(rel);
+                    counters.badLines.push(`${where}：refs[].path 指到盘上没有的档「${value}」`);
+                }
+                continue;
+            }
+            walk(value, `${pointer}.${key}`);
+        }
+    };
+    walk(raw, '$');
+}
+
 async function main(): Promise<void> {
     const args = parseArgs(process.argv.slice(2));
     const projectRoot = args.get('project');
@@ -217,9 +293,11 @@ async function main(): Promise<void> {
         badFiles: new Set<string>(),
         badLines: [],
         registryIssues: 0,
+        refPathIssues: 0,
         aggregate: new Map<string, AggregateRow>(),
     };
     checkRegistryAgainstContract(project, mod, counters);
+    const tops = refPathTopDirs(project);
     for (const entry of project.dataFiles) {
         if (entry.carrier !== 'json') {
             counters.skippedKinds += 1;
@@ -256,6 +334,9 @@ async function main(): Promise<void> {
                     `${rel}｜${entry.kind}：登记件里有浮点数（跨语言指纹会分叉）：${floatTokens.join('、')}`
                 );
             }
+            if (entry.kind === 'asset') {
+                checkRefPaths(raw, rel, tops, projectRoot, counters);
+            }
             const parsed = schema.safeParse(raw);
             if (parsed.success === false) {
                 recordIssues(counters, entry.kind, rel, parsed);
@@ -275,7 +356,7 @@ async function main(): Promise<void> {
         }
     }
     console.log(
-        `契约对平：读了 ${counters.checked} 份·不符 ${counters.badFiles.size} 份·不符点 ${counters.aggregate.size} 类·登记↔契约不符 ${counters.registryIssues} 处·无 json 契约或跳过的种类 ${counters.skippedKinds}·登记有但盘上没有 ${counters.absentKinds}（项目 ${project.id}）`
+        `契约对平：读了 ${counters.checked} 份·不符 ${counters.badFiles.size} 份·不符点 ${counters.aggregate.size} 类·refs[].path 口径不符 ${counters.refPathIssues} 条·登记↔契约不符 ${counters.registryIssues} 处·无 json 契约或跳过的种类 ${counters.skippedKinds}·登记有但盘上没有 ${counters.absentKinds}（项目 ${project.id}）`
     );
     if (counters.badFiles.size > 0 || counters.registryIssues > 0) {
         process.exitCode = 1;
