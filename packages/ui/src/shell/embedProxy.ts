@@ -128,6 +128,9 @@ function reportRows(value: unknown): SessionReportRow[] {
             cwd: asTextOr(row['cwd']),
             updatedAt: asTextOr(row['updatedAt']),
             running: asFlag(row['running']),
+            // 归属（§4 L：上报现在跳工作区、每条带自己的名字与根）：旧版插件不报这两项，取不到就空串。
+            ws: asTextOr(row['ws']),
+            wsPath: asTextOr(row['wsPath']),
         };
     });
 }

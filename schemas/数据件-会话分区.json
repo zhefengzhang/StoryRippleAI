@@ -47,6 +47,14 @@
           "role": {
             "default": "",
             "type": "string"
+          },
+          "ws": {
+            "default": "",
+            "type": "string"
+          },
+          "wsPath": {
+            "default": "",
+            "type": "string"
           }
         },
         "required": [
@@ -57,7 +65,9 @@
           "updatedAt",
           "lastSeen",
           "running",
-          "role"
+          "role",
+          "ws",
+          "wsPath"
         ],
         "additionalProperties": {}
       }

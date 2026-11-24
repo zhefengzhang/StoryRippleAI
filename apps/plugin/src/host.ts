@@ -2,7 +2,7 @@
  *  为什么单独一份：这些面没有公开约定（旧件里散在六处·按可见字段宽松认）·集中一处才看得出哪一面对不上。
  *  限制：拿不到就退回 DOM（`[data-conversation-session]`）·不静默猜；每条取数都包 `try`（宿主内部结构会变）；
  *        上报宿主会话目录那一笔不在这里（归 `writes.ts`·它要代发）。 */
-import { normCwd, sidFrom } from './protocol';
+import { sidFrom } from './protocol';
 import { hostCtx, lsKeys, lsGet, seenSessionId, setNoticeTarget, setSeenSid } from './state';
 import type {
     ComposerInput,
@@ -154,17 +154,20 @@ export interface HostSessionRow {
     cwd: string;
     updatedAt: string;
     running: boolean;
+    /** 这一笔属于哪个工作区（名与根路径·认不出＝空串）。§4 L：跨工作区的会话也要能报上去、能绑。 */
+    ws: string;
+    wsPath: string;
 }
 
 export interface HostDirectory {
-    /** 当前会话所在工作区里未归档的会话（空白会话、subagent 派生会话、已归档会话不报）。 */
+    /** 全部未归档会话（不再只限承载会话那一组·每条带自己的归属 `ws`／`wsPath`·空白会话、subagent 派生会话、已归档会话不报）。 */
     items: HostSessionRow[];
     archived: { sid: string; title: string }[];
     wsName: string;
 }
 
-/** 工作区成员表按可见字段宽松识别（宿主的 workspace 结构没有公开约定）·识别不到就退回 cwd 过滤。 */
-function workspaceOf(sid: string): { ids: string[]; name: string } | null {
+/** 工作区成员表按可见字段宽松识别（宿主的 workspace 结构没有公开约定）·一次取 snapshot 给两处用。 */
+function workspaceRows(): Record<string, unknown>[] | null {
     const ctx = hostCtx();
     if (!ctx || typeof ctx.get !== 'function') {
         return null;
@@ -179,23 +182,48 @@ function workspaceOf(sid: string): { ids: string[]; name: string } | null {
         };
         const wst = ws.list && typeof ws.list.getSnapshot === 'function' ? ws.list.getSnapshot() : null;
         const rows = wst ? (wst.workspaces ?? wst.groups ?? wst.list ?? null) : null;
-        if (!Array.isArray(rows)) {
-            return null;
-        }
-        for (const item of rows) {
-            if (typeof item !== 'object' || item === null) {
-                continue;
-            }
-            const group = item as Record<string, unknown>;
-            const ids = memberIds(group);
-            if (sid !== '' && ids.indexOf(sid) >= 0) {
-                return { ids, name: firstText(group, ['name', 'title', 'label']) };
-            }
-        }
-        return null;
+        return Array.isArray(rows) ? (rows as Record<string, unknown>[]) : null;
     } catch {
         return null;
     }
+}
+
+/** sid 所在的那一组（承载会话那一组的工作区名还在用它）。 */
+function workspaceOf(sid: string): { ids: string[]; name: string } | null {
+    if (sid === '') {
+        return null;
+    }
+    const rows = workspaceRows();
+    if (rows === null) {
+        return null;
+    }
+    for (const group of rows) {
+        const ids = memberIds(group);
+        if (ids.indexOf(sid) >= 0) {
+            return { ids, name: firstText(group, ['name', 'title', 'label']) };
+        }
+    }
+    return null;
+}
+
+/** 整份工作区表一次建成 `sid → { 名, 根路径 }`（§4 L：报全部会话时逐条查归属·不每条调一次 `ctx.get()`）。
+ *  同名 sid 落在多组时按表里先出现的那一组·不猜。 */
+function workspaceTable(): Map<string, { name: string; path: string }> {
+    const table = new Map<string, { name: string; path: string }>();
+    const rows = workspaceRows();
+    if (rows === null) {
+        return table;
+    }
+    for (const group of rows) {
+        const name = firstText(group, ['name', 'title', 'label']);
+        const root = firstText(group, ['path', 'rootPath', 'root', 'dir', 'cwd']);
+        for (const id of memberIds(group)) {
+            if (!table.has(id)) {
+                table.set(id, { name, path: root });
+            }
+        }
+    }
+    return table;
 }
 
 /** 一个工作区条目里的成员 id（宿主给的形式不统一：id 串数组或对象数组）。 */
@@ -274,7 +302,7 @@ export function hostDirectory(sid: string): HostDirectory {
         .slice(0, 4000);
     const group = workspaceOf(sid);
     out.wsName = group ? group.name : '';
-    const cwd = String(me.cwd ?? '');
+    const table = workspaceTable();
     const seen = new Set<string>();
     const ids = Array.isArray(st.ids) ? st.ids : [];
     for (const id of ids) {
@@ -286,9 +314,7 @@ export function hostDirectory(sid: string): HostDirectory {
         if (key === '' || seen.has(key) || archived.indexOf(key) >= 0) {
             continue;
         }
-        if (group ? group.ids.indexOf(key) < 0 : cwd !== '' && normCwd(row.cwd) !== normCwd(cwd)) {
-            continue;
-        }
+        const owner = table.get(key);
         seen.add(key);
         out.items.push({
             sid: key,
@@ -296,9 +322,12 @@ export function hostDirectory(sid: string): HostDirectory {
             cwd: String(row.cwd ?? ''),
             updatedAt: String(row.updatedAt ?? ''),
             running: row.running === true,
+            ws: owner ? owner.name : '',
+            wsPath: owner ? owner.path : '',
         });
     }
     if (out.items.length === 0 && sid !== '') {
+        const mine = table.get(String(sid));
         out.items = [
             {
                 sid: String(sid),
@@ -306,6 +335,8 @@ export function hostDirectory(sid: string): HostDirectory {
                 cwd: String(me.cwd ?? ''),
                 updatedAt: String(me.updatedAt ?? ''),
                 running: me.running === true,
+                ws: mine ? mine.name : out.wsName,
+                wsPath: mine ? mine.path : '',
             },
         ];
     }

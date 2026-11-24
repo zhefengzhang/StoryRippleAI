@@ -1,8 +1,8 @@
 /** 宿主会话目录上报的用例计划（旧基线 `viz_server.py:926 _post_api_sessions` 同口径）。
- *  使用时机：会话侧插件把「当前会话所在工作区里未归档的会话」报上来（`POST /api/sessions`·只页面与插件写·AI 会话不得写）——
+ *  使用时机：会话侧插件把「全部未归档的宿主会话」（跳工作区·每条带自己的归属）报上来（`POST /api/sessions`·只页面与插件写·AI 会话不得写）——
  *            插件不直发平台，这一笔由页面同源代发。
  *  限制：这里只出「要落盘的整件」不写盘；未改动的条目保持原样（不套契约默认值·判 2 的落盘侧）；
- *        归档名单整份替换（上限 4000·旧基线同尺）；`replace` ＝本次是这本书工作区的完整清单：不在清单里的会话摘掉，
+ *        归档名单整份替换（上限 4000·旧基线同尺）；`replace` ＝本次上报是这本书登记的全部会话（跳工作区·不在清单里的摘掉，
  *        绑定跟着会话走（不在清单里＝回到未绑定）；上报里的会话按 `sid` 合并填 `title`／`cwd`／`updatedAt`／`running`，
  *        每条都刷 `lastSeen`；归档名单里的 `sid` 不收（旧基线同口径）。 */
 import type { ArchivedSession, SessionPartitionFile, SessionReportRow, SessionRow } from '@contracts';
@@ -131,6 +131,8 @@ export function planSessionReport(input: SessionReportPlanInput): SessionReportP
                 lastSeen: input.at,
                 running: false,
                 role: '',
+                ws: '',
+                wsPath: '',
             };
             sessions.push(row);
             byId.set(sid, row);
@@ -149,8 +151,20 @@ export function planSessionReport(input: SessionReportPlanInput): SessionReportP
         }
         row.running = item.running === true;
         row.lastSeen = input.at;
-        if (wsName !== '') {
+        const ownWs = String(item.ws ?? '')
+            .trim()
+            .slice(0, wsMax);
+        if (ownWs !== '') {
+            // 上报侧每条带自己的归属（§4 L：一份清单可能跨几个工作区）·带不上才用本次的批次名。
+            row.ws = ownWs;
+        } else if (wsName !== '') {
             row.ws = wsName;
+        }
+        const ownPath = String(item.wsPath ?? '')
+            .trim()
+            .slice(0, cwdMax);
+        if (ownPath !== '') {
+            row.wsPath = ownPath;
         }
         touched += 1;
     }

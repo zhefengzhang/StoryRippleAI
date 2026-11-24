@@ -60,6 +60,8 @@ export function assembleSessionsSlice(sources: SessionsSliceSources): SessionsSl
             lastSeen: row.lastSeen,
             running: row.running,
             archived: false,
+            ws: row.ws,
+            wsPath: row.wsPath,
             counts: countsOf(sources.counts, row.sid),
         });
     }
@@ -76,6 +78,8 @@ export function assembleSessionsSlice(sources: SessionsSliceSources): SessionsSl
             lastSeen: known === undefined ? '' : known.lastSeen,
             running: false,
             archived: true,
+            ws: known === undefined ? '' : known.ws,
+            wsPath: known === undefined ? '' : known.wsPath,
             counts: countsOf(sources.counts, sid),
         });
     }

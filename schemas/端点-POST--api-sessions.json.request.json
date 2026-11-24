@@ -27,6 +27,14 @@
           "running": {
             "default": false,
             "type": "boolean"
+          },
+          "ws": {
+            "default": "",
+            "type": "string"
+          },
+          "wsPath": {
+            "default": "",
+            "type": "string"
           }
         },
         "required": [
@@ -34,7 +42,9 @@
           "title",
           "cwd",
           "updatedAt",
-          "running"
+          "running",
+          "ws",
+          "wsPath"
         ],
         "additionalProperties": false
       }

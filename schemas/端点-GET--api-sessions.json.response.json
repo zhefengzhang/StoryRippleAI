@@ -66,6 +66,14 @@
           "archived": {
             "type": "boolean"
           },
+          "ws": {
+            "default": "",
+            "type": "string"
+          },
+          "wsPath": {
+            "default": "",
+            "type": "string"
+          },
           "counts": {
             "type": "object",
             "properties": {
@@ -102,6 +110,8 @@
           "lastSeen",
           "running",
           "archived",
+          "ws",
+          "wsPath",
           "counts"
         ],
         "additionalProperties": false

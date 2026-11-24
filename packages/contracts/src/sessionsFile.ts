@@ -1,5 +1,5 @@
 /** 会话分区件（`可视化/数据/会话分区.json`）＝宿主会话清单＋平台绑定＋分工标签（§0.8 归属表）。
- *  使用时机：插件上报同一工作区下未归档的会话（upsert）；页面写绑定与分工标签；批注按 `sid` 分区。
+ *  使用时机：插件上报全部未归档的会话（跳工作区·每条带自己的归属 `ws`／`wsPath`·upsert）；页面写绑定与分工标签；批注按 `sid` 分区。
  *  限制：真源仍在批注档里的 `sid/stit/srole`——这一件只登记「哪条交给哪个会话处理」与绑定关系。 */
 import { z } from 'zod';
 
@@ -12,6 +12,9 @@ export const sessionRowSchema = z.looseObject({
     lastSeen: z.string().default(''),
     running: z.boolean().default(false),
     role: z.string().default(''),
+    /** 这一笔属于哪个工作区（名与根路径·§4 L 跳工作区绑定·空＝未分组）。 */
+    ws: z.string().default(''),
+    wsPath: z.string().default(''),
 });
 export type SessionRow = z.infer<typeof sessionRowSchema>;
 
@@ -48,6 +51,9 @@ export const sessionRowViewSchema = z.object({
     lastSeen: z.string(),
     running: z.boolean(),
     archived: z.boolean(),
+    /** 这一笔属于哪个工作区（§4 L：跳工作区都能绑·空＝未分组）。 */
+    ws: z.string().default(''),
+    wsPath: z.string().default(''),
     counts: sessionCountsSchema,
 });
 export type SessionRowView = z.infer<typeof sessionRowViewSchema>;
@@ -93,6 +99,9 @@ export const sessionReportRowSchema = z.object({
     cwd: z.string().default(''),
     updatedAt: z.string().default(''),
     running: z.boolean().default(false),
+    /** 上报侧带上的归属（宿主会话表里查出来的·认不出＝空串）。 */
+    ws: z.string().default(''),
+    wsPath: z.string().default(''),
 });
 export type SessionReportRow = z.infer<typeof sessionReportRowSchema>;
 
