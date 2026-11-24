@@ -37,11 +37,6 @@ export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
     svg.setAttribute('width', String(w));
     svg.setAttribute('height', String(H));
     svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
-    // 带底那条线（`styles/desk.css` 的 `.dcurve::after`）要停在绘图区两端·不能伸出网格外：
-    // 把这两个内缩量交给样式（一处定义·改 ML/MR 不会两边对不上）。
-    const band = svg.parentElement;
-    band?.style.setProperty('--cv-ml', `${ML}px`);
-    band?.style.setProperty('--cv-mr', `${MR}px`);
 
     const span = w - ML - MR;
     // 点摆在绘图区两端（第一贴左轴、最后贴右轴）·不再按「每拍一格、点摆格心」画——
