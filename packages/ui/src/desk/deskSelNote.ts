@@ -106,7 +106,12 @@ export function createDeskSelNote(deps: DeskSelNoteDeps): DeskSelNote {
                 rev: slice.rev,
             });
             const where = draft.target === 'beat' ? `拍 ${draft.where}` : draft.where;
-            ctx.notify(`批注 #${result.note.id} 已落盘（${where}·在右边那栁能看到）`, 'info');
+            // 写完就把这条批注的引用递进右栏会话框（旧 `99b-layer.js:163 addQuote()` 是批注行上那枚手动钮·
+            // 划词这一条路自动做：发出去时由 `shell/aiRailAsk` 折成 @ 批注件路径带着走）。
+            ctx.cite(`${chapter}#${result.note.id}`);
+            ctx.notify(
+                `批注 #${result.note.id} 已落盘（${where}）·引用已加到会话框（发出去时折成 @ 批注件路径带着走）`
+            );
             deps.reload();
             return true;
         } catch (error) {

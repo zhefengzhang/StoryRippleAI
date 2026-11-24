@@ -136,8 +136,10 @@ const prosePanel: PanelModule = {
                     pid: draft.target === 'para' ? draft.where : '',
                     rev: notesRev,
                 });
+                // 写完就把这条批注的引用递进右栏会话框（划词这一条路自动做）。
+                ctx.cite(`${chapter}#${result.note.id}`);
                 ctx.notify(
-                    `批注 #${result.note.id} 已落盘（只页面同源·这一段多了 ${result.note.open ? '一条未收口' : '一条'}）`
+                    `批注 #${result.note.id} 已落盘（只页面同源·这一段多了 ${result.note.open ? '一条未收口' : '一条'}）·引用已加到会话框`
                 );
                 await loadProse();
                 return true;

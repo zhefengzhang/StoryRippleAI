@@ -430,7 +430,9 @@ export function createReadPanel(): PanelModule {
                 pid: draft.target === 'para' ? draft.where : '',
                 rev: notesRev,
             });
-            ctx.notify(`批注 #${result.note.id} 已落盘（阅读页只落批注·不动正文）`);
+            // 写完就把这条批注的引用递进右栏会话框（划词这一条路自动做）。
+            ctx.cite(`${chapter}#${result.note.id}`);
+            ctx.notify(`批注 #${result.note.id} 已落盘（阅读页只落批注·不动正文）·引用已加到会话框`);
             return true;
         } catch (error) {
             ctx.notify(error instanceof Error ? error.message : String(error), 'error');
