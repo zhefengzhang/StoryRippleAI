@@ -1,6 +1,6 @@
 /** 右栏设置钮＝右上角 `#ar-set` 的弹出式小面板（绑定会话在这里做·负责人 2026-11-26：对话窗只做对话）。
- *  使用时机：`aiRail.ts` 把这颗钮挂进栏头；点开＝工作区分组（本单只有「全部会话」一组·§4 L 再扩）
- *  ＋该组下的会话列表，点一行即绑（旧平台 `.ar-qpop` 的教训：往下摆会盖住输入框和发送键——
+ *  使用时机：`aiRail.ts` 把这颗钮挂进栏头；点开＝按工作区分组（§4 L：一次上报跳几个区就有几组·认不出归属的归「未分组」
+ *  ·默认只展开当前工作区那一组）＋该组下的会话列表，点一行即绑（旧平台 `.ar-qpop` 的教训：往下摆会盖住输入框和发送键——
  *  这里贴栏右缘、钮下展开，面板自身封顶 `380×520`，盖不到输入区）。
  *  限制：绑定走 `POST /api/sessions/bind`（判 2·锁＝分区件现值指纹）；写回失败收口走共用冲突条；
  *        这里只管选择与绑定，投递闸门（没嵌／没绑定）仍在 `aiRailAsk.ts` 一处。 */
@@ -9,10 +9,51 @@ import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 
-/** 一个分组的形状（§4 L 的工作区就长这样：一个名字＋一组会话·本单只喂一组）。 */
+/** 一个分组的形状＝一个工作区名＋它那一组会话（§4 L）。 */
 export interface RailSettingsGroup {
     readonly name: string;
     readonly rows: readonly { sid: string; title: string; role: string; archived?: boolean }[];
+    /** 默认展开与否（§4 L：只默认展开当前工作区那一组·其余点标题才摊开）。 */
+    readonly expanded?: boolean;
+}
+
+/** 认不出归属（上报里 `ws` 空串）的会话归这一组。 */
+const ungroupedName = '未分组';
+
+/** 归一工作区根（旧基线里 `slice.ws` 存的其实是绑定会话的 `cwd`·反斜杠单截归一路径口径）。 */
+function normRoot(value: string): string {
+    return value.replace(/\\/g, '/').replace(/\/+$/, '');
+}
+
+/** 按归属 `ws` 分组：当前工作区排第一并默认展开——旧基线里 `slice.ws` 是个**根路径**而不是名字，
+ *  所以名字对上、或该组里任一行的 `wsPath` 对上都算当前区；一个都对不上就展开排第一的那一组
+ *  （不让面板打开是一片全收起）。其余按名字排、默认收起。 */
+function groupsOf(slice: SessionsSlice): RailSettingsGroup[] {
+    type Bucket = { rows: { sid: string; title: string; role: string; archived?: boolean }[]; roots: Set<string> };
+    const byName = new Map<string, Bucket>();
+    for (const row of slice.rows) {
+        const name = row.ws === '' ? ungroupedName : row.ws;
+        const bucket = byName.get(name) ?? { rows: [], roots: new Set<string>() };
+        bucket.rows.push({ sid: row.sid, title: row.title, role: row.role, archived: row.archived });
+        if (row.wsPath !== '') {
+            bucket.roots.add(normRoot(row.wsPath));
+        }
+        byName.set(name, bucket);
+    }
+    const want = normRoot(slice.ws);
+    const names = [...byName.keys()].sort((a, b) => {
+        if (a === ungroupedName) return 1;
+        if (b === ungroupedName) return -1;
+        return a < b ? -1 : a > b ? 1 : 0;
+    });
+    const openedName =
+        names.find((name) => {
+            const bucket = byName.get(name);
+            return name === slice.ws || (want !== '' && (bucket?.roots.has(want) ?? false));
+        }) ??
+        names[0] ??
+        '';
+    return names.map((name) => ({ name, rows: byName.get(name)?.rows ?? [], expanded: name === openedName }));
 }
 
 export interface RailSettingsDeps {
@@ -152,9 +193,23 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
 
     function groupBlock(group: RailSettingsGroup): HTMLElement {
         const block = el('div', 'ar-set-grp');
-        block.append(el('div', 'ar-set-grp-h', group.name));
+        const head = el('div', 'ar-set-grp-h', group.name);
         const body = el('div', 'ar-set-grp-b');
         const rows = group.rows.filter((row) => row.archived !== true);
+        // 默认只展开当前工作区那一组（§4 L）：收起的组只当一行标题用·点标题再摊开（不用新样式·直接收 body）。
+        let open = group.expanded !== false;
+        const paintHead = (): void => {
+            head.textContent = `${open ? '▾' : '▸'} ${group.name}（${rows.length}）`;
+            body.hidden = !open;
+            head.setAttribute('aria-expanded', String(open));
+        };
+        head.addEventListener('click', () => {
+            open = !open;
+            paintHead();
+        });
+        head.setAttribute('role', 'button');
+        paintHead();
+        block.append(head);
         if (rows.length === 0) {
             body.append(el('div', 'ar-set-empty', '这一组还没有会话（重启宿主后点旁边那枚刷新拉最新的）'));
         } else {
@@ -174,17 +229,10 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
             pop.append(el('div', 'ar-set-empty', '会话清单还没取到（重启宿主后这一屏要插件上报才有）'));
             return;
         }
-        // §4 L 的工作区就挂在这里：本单一个组＝登记里全部会话（未归档的才列出来）。
-        const group: RailSettingsGroup = {
-            name: '全部会话',
-            rows: slice.rows.map((row) => ({
-                sid: row.sid,
-                title: row.title,
-                role: row.role,
-                archived: row.archived,
-            })),
-        };
-        pop.append(groupBlock(group));
+        // §4 L：按上报带来的归属 `ws` 分组（认不出的归「未分组」），默认只展开当前工作区那一组。
+        for (const group of groupsOf(slice)) {
+            pop.append(groupBlock(group));
+        }
     }
 
     /** 绑定（空 sid＝解绑）·判 2 锁＝分区件现值指纹·409 走共用冲突条。绑定成功即收面板。 */
