@@ -20,6 +20,7 @@
     "ui:diff": "node scripts/ui-pixel-diff.mts",
     "ci": "npm run ci:eslint && npm run ci:fmt && npm run ci:tsc && npm run ci:arch && npm run ci:schemas",
     "schemas": "node scripts/ci-schemas.mts --write",
+    "sync:schemas": "node scripts/sync-schemas.mts",
     "build": "node scripts/build.mts",
     "build:prod": "node scripts/build.mts --production",
     "dev": "node scripts/build.mts --watch",
