@@ -21,6 +21,10 @@ const pageOptimize = production
     ? { minify: true, charset: 'utf8' as const, sourcemap: false as const }
     : { charset: 'utf8' as const, sourcemap: true as const };
 
+/** 出码版本戳（§4 R）：一次构建一个戳＝出码时刻的 base36。写进 `dist/index.html` 的资源引用后面（`?v=<戳>`），
+ *  与静态件的 `no-store` 双保险：浏览器不会再拿上一轮的旧 JS/CSS 当这一轮的用（弱 etag 命中 304 那个坑）。 */
+const buildStamp = Date.now().toString(36);
+
 /** 工作区别名 → 源码目录与具名入口（tsconfig 的 `paths` 同一张表·§7.1·§7.4）。 */
 const aliasRows: readonly { find: string; dir: string; entry: string }[] = [
     { find: '@contracts', dir: 'packages/contracts/src', entry: 'contracts.ts' },
@@ -101,11 +105,23 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
     },
 ];
 
+/** 壳页写出去之前给 `./app/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·
+ *  只在内存里替换再写出）。属性值里没有引号，匹配到引号前为止；已经带 `?`／`#` 的不重复加。 */
+async function writeStampedHtml(fromAbs: string, toAbs: string): Promise<void> {
+    const html = await readFile(fromAbs, 'utf8');
+    const stamped = html.replace(/((?:href|src)="\.\/app\/[^"?#]+)/g, `$1?v=${buildStamp}`);
+    await writeFile(toAbs, stamped, 'utf8');
+}
+
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
         const to = path.join(root, row.to);
         await mkdir(path.dirname(to), { recursive: true });
         if (typeof row.from === 'string') {
+            if (row.to.endsWith('.html')) {
+                await writeStampedHtml(path.join(root, row.from), to);
+                continue;
+            }
             await copyFile(path.join(root, row.from), to);
             continue;
         }
