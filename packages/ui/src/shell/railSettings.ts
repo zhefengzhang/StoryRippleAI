@@ -9,12 +9,12 @@ import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 
-/** 一个分组的形状＝一个工作区名＋它那一组会话（§4 L）。 */
+/** 一个工作区桶＝区名＋它那一区的会话＋可绑条数（§4 L：面板先选区、再只列选中那区的会话）。 */
 export interface RailSettingsGroup {
     readonly name: string;
     readonly rows: readonly { sid: string; title: string; role: string; archived?: boolean }[];
-    /** 默认展开与否（§4 L：只默认展开当前工作区那一组·其余点标题才摊开）。 */
-    readonly expanded?: boolean;
+    /** 这一区里可绑（未归档）的会话条数·选择器那一行带它。 */
+    readonly count: number;
 }
 
 /** 认不出归属（上报里 `ws` 空串）的会话归这一组。 */
@@ -25,10 +25,10 @@ function normRoot(value: string): string {
     return value.replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
-/** 按归属 `ws` 分组：当前工作区排第一并默认展开——旧基线里 `slice.ws` 是个**根路径**而不是名字，
- *  所以名字对上、或该组里任一行的 `wsPath` 对上都算当前区；一个都对不上就展开排第一的那一组
- *  （不让面板打开是一片全收起）。其余按名字排、默认收起。 */
-function groupsOf(slice: SessionsSlice): RailSettingsGroup[] {
+/** 按上报带来的归属 `ws` 切桶（不是展示用的分组：面板只列选中那一桶）·当前工作区排第一——旧基线里 `slice.ws` 是个**根路径**而不是名字，
+ *  所以名字对上、或该组里任一行的 `wsPath` 对上都算当前区；一个都对不上就默认选排第一的那一桶
+ *  （面板打开不会是一片空白）。其余按名字排、「未分组」永远排最后。 */
+function workspacesOf(slice: SessionsSlice): RailSettingsGroup[] {
     type Bucket = { rows: { sid: string; title: string; role: string; archived?: boolean }[]; roots: Set<string> };
     const byName = new Map<string, Bucket>();
     for (const row of slice.rows) {
@@ -41,19 +41,22 @@ function groupsOf(slice: SessionsSlice): RailSettingsGroup[] {
         byName.set(name, bucket);
     }
     const want = normRoot(slice.ws);
+    const isCurrent = (name: string): boolean => {
+        const bucket = byName.get(name);
+        return name === slice.ws || (want !== '' && (bucket?.roots.has(want) ?? false));
+    };
     const names = [...byName.keys()].sort((a, b) => {
+        if (isCurrent(a) !== isCurrent(b)) {
+            return isCurrent(a) ? -1 : 1;
+        }
         if (a === ungroupedName) return 1;
         if (b === ungroupedName) return -1;
         return a < b ? -1 : a > b ? 1 : 0;
     });
-    const openedName =
-        names.find((name) => {
-            const bucket = byName.get(name);
-            return name === slice.ws || (want !== '' && (bucket?.roots.has(want) ?? false));
-        }) ??
-        names[0] ??
-        '';
-    return names.map((name) => ({ name, rows: byName.get(name)?.rows ?? [], expanded: name === openedName }));
+    return names.map((name) => {
+        const rows = byName.get(name)?.rows ?? [];
+        return { name, rows, count: rows.filter((row) => row.archived !== true).length };
+    });
 }
 
 export interface RailSettingsDeps {
@@ -161,6 +164,9 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         void paint();
     }
 
+    /** 选中的工作区（面板内状态·换区只重画这一片、不重取清单）。 */
+    let chosenWs = '';
+
     /** 一行会话（点一行＝绑·已绑的那行标「当前」再点＝解绑·旧 `bind` 空 sid 同口径）。 */
     function sessRow(row: { sid: string; title: string; role: string; archived?: boolean }): HTMLElement {
         const line = el('div', 'ar-set-row');
@@ -191,48 +197,72 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         return line;
     }
 
-    function groupBlock(group: RailSettingsGroup): HTMLElement {
-        const block = el('div', 'ar-set-grp');
-        const head = el('div', 'ar-set-grp-h', group.name);
+    /** 面板＝工作区选择器（一行一个区、选中那行带「已选」）＋选中那一区的会话列表。
+     *  换区不重取数（清单已在手上）·只重画这一片。 */
+    function renderPanel(slice: SessionsSlice): void {
+        const buckets = workspacesOf(slice);
+        if (!buckets.some((one) => one.name === chosenWs)) {
+            chosenWs = buckets[0]?.name ?? '';
+        }
+        pop.replaceChildren(el('div', 'ar-set-h', '交给哪条会话'));
+
+        const picker = el('div', 'ar-set-grp');
+        picker.append(el('div', 'ar-set-grp-h', '工作区'));
+        const pickerBody = el('div', 'ar-set-grp-b');
+        if (buckets.length === 0) {
+            pickerBody.append(el('div', 'ar-set-empty', '还没有工作区可挑（宿主上报过之后这里才有）'));
+        }
+        for (const bucket of buckets) {
+            const line = el('div', 'ar-set-row');
+            line.setAttribute('role', 'button');
+            line.tabIndex = 0;
+            line.append(el('b', null, `${bucket.name}（${bucket.count}）`));
+            if (bucket.name === chosenWs) {
+                line.append(el('span', 'ar-set-cur', '已选'));
+            }
+            const pick = (): void => {
+                chosenWs = bucket.name;
+                renderPanel(slice);
+            };
+            line.addEventListener('click', pick);
+            line.addEventListener('keydown', (event: KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    pick();
+                }
+            });
+            pickerBody.append(line);
+        }
+        picker.append(pickerBody);
+        pop.append(picker);
+
+        const chosen = buckets.find((one) => one.name === chosenWs) ?? null;
+        const list = el('div', 'ar-set-grp');
+        list.append(el('div', 'ar-set-grp-h', `${chosenWs === '' ? '会话' : chosenWs} 的会话`));
         const body = el('div', 'ar-set-grp-b');
-        const rows = group.rows.filter((row) => row.archived !== true);
-        // 默认只展开当前工作区那一组（§4 L）：收起的组只当一行标题用·点标题再摊开（不用新样式·直接收 body）。
-        let open = group.expanded !== false;
-        const paintHead = (): void => {
-            head.textContent = `${open ? '▾' : '▸'} ${group.name}（${rows.length}）`;
-            body.hidden = !open;
-            head.setAttribute('aria-expanded', String(open));
-        };
-        head.addEventListener('click', () => {
-            open = !open;
-            paintHead();
-        });
-        head.setAttribute('role', 'button');
-        paintHead();
-        block.append(head);
+        const rows = chosen === null ? [] : chosen.rows.filter((row) => row.archived !== true);
         if (rows.length === 0) {
-            body.append(el('div', 'ar-set-empty', '这一组还没有会话（重启宿主后点旁边那枚刷新拉最新的）'));
+            body.append(el('div', 'ar-set-empty', '这个工作区这会儿没有可绑的会话（点旁边那枚刷新拉最新的）'));
         } else {
             for (const row of rows) {
                 body.append(sessRow(row));
             }
         }
-        block.append(body);
-        return block;
+        list.append(body);
+        pop.append(list);
     }
 
     async function paint(): Promise<void> {
         boundSid = deps.boundSid();
         const slice = await deps.slice().catch(() => null);
-        pop.replaceChildren(el('div', 'ar-set-h', '交给哪条会话'));
         if (slice === null) {
-            pop.append(el('div', 'ar-set-empty', '会话清单还没取到（重启宿主后这一屏要插件上报才有）'));
+            pop.replaceChildren(
+                el('div', 'ar-set-h', '交给哪条会话'),
+                el('div', 'ar-set-empty', '会话清单还没取到（重启宿主后这一屏要插件上报才有）')
+            );
             return;
         }
-        // §4 L：按上报带来的归属 `ws` 分组（认不出的归「未分组」），默认只展开当前工作区那一组。
-        for (const group of groupsOf(slice)) {
-            pop.append(groupBlock(group));
-        }
+        renderPanel(slice);
     }
 
     /** 绑定（空 sid＝解绑）·判 2 锁＝分区件现值指纹·409 走共用冲突条。绑定成功即收面板。 */
