@@ -1,8 +1,9 @@
 /** 绑定／解绑平台会话的用例计划（旧基线 `viz_server.py:1131 _post_api_sessions_bind` 同口径）。
  *  使用时机：页面顶栏那格绑定／解绑（`POST /api/sessions/bind`·只页面与插件写·AI 会话不得代写）。
  *  限制：这里只出「要落盘的整件」不写盘；空 `sid`＝解绑（只改 `bound`·不动会话清单）；
- *        清单里没有的 `sid` 会补一条（旧基线同口径：手工绑定要能成立）——补出来的条目带全字段，
- *        后续插件上报按 `sid` 合并填 `cwd`／`title`。 */
+ *        清单里没有的 `sid` **明确拒**（§4 L：旧口径是「补一条」，补出来的幽灵条目没人上报过、
+ *        下一次 `replace` 又会被摘掉，绑上去就成个指不到人的幽灵绑定）——要绑先刷新会话清单。
+ *        旧基线（`viz_server.py:1131`）那一笔补条目在这里不再照搬。 */
 import type { SessionPartitionFile, SessionRow } from '@contracts';
 
 /** 会话 id 与标题的落盘上限（旧基线截 120）。 */
@@ -44,17 +45,12 @@ export function planSessionBind(input: SessionBindPlanInput): SessionBindPlan {
         }
     }
     if (hit === undefined) {
-        hit = {
-            sid,
+        return {
+            error: `这一笔的会话不在登记件里（sid ${sid}）·先刷新会话清单再绑`,
+            next: input.current,
+            bound: '',
             title: '',
-            created: input.at,
-            cwd: '',
-            updatedAt: input.at,
-            lastSeen: input.at,
-            running: false,
-            role: '',
         };
-        sessions.push(hit);
     }
     const title = input.title.trim().slice(0, fieldMax);
     if (title !== '') {
