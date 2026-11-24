@@ -8,24 +8,12 @@
 import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createNoteForm } from '@ui/common/noteCreateForm';
-import { renderNoteRow, targetKind } from './noteRows';
+import { paintNoteFilters, renderNoteRow, targetKind } from './noteRows';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-
-/** 五态的中文就是枚举值本身（数据件里存的是带符号的中文·界面照呈）。 */
-const statusFilters: readonly (NoteStatus | '')[] = ['', '☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回'];
-
-const targetFilters: readonly (readonly [string, string])[] = [
-    ['', '全部落点'],
-    ['beat', '拍'],
-    ['scene', '批'],
-    ['chapter', '整章'],
-    ['para', '¶段落'],
-    ['asset', '资产档'],
-];
 
 const panel: PanelModule = {
     id: 'notes',
@@ -72,39 +60,20 @@ const panel: PanelModule = {
         let targetFilter: string = '';
         let rows: NoteRowView[] = [];
 
-        const chip = (label: string, on: boolean, onPick: () => void, group: HTMLElement): void => {
-            const button = el('button', on ? 'filter-chip active' : 'filter-chip', label);
-            button.setAttribute('type', 'button');
-            button.addEventListener('click', () => {
-                onPick();
-                paint();
-            });
-            group.append(button);
-        };
-
         const paintChips = (): void => {
-            statusBox.replaceChildren();
-            targetBox.replaceChildren();
-            for (const value of statusFilters) {
-                chip(
-                    value === '' ? '全部状态' : value,
-                    statusFilter === value,
-                    () => {
-                        statusFilter = value;
-                    },
-                    statusBox
-                );
-            }
-            for (const [value, label] of targetFilters) {
-                chip(
-                    label,
-                    targetFilter === value,
-                    () => {
-                        targetFilter = value;
-                    },
-                    targetBox
-                );
-            }
+            paintNoteFilters({
+                statusBox,
+                targetBox,
+                statusOf: () => statusFilter,
+                targetOf: () => targetFilter,
+                setStatus: (next) => {
+                    statusFilter = next;
+                },
+                setTarget: (next) => {
+                    targetFilter = next;
+                },
+                repaint: paint,
+            });
         };
 
         const paint = (): void => {

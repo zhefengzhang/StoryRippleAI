@@ -442,7 +442,6 @@ async function boot(): Promise<void> {
         reveal: () => {
             if (!railOn) setRail(true);
         },
-        locate: (chapter, beatId) => deep.goto({ chapter, panel: 'desk', face: 'beat', beat: beatId }),
         askOut: (item) => embed?.ask(item) ?? false,
         embedded: () => embed?.embedded ?? false,
         bridgeVer: () => embed?.bridgeVer() ?? '',

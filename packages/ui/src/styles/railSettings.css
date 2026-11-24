@@ -1,0 +1,142 @@
+/** 右栏设置钮与弹出面板＝`shell/railSettings.ts` 的样子（新规则·不进逐字节移植件）。
+ *  限制：令牌只用 `tokens.css` 已声明的 `var()`·不新写十六进制色；面板封顶 `380×520`（口径见 ts 头注）。 */
+.ar-set {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink3);
+}
+.ar-set svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+}
+.ar-set:hover {
+    color: var(--ink);
+    border-color: var(--line2);
+    background: var(--layer3);
+}
+.ar-set.on {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+.ar-setpop {
+    position: fixed;
+    top: calc(var(--topbar-h) + 46px);
+    right: 12px;
+    z-index: 40;
+    width: min(380px, calc(100vw - 220px));
+    max-height: min(520px, calc(100vh - var(--topbar-h) - 56px));
+    overflow: auto;
+    border: 1px solid var(--line2);
+    border-radius: var(--r3);
+    background: var(--layer2);
+    box-shadow: 0 10px 28px var(--shade);
+    padding: 10px;
+}
+.ar-set-h {
+    font-family: var(--sans);
+    font-size: var(--fs1);
+    color: var(--ink3);
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+}
+.ar-set-grp {
+    margin-bottom: 6px;
+}
+.ar-set-grp-h {
+    font-family: var(--sans);
+    font-size: var(--fs1);
+    color: var(--ink2);
+    font-weight: 600;
+    padding: 4px 2px;
+    border-bottom: 1px solid var(--line);
+}
+.ar-set-grp-b {
+    padding: 2px 0;
+}
+.ar-set-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: var(--r2);
+    cursor: pointer;
+}
+.ar-set-row:hover {
+    background: var(--layer3);
+}
+.ar-set-row b {
+    font-weight: 400;
+    font-size: var(--fs2);
+    color: var(--ink2);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ar-set-row.arch b {
+    color: var(--ink3);
+    text-decoration: line-through;
+}
+.ar-set-sid,
+.ar-set-cur {
+    flex: none;
+    margin-left: auto;
+    font-family: var(--sans);
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    border: 1px dashed var(--line2);
+    color: var(--ink3);
+}
+.ar-set-cur {
+    border: 1px solid var(--ok);
+    color: var(--ok);
+}
+.ar-set-empty {
+    font-family: var(--sans);
+    font-size: var(--fs1);
+    color: var(--ink3);
+    line-height: 1.6;
+    padding: 6px 2px;
+}
+
+/* 对话流空态（上位后这一栏只剩对话·空态是它的第一屏）：
+   旧规则是四行各自居中、断行零碎（`legacy-2.css:182`），窄栏里会甩出孤字。
+   改成左对齐的一则引导：一句主句（衬线）＋几条小注，用行距与缩进分节奏。
+   只改这一处的读感，不动消息气泡与引用芯片那几条（那几条要跟旧侧像素对齐）。 */
+#ar-chat .ch-empty {
+    text-align: left;
+    padding: 16px 14px 18px;
+    border-left: 2px solid var(--line);
+    margin: 6px 2px 0;
+}
+#ar-chat .ch-empty b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: var(--fs2);
+    color: var(--ink2);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+#ar-chat .ch-empty span {
+    display: block;
+    font-size: var(--fs1);
+    line-height: 1.85;
+    color: var(--ink3);
+    padding-left: 10px;
+    text-indent: -10px;
+}
+#ar-chat .ch-empty > b + span {
+    margin-bottom: 12px;
+}

@@ -194,3 +194,80 @@ export function renderNoteRow(host: HTMLElement, row: NoteRowView, handlers: Not
     });
     host.append(line);
 }
+
+/** 一枚筛选片（状态与落点共用）：点下去先改筛选条件，然后把筛选片自己与列表各重画一次。
+ *  两件事都得做——只重画筛选片＝列表不变（看着点不动）；只重画列表＝`active` 不换（看着没选中）。 */
+export function makeFilterChip(label: string, on: boolean, onPick: () => void, repaint: () => void): HTMLButtonElement {
+    const button = el('button', on ? 'filter-chip active' : 'filter-chip', label) as HTMLButtonElement;
+    button.setAttribute('type', 'button');
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.addEventListener('click', () => {
+        onPick();
+        repaint();
+    });
+    return button;
+}
+
+/** 五态的中文就是枚举值本身（数据件里存的是带符号的中文·界面照呈）。 */
+export const statusFilters: readonly (NoteStatus | '')[] = [
+    '',
+    '☐ 待处理',
+    '◐ 处理中',
+    '◇ 已改待复核',
+    '☑ 验收',
+    '✗ 驳回',
+];
+
+export const targetFilters: readonly (readonly [string, string])[] = [
+    ['', '全部落点'],
+    ['beat', '拍'],
+    ['scene', '批'],
+    ['chapter', '整章'],
+    ['para', '¶段落'],
+    ['asset', '资产档'],
+];
+
+export interface NoteFilterDeps {
+    readonly statusBox: HTMLElement;
+    readonly targetBox: HTMLElement;
+    statusOf(): NoteStatus | '';
+    targetOf(): string;
+    setStatus(next: NoteStatus | ''): void;
+    setTarget(next: string): void;
+    /** 筛选条件改了之后重画列表（筛选片自己这一轮也在这里重画）。 */
+    repaint(): void;
+}
+
+/** 画两组筛选片（状态＋落点）：选中的那枚给 `active`；点下去改条件并把两边一起重画。 */
+export function paintNoteFilters(deps: NoteFilterDeps): void {
+    const both = (): void => {
+        paintNoteFilters(deps);
+        deps.repaint();
+    };
+    deps.statusBox.replaceChildren();
+    deps.targetBox.replaceChildren();
+    for (const value of statusFilters) {
+        deps.statusBox.append(
+            makeFilterChip(
+                value === '' ? '全部状态' : value,
+                deps.statusOf() === value,
+                () => {
+                    deps.setStatus(value);
+                },
+                both
+            )
+        );
+    }
+    for (const [value, label] of targetFilters) {
+        deps.targetBox.append(
+            makeFilterChip(
+                label,
+                deps.targetOf() === value,
+                () => {
+                    deps.setTarget(value);
+                },
+                both
+            )
+        );
+    }
+}

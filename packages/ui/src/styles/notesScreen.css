@@ -1,0 +1,63 @@
+/** 批注屏（`notes/notesPanel.ts`）的屏级排版＝这一屏上位成顶栏一面之后新加的那几条。
+ *  为什么单独一件：`review.css` 已到 600 行硬上限（`ci:arch` 拦红），而这批规则属于「批注屏」这一个功能域，
+ *  放进 `review.css` 会把那一件顶破。按 §十七 1（按功能域分件）另立一件，登记在 `scripts/build.mts` 的拼接表末位。
+ *  限制：只写这一屏自己的容器与屏头；行卡（`.note-row`／`.note-head`／`.note-acts`）仍在 `review.css`，不在这里重写。 */
+
+/* 屏容器：这一屏原来被 `hideFromNav` 藏着、从没在 `#body` 里真跑过，
+   所以只有行级规则、没有页级容器——58 条批注会挤在容器外，看着就是整屏空白。 */
+.panel-notes {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px 18px 20px;
+}
+
+/* 屏头只剩一枚读数胶囊（`legacy-2.css:22` 把内页 h2 藏了·旧平台口径：顶栏已写着屏名）：
+   那一条里没有兄弟可推，`.stat` 的 `margin-left:auto` 会把胶囊钉在左缘。
+   这一屏把屏头压成一条细边、胶囊靠右，与内容右缘对齐。 */
+body[data-win='notes'] .winhead {
+    padding: 6px var(--s4);
+    gap: 0;
+}
+
+body[data-win='notes'] .winhead .stat {
+    width: 100%;
+    justify-content: flex-end;
+}
+
+/* 栏头：加批注钮与两组筛选片之间要有层次，计数行收在右缘与筛选片同一行。 */
+.panel-notes .panel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.panel-notes .panel-summary {
+    color: var(--ink3);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    margin-left: auto;
+}
+
+.panel-notes .filter-group {
+    margin-top: 0;
+    padding: 6px 0;
+}
+
+.panel-notes .panel-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    padding-top: 10px;
+}
+
+.panel-notes .panel-empty {
+    padding: 24px 4px;
+    color: var(--ink3);
+    font-size: 13px;
+}
