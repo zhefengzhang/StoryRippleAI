@@ -7,7 +7,6 @@ import { apiCall, postToPage } from './bridge';
 import { currentSessionId, hostDirectory } from './host';
 import { locateRow } from './marks';
 import {
-    mergeFlowNotes,
     noteKeyOf,
     patchPageStatus,
     removePending,
@@ -22,17 +21,6 @@ import type { PageNote, PendingRow } from './types';
 
 /** 上报宿主会话目录的节流（旧 `LAST_SESS_REPORT`）。 */
 let lastSessReport = 0;
-/** 页面推「批注账变了」→ 重拉本会话分区的节流（旧 `LAST_PUSH_SYNC`）。 */
-let lastPushSync = 0;
-
-export function pushSyncAllowed(): boolean {
-    const now = Date.now();
-    if (now - lastPushSync < 800) {
-        return false;
-    }
-    lastPushSync = now;
-    return true;
-}
 
 function notesOf(raw: unknown): PageNote[] {
     if (typeof raw !== 'object' || raw === null) {
@@ -55,20 +43,19 @@ function noteRef(row: PendingRow | null): { chapter: string; id: number } | null
     return { chapter, id };
 }
 
-/** 历史批注同步：把页面批注档里属于本会话分区的那一圈并进清单。 */
+/** 栏里那行与页面分区对账（**只对账、不同步**）：负责人 2026-11-24 判——创作平台内的批注不再转发到
+ *  DSH 会话内的批注管理面板，所以这一笔不再把页面批注并进清单（原 `mergeFlowNotes` 那条已撤）；
+ *  平台里删掉的、分区换走的仍要说得出（行还挂在栏里指着一条不存在的批注＝假账）。 */
 export async function syncFlowAnnotations(sid: string): Promise<number> {
     if (sid === '') {
         return 0;
     }
     try {
-        const changed = mergeFlowNotes(sid, notesOf(await apiCall('notes.all', { sid })));
         await reconcileRailRows(sid);
-        return changed;
+        return 0;
     } catch (error) {
         try {
-            console.warn(
-                '[novel-creator] 历史批注同步失败：' + (error instanceof Error ? error.message : String(error))
-            );
+            console.warn('[novel-creator] 批注对账失败：' + (error instanceof Error ? error.message : String(error)));
         } catch {
             /* 没有 console 环境就算了 */
         }

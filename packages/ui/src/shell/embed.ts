@@ -2,10 +2,11 @@
  *  口径照旧平台的 `tools/web/95-embed.js`（三件事）：① URL 认 `?embed=1` 与 `?parent=<编码后的父源>`；
  *  ② 只向那一个父源发（`ev.origin !== parent` 一律拒·缺父源就整个不开这一层），消息体带 `src:'plotflow'`；
  *  ③ 收 `flow:key`／`flow:sessions`／`flow:sessions:done`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`，
- *     发 `flow:ready`／`flow:add`／`flow:status`／`flow:ask`／`flow:sessions:sync`。
+ *     发 `flow:ready`／`flow:ask`／`flow:sessions:sync`（负责人 2026-11-24 判：创作平台内的批注不再转发到
+ *     DSH 会话内的批注管理面板——原 `flow:add`（引用即入册）与 `flow:status`（账变了→栏重拉）两条已撤）。
  *  这一批多一条：`flow:api`＝插件要写的东西交给页面代发（插件在宿主页里直发平台属跨站·判 3 的同源守卫会拒），
  *  回体走 `flow:api:done`；落点在 `./embedProxy`（一张认得的键表）。
- *  归口：`flow:add`＝「页面划选 → 交给会话」那一条链（右栏「交给 AI」的引用·`ctx.cite()` 接进来）；
+ *  归口：引用只进本平台的会话框（`ctx.cite()`→`./aiRail`·不再发给插件）；
  *        `flow:locate`＝按章／拍／段定位，落新平台的深链（`?w=`／`?c=`／`?face=`／`?skview=`）；
  *        `flow:ask`＝右栏「交给 AI」那条投递出口：点名绑定会话（`sessions.bound`）＋引用折成的 refs＋框里那句话；
  *        它的四类回信（`ask:sent`／`ask:fail`／`reply`／`reply:end`）这一层只转发给 `deps.onFlow`·四态怎么显示在 `./aiRailChat`。
@@ -30,22 +31,6 @@ export interface EmbedTarget {
     face: string;
     /** 要点的拍（新平台的台面还没认这个参数·先带着·落不到就不跳过头）。 */
     beat: string;
-}
-
-/** 一条要带进会话的引用（`flow:add` 的体·字段名照旧协议）。 */
-export interface FlowAddItem {
-    quote: string;
-    loc: string;
-    note: string;
-    ch: string;
-    target: string;
-    beatId: string;
-    sceneId: string;
-    assetPath: string;
-    paraId: string;
-    field: string;
-    did: string;
-    noteId: number;
 }
 
 /** `flow:ask` 里的一行引用（插件据此能指到那份数据件·`words` 不知道就 0）。 */
@@ -90,10 +75,6 @@ export interface Embed {
     ready(): void;
     /** 带补发梯子的就绪（插件的监听可能比这一页晚一拍）。 */
     announce(): void;
-    /** 一条引用交给会话（右栏「交给 AI」那条链的出口）。 */
-    add(item: Partial<FlowAddItem>): void;
-    /** 批注账变了（状态／正文／删／改绑）→ 会话侧批注栏跟着重拉。 */
-    status(chapter: string): void;
     /** 一笔处理请求交给会话（右栏「交给 AI」的出口·`false`＝这一屏没嵌在会话标签里·发不出去）。 */
     ask(item: FlowAskItem): boolean;
     /** 要插件现在扫一遍宿主会话目录再上报（栏头那枚刷新＝整份、面板那两枚＝只取区名单／只取选中那一区）。 */
@@ -144,26 +125,6 @@ function locateTarget(data: Record<string, unknown>): EmbedTarget {
         return { chapter, panel: 'desk', face: 'skel', beat: '' };
     }
     return { chapter, panel: 'desk', face: 'beat', beat: '' };
-}
-
-/** 「交给 AI」那条引用折成 `flow:add` 的体：右栏 `cite()` 递进来的标签形如 `第18章·拍3.2`（台面与骨架面就是那个写法）。
- *  带得出拍号就按拍报（会话侧据此能定位），带不出就按整章报。 */
-export function citeFlowAdd(label: string, chapter: string): FlowAddItem {
-    const beat = /·拍(\d+(?:\.\d+)*)/.exec(label)?.[1] ?? '';
-    return {
-        quote: label,
-        loc: label,
-        note: '',
-        ch: chapter,
-        target: beat === '' ? 'chapter' : 'beat',
-        beatId: beat,
-        sceneId: '',
-        assetPath: '',
-        paraId: '',
-        field: '',
-        did: '',
-        noteId: 0,
-    };
 }
 
 export function createEmbed(deps: EmbedDeps): Embed {
@@ -299,30 +260,6 @@ export function createEmbed(deps: EmbedDeps): Embed {
             for (const delay of readyLadder) {
                 readyTimers.push(window.setTimeout(() => post({ type: 'flow:ready' }), delay));
             }
-        },
-        add(item: Partial<FlowAddItem>): void {
-            const quote = textOf(item.quote);
-            if (quote === '') {
-                return;
-            }
-            post({
-                type: 'flow:add',
-                noteId: item.noteId ?? 0,
-                loc: item.loc ?? '',
-                quote,
-                note: item.note ?? '',
-                field: item.field ?? '',
-                did: item.did ?? '',
-                beatId: item.beatId ?? '',
-                sceneId: item.sceneId ?? '',
-                assetPath: item.assetPath ?? '',
-                paraId: item.paraId ?? '',
-                ch: item.ch ?? ctx.chapter.current(),
-                target: item.target ?? 'chapter',
-            });
-        },
-        status(chapter: string): void {
-            post({ type: 'flow:status', ch: chapter });
         },
         ask(item: FlowAskItem): boolean {
             if (!embedded || destroyed) {

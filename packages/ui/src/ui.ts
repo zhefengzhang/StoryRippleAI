@@ -21,7 +21,7 @@ import { urlParam } from '@ui/common/uiState';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
-import { citeFlowAdd, createEmbed } from '@ui/shell/embed';
+import { createEmbed } from '@ui/shell/embed';
 import type { Embed } from '@ui/shell/embed';
 import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/shell/deepLink';
 import { createBookSwitch } from '@ui/shell/bookSwitch';
@@ -136,10 +136,8 @@ const feed = new FeedClient({
         if (events.some((event) => event.slice === 'notes' || event.slice === 'sessions')) {
             void rail?.refresh();
         }
-        // 批注账变了（状态／正文／删／改绑）：嵌在会话侧插件里的批注栏跟着重拉（旧 `snStatus` 同义）。
-        if (embed !== null && events.some((event) => event.slice === 'notes')) {
-            embed.status(rememberedChapter);
-        }
+        // 负责人 2026-11-24 判：创作平台内的批注不再转发到 DSH 会话内的批注管理面板——
+        // 连「账变了」都不再报给插件（原先这一笔会让插件重拉本会话分区、把平台批注摆进它的批注栏）。
         void refreshChapterReadings(false);
     },
     onGap: () => {
@@ -195,10 +193,9 @@ const ctx: UiContext = {
     chapter: chapterChoice,
     notify,
     statHost: () => statHost,
+    // 引用只进本平台的会话框（负责人 2026-11-24：不再转发到 DSH 会话内的批注管理面板）。
     cite: (label) => {
         rail?.cite(label);
-        // 「交给 AI」这条引用也递给出嵌的会话侧插件（`flow:add`·旧页面划选→带进会话那一条链的对应物）。
-        embed?.add(citeFlowAdd(label, rememberedChapter));
     },
     // 那条批注被删了就把它从会话引用里摘掉（回「真摘掉了」·`notes/notesPanel.ts` 删成功后调）。
     uncite: (label) => rail?.uncite(label) ?? false,

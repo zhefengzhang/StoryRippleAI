@@ -1,13 +1,14 @@
 /** 会话区标签「小说创作平台」＝内嵌新平台页面（旧 `client.js:1050-1200` 那一份·四个槽里的第一个）。
- *  这一处还是页面消息的唯一入口：`flow:ready`（回会话分键）／`flow:add`（划选批注·确认即入册）／
- *  `flow:status`（批注账变了→重拉本会话分区）／`flow:ask`（页面点名投递）／`flow:sessions:sync`（页面点「刷新会话清单」
- *  →现在扫一遍宿主目录再上报）／`flow:api:done`（这一批多的代发回执）。
+ *  这一处还是页面消息的唯一入口：`flow:ready`（回会话分键）／`flow:ask`（页面点名投递）／
+ *  `flow:sessions:sync`（页面点「刷新会话清单」→现在扫一遍宿主目录再上报）／`flow:api:done`（这一批多的代发回执）。
+ *  `flow:add`／`flow:status` 两条已撤（负责人 2026-11-24 判：创作平台内的批注不再转发到 DSH 会话内的批注管理面板——
+ *  页面那一侧不再发，这一侧也不再据此把平台批注塞进批注栏）。
  *  限制：只认这一页那一源（源不符就报警不处理）；`postMessage` 的 targetOrigin 未知时不投递；
  *        卸载时注销 `message` 监听与补发定时器（§四）。 */
 import { takeApiReply, postToPage } from './bridge';
 import { deliverAsk, replayReplies } from './delivery';
-import { currentSessionId, focusComposerInput, hostSessionRecord, rememberSession, storedBase } from './host';
-import { activeRows, addPending } from './pending';
+import { currentSessionId, hostSessionRecord, rememberSession, storedBase } from './host';
+import { activeRows } from './pending';
 import { h, useCallback, useEffect, useRef, useState } from './react';
 import {
     askBlock,
@@ -21,7 +22,7 @@ import {
     readyMs,
 } from './protocol';
 import { lsKeys, lsSet, setFlowFrame, setLastSrc, subscribe, flowFrame } from './state';
-import { pushSyncAllowed, syncFlowAnnotations, delivLog, reportSessions } from './writes';
+import { syncFlowAnnotations, delivLog, reportSessions } from './writes';
 import type { ViewProps } from './types';
 
 interface Toast {
@@ -171,47 +172,13 @@ export function FlowView(props: ViewProps): unknown {
                 })();
                 return;
             }
-            if (msg.kind === 'status') {
-                // 页面批注账变了（状态／正文／删／改绑）：拉一次本会话分区·不再靠手点同步钮。
-                const sid = sessionId || currentSessionId();
-                if (sid === '' || !pushSyncAllowed()) {
-                    return;
-                }
-                void syncFlowAnnotations(sid);
-                return;
-            }
             if (msg.kind === 'sessync') {
                 // 台面点名了哪一圈：「获取工作区」＝只递区名单、「刷新工作区会话」＝只拉那一区的会话、
                 // 栏头那枚刷新＝整份。成／败与原因与重取切片那一句都由 `reportSessions` 自己回。
                 void reportSessions(sessionId || currentSessionId(), true, msg.scope, msg.ws);
                 return;
             }
-            const targetSid = sessionId || currentSessionId();
-            if (targetSid === '') {
-                return;
-            }
-            const row = addPending(targetSid, {
-                noteId: msg.noteId,
-                loc: msg.loc,
-                quote: msg.quote,
-                note: msg.note,
-                field: msg.field,
-                did: msg.did,
-                beatId: msg.beatId,
-                sceneId: msg.sceneId,
-                assetPath: msg.assetPath,
-                paraId: msg.paraId,
-                ch: msg.ch,
-                target: msg.target,
-            });
-            focusComposerInput(targetSid);
-            note(
-                '已加到右侧批注栏（第 ' +
-                    row.number +
-                    ' 处·共 ' +
-                    activeRows(targetSid).length +
-                    ' 条）·输入框已聚焦，按 Enter 就一起发出'
-            );
+            // 页面不再发 `flow:add`／`flow:status`（负责人 2026-11-24）：平台里的批注不再进批注栏。
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);

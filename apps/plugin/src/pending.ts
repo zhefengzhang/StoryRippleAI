@@ -1,10 +1,11 @@
 /** 待带入清单＝按会话存在本机的一份（编号不重排·旧 `client.js:181-266` 同口径）。
- *  使用时机：页面划选（`flow:add`）与会话里划选都落这一份；发送时按这份拼协议块。
+ *  使用时机：会话里划选的批注落这一份；发送时按这份拼协议块。
  *  限制：只存身份与引文，不存正文全文；旧版 `sent`／`awaiting` 两站并进 `processing`（读到就地迁一次）；
- *        同一条页面批注（`ch#noteId`）只入一次；「已发出／已验收」那两站最多留 `sentKeep` 条。 */
-import { flowNoteLoc, railStateFromPageStatus, sentKeep } from './protocol';
+ *        「已发出／已验收」那两站最多留 `sentKeep` 条；
+ *        创作平台里的批注不再并进这份（负责人 2026-11-24 判：不再转发到 DSH 会话内的批注管理面板）。 */
+import { sentKeep } from './protocol';
 import { bump, lsGet, lsSet } from './state';
-import type { PageNote, PendingRow } from './types';
+import type { PendingRow } from './types';
 
 function pendingKey(sid: string): string {
     return 'dsh-novel-creator:pending:v1' + ':' + String(sid || 'none');
@@ -198,73 +199,4 @@ export function patchPageStatus(sid: string, number: number, status: string): vo
             (Number(row.number) || 0) === (Number(number) || 0) ? { ...row, pageStatus: status } : row
         )
     );
-}
-
-/** 把页面批注档里的一批并进本会话清单（有则改·无则补·编号不动）。 */
-export function mergeFlowNotes(sid: string, notes: readonly PageNote[]): number {
-    if (sid === '') {
-        return 0;
-    }
-    const rows = loadPending(sid);
-    const byKey = new Map(rows.filter((row) => noteKeyOf(row)).map((row) => [noteKeyOf(row), row]));
-    const next = rows.slice();
-    let changed = 0;
-    for (const note of notes) {
-        const ch = note._ch ?? note.ch ?? '';
-        const id = Number(note.id) || 0;
-        if (ch === '' || !id) {
-            continue;
-        }
-        const key = `${ch}#${id}`;
-        const loc = note.loc || flowNoteLoc(note);
-        const pageStatus = note.status ?? '';
-        const existing = byKey.get(key);
-        const sent = Boolean(existing && existing.sentAt);
-        // 页面已收口（☑／✗）而栏里还挂在待发＝旧行·以页面为准（不然已验收的批注会被再发一次）。
-        const settled = /☑|✗/.test(pageStatus);
-        const stale = settled && existing && (existing.state ?? 'active') === 'active';
-        const state =
-            existing && existing.pageStatus === pageStatus && !stale
-                ? (existing.state ?? 'active')
-                : railStateFromPageStatus(pageStatus, sent);
-        const patch: Partial<PendingRow> = {
-            number: 0,
-            noteKey: key,
-            noteId: id,
-            ch,
-            side: note._side ?? note.side ?? '',
-            pageStatus,
-            target: note.target ?? '',
-            beatId: note.beatId ?? '',
-            sceneId: note.sceneId ?? '',
-            assetPath: note.assetPath ?? '',
-            paraId: note.paraId ?? '',
-            field: note.field ?? '',
-            did: note.did ?? '',
-            quote: note.quote ?? '',
-            note: note.comment ?? '',
-            sid: note.sid ?? '',
-            stit: note.stit ?? '',
-            loc,
-            origin: 'flow',
-            state,
-        };
-        if (existing) {
-            const number = Number(existing.number) || 0;
-            for (let at = 0; at < next.length; at += 1) {
-                if ((Number(next[at]?.number) || 0) === number) {
-                    next[at] = { ...next[at], ...patch, number };
-                    break;
-                }
-            }
-        } else {
-            const max = next.reduce((memo, row) => Math.max(memo, Number(row.number) || 0), 0);
-            next.push({ ...patch, number: max + 1, at: Date.now(), origin: 'flow', state: 'active', sessionId: sid });
-        }
-        changed += 1;
-    }
-    if (changed > 0) {
-        savePending(sid, next);
-    }
-    return changed;
 }

@@ -117,9 +117,6 @@ export function parseFlowMessage(data: unknown, allowedOrigin: string, eventOrig
     if (body['type'] === 'flow:ready') {
         return { kind: 'ready' };
     }
-    if (body['type'] === 'flow:status') {
-        return { kind: 'status', ch: textOf(body['ch']) };
-    }
     if (body['type'] === 'flow:sessions:sync') {
         // 台面点名要拉哪一圈：`wsOnly`＝只取区名单、`ws`＝只取那一区的会话（`ws` 空串＝未分组那一区）。
         const scope = textOf(body['scope']);
@@ -147,27 +144,6 @@ export function parseFlowMessage(data: unknown, allowedOrigin: string, eventOrig
             askId: textOf(body['askId']).trim().slice(0, 40),
             refs: Array.isArray(rawRefs) ? rawRefs.filter(refLike).slice(0, 8).map(toRef) : [],
             text: textOf(body['text']).trim(),
-        };
-    }
-    if (body['type'] === 'flow:add') {
-        const quote = textOf(body['quote']).trim();
-        if (quote === '') {
-            return null;
-        }
-        return {
-            kind: 'add',
-            quote,
-            noteId: Number(body['noteId']) || 0,
-            loc: textOf(body['loc']),
-            note: textOf(body['note']),
-            field: textOf(body['field']),
-            did: textOf(body['did']),
-            beatId: textOf(body['beatId']),
-            sceneId: textOf(body['sceneId']),
-            assetPath: textOf(body['assetPath']),
-            paraId: textOf(body['paraId']),
-            ch: textOf(body['ch']),
-            target: textOf(body['target']),
         };
     }
     return null;
@@ -268,21 +244,6 @@ export function brief(text: string, cap?: number): string {
         .trim();
     const limit = cap ?? 46;
     return t.length > limit ? t.slice(0, limit) + '…' : t;
-}
-
-/** 页面批注状态词 → 栏里那一行的站（旧 `client.js:348` 同判序）。 */
-export function railStateFromPageStatus(status: string, sent: boolean): string {
-    const s = String(status ?? '');
-    if (s.indexOf('☑') >= 0) {
-        return 'accepted';
-    }
-    if (s.indexOf('✗') >= 0) {
-        return 'parked';
-    }
-    if (s.indexOf('◇') >= 0) {
-        return 'processing';
-    }
-    return sent ? 'processing' : 'active';
 }
 
 /** 栏里那一行切站 → 写回页面的状态词（旧 `client.js:356`）。 */

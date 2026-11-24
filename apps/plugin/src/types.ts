@@ -234,7 +234,6 @@ export function diagnostics(): DiagnosticsWindow {
 /** 嵌页发来的、结构完整的消息（`protocol.parseFlowMessage` 的出口）。 */
 export type FlowMessage =
     | { kind: 'ready' }
-    | { kind: 'status'; ch: string }
     | { kind: 'sessync'; scope: 'all' | 'ws' | 'wsOnly'; ws: string }
     | { kind: 'api'; id: string; ok: boolean; data: unknown; error: string }
     | {
@@ -243,19 +242,4 @@ export type FlowMessage =
           askId: string;
           refs: { path?: string; words?: number; kind?: string }[];
           text: string;
-      }
-    | {
-          kind: 'add';
-          quote: string;
-          noteId: number;
-          loc: string;
-          note: string;
-          field: string;
-          did: string;
-          beatId: string;
-          sceneId: string;
-          assetPath: string;
-          paraId: string;
-          ch: string;
-          target: string;
       };
