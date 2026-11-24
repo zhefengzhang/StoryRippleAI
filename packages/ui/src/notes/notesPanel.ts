@@ -223,7 +223,11 @@ const panel: PanelModule = {
                     rev: row.h,
                     ...(force ? { force: true } : {}),
                 });
-                ctx.notify(`批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）`);
+                // 这条批注没了＝会话框上那枚引用也一并摘掉（不摘就是发出去指到一条不存在的批注）。
+                const dropped = ctx.uncite?.(`${chapter}#${row.id}`) ?? false;
+                ctx.notify(
+                    `批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）${dropped ? '·会话引用里也去掉了这一条' : ''}`
+                );
                 await loadNotes();
             } catch (error) {
                 handleWriteError(error, row, () => removeNote(row, true));

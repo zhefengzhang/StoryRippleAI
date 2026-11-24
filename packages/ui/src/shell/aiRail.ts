@@ -3,6 +3,8 @@
  *  使用时机：壳装配时挂进 `#airail`；会话切片失效、绑定变化都调 `refresh()`。
  *  分工：对话区在 `aiRailChat.ts`（四态怎么显示）·投递链在 `aiRailAsk.ts`（闸门／refs／回执状态机）·
  *        设置面板在 `railSettings.ts`（选会话即绑）·这一件管骨架、状态与取数。
+ *  引用：芯片那一排由 `quoteChip.ts` 画·清单本身落本机一份（`quoteStore.ts`）——刷新、关标签、重开浏览器都还在；
+ *        换书整份不接，接回来之前按数据件剔掉已经不存在的批注（删了的批注不会以芯片身份复活）。
  *  限制：「交给 AI」走 `flow:ask`：这一屏没嵌（没插件桥）或没绑定会话＝不发·钮置灰并在 hint 里写明原因·不做半套假发送。 */
 import type { SessionsSlice } from '@contracts';
 import type { AskDraft, AskSessionResult, UiContext } from '@ui/common/panelSlot';
@@ -11,6 +13,7 @@ import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
 import { createQuoteChips } from '@ui/shell/quoteChip';
+import { loadSavedQuotes, restoreQuotes, saveQuotes } from '@ui/shell/quoteStore';
 import type { FlowAskItem, FlowEvent } from '@ui/shell/embed';
 
 /** 栏头图标钮（原 `aiRailNotes.ts` 的 `railIcon()`·批注卡一族拆走后这里只剩三枚钮·就近收编）。 */
@@ -60,6 +63,8 @@ export interface AiRail {
     refresh(): Promise<void>;
     /** 把一条引用递进会话框（卡上那枚「AI」的落点）。 */
     cite(label: string): void;
+    /** 把一条引用从会话框里摘掉（`UiContext.uncite()` 的落点：那条批注被删了）。回「真摘掉了」。 */
+    uncite(label: string): boolean;
     /** 面板侧的一笔「交给会话」（`UiContext.askSession` 的落点）：落到 `aiRailAsk` 那条链上·闸门不绕过。 */
     ask(draft: AskDraft): Promise<AskSessionResult>;
     /** 插件的回信（投递回执与会话回话·由壳从 `embed` 转过来）。 */
@@ -73,6 +78,14 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     let sessPending = false;
     let sessTimer = 0;
     const quotes: string[] = [];
+    /** 上一次攒的引用：开局先接回来（`restoreQuotes()` 核完再按数据件剔一遍），改过就落一份。 */
+    const savedQuotes = loadSavedQuotes();
+    let quoteBook = savedQuotes.book;
+    quotes.push(...savedQuotes.quotes);
+    /** 引用清单改过就落一次本机存（芯片 × 掉、清空、发出去之后都走这一条）。 */
+    function persistQuotes(): void {
+        saveQuotes(quoteBook, quotes);
+    }
 
     /* ---------- 四块外壳（照 `railHtml()` 一份的壳·`.ar-note` 批注块已上位到顶栏「批注」屏） ---------- */
     // 旧版直接把 `.ar-rz`/`.ar-h`/`.ar-chat`/`.ar-ai` 填进 `#airail`（`legacy-1.css:96` 定 `#airail` 那一列）：
@@ -228,11 +241,46 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         clearQuotes: () => {
             quotes.length = 0;
             chips.paint();
+            persistQuotes();
         },
     });
     /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层都用现成的 `.ar-q`／`.ar-qpop` 一族样式——
        之前这里挂的是 `.arq`／`.arq-x`，出货 CSS 里一条都没有＝引用上去是两团裸文本加一个没样式的裸叉）。 */
-    const chips = createQuoteChips({ host: quoteBox, ctx, quotes: () => quotes, onChange: () => askChain.sync() });
+    const chips = createQuoteChips({
+        host: quoteBox,
+        ctx,
+        quotes: () => quotes,
+        onChange: () => {
+            persistQuotes();
+            askChain.sync();
+        },
+    });
+    /* 接回来的那一份要跟数据件核一遍：删掉的批注不留成「发出去指空」的芯片。
+       只处置开局那一批——核的这段时间里人新加的那几条不能被抹掉。 */
+    const opening = [...quotes];
+    void restoreQuotes(ctx)
+        .then((state) => {
+            quoteBook = state.book;
+            if (state.otherBook) {
+                quotes.length = 0;
+                chat.pushSys('换过书：上一本书攒的会话引用没接过来（要引用请重新点）');
+            } else {
+                for (const gone of opening.filter((label) => !state.quotes.includes(label))) {
+                    const at = quotes.indexOf(gone);
+                    if (at >= 0) {
+                        quotes.splice(at, 1);
+                    }
+                }
+                if (state.dropped > 0) {
+                    chat.pushSys(`这几条引用对应的批注已经不在件里了·没接回来（${state.dropped} 条）`);
+                }
+            }
+            chips.paint();
+            persistQuotes();
+        })
+        .catch(() => {
+            // 核不成（取数失败）＝就用手上这一份，不把引用清空。
+        });
     send.addEventListener('click', () => {
         void askChain.submit();
     });
@@ -257,6 +305,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         clr.classList.remove('arm');
         quotes.length = 0;
         chips.paint();
+        persistQuotes();
         chat.clear();
         ctx.notify('对话记录已清空（本机）', 'info');
     });
@@ -307,10 +356,21 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             deps.reveal();
             if (!quotes.includes(label)) {
                 quotes.push(label);
+                persistQuotes();
             }
             chips.paint();
             input.focus();
             ctx.notify(`已把 ${label} 引用到会话框（发出去时折成 @ 数据件路径带着走）`, 'info');
+        },
+        uncite(label: string): boolean {
+            const at = quotes.indexOf(label);
+            if (at < 0) {
+                return false;
+            }
+            quotes.splice(at, 1);
+            chips.paint();
+            persistQuotes();
+            return true;
         },
         ask(draft: AskDraft): Promise<AskSessionResult> {
             return askChain.ask(draft);
