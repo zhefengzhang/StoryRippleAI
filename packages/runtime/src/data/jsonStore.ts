@@ -2,12 +2,16 @@
  *  使用时机：投影层与用例都经这一件取数；md 载体的种类走只读文本（`readText`），不校形状。
  *  限制：读失败＝抛错带路径与 schema 问题清单（界面显性报错·禁静默）；这里不写盘（写盘归写回管道）；
  *        解析结果按「绝对路径＋mtime＋size」进有界 LRU（§十七 5：换盘即换键·不需要手工失效），
- *        缓存里的对象只给读侧用（投影不改它）；写回口一律走 `readKindRaw`＝不缓存、每次现读件里原物。 */
+ *        缓存里的对象只给读侧用（投影不改它）；写回口一律走 `readKindRaw`＝不缓存、每次现读件里原物。
+ *        读入口对「JSON 解析失败」等 120 ms 重读重试一次（扫盘 watcher 可能在大件写一半时读到半截件·§4 B）。 */
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { hasDataFileSchema, schemaOfDataFile, type DataFileValue, type JsonDataFileKind } from '@contracts';
 import { BoundedLru, createLogger, type Logger } from '@runtime/core';
 import { detectJsonStyle, type JsonStyle, type ProjectHandle } from '@runtime/infra';
+
+/** 解析失败后重读重试的等待（毫秒）：大件写到一半被读到·几毫秒后那份件就是好的。 */
+const parseRetryDelayMs = 120;
 
 /** 数据件不合契约时报的错：带项目内相对路径与 schema 问题清单（界面显性报错·禁静默）。 */
 export class DataContractError extends Error {
@@ -78,8 +82,7 @@ export class JsonDataStore {
     }
 
     public async readJson(absPath: string): Promise<unknown> {
-        const text = await this._readText(absPath);
-        return this._parse(this._handle.relOf(absPath), text);
+        return (await this._readParsed(absPath)).raw;
     }
 
     /** 缓存读数（给 `readKind` 用·只读侧）。 */
@@ -96,6 +99,28 @@ export class JsonDataStore {
         return await readFile(absPath, 'utf8');
     }
 
+    /** 读盘＋解析：解析失败时等 120 ms **重读文件**再解析一次·仍失败才抛（watcher 在写一半时读到半截件的场景）。
+     *  使用时机：所有需拿件里原物的读口都经这一条（`readJson`／`readKind`／`readKindRaw`／`readBoth`）。
+     *  限制：只重试「JSON 解析失败」这一种——契约不合是数据真错、重试没意义（`_validated` 在调用侧、不在这里重试）；
+     *        重试必须重读文件文本（同一份半截文本再 `JSON.parse` 一遍必然还失败）；
+     *        等待走 `setTimeout` 不阻塞事件循环（同步睡会卡死整个 Node 进程）。 */
+    private async _readParsed(absPath: string): Promise<{ text: string; raw: unknown }> {
+        const relPath = this._handle.relOf(absPath);
+        const text = await this._readText(absPath);
+        try {
+            return { text, raw: this._parse(relPath, text) };
+        } catch (error) {
+            if (!(error instanceof DataContractError)) {
+                throw error;
+            }
+            this._logger.warn('JSON 解析失败·重读重试一次', { path: relPath, delayMs: parseRetryDelayMs });
+            await new Promise((resolve) => setTimeout(resolve, parseRetryDelayMs));
+            const again = await this._readText(absPath);
+            return { text: again, raw: this._parse(relPath, again) };
+        }
+    }
+
+    /** 只做 `JSON.parse`：同步纯函数·不含等待、不重读（重试归上层的 `_readParsed`）。 */
     private _parse(relPath: string, text: string): unknown {
         try {
             const parsed: unknown = JSON.parse(text);
@@ -180,8 +205,7 @@ export class JsonDataStore {
         if (hit !== undefined) {
             return { absPath, relPath, raw: hit.raw, parsed: hit.parsed, style: hit.style };
         }
-        const text = await this._readText(absPath);
-        const raw = this._parse(relPath, text);
+        const { text, raw } = await this._readParsed(absPath);
         const parsed = this._validated(kind, relPath, raw);
         const style = detectJsonStyle(text);
         this._cache.set(key, { raw, parsed, style, bytes: Buffer.byteLength(text) });
@@ -193,8 +217,7 @@ export class JsonDataStore {
         this._requireKind(kind);
         const absPath = this._handle.dataFileOf(kind, chapter);
         const relPath = this._handle.relOf(absPath);
-        const text = await this._readText(absPath);
-        const raw = this._parse(relPath, text);
+        const { text, raw } = await this._readParsed(absPath);
         const parsed = this._validated(kind, relPath, raw);
         return { absPath, relPath, raw, parsed, style: detectJsonStyle(text) };
     }
