@@ -34,12 +34,12 @@ export async function writeFactDoc(ctx: ServerContext, request: FactDocWriteRequ
     if (!isStoryGraphPath(request.path)) {
         throw new ClientRequestError(
             403,
-            `按条改只开给试点目录（实验/storygraph-试点/）：${request.path}——其余档走各自的写回口`
+            `这一份不在可改范围：按条改只开给世界观与事实档：${request.path}——其余档走各自的写回口`
         );
     }
     const { text, raw } = readParts(ctx, request.path);
     if ((raw as { docType?: unknown }).docType !== 'fact') {
-        throw new ClientRequestError(400, `按条改只开给事实档（docType: 'fact'）：${request.path}`);
+        throw new ClientRequestError(400, `这一份不是能按条改的档：${request.path}`);
     }
     const nowHash = digest(text);
     const forced = guardRev(`这一份档（${request.path}）`, request.rev, nowHash, request.force);

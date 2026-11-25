@@ -238,6 +238,21 @@ const templateFiles: readonly { rel: string; value: Record<string, unknown> }[] 
             updatedAt: '',
         },
     },
+    {
+        rel: '世界观.json',
+        value: {
+            [guideKey]:
+                '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
+            schemaVersion: 1,
+            docType: 'fact',
+            id: '世界观',
+            type: 'ruleset',
+            name: '世界观',
+            note: '机制公理层：facts 一条一节·key 带节号。',
+            facts: [],
+            openQuestions: [],
+        },
+    },
 ];
 
 function renderProjectFile(rootAbs: string): string {

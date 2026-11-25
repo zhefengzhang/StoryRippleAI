@@ -117,7 +117,7 @@ export function createPrefsPanel(): PanelModule {
                     host.append(
                         Object.assign(document.createElement('div'), {
                             className: 'empty',
-                            textContent: '没有读到章节创作偏好——`章节创作偏好.json` 不在位或为空',
+                            textContent: '还没有读到偏好档（这一档不在位，或是空的）',
                         })
                     );
                     return;

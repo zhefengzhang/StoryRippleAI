@@ -185,7 +185,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
             } else if (card.carrier === 'json' && card.fields !== null) {
                 /* 旧 `assetDocSchema` 那 122 份还没转成 v2 契约形状：不造兼容层（md 退役后它们本来就不上屏），
                  * 只给一句说明，不再把整份 JSON 摊在屏上。 */
-                md.append(div('empty', '这份档还不是 StoryGraph 契约形状（旧 sections／blocks），暂不渲染。'));
+                md.append(div('empty', '这份档还是旧写法，逐条看不了。'));
             } else {
                 renderMarkdown(md, text);
             }

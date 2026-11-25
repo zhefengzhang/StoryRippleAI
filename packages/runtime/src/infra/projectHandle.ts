@@ -44,6 +44,8 @@ export interface ProjectHandle {
     dataDirAbs(entry: DataFileEntry): string;
     /** 当前书在项目里的目录（`.`＝项目根本身·单书期就是这一种；可以是项目外的绝对路径）。 */
     bookDir(): string;
+    /** 当前书目录的绝对路径（书建在库外时就是那个绝对目录）：书级单件（如 `世界观.json`）按这一处解析。 */
+    bookDirAbs(): string;
     /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。 */
     useBook(dir: string): void;
 }
@@ -154,6 +156,7 @@ export function openProject(rootArg: string): ProjectHandle {
         },
         dataDirAbs,
         bookDir: (): string => bookRel,
+        bookDirAbs: (): string => bookAbsRoot,
         useBook: (dir: string): void => {
             const clean = dir.trim();
             if (clean === '') {

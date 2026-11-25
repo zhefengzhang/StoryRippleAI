@@ -42,13 +42,26 @@ export const storyGraphRoots: readonly StoryGraphRoot[] = [
  *  它不在 `storyGraphRoots` 里：那两棵还管资产清单与世界观名单，这一棵只喂图。 */
 const characterRootRel = '资产库/角色库/已入文';
 
+/** 世界观那一屏读的档名（负责人 2026-11-26 定：读**当前书目录**下的这一份·不再读试点目录）。 */
+export const worldFileName = '世界观.json';
+
+/** 这一份是不是某本书的世界观档：按档名认（路径可以是项目内相对写法，也可以是书建在库外时的绝对写法）。 */
+export function isWorldDocPath(rel: string): boolean {
+    const posix = rel
+        .split(/[\\/]+/)
+        .filter(Boolean)
+        .join('/')
+        .replace(/^[./]+/, '');
+    return posix === worldFileName || posix.endsWith(`/${worldFileName}`);
+}
+
 /** 试点目录的绝对前缀（`GET /api/asset` 的读范围判据·与 `资产库/` 并列）。 */
 export function isStoryGraphPath(rel: string): boolean {
     const posix = rel
         .split('\\')
         .join('/')
         .replace(/^[./]+/, '');
-    return posix.startsWith(`${pilotRoot}/`);
+    return posix.startsWith(`${pilotRoot}/`) || isWorldDocPath(posix);
 }
 
 function handleRel(abs: string, rootAbs: string): string {
@@ -213,42 +226,32 @@ function isRulesDoc(abs: string): boolean {
     }
 }
 
-/** 规则层那几份（世界观）——文库屏“世界观”那一类要列它们。返回相对路径与标题行。 */
+/** 世界观那一屏的清单＝**当前书目录**下的 `世界观.json`（负责人 2026-11-26 定：一本书一份·不读试点）。
+ *  这一份不在位＝回空表（屏上显「世界观还没有条目」·不是报错）。 */
 export function listStoryGraphRules(
     handle: ProjectHandle
 ): { path: string; title: string; heads: { line: number; title: string }[]; size: number; mtimeMs: number }[] {
-    const out: {
-        path: string;
-        title: string;
-        heads: { line: number; title: string }[];
-        size: number;
-        mtimeMs: number;
-    }[] = [];
-    for (const root of storyGraphRoots) {
-        const dirAbs = path.join(handle.rootAbs, root.rel);
-        for (const abs of filesOf(dirAbs)) {
-            if (!isRulesDoc(abs)) {
-                continue;
-            }
-            let stat;
-            try {
-                stat = statSync(abs);
-            } catch {
-                continue;
-            }
-            const base = path.basename(abs);
-            out.push({
-                path: handleRel(abs, handle.rootAbs),
-                title: base.slice(0, -'.json'.length),
-                /* 标题行＝那份档的 `facts[].key`（世界观档的 key 就是节号：`§2`、`§4.1-3`）：
-                 * 屏上那一条条的“条目 N”与点开后的定位都读它。行号用下标（JSON 没有行号）。 */
-                heads: headsOfRules(abs, base),
-                size: stat.size,
-                mtimeMs: Math.trunc(stat.mtimeMs),
-            });
-        }
+    const abs = path.join(handle.bookDirAbs(), worldFileName);
+    let stat;
+    try {
+        stat = statSync(abs);
+    } catch {
+        return [];
     }
-    return out;
+    if (!stat.isFile() || !isRulesDoc(abs)) {
+        return [];
+    }
+    return [
+        {
+            path: handle.relOf(abs),
+            title: worldFileName.slice(0, -'.json'.length),
+            /* 标题行＝那份档的 `facts[].key`（世界观档的 key 就是节号：`§2`、`§4.1-3`）：
+             * 屏上那一条条的“条目 N”与点开后的定位都读它。行号用下标（JSON 没有行号）。 */
+            heads: headsOfRules(abs, worldFileName),
+            size: stat.size,
+            mtimeMs: Math.trunc(stat.mtimeMs),
+        },
+    ];
 }
 
 /** 一份规则档的“标题行”：`facts[].key` ＋ `openQuestions`（JSON 没有行号，用下标当坐标）。 */

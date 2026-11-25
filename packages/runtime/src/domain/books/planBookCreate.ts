@@ -65,8 +65,9 @@ export function bookSlug(title: string, at: string): string {
     return flat === '' ? `book-${at}` : flat;
 }
 
-/** 首章六件的形状（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）：
- *  剧情／骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）。 */
+/** 首章六件加本书世界观（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）：
+ *  剧情／骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）
+ *  ＋世界观（`世界观.json`·一本书一份·机制公理层·空 `facts` 起步）。 */
 function firstChapterSeeds(
     dir: string,
     flowTemplate: readonly FlowStep[],
@@ -136,6 +137,21 @@ function firstChapterSeeds(
                 chapter: firstChapter,
                 rows: [],
                 updatedAt: at,
+            },
+        },
+        {
+            relPath: `${dir}/世界观.json`,
+            value: {
+                [guideKey]:
+                    '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
+                schemaVersion: 1,
+                docType: 'fact',
+                id: '世界观',
+                type: 'ruleset',
+                name: '世界观',
+                note: '机制公理层：facts 一条一节·key 带节号。',
+                facts: [],
+                openQuestions: [],
             },
         },
     ];

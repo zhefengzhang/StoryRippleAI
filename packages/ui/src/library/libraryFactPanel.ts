@@ -33,7 +33,7 @@ export async function paintFactPanel(host: HTMLElement, deps: FactPanelDeps): Pr
         return;
     }
     if (doc === null) {
-        deps.onError('这一份还不是 StoryGraph 契约形状，暂不逐条渲染');
+        deps.onError('这一份还不是结构化档，逐条看不了');
         return;
     }
     const current = doc;

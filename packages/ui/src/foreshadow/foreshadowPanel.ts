@@ -103,13 +103,11 @@ export function createForeshadowPanel(): PanelModule {
                     });
                     const what =
                         input.op === 'status'
-                            ? `→ ${stateLabels[input.state]}（写回本章伏笔件 json）`
+                            ? `→ ${stateLabels[input.state]}（已记进这一章的伏笔账）`
                             : input.op === 'text'
-                              ? '条目已写回（改前已备份）'
-                              : '已从本章伏笔件里删掉（改前已备份·事件已登记）';
-                    ctx.notify(
-                        `${chapter} ${row.id} ${what}${result.backupRel === '' ? '' : `·备份 ${result.backupRel}`}`
-                    );
+                              ? '条目已改好'
+                              : '已从这一章的伏笔账里删掉';
+                    ctx.notify(`${chapter} ${row.id} ${what}${result.backupRel === '' ? '' : '·改前留了底'}`);
                     await load(true);
                 } catch (error) {
                     handleWriteFailure(error, {
@@ -148,7 +146,7 @@ export function createForeshadowPanel(): PanelModule {
                 if (button.dataset.c2 !== '1') {
                     button.dataset.c2 = '1';
                     button.textContent = '确认删?';
-                    ctx.notify('删除要二次确认：写前备份·事件已登记·可撤销', 'warn');
+                    ctx.notify('删除要再点一次确认：删前会留一份底，可以撤销', 'warn');
                     return;
                 }
                 void submit(row, { op: 'delete' }, false);
@@ -165,15 +163,14 @@ export function createForeshadowPanel(): PanelModule {
                 block.append(head, el('div', 'q', row.content), el('div', 'c', row.progress));
                 const acts = el('div', 'acts');
                 const flipBtn = actButton('翻状态', 'act');
-                flipBtn.title =
-                    '按 未回收→推进→已回收 轮转这一条的状态（只改件里的 `state` 字段·「当前进度」的说明文字不动）';
+                flipBtn.title = '按 未回收→推进→已回收 轮转这一条的状态（只换状态·「当前进度」里的说明文字不动）';
                 flipBtn.onclick = () => void submit(row, { op: 'status', state: flipNext(row.state) }, false);
                 const editBtn = actButton('改条目', 'act');
                 editBtn.title = '就地改这一条的内容（Enter／Ctrl+Enter 保存·Esc 取消）';
                 // 旧 `flipSave` 换的是 `onclick`：这一行的开框与保存共用一个把手，赋值才换得掉。
                 editBtn.onclick = () => startEdit(row, card, editBtn);
                 const delBtn = actButton('删除', 'act dan');
-                delBtn.title = '删掉这一条（二次确认·写前备份）';
+                delBtn.title = '删掉这一条（再点一次确认·删前留底）';
                 delBtn.onclick = () => armDelete(delBtn, row);
                 acts.append(flipBtn, editBtn, delBtn);
                 card.append(block, acts);
@@ -226,9 +223,7 @@ export function createForeshadowPanel(): PanelModule {
                 closeInlineEdit();
                 scroll.replaceChildren();
                 if (slice.rows.length === 0) {
-                    scroll.append(
-                        el('div', 'empty', '这一章的伏笔件里没有条目（`rows` 为空·条目由剧情总监落，状态在这一屏翻）')
-                    );
+                    scroll.append(el('div', 'empty', '这一章的伏笔账还是空的：条目由剧情总监落，状态在这一屏翻。'));
                     return;
                 }
                 for (const row of slice.rows) {
@@ -273,13 +268,11 @@ export function createForeshadowPanel(): PanelModule {
                     slice = null;
                     sliceChapter = want;
                     lastError = message;
-                    // 缺件单独说人话（服务端仍回 404·不改写回协议）：一章一份的件不在位＝这一章还没开过伏笔账，
-                    // 不是读链坏了。建书会种首章那一份，其余章照模板补（`init-project` 与 `planBookCreate` 同一形状）。
+                    // 缺件单独说人话（服务端仍回 404·不改写回协议）：这一章还没开过账，不是读链坏了。
+                    // 屏上只给中文状态，不把登记名与盘上路径顶到负责人面前。
                     if (message.includes('数据件不存在')) {
-                        showFailure(
-                            `${want} 还没有伏笔件（建书会种「第N章伏笔.json」·别的章照那份模板补一份就进读链）`
-                        );
-                        ctx.notify(`${want} 还没有伏笔件：${message}`, 'warn');
+                        showFailure(`${want} 还没有伏笔账（建新书会自动起一份·已有的章先把这一章的账立起来）`);
+                        ctx.notify(`${want} 还没有伏笔账`, 'warn');
                     } else {
                         showFailure(message);
                         ctx.notify(message, 'error');

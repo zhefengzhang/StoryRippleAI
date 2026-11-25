@@ -29,11 +29,12 @@ const rulesOrder: readonly string[] = [
     '规则索引速查表.md',
 ];
 
-/** 组标题：旧 `library()` 给规则库的是短名（去掉「仙管所写作」前缀与 `.md`），标准库是文件名去 `.md`，世界观是整条路径。 */
+/** 组标题：旧 `library()` 给规则库的是短名（去掉「仙管所写作」前缀与 `.md`），标准库是文件名去 `.md`。
+ *  世界观不再显盘上路径（负责人 2026-11-26 定：界面上不给用户看实现相关的内容）·只显「世界观」。 */
 function panelLabel(row: LibraryRow, panelId: string): string {
     const base = row.path.split('/').pop() ?? row.path;
     if (panelId === 'world') {
-        return row.path;
+        return '世界观';
     }
     if (panelId === 'rules') {
         return base.replace(/^仙管所写作/, '').replace(/\.md$/, '');
@@ -167,13 +168,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         if (rows.length === 0) {
             // 世界观只读 JSON 那一棵（md 不在读链·§5 第 10 条）：空态说清读的是哪里，不再写「没有对得上的 md」。
             cols.append(
-                el(
-                    'div',
-                    'empty',
-                    panelId === 'world'
-                        ? '世界观还没有条目（这一屏读的是 `实验/storygraph-试点/facts/` 里的 JSON 档·那一棵里现在没有世界观档）'
-                        : `这一屏没有对得上的条目（${panelTitle}）`
-                )
+                el('div', 'empty', panelId === 'world' ? '世界观还没有条目' : `这一屏还没有条目（${panelTitle}）`)
             );
         }
         // 屏头读数＝旧 `00-core.js:204-206`：world／standards＝「条目 N」（标题行数）·rules＝「本体 N」（份数）。
