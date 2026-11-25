@@ -273,8 +273,17 @@ export function createForeshadowPanel(): PanelModule {
                     slice = null;
                     sliceChapter = want;
                     lastError = message;
-                    showFailure(message);
-                    ctx.notify(message, 'error');
+                    // 缺件单独说人话（服务端仍回 404·不改写回协议）：一章一份的件不在位＝这一章还没开过伏笔账，
+                    // 不是读链坏了。建书会种首章那一份，其余章照模板补（`init-project` 与 `planBookCreate` 同一形状）。
+                    if (message.includes('数据件不存在')) {
+                        showFailure(
+                            `${want} 还没有伏笔件（建书会种「第N章伏笔.json」·别的章照那份模板补一份就进读链）`
+                        );
+                        ctx.notify(`${want} 还没有伏笔件：${message}`, 'warn');
+                    } else {
+                        showFailure(message);
+                        ctx.notify(message, 'error');
+                    }
                 } finally {
                     if (seq === loadSeq) {
                         loading = false;

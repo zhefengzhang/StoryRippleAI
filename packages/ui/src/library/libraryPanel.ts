@@ -1,4 +1,6 @@
 /** 世界观／规则库／标准库＝同一份读器的三个筛子（旧平台顶栏「创作事实」里那三个入口共用 `drawLibrary`）。
+ *  现在只登记世界观那一屏：规则库与标准库整类停用（§5 第 11 条·不登记在 `ui/src/register.ts`·读链开关在契约 `libraryOpenKinds`）。
+ *  世界观这一屏读的是 JSON 那一棵（`实验/storygraph-试点/facts/`）：md 一律退出读链（§5 第 10 条·文案不再说 md）。
  *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:2-45`：`#body` 里一个 `.cols`，
  *  每份 md 一个 `.panel`：组标题 `.panel h3` ＋ 每个标题行一条 `.kv`（`:行号` ＋ 标题 ＋ 悬停的 ✎／🗑）。
  *  组标题按旧 ink 层（`99b-layer.js:4801-4810`）收路径：只剩路径的标题整条收起（世界观那一屏），带路径 chip 的只摘 chip（规则库）。
@@ -163,7 +165,16 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             cols.append(more);
         }
         if (rows.length === 0) {
-            cols.append(el('div', 'empty', `这一屏没有对得上的 md（${panelTitle}）`));
+            // 世界观只读 JSON 那一棵（md 不在读链·§5 第 10 条）：空态说清读的是哪里，不再写「没有对得上的 md」。
+            cols.append(
+                el(
+                    'div',
+                    'empty',
+                    panelId === 'world'
+                        ? '世界观还没有条目（这一屏读的是 `实验/storygraph-试点/facts/` 里的 JSON 档·那一棵里现在没有世界观档）'
+                        : `这一屏没有对得上的条目（${panelTitle}）`
+                )
+            );
         }
         // 屏头读数＝旧 `00-core.js:204-206`：world／standards＝「条目 N」（标题行数）·rules＝「本体 N」（份数）。
         const stat = ctx?.statHost() ?? null;

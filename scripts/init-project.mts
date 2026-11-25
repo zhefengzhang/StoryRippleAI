@@ -1,10 +1,12 @@
-/** 生成小说项目根的 `项目.json`（§8.5）＝平台对该项目的唯一登记。
+/** 生成小说项目根的 `项目.json`（§8.5）＝平台对该项目的唯一登记，顺手落两份**空模板件**（偏好与本章伏笔账）。
  *  使用时机：`node scripts/init-project.mts --project <小说项目根> [--force]`；缺登记件时服务端报错也指向这一条命令。
  *  限制：登记行照旧仓真源落（`tools/platform_data.py` 的 REGISTRY 与 `可视化/数据登记.md`）——种类名走本仓 camelCase，
- *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；已存在＝不动（除非 `--force`）；
- *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写一个新建件（两空格缩进＋LF）。 */
+ *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；登记件已存在＝不动（除非 `--force`）；
+ *        模板件只补缺的（已存在一律不动·不覆盖负责人写过的东西）——缺 `章节创作偏好.json`／`第1章伏笔.json`
+ *        就是那一屏直接 404（负责人 2026-11-26 定：建初始工程时用模板把这两份 json 落出来）；
+ *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写新建件（两空格缩进＋末尾换行＋LF）。 */
 import { existsSync } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 interface DataFileRow {
@@ -206,6 +208,38 @@ function flagValue(name: string): string | null {
     return inline === undefined ? null : inline.slice(name.length + 1);
 }
 
+/** 件开头的 `_guide` 键名（键名不是标识符·走计算键·命名闸门只管标识符·与 `planBookCreate` 里首章六件同一写法）。 */
+const guideKey = '_guide';
+
+/** 建初始工程时要落的空模板件（只补缺的）：这两份不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
+ *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
+ *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章六件）：
+ *  这里落的是**项目根**那一份（没有书时章件就在项目根的 `章节创作/` 下·单书期口径）。
+ *  两处形状同一份·改一处记得改另一处（脚本解析不了 `@runtime`／`@contracts` 别名·没法拉成一份）。 */
+const templateFiles: readonly { rel: string; value: Record<string, unknown> }[] = [
+    {
+        rel: '章节创作偏好.json',
+        value: {
+            schemaVersion: 1,
+            file: '章节创作偏好.json',
+            role: '负责人的口味与判定（只写他说的·推断的标「推断·待实」）',
+            owner: '负责人',
+            sections: [],
+        },
+    },
+    {
+        rel: '章节创作/第1章伏笔.json',
+        value: {
+            [guideKey]:
+                '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
+            schemaVersion: 1,
+            chapter: '第1章',
+            rows: [],
+            updatedAt: '',
+        },
+    },
+];
+
 function renderProjectFile(rootAbs: string): string {
     const name = path.basename(rootAbs);
     const body = {
@@ -242,7 +276,37 @@ function renderProjectFile(rootAbs: string): string {
     return `${JSON.stringify(body, null, 2)}\n`;
 }
 
-function main(): void {
+/** 写登记件（已存在且不 `--force`＝不动）·回「这次写没写」。写也要原子（D-31）：半截的 `项目.json`
+ *  会让下一次启动读不动登记（写坏的只能手删）。这里不拉 `runtime` 的 `atomicWriteLf`：脚本跑在仓外，
+ *  解析不了 `@runtime`／`@contracts` 工作区别名，所以同一口径在脚本里写一份最小版（同名临时件＋rename）。 */
+async function writeRegistryFile(target: string, rootAbs: string, force: boolean): Promise<boolean> {
+    if (existsSync(target) && !force) {
+        return false;
+    }
+    const temp = `${target}.tmp`;
+    await writeFile(temp, renderProjectFile(rootAbs), 'utf8');
+    await rename(temp, target);
+    return true;
+}
+
+/** 落空模板件（只补缺的·已存在一律不动）·回这次落了哪几份。写法与登记件同一口径。 */
+async function writeTemplates(rootAbs: string): Promise<string[]> {
+    const created: string[] = [];
+    for (const one of templateFiles) {
+        const targetAbs = path.join(rootAbs, one.rel);
+        if (existsSync(targetAbs)) {
+            continue;
+        }
+        await mkdir(path.dirname(targetAbs), { recursive: true });
+        const temp = `${targetAbs}.tmp`;
+        await writeFile(temp, `${JSON.stringify(one.value, null, 2)}\n`, 'utf8');
+        await rename(temp, targetAbs);
+        created.push(one.rel);
+    }
+    return created;
+}
+
+async function main(): Promise<void> {
     const projectArg = flagValue('--project');
     if (projectArg === null || projectArg.length === 0) {
         console.error('用法：node scripts/init-project.mts --project <小说项目根> [--force]');
@@ -256,28 +320,24 @@ function main(): void {
         return;
     }
     const target = path.join(rootAbs, '项目.json');
-    const force = process.argv.includes('--force');
-    if (existsSync(target) && !force) {
-        console.log(`已存在，不动：${target}（要重写请加 --force）`);
-        return;
+    const wrote = await writeRegistryFile(target, rootAbs, process.argv.includes('--force'));
+    if (wrote) {
+        console.log(`已生成：${target}`);
+        console.log(
+            `登记 ${dataFileRows.length} 行数据件（json ${dataFileRows.filter((row) => row.carrier === 'json').length} 行·md ${dataFileRows.filter((row) => row.carrier === 'md').length} 行）`
+        );
+    } else {
+        console.log(`登记件已在位，不动：${target}（要重写请加 --force）`);
     }
-    const text = renderProjectFile(rootAbs);
-    // 写登记件也要原子（D-31）：半截的 `项目.json` 会让下一次启动读不动登记（写坏的只能手删）。
-    // 这里不拉 `runtime` 的 `atomicWriteLf`：脚本跑在仓外，解析不了 `@runtime`／`@contracts` 工作区别名，
-    // 所以同一口径在脚本里写一份最小版（同名临时件＋rename）。
-    const temp = `${target}.tmp`;
-    void writeFile(temp, text, 'utf8')
-        .then(() => rename(temp, target))
-        .then(() => {
-            console.log(`已生成：${target}`);
-            console.log(
-                `登记 ${dataFileRows.length} 行数据件（json ${dataFileRows.filter((row) => row.carrier === 'json').length} 行·md ${dataFileRows.filter((row) => row.carrier === 'md').length} 行）`
-            );
-        })
-        .catch((error: unknown) => {
-            console.error(`生成失败：${String(error)}`);
-            process.exitCode = 1;
-        });
+    const created = await writeTemplates(rootAbs);
+    console.log(
+        created.length === 0
+            ? `模板件都在位（只补缺的·已存在不动）：${templateFiles.map((one) => one.rel).join('、')}`
+            : `已落模板件：${created.join('、')}`
+    );
 }
 
-main();
+void main().catch((error: unknown) => {
+    console.error(`生成失败：${String(error)}`);
+    process.exitCode = 1;
+});
