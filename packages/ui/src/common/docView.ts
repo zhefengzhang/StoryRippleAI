@@ -28,6 +28,8 @@ export interface ViewOpts {
     onRowOp?: (list: FactDocRowList, index: number, op: 'edit' | 'delete') => void;
     /** 某一格「加一行」（不传就不渲染那一钮）。 */
     onAddRow?: (list: FactDocRowList) => void;
+    /** 不摆文档标题那一行与其下的别名行（卡名、种类、别名、首现已由外层卡头给——抽屉里再摆一遍就是重复）。 */
+    hideTitle?: boolean;
     /** 缺的节「补这一节」（不传就不渲染那一钮·只读场景只说「还没写」）。 */
     onAddSection?: (key: string) => void;
 }
@@ -153,8 +155,10 @@ function appendProse(host: HTMLElement, cursor: LineCursor, text: string): void 
 export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts): void {
     ensureMd(host);
     const cursor = createLineCursor(opts?.startLine ?? 1);
-    appendTitle(host, cursor, doc);
-    if (doc.aliases.length > 0) {
+    if (opts?.hideTitle !== true) {
+        appendTitle(host, cursor, doc);
+    }
+    if (opts?.hideTitle !== true && doc.aliases.length > 0) {
         const aliases = el('p', '');
         aliases.dataset.line = String(cursor.take());
         aliases.style.fontSize = 'var(--fs2)';
