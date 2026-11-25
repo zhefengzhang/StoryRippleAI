@@ -37,6 +37,44 @@
     "dir": {
       "default": "",
       "type": "string"
+    },
+    "pickKind": {
+      "default": "folder",
+      "type": "string",
+      "enum": [
+        "folder",
+        "file"
+      ]
+    },
+    "creationMode": {
+      "default": "original",
+      "type": "string",
+      "enum": [
+        "original",
+        "derivative"
+      ]
+    },
+    "benchmarks": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "path"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -45,7 +83,10 @@
     "id",
     "rev",
     "force",
-    "dir"
+    "dir",
+    "pickKind",
+    "creationMode",
+    "benchmarks"
   ],
   "additionalProperties": false
 }

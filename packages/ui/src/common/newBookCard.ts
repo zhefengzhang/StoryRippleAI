@@ -17,6 +17,7 @@ import {
     nbInk,
 } from '@ui/common/newBookForm';
 import { createDirRow } from '@ui/common/newBookDirRow';
+import { createBookFactsRow } from '@ui/common/newBookFactsRow';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NewBookDeps {
@@ -127,6 +128,10 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const genreRow = fieldRow('分类', false);
     genreRow.append(genreChips);
     right.append(genreRow);
+
+    // 创作模式（原创／二创）与对标书籍（书名＋本机那份书档）：选中的值随建书那笔送出，服务端写进 `项目.json`。
+    const facts = createBookFactsRow({ notify: (m, l) => deps.notify(m, l) });
+    right.append(facts.modeRow, facts.bookRow);
 
     const tagRow = el('div', 'nbk-f');
     const tagLabel = document.createElement('span');
@@ -270,6 +275,12 @@ export function openNewBookCard(deps: NewBookDeps): void {
             document.getElementById('nbk-author')?.focus();
             return;
         }
+        const factsProblem = facts.problem();
+        if (factsProblem !== '') {
+            err.textContent = factsProblem;
+            return;
+        }
+        const factsValue = facts.value();
         err.textContent = '';
         const meta = {
             author,
@@ -286,7 +297,15 @@ export function openNewBookCard(deps: NewBookDeps): void {
         try {
             const rev = await deps.revOf();
             const dir = dirRow.input.value.trim();
-            const result = await requestApi('POST /api/book', { op: 'create', title: name, meta, rev, dir });
+            const result = await requestApi('POST /api/book', {
+                op: 'create',
+                title: name,
+                meta,
+                rev,
+                dir,
+                creationMode: factsValue.creationMode,
+                benchmarks: factsValue.benchmarks,
+            });
             close();
             deps.onCreated(result.created);
             deps.notify(

@@ -20,19 +20,33 @@ export interface FolderPickResult {
 
 /** Windows 下的弹窗脚本：WinForms 的 `FolderBrowserDialog`（新版壳·带「新建文件夹」钮）。
  *  结果写进一个临时文件而不是 stdout——Windows 控制台编码会把中文路径打乱。 */
-const windowsScript = (startAbs: string, outFile: string, title: string): string => {
+const windowsScript = (startAbs: string, outFile: string, title: string, files: boolean): string => {
     const q = (text: string): string => `'${text.replace(/'/g, "''")}'`;
+    const dialog = files
+        ? [
+              '$dlg = New-Object System.Windows.Forms.OpenFileDialog',
+              `$dlg.Title = ${q(title)}`,
+              `$dlg.Filter = ${q('书档（txt／epub／pdf／mobi／doc／docx）|*.txt;*.epub;*.pdf;*.mobi;*.doc;*.docx|所有文件(*.*)|*.*')}`,
+              '$dlg.CheckFileExists = $true',
+              `$start = ${q(startAbs)}`,
+              'if (Test-Path -LiteralPath $start) { $dlg.InitialDirectory = $start }',
+              "$sel = ''",
+              'if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $sel = $dlg.FileName }',
+          ]
+        : [
+              '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog',
+              `$dlg.Description = ${q(title)}`,
+              '$dlg.ShowNewFolderButton = $true',
+              `$start = ${q(startAbs)}`,
+              'if (Test-Path -LiteralPath $start) { $dlg.SelectedPath = $start }',
+              '$res = $dlg.ShowDialog()',
+              "$sel = ''",
+              'if ($res -eq [System.Windows.Forms.DialogResult]::OK) { $sel = $dlg.SelectedPath }',
+          ];
     return [
         "$ErrorActionPreference='Stop'",
         'Add-Type -AssemblyName System.Windows.Forms',
-        '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog',
-        `$dlg.Description = ${q(title)}`,
-        '$dlg.ShowNewFolderButton = $true',
-        `$start = ${q(startAbs)}`,
-        'if (Test-Path -LiteralPath $start) { $dlg.SelectedPath = $start }',
-        '$res = $dlg.ShowDialog()',
-        "$sel = ''",
-        'if ($res -eq [System.Windows.Forms.DialogResult]::OK) { $sel = $dlg.SelectedPath }',
+        ...dialog,
         `[System.IO.File]::WriteAllText(${q(outFile)}, $sel, (New-Object System.Text.UTF8Encoding($false)))`,
     ].join('; ');
 };
@@ -48,11 +62,11 @@ function runText(cmd: string, args: readonly string[]): Promise<{ code: number; 
 }
 
 /** Windows：PowerShell 弹系统文件夹窗（可新建文件夹）·结果从临时文件读回。 */
-async function pickOnWindows(startAbs: string, title: string): Promise<FolderPickResult> {
+async function pickOnWindows(startAbs: string, title: string, files: boolean): Promise<FolderPickResult> {
     const dir = mkdtempSync(path.join(tmpdir(), 'dsh-pick-'));
     const outFile = path.join(dir, 'picked.txt');
     try {
-        const script = windowsScript(startAbs, outFile, title);
+        const script = windowsScript(startAbs, outFile, title, files);
         const encoded = Buffer.from(script, 'utf16le').toString('base64');
         const { code } = await runText('powershell.exe', [
             '-NoProfile',
@@ -87,12 +101,18 @@ async function pickOnWindows(startAbs: string, title: string): Promise<FolderPic
 }
 
 /** Linux：zenity 优先·kdialog 次之（都没有就明确说没有·不装东西）。 */
-async function pickOnLinux(startAbs: string, title: string): Promise<FolderPickResult> {
-    const zenity = await runText('zenity', ['--file-selection', '--directory', `--title=${title}`]);
+async function pickOnLinux(startAbs: string, title: string, files: boolean): Promise<FolderPickResult> {
+    const zenityArgs = files
+        ? ['--file-selection', `--title=${title}`]
+        : ['--file-selection', '--directory', `--title=${title}`];
+    const zenity = await runText('zenity', zenityArgs);
     if (zenity.code === 0) {
         return { picked: true, absPath: zenity.out, error: '' };
     }
-    const kdialog = await runText('kdialog', ['--getexistingdirectory', startAbs, '--title', title]);
+    const kdialogArgs = files
+        ? ['--getopenfilename', startAbs, '--title', title]
+        : ['--getexistingdirectory', startAbs, '--title', title];
+    const kdialog = await runText('kdialog', kdialogArgs);
     if (kdialog.code === 0) {
         return { picked: true, absPath: kdialog.out, error: '' };
     }
@@ -103,17 +123,20 @@ async function pickOnLinux(startAbs: string, title: string): Promise<FolderPickR
     };
 }
 
-/** 弹一次系统文件夹选择窗·返回选中结果（取消＝`picked:false`·不是错误）。 */
+/** 弹一次系统选择窗（`kind: 'file'`＝选一份文件·默认选文件夹）·返回选中结果（取消＝`picked:false`·不是错误）。 */
 export async function pickFolderDialog(options: {
     readonly title: string;
     /** 窗口从哪儿打开（通常＝项目根）。 */
     readonly startAbs: string;
+    /** 选文件还是选文件夹（缺＝文件夹）。 */
+    readonly kind?: 'folder' | 'file';
 }): Promise<FolderPickResult> {
+    const files = options.kind === 'file';
     if (process.platform === 'win32') {
-        return await pickOnWindows(options.startAbs, options.title);
+        return await pickOnWindows(options.startAbs, options.title, files);
     }
     if (process.platform === 'linux') {
-        return await pickOnLinux(options.startAbs, options.title);
+        return await pickOnLinux(options.startAbs, options.title, files);
     }
     return {
         picked: false,

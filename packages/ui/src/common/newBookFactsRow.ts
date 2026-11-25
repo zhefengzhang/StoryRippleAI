@@ -1,0 +1,139 @@
+/** 建书卡片上多出来的两行＝**创作模式**（原创／二创）与**对标书籍**（书名＋本机那份书档）。
+ *  使用时机：`common/newBookCard.ts` 把这两行拼进右栏；建书那笔把选中的值带给服务端，
+ *            服务端写进 `项目.json` 的 `creationMode`／`benchmarks`（负责人 2026-11-26 定）。
+ *  口径：路径不让人手打——点「选文件…」走 `POST /api/book` 的 `op:'pick'`（带 `pickKind: 'file'`·
+ *        窗口在服务端弹·页面没有系统权限）；选了文件就把档名（去后缀）填进对标书名（可以改），路径留着；
+ *        取消＝当没选（不是失败）。
+ *  限制：选了「二创」却没给对标书籍＝这里拦一句（不让立出一条没有对标对象的二创）；
+ *        这一行只显示与回填，不判路径在不在盘上（服务端那条建书链判）。 */
+import { el } from '@ui/common/cells';
+import { requestApi } from '@ui/common/requestApi';
+
+export interface BookFacts {
+    creationMode: 'original' | 'derivative';
+    benchmarks: { title: string; path: string }[];
+}
+
+export interface BookFactsRow {
+    /** 创作模式那一行。 */
+    readonly modeRow: HTMLElement;
+    /** 对标书籍那一行。 */
+    readonly bookRow: HTMLElement;
+    /** 现在选的是什么（随建书那笔送出去）。 */
+    value(): BookFacts;
+    /** 没填好时的原因（空串＝可以提交）。 */
+    problem(): string;
+}
+
+/** 档名去掉后缀（`仙管所-对标.txt` → `仙管所-对标`）：填进对标书名那一格，人可以再改。 */
+function baseOf(picked: string): string {
+    const base = picked.split(/[\\/]/).pop() ?? picked;
+    return base.replace(/\.[^.]+$/, '');
+}
+
+export function createBookFactsRow(deps: {
+    notify(message: string, level?: 'info' | 'warn' | 'error'): void;
+}): BookFactsRow {
+    let mode: 'original' | 'derivative' = 'original';
+    let pickedPath = '';
+
+    const modeRow = el('div', 'nbk-f');
+    modeRow.append(el('span', null, '创作模式 '));
+    const seg = el('div', 'nbk-seg');
+    seg.id = 'nbk-mode';
+    modeRow.append(seg);
+
+    const bookRow = el('div', 'nbk-f');
+    bookRow.append(el('span', null, '对标书籍 '));
+    const input = document.createElement('input');
+    input.className = 'inl';
+    input.id = 'nbk-bm';
+    input.type = 'text';
+    input.maxLength = 60;
+    input.placeholder = '对标的那本书叫什么（二创才要填）';
+    input.autocomplete = 'off';
+    const fileBtn = document.createElement('button');
+    fileBtn.className = 'act stbtn';
+    fileBtn.type = 'button';
+    fileBtn.textContent = '选文件…';
+    fileBtn.id = 'nbk-bmpick';
+    fileBtn.title = '打开系统文件窗口，挑本机一份书档（不用手打路径）';
+    const where = el('em', 'nbk-count', '');
+    where.id = 'nbk-bmpath';
+    bookRow.append(input, fileBtn, where);
+
+    function paintMode(): void {
+        seg.replaceChildren(
+            ...(['original', 'derivative'] as const).map((key) => {
+                const on = mode === key;
+                const b = el('button', `nbk-sb${on ? ' on' : ''}`, key === 'original' ? '原创' : '二创');
+                b.setAttribute('type', 'button');
+                b.dataset.nbmode = key;
+                b.setAttribute('aria-pressed', String(on));
+                return b;
+            })
+        );
+    }
+
+    modeRow.addEventListener('click', (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+        const hit = target.closest<HTMLElement>('button[data-nbmode]');
+        if (hit === null) {
+            return;
+        }
+        mode = hit.dataset.nbmode === 'derivative' ? 'derivative' : 'original';
+        paintMode();
+    });
+
+    async function pickFile(): Promise<void> {
+        fileBtn.disabled = true;
+        const before = fileBtn.textContent;
+        fileBtn.textContent = '选择中…';
+        try {
+            const out = await requestApi('POST /api/book', { op: 'pick', pickKind: 'file' });
+            if (out.pickError !== '') {
+                deps.notify(out.pickError, 'warn');
+            }
+            if (out.picked !== '') {
+                pickedPath = out.picked;
+                if (input.value.trim() === '') {
+                    input.value = baseOf(pickedPath);
+                }
+                where.textContent = baseOf(pickedPath);
+                fileBtn.textContent = '重选…';
+            }
+        } catch (error) {
+            deps.notify(error instanceof Error ? error.message : String(error), 'warn');
+        } finally {
+            fileBtn.disabled = false;
+            if (fileBtn.textContent === '选择中…') {
+                fileBtn.textContent = before;
+            }
+        }
+    }
+
+    fileBtn.addEventListener('click', () => void pickFile());
+    paintMode();
+
+    function value(): BookFacts {
+        const title = input.value.trim();
+        const auto = pickedPath === '' ? '' : baseOf(pickedPath);
+        const name = title === '' ? auto : title;
+        return {
+            creationMode: mode,
+            benchmarks: name === '' ? [] : [{ title: name, path: pickedPath }],
+        };
+    }
+
+    function problem(): string {
+        if (mode === 'derivative' && value().benchmarks.length === 0) {
+            return '选了「二创」得说对标哪本书——填个书名，或挑本机那份书档';
+        }
+        return '';
+    }
+
+    return { modeRow, bookRow, value, problem };
+}
