@@ -42,6 +42,12 @@ export const storyGraphRoots: readonly StoryGraphRoot[] = [
  *  它不在 `storyGraphRoots` 里：那两棵还管资产清单与世界观名单，这一棵只喂图。 */
 const characterRootRel = '资产库/角色库/已入文';
 
+/** 五库的 `已入文` 那五棵＝v2 事实档（`docType:'fact'`）进图的根（模板件在 `候选`·不进图）。
+ *  准入只收已入文：`待入文` 是已设计未出场、`候选` 是外部素材与提案（§4 F 口径）。 */
+const assetFactRootRels: readonly string[] = (['角色库', '种族库', '组织库', '场景库', '道具库'] as const).map(
+    (lib) => `资产库/${lib}/已入文`
+);
+
 /** 世界观那一屏读的档名（负责人 2026-11-26 定：读**当前书目录**下的这一份·不再读试点目录）。 */
 export const worldFileName = '世界观.json';
 
@@ -55,13 +61,19 @@ export function isWorldDocPath(rel: string): boolean {
     return posix === worldFileName || posix.endsWith(`/${worldFileName}`);
 }
 
-/** 试点目录的绝对前缀（`GET /api/asset` 的读范围判据·与 `资产库/` 并列）。 */
+/** 试点目录的绝对前缀（`GET /api/asset` 的读范围判据·与 `资产库/` 并列）。
+ *  五库三区的 json 也算这一族（负责人 2026-11-26 定：资产档按 v2 事实档形状写·按条改走 `POST /api/factdoc`）：
+ *  卡面读侧不靠这一条（`readAssetCard` 本来就认 `资产库/` 前缀），这一条管的是按条改的闸门与文库单文读的分支。 */
 export function isStoryGraphPath(rel: string): boolean {
     const posix = rel
         .split('\\')
         .join('/')
         .replace(/^[./]+/, '');
-    return posix.startsWith(`${pilotRoot}/`) || isWorldDocPath(posix);
+    return (
+        posix.startsWith(`${pilotRoot}/`) ||
+        isWorldDocPath(posix) ||
+        (posix.startsWith('资产库/') && posix.endsWith('.json'))
+    );
 }
 
 function handleRel(abs: string, rootAbs: string): string {
@@ -149,8 +161,9 @@ export function listStoryGraphCharacters(rootAbs: string): LegacyEntityDoc[] {
     return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** 一次图查询要的三份输入：事实层＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
- *  都走这一份，别在壳里补第二份。形状不对的跳过：图不该因为一份歪档整片不出来。 */
+/** 一次图查询要的三份输入：事实层（试点＋五库已入文的 v2 档）＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
+ *  都走这一份，别在壳里补第二份。形状不对的跳过：图不该因为一份歪档整片不出来。
+ *  五库已入文里同一个 `id` 只认第一份（试点里已有的不重复收：同实体两份就是图上一对撞节点）。 */
 export function loadStoryGraphInputs(rootAbs: string): StoryGraphInputs {
     const facts: FactDoc[] = [];
     const chapters: ChapterDoc[] = [];
@@ -171,6 +184,25 @@ export function loadStoryGraphInputs(rootAbs: string): StoryGraphInputs {
             }
             const parsed = factDocSchema.safeParse(raw);
             if (parsed.success) {
+                facts.push(parsed.data);
+            }
+        }
+    }
+    const seenIds = new Set(facts.map((fact) => fact.id));
+    for (const rel of assetFactRootRels) {
+        for (const abs of filesOfTree(path.join(rootAbs, rel))) {
+            let raw: unknown;
+            try {
+                raw = JSON.parse(readFileSync(abs, 'utf8'));
+            } catch {
+                continue;
+            }
+            if (docTypeOf(raw) !== 'fact') {
+                continue;
+            }
+            const parsed = factDocSchema.safeParse(raw);
+            if (parsed.success && !seenIds.has(parsed.data.id)) {
+                seenIds.add(parsed.data.id);
                 facts.push(parsed.data);
             }
         }

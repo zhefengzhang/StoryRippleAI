@@ -71,8 +71,10 @@ export function bookSlug(title: string, at: string): string {
 
 /** 首章六件加本书世界观（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）：
  *  剧情／骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）
- *  ＋世界观（`世界观.json`·一本书一份·机制公理层·空 `facts` 起步）。 */
-function firstChapterSeeds(
+ *  ＋世界观（`世界观.json`·一本书一份·机制公理层·v2 事实档形状·字段齐全空着）。
+ *  建章走同一份 `chapterSeeds`（不另写一套·两处落盘同一把尺）。 */
+function chapterSeeds(
+    chapter: string,
     dir: string,
     flowTemplate: readonly FlowStep[],
     flowTemplateEight: readonly FlowEight[],
@@ -81,43 +83,43 @@ function firstChapterSeeds(
     const base = `${dir}/章节创作`;
     return [
         {
-            relPath: `${base}/${firstChapter}剧情.json`,
+            relPath: `${base}/${chapter}剧情.json`,
             value: {
                 [guideKey]: '本章剧情件：scenes/beats 与本章要点；写入方＝剧情总监。',
-                chapter: firstChapter,
+                chapter,
                 designState: true,
                 schemaVersion: 4,
                 scenes: [{ id: '1', label: '批1', name: '', time: '', beats: [] }],
             },
         },
         {
-            relPath: `${base}/${firstChapter}骨架.json`,
+            relPath: `${base}/${chapter}骨架.json`,
             value: {
                 [guideKey]: '本章骨架件：候选与选型；写入方＝剧情总监（候选）与负责人（选型）。',
                 schemaVersion: 1,
-                chapter: firstChapter,
+                chapter,
                 options: [],
                 choice: null,
                 batches: [],
             },
         },
         {
-            relPath: `${base}/${firstChapter}正文.json`,
+            relPath: `${base}/${chapter}正文.json`,
             value: {
                 [guideKey]: '本章正文件：paras 按文档顺序（pid／t／h）；写入方＝作家会话。',
                 schemaVersion: 1,
-                chapter: firstChapter,
+                chapter,
                 title: '',
                 paras: [],
                 stats: { chars: 0, paras: 0, dlg: 0, inner: 0 },
             },
         },
         {
-            relPath: `${base}/${firstChapter}状态.json`,
+            relPath: `${base}/${chapter}状态.json`,
             value: {
                 [guideKey]: '本章状态件：断点令牌 token 与落档读数；写入方＝剧情总监。',
                 schemaVersion: 1,
-                chapter: firstChapter,
+                chapter,
                 token: { beats: 0, delivered: 0, chars: 0, paras: 0 },
                 openItems: [],
                 review: [],
@@ -129,36 +131,53 @@ function firstChapterSeeds(
             },
         },
         {
-            relPath: `${base}/${firstChapter}流程.json`,
-            value: flowSeedValue(firstChapter, flowTemplate, flowTemplateEight, at),
+            relPath: `${base}/${chapter}流程.json`,
+            value: flowSeedValue(chapter, flowTemplate, flowTemplateEight, at),
         },
         {
-            relPath: `${base}/${firstChapter}伏笔.json`,
+            relPath: `${base}/${chapter}伏笔.json`,
             value: {
                 [guideKey]:
                     '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
                 schemaVersion: 1,
-                chapter: firstChapter,
+                chapter,
                 rows: [],
                 updatedAt: at,
             },
         },
-        {
-            relPath: `${dir}/世界观.json`,
-            value: {
-                [guideKey]:
-                    '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
-                schemaVersion: 1,
-                docType: 'fact',
-                id: '世界观',
-                type: 'ruleset',
-                name: '世界观',
-                note: '机制公理层：facts 一条一节·key 带节号。',
-                facts: [],
-                openQuestions: [],
-            },
-        },
     ];
+}
+
+/** 本书世界观种子（v2 事实档形状·字段齐全·值都空着·`_guide` 行是给创作侧看的写入方提示）。
+ *  字段照 `factDocSchema`：`voice`／`limits`／`knowledge` 三段文本·`appears`／`acts`／`cites` 进图的三族边·
+ *  `facts` 一条一节·`openQuestions` 未给保护区·缺了哪个字段屏上就没哪一格（负责人 2026-11-26：留空没事·字段要有）。 */
+function worldviewSeed(dir: string): BookSeed {
+    return {
+        relPath: `${dir}/世界观.json`,
+        value: {
+            [guideKey]:
+                '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
+            schemaVersion: 1,
+            docType: 'fact',
+            id: '世界观',
+            type: 'ruleset',
+            name: '世界观',
+            aliases: [],
+            firstChapter: '',
+            visibility: 'written',
+            appears: [],
+            acts: [],
+            cites: [],
+            facts: [],
+            openQuestions: [],
+            voice: '',
+            limits: '',
+            knowledge: '',
+            sourcePath: '',
+            sectionsCovered: [],
+            note: '机制公理层：facts 一条一节·key 带节号。',
+        },
+    };
 }
 
 /** 新章的流程件：九步与事务从模板拿（模板在盘上·代码不再写一份），状态一律回 `todo`、证据清空。
@@ -297,6 +316,51 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         slug,
         firstChapter,
         next: { ...input.current, cur: id, books: [...input.current.books, row] },
-        seeds: firstChapterSeeds(dir, input.flowTemplate ?? [], input.flowTemplateEight ?? [], input.at),
+        seeds: [
+            ...chapterSeeds(firstChapter, dir, input.flowTemplate ?? [], input.flowTemplateEight ?? [], input.at),
+            worldviewSeed(dir),
+        ],
+    };
+}
+
+/** 建一章（负责人 2026-11-26 定：不再走会话请求·页面点「＋ 新章」直接按常见新章流程落六件）。
+ *  章名自动排下一个号（`第N章`·从已有章号里数·不再默认造序章）；落盘与建书首章同一份 `chapterSeeds`。 */
+export interface ChapterCreatePlanInput {
+    /** 当前书的目录（相对项目根·或库外绝对路径）。 */
+    readonly dir: string;
+    /** 已有的章名清单（扫盘现算·用来数下一个号）。 */
+    readonly existing: readonly string[];
+    readonly flowTemplate?: readonly FlowStep[] | undefined;
+    readonly flowTemplateEight?: readonly FlowEight[] | undefined;
+    readonly at: string;
+}
+
+export interface ChapterCreatePlan {
+    readonly error: string;
+    readonly chapter: string;
+    readonly seeds: readonly BookSeed[];
+}
+
+/** 下一个章名：`第N章` 取现有最大 N＋1；没有编号章从 1 起。 */
+export function nextChapterName(existing: readonly string[]): string {
+    let max = 0;
+    for (const name of existing) {
+        const hit = /^第(\d+)章$/.exec(name.trim());
+        if (hit !== null) {
+            max = Math.max(max, Number(hit[1]));
+        }
+    }
+    return `第${max + 1}章`;
+}
+
+export function planChapterCreate(input: ChapterCreatePlanInput): ChapterCreatePlan {
+    const chapter = nextChapterName(input.existing);
+    if (input.existing.includes(chapter)) {
+        return { error: `这一章已经在盘上了（${chapter}）`, chapter: '', seeds: [] };
+    }
+    return {
+        error: '',
+        chapter,
+        seeds: chapterSeeds(chapter, input.dir, input.flowTemplate ?? [], input.flowTemplateEight ?? [], input.at),
     };
 }

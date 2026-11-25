@@ -8,7 +8,7 @@ import { contentHashSchema } from './ids';
 
 /** 请求种类＝旧 `REQ_KINDS`（`chap` 建章／`skel` 骨架候选／`choice` 选型决定／`design` 章设计／
  *  `beat` 拆拍／`para` 正文段／`world` 世界观口径／`asset` 资产候选）。 */
-export const sessReqKinds = ['chap', 'beat', 'para', 'world', 'asset', 'skel', 'choice', 'design'] as const;
+export const sessReqKinds = ['beat', 'para', 'world', 'asset', 'skel', 'choice', 'design'] as const;
 export type SessReqKind = (typeof sessReqKinds)[number];
 
 /** 请求状态＝旧口径四态：`sent` 已送出等回件／`manual` 转人工／`failed` 送出失败／`timeout` 等超时。 */

@@ -11,7 +11,7 @@
  *    ④ `Esc` 关面板并还原输入框原文（`@` 那套还原到触发前）；
  *    ⑤ 面板关掉之后键位全部回到原来的行为（`onKey` 一个都不认）。
  *  限制：`/` 选中的 skill 只进输入框上方那枚芯片，发出去时按旧口径拼成「引用 skill：/目录名（简名）· 原话」；
- *        七条快捷指令只把词写回输入框，不做页面动作（建书／建章的写回口不在这一栏·不假装能办）。 */
+ *        六条快捷指令只把词写回输入框，不做页面动作（建书的写回口不在这一栏·建章走章轨的「＋ 新章」直建·不假装能办）。 */
 
 import { createAtPicker, type AtPicker } from '@ui/shell/atPicker';
 import { createSkillChip, type SkillChip } from '@ui/shell/skillChip';

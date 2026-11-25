@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "chapter": {
+      "type": "string"
+    },
+    "seeded": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "forced": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "chapter",
+    "seeded",
+    "forced"
+  ],
+  "additionalProperties": false
+}

@@ -112,9 +112,17 @@ export function assetList(ctx: ServerContext, query: Record<string, string>): As
     };
 }
 
-/** 一份资产档的全文（点开才读·命中走有界 LRU·指纹不符就重读）。 */
+/** 一份资产档的全文（点开才读·命中走有界 LRU·指纹不符就重读）。
+ *  五库三区的 json 走这一条（带缓存与 `verifiedFields`）；只有试点目录那几棵走 `readStoryGraphCard`。 */
 export function assetCard(ctx: ServerContext, rel: string): AssetCardView {
-    if (isStoryGraphPath(rel)) {
+    if (
+        isStoryGraphPath(rel) &&
+        !rel
+            .split('\\')
+            .join('/')
+            .replace(/^[./]+/, '')
+            .startsWith('资产库/')
+    ) {
         return unwrapCard(readStoryGraphCard(ctx, rel));
     }
     const abs = absInsideRoot(ctx, rel);

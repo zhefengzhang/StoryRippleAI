@@ -119,8 +119,6 @@ async function collectFacts(ctx: ServerContext, items: readonly SessReqItem[]): 
 function presentOf(facts: SessReqFacts, item: SessReqItem): boolean | null {
     const chapter = chapterOf(item);
     switch (item.kind) {
-        case 'chap':
-            return chapter === '' ? null : facts.chapters.has(chapter);
         case 'design':
             return chapter === '' ? null : facts.designs.has(chapter);
         case 'skel':

@@ -2,13 +2,20 @@
  *  使用时机：台面屏的 `.winhead.desk-head` 里只放这一条（旧版台面没有 h2 标题）。
  *  口径：章的状态点四类＝设计态／已入档／已写正文／未落笔（旧 `cchip <st>`）；
  *        章名在条上只留号（序章＝「序」·其余去掉「第」「章」）；当前章加 `on` 并把条滚到中间；
- *        竖轮当横轮用（旧版同一处理·滚到头交回页面）。 */
+ *        竖轮当横轮用（旧版同一处理·滚到头交回页面）；
+ *        「＋ 新章」直建（`POST /api/chapter`·落章级六件·章名自动排下一个号）——旧「把建章请求交给创作会话」那条已删（负责人 2026-11-26 定）。 */
 import type { ChapterStatusRow } from '@contracts';
+import type { PanelModule } from '@ui/common/panelSlot';
+import { requestApi } from '@ui/common/requestApi';
 import { sortChapters } from '@ui/common/cells';
+
+/** 这一模块用的写回口（面板登记在 `deskPanel.ts`·这里声明给自己对账：谁写哪个口从登记表可读）。 */
+export const chapStripWrites: Pick<PanelModule, 'writes'> = { writes: ['POST /api/chapter'] };
 
 export interface ChapStripHandlers {
     pick(chapter: string): void;
-    newChapter(): void;
+    /** 旧「建章请求交给会话」那一格：已不再被调（建章走直建）·留着只为不动面板接线。 */
+    newChapter?: () => void;
 }
 
 /** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序照旧**：设计态优先→已入档→已写正文→未落笔。 */
@@ -58,7 +65,9 @@ export function createChapStrip(
                 return;
             }
             if (chip.id === 'd-newchap') {
-                handlers.newChapter();
+                if (chip instanceof HTMLButtonElement) {
+                    void createNextChapter(chip);
+                }
                 return;
             }
             const name = chip.dataset.ch ?? '';
@@ -85,6 +94,27 @@ export function createChapStrip(
         );
     }
 
+    /** 「＋ 新章」直建：落六件后把当前章切到新那一章（章轨与台面随切片事件重取）；
+     *  失败就在钮上显一句短话并把原因挂到 `title`（屏上显性报错·不静默）。 */
+    async function createNextChapter(buttonEl: HTMLButtonElement): Promise<void> {
+        const label = buttonEl.textContent ?? '＋ 新章';
+        const tip = buttonEl.title;
+        buttonEl.disabled = true;
+        try {
+            const out = await requestApi('POST /api/chapter', { rev: '', force: false });
+            handlers.pick(out.chapter);
+        } catch (error) {
+            buttonEl.textContent = '建章没成';
+            buttonEl.title = error instanceof Error ? error.message : String(error);
+            window.setTimeout(() => {
+                buttonEl.textContent = label;
+                buttonEl.title = tip;
+            }, 4000);
+        } finally {
+            buttonEl.disabled = false;
+        }
+    }
+
     function render(rows: ChapterStatusRow[], current: string): void {
         wire();
         const parts: string[] = ordered(rows).map((row) => {
@@ -93,8 +123,6 @@ export function createChapStrip(
                 `title="${row.chapter} · ${stageWord(row)}"><span class="cdot"></span>${shortName(row.chapter)}</button>`
             );
         });
-        // 旧版这里还会插「待形成」的虚章（`cchip ghost`）：那是建章请求链（`POST /api/sessreq` kind=chap）的一部分，
-        // 请求侧已迁、还没接上右栏「交给 AI」那条投递出口·这一版先不摆虚章（不留假状态）。
         const nextName = nextChapterName(rows);
         parts.push(
             `<button class="cchip newchap" id="d-newchap" type="button" title="新建 ${nextName}">＋ 新章</button>`

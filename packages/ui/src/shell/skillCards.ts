@@ -3,13 +3,12 @@
  *  使用时机：`shell/skillPicker.ts` 拼面板条目时读这一份；技能那八条在服务端（`GET /api/skills`），这里没有。
  *  限制：只作数据——本件不判断哪条办得成、不写回任何东西；「能真办／只是填词」写在 `cmdDesc` 的原文里。 */
 
-/** 七条页面快捷指令（先列它们、再列 skill·旧 `CMD_KINDS` 同序）。 */
-export const cmdKinds = ['book', 'chapter', 'skel', 'design', 'para', 'world', 'asset'] as const;
+/** 六条页面快捷指令（先列它们、再列 skill·旧 `CMD_KINDS` 同序·`chapter` 那条已删：建章走章轨的「＋ 新章」直建）。 */
+export const cmdKinds = ['book', 'skel', 'design', 'para', 'world', 'asset'] as const;
 
 /** 标签词（旧 `CARD_LAB` 那七条）：选中之后写回输入框的就是这一串。 */
 export const cardLab: Record<string, string> = {
     book: '建一本新书',
-    chapter: '建一章',
     skel: '出剧情骨架',
     design: '写剧情与台本',
     para: '写正文',
@@ -21,7 +20,6 @@ export const cardLab: Record<string, string> = {
  *  新平台这两类都没有面板入口，本面板只把词写回框里，不假装能办）。 */
 export const cmdDesc: Record<string, string> = {
     book: '选完把「建一本新书」写回框里（建书口在书库面·这一栏不发建书请求）',
-    chapter: '选完把「建一章」写回框里（建章还没有写回口·只填词）',
     skel: '交绑定会话办：出这一章的剧情骨架候选·选完只填词',
     design: '交绑定会话办：按选定骨架写这一章逐拍的剧情与台本·选完只填词',
     para: '交绑定会话办：写正文一段·选完只填词',
@@ -32,7 +30,6 @@ export const cmdDesc: Record<string, string> = {
 /** 意图词表（旧 `ACT_WORDS`·口径是「词与查询互为包含」，所以 `/建正文` 能挑到「写一段正文」那条）。 */
 export const actWords: Record<string, readonly string[]> = {
     book: ['建一本新书', '新建一本新书', '新建书', '开新书', '建一本书', '另起一本', '新书', '建书', '开书'],
-    chapter: ['新建一章', '新的一章', '新一章', '加一章', '加个章', '开一章', '下一章', '新章', '建章', '新的章'],
     skel: ['出剧情骨架', '出骨架', '落骨架', '骨架候选', '要骨架', '出候选', '落候选'],
     design: [
         '写剧情与台本',

@@ -27,7 +27,7 @@ import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
 import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
-import { ensureProjectPrefsTemplate } from '@server/features/book/projectScaffold';
+import { ensureAssetScaffold, ensureProjectPrefsTemplate } from '@server/features/book/projectScaffold';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
@@ -270,8 +270,9 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     }
     // 书级记忆锚点（AGENTS.md）：模板在平台仓里（`features/book/agentsTemplate.ts`）·每本书根目录落一份。
     await writeBookAgentsMd(ctx, plan.dir, request.title.trim());
-    // 项目级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏不能再「数据件不存在」）。
+    // 项目级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西）。
     await ensureProjectPrefsTemplate(ctx);
+    await ensureAssetScaffold(ctx);
     const regAbs = ctx.handle.dataFileOf('books');
     const regRel = ctx.handle.relOf(regAbs);
     const written = await atomicWriteLf(regAbs, renderJson(plan.next, raw === null ? defaultJsonStyle : raw.style), {

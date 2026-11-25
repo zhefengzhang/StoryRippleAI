@@ -9,7 +9,6 @@
     "kind": {
       "type": "string",
       "enum": [
-        "chap",
         "beat",
         "para",
         "world",
