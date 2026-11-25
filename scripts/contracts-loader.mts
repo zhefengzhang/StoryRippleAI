@@ -38,6 +38,8 @@ export interface ContractsModule {
     apiRowsByRoute: readonly ApiRowLike[];
     dataFileSchemas: Record<string, { safeParse(value: unknown): ParseResultLike }>;
     schemaToJsonSchema(schema: unknown): unknown;
+    /** 资产库那份通用模板件（内容从契约那张「类型→词条」真源表生成·脚本侧不拄第二份）。 */
+    factTemplateDoc(): Record<string, unknown>;
 }
 
 /** 出码并 import 契约层（临时目录·进程退出即弃）。 */

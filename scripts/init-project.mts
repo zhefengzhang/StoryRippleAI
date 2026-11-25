@@ -4,10 +4,12 @@
  *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；登记件已存在＝不动（除非 `--force`）；
  *        模板件只补缺的（已存在一律不动·不覆盖负责人写过的东西）——缺 `章节创作偏好.json`／`第1章伏笔.json`
  *        就是那一屏直接 404（负责人 2026-11-26 定：建初始工程时用模板把这两份 json 落出来）；
- *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写新建件（两空格缩进＋末尾换行＋LF）。 */
+ *        脚本直跑时解析不了工作区别名，因此这里不借 runtime 的写盘管道，只写新建件（两空格缩进＋末尾换行＋LF）；
+ *        资产模板那一份（含给 AI 的指引）不拄第二份：走 `scripts/contracts-loader.mts` 从契约那张「类型→词条」真源表现取。 */
 import { existsSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { loadContracts } from './contracts-loader.mts';
 
 interface DataFileRow {
     kind: string;
@@ -175,117 +177,69 @@ function flagValue(name: string): string | null {
 /** 件开头的 `_guide` 键名（键名不是标识符·走计算键·命名闸门只管标识符·与 `planBookCreate` 里首章六件同一写法）。 */
 const guideKey = '_guide';
 
-/** 建初始工程时要落的空模板件（只补缺的）：这两份不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
- *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
+/** 建初始工程时要落的空模板件（只补缺的）：不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
+ *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`／`factDocSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
  *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章六件）：
  *  这里落的是**项目根**那一份（没有书时章件就在项目根的 `章节创作/` 下·单书期口径）。
- *  两处形状同一份·改一处记得改另一处（脚本解析不了 `@runtime`／`@contracts` 别名·没法拉成一份）。 */
-const templateFiles: readonly { rel: string; value: Record<string, unknown> }[] = [
-    {
-        rel: '章节创作偏好.json',
-        value: {
-            schemaVersion: 1,
-            file: '章节创作偏好.json',
-            role: '负责人的口味与判定（只写他说的·推断的标「推断·待实」）',
-            owner: '负责人',
-            sections: [],
-        },
-    },
-    {
-        rel: '章节创作/第1章伏笔.json',
-        value: {
-            [guideKey]:
-                '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
-            schemaVersion: 1,
-            chapter: '第1章',
-            rows: [],
-            updatedAt: '',
-        },
-    },
-    {
-        rel: '世界观.json',
-        value: {
-            [guideKey]:
-                '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
-            schemaVersion: 1,
-            docType: 'fact',
-            id: '世界观',
-            type: 'ruleset',
-            name: '世界观',
-            aliases: [],
-            firstChapter: '',
-            visibility: 'written',
-            appears: [],
-            acts: [],
-            cites: [],
-            facts: [],
-            openQuestions: [],
-            voice: '',
-            limits: '',
-            knowledge: '',
-            sourcePath: '',
-            sectionsCovered: [],
-            note: '机制公理层：facts 一条一节·key 带节号。',
-        },
-    },
-    {
-        // 五库通用的资产模板（v2 事实档形状·与 `features/book/projectScaffold.ts` 里那份同一内容·建书时也只补缺）。
-        rel: '资产库/角色库/候选/资产模板.json',
-        value: assetTemplateValue(),
-    },
-];
-
-/** 资产模板件的内容（图义务与条目形状全写在 `_guide` 里·AI 只读这一份就会写·键走计算键·与 `planBookCreate` 同一写法）。 */
-function assetTemplateValue(): Record<string, unknown> {
-    return {
-        [guideKey]:
-            "资产事实档模板（五库一份·兼容全部资产类型·StoryGraph v2 形状·三轴开关＝种类 type＋归属 lib＋区 area）。用法：复制这一份到 资产库/<目标库>/<区>/<实体本名>.json——文件名去扩展＝id＝实体本名（图按 id／name／aliases 认节点·一个实体只建一份·别拿别名当档名）。三轴：type 选种类（角色库＝character／种族库＝race／组织库＝faction／场景库＝location／道具库＝item·mechanism／ruleset 归世界观机制档）；lib／area 是归属自述两字段·要与所在路径一致（清单按 资产库/<库>/<区>/ 认卡·挪错地方就改字段挪文件）；category／tags 是库内细分与标签（清单与检索的筛选轴）。区准入：只有 已入文/ 进图——待入文＝已设计未出场、候选＝外部素材与提案（不得原样进稿）。条目形状：appears 一条＝{chapter:'第3章', scene:'1', how:'onscene|mention|clue'}（在第3章正文在场／被提及／只留线索）；acts 一条＝{chapter:'第3章', from:'本名', to:'另一实体本名', what:'一句话', mode:'solid|dashed|accent'}（谁对谁做了什么·确证强度三档）；cites＝{chapter:'第3章', line:'12-20', beat:'3.1'}（揭示坐标·图按最早一条切事实·没揭示的事实别写 cites）。对账纪律：appears／acts 的章号必须对上正文（图谱会把对不上的边标疑点·不是删边）；visibility 四档：written＝正文已写／author-only＝作者侧／to-reveal＝瞒读者／undecided＝还没定——后三档默认不进图。facts 一条一节·key 带节号：通用骨架＝§定义（它是什么·一句话）／§形态与结构（外观·组成·规模）／§能力与限度（能做什么·上限·机制真相在世界观·这里只写精要与指针）／§关系与持有（与谁什么关系／在谁手上——对方档要有对应行·各写自己视角·不复制描述）／§账面（数量·额度·进出与结存——道具与组织库才用）。各库另加的本档专属：角色库加 §性格 与 §语言腔调（写进 voice）·知情与词汇边界（写进 knowledge）·未知保护区（写进 openQuestions）；场景库加 §动线 与 §规矩（写进 limits）·谁知道这里（knowledge）；道具库加 §来历（facts 或 voice）·谁能认出来（knowledge）；组织库加 §结构与职级·权限边界（limits）·成员知道什么（knowledge）；种族库加 §天生能力与 §凡人通道（limits）·谁认识这族（knowledge）。limits＝不能做／不知道／不许写的边界；「方向已定·细节未落」用 facts 里的 visibility: undecided 标。复制后把三轴与括号里的提示改成实值再落盘。",
-        schemaVersion: 1,
-        docType: 'fact',
-        id: '资产模板',
-        type: 'character',
-        name: '资产模板',
-        lib: '角色库',
-        area: '候选',
-        category: '模板',
-        tags: ['模板'],
-        aliases: [],
-        firstChapter: '',
-        visibility: 'written',
-        appears: [],
-        acts: [],
-        cites: [],
-        facts: [
-            { key: '§定义', value: '（它是什么·一句话）', visibility: 'undecided', cites: [] },
-            { key: '§形态与结构', value: '（外观·组成·规模）', visibility: 'undecided', cites: [] },
-            {
-                key: '§能力与限度',
-                value: '（能做什么·上限在哪·机制真相在世界观·这里只写精要与指针）',
-                visibility: 'undecided',
-                cites: [],
+ *  偏好与伏笔那两份的形状脚本侧只能照契约拄（解析不了 `@runtime` 别名）；资产模板那一份不拄：
+ *  `assetTemplate` 由 `loadContracts()` 从契约那张真源表现取（`factTemplateDoc()`）·与建书那条链同一份。 */
+function templateFiles(
+    assetTemplate: Record<string, unknown>
+): readonly { rel: string; value: Record<string, unknown> }[] {
+    return [
+        {
+            rel: '章节创作偏好.json',
+            value: {
+                schemaVersion: 1,
+                file: '章节创作偏好.json',
+                role: '负责人的口味与判定（只写他说的·推断的标「推断·待实」）',
+                owner: '负责人',
+                sections: [],
             },
-            {
-                key: '§关系与持有',
-                value: '（与谁什么关系／在谁手上——对方档要有对应行·各写自己视角·不复制描述）',
-                visibility: 'undecided',
-                cites: [],
+        },
+        {
+            rel: '章节创作/第1章伏笔.json',
+            value: {
+                [guideKey]:
+                    '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
+                schemaVersion: 1,
+                chapter: '第1章',
+                rows: [],
+                updatedAt: '',
             },
-            {
-                key: '§账面',
-                value: '（数量·额度·进出与结存——道具与组织才用这一节）',
-                visibility: 'undecided',
+        },
+        {
+            rel: '世界观.json',
+            value: {
+                [guideKey]:
+                    '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
+                schemaVersion: 1,
+                docType: 'fact',
+                id: '世界观',
+                type: 'ruleset',
+                name: '世界观',
+                aliases: [],
+                firstChapter: '',
+                visibility: 'written',
+                appears: [],
+                acts: [],
                 cites: [],
+                facts: [],
+                openQuestions: [],
+                voice: '',
+                limits: '',
+                knowledge: '',
+                sourcePath: '',
+                sectionsCovered: [],
+                note: '机制公理层：facts 一条一节·key 带节号。',
             },
-        ],
-        openQuestions: ['（本档还没定·别让 AI 填平的问题句）'],
-        voice: '（角色＝语言腔调：句式·口头禅·禁语·禁以语言量描述；道具＝来历与质感；组织＝行事口气；场景＝氛围；种族＝可感表现）',
-        limits: '（不能做／不知道／不许写的边界：场景规矩·组织权限·种族凡人通道都写在这一段）',
-        knowledge:
-            '（知情边界与词汇边界：角色知道什么·谁知道这里·谁能认出来·成员知道什么——本拍不得填平项进 openQuestions）',
-        sourcePath: '',
-        sectionsCovered: [],
-        note: '模板件：一份兼容五库·三轴（type／lib／area）改成目标的·图谱不读它（在候选区）·复制去改。',
-    };
+        },
+        {
+            // 五库通用的资产模板（内容从契约那张真源表生成·与 `features/book/projectScaffold.ts` 同一份·建书时也只补缺）。
+            rel: '资产库/角色库/候选/资产模板.json',
+            value: assetTemplate,
+        },
+    ];
 }
 
 /** 资产库脚手架目录（五库三区·空目录不落档也有地方写新卡）。 */
@@ -342,13 +296,15 @@ async function writeRegistryFile(target: string, rootAbs: string, force: boolean
     return true;
 }
 
-/** 落空模板件（只补缺的·已存在一律不动）·回这次落了哪几份。写法与登记件同一口径。 */
-async function writeTemplates(rootAbs: string): Promise<string[]> {
+/** 落空模板件（只补缺的·已存在一律不动）·回这次落了哪几份与清单。写法与登记件同一口径。 */
+async function writeTemplates(rootAbs: string): Promise<{ created: string[]; all: string[] }> {
     for (const rel of assetScaffoldDirs) {
         await mkdir(path.join(rootAbs, rel), { recursive: true });
     }
+    const contracts = await loadContracts(path.resolve(import.meta.dirname, '..'));
+    const rows = templateFiles(contracts.factTemplateDoc());
     const created: string[] = [];
-    for (const one of templateFiles) {
+    for (const one of rows) {
         const targetAbs = path.join(rootAbs, one.rel);
         if (existsSync(targetAbs)) {
             continue;
@@ -359,7 +315,7 @@ async function writeTemplates(rootAbs: string): Promise<string[]> {
         await rename(temp, targetAbs);
         created.push(one.rel);
     }
-    return created;
+    return { created, all: rows.map((one) => one.rel) };
 }
 
 async function main(): Promise<void> {
@@ -385,10 +341,10 @@ async function main(): Promise<void> {
     } else {
         console.log(`登记件已在位，不动：${target}（要重写请加 --force）`);
     }
-    const created = await writeTemplates(rootAbs);
+    const { created, all } = await writeTemplates(rootAbs);
     console.log(
         created.length === 0
-            ? `模板件都在位（只补缺的·已存在不动）：${templateFiles.map((one) => one.rel).join('、')}`
+            ? `模板件都在位（只补缺的·已存在不动）：${all.join('、')}`
             : `已落模板件：${created.join('、')}`
     );
 }

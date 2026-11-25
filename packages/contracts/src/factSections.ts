@@ -187,3 +187,134 @@ export function requiredSectionKeys(type: FactType): string[] {
         .sections.filter((spec) => spec.required === true)
         .map((spec) => spec.key);
 }
+
+/** 五库能对上的那几种（`mechanism`／`ruleset` 不在五库三区里·没有落处）。 */
+const libFactTypes = factTypes.filter((type) => factTypeLib[type] !== '');
+
+/** 结构化格的中文话（给写手与 AI 的指引用·卡面上的格标题在 `ui/common/docViewGrids.ts`）。 */
+export const factFieldLabels: Record<FactFieldKey, string> = {
+    voice: '说话腔调',
+    limits: '边界（不能做／不知道／不许写）',
+    knowledge: '知情与词汇边界',
+    openQuestions: '未知保护区',
+    relations: '关系',
+    ledger: '账面',
+    paths: '动线',
+};
+
+/** 五库共用的节（通用模板件预置的就是这几节·按类预置走 `sectionsFor`）。 */
+export function commonSectionSpecs(): FactSectionSpec[] {
+    return commonSections.map((spec) => ({ ...spec }));
+}
+
+/** 一条节怎么写：`§名＝这一节写什么〔必填〕`。 */
+function guideSection(spec: FactSectionSpec): string {
+    return `${spec.key}＝${spec.hint}${spec.required === true ? '〔必填〕' : ''}`;
+}
+
+/** 这一类要填的格（关系那一格带上受控词与「对方先建档」那道拦）。 */
+function guideFields(plan: FactTypePlan): string {
+    const parts = plan.fields.map((field) =>
+        field === 'relations' && plan.relationKinds.length > 0
+            ? `${factFieldLabels.relations}（形态用这些词：${plan.relationKinds.join('／')}·对方得先在本书资产库里有一张卡）`
+            : factFieldLabels[field]
+    );
+    return parts.length === 0 ? '' : `这一类还要填：${parts.join('／')}。`;
+}
+
+/** 这一类的指引：专属节＋要填的格（通用节不在内·由 `factGuideText` 单列一段）。 */
+export function factGuideOf(type: FactType): string {
+    const plan = sectionsFor(type);
+    const common = new Set(commonSections.map((spec) => spec.key));
+    const own = plan.sections.filter((spec) => !common.has(spec.key)).map(guideSection);
+    const name = plan.lib === '' ? type : plan.lib;
+    return `${name}（${type}）：${own.length === 0 ? '只有通用节' : own.join('／')}。${guideFields(plan)}`;
+}
+
+/** 三轴那一行（种类↔库从 `factTypeLib` 生成·别处不得再列一遍）。 */
+function guideAxes(): string {
+    const pairs = libFactTypes.map((type) => `${factTypeLib[type]}＝${type}`).join('／');
+    return `三轴：type 选种类（${pairs}·mechanism／ruleset 归世界观与机制档·不在五库三区里）；lib／area 是归属自述两字段·要与所在路径一致（清单按 资产库/<库>/<区>/ 认卡·挪错地方就是写错字段·闸门对账会报）；category／tags 是库内细分与标签（清单与检索的筛选轴）。`;
+}
+
+/** 指引里与类型无关的那几段（用法／区准入／条目形状／对账纪律／边界与未定）——只这一处。 */
+const guideIntro = '资产事实档模板（一份兼容全部资产类型·StoryGraph v2 形状·三轴开关＝种类 type＋归属 lib＋区 area）。';
+const guideUsage =
+    '用法：复制这一份到 资产库/<目标库>/<区>/<实体本名>.json——文件名去扩展＝id＝实体本名（图按 id／name／aliases 认节点·一个实体只建一份·别拿别名当档名）；复制之后把三轴与括号里的提示改成实值再落盘。';
+const guideAdmission = '区准入：只有 已入文/ 进图——待入文＝已设计未出场、候选＝外部素材与提案（不得原样进稿）。';
+const guideEntries =
+    "条目形状：appears 一条＝{chapter:'第3章', scene:'1', how:'onscene|mention|clue'}（在第3章正文在场／被提及／只留线索）；acts 一条＝{chapter:'第3章', from:'本名', to:'另一实体本名', what:'一句话', mode:'solid|dashed|accent'}（谁对谁做了什么·确证强度三档）；cites＝{chapter:'第3章', line:'12-20', beat:'3.1'}（揭示坐标·图按最早一条切事实·没揭示的事实别写 cites）。";
+const guideReconcile =
+    '对账纪律：appears／acts 的章号必须对上正文（图谱会把对不上的边标疑点·不是删边）；visibility 四档：written＝正文已写／author-only＝作者侧／to-reveal＝瞒读者／undecided＝还没定——后三档默认不进图。';
+const guideTail =
+    '「方向已定·细节未落」用 facts 里的 visibility: undecided 标；未定的问题句进 openQuestions·别让 AI 填平。';
+
+/** 给 AI 与写手的资产写作指引（模板件的 `_guide` 与各书锚点里那段「本库专属」都从这一份生成·别处不得再抄）。
+ *  不带 `type`＝通用节加五类全列（一份兼容五库的模板件用）；带 `type`＝只列这一类（按类一份时用）。
+ *  这一份是创作侧的话（给直接读文件的 AI 与写手看）·不上屏（§5 第 14 条）。 */
+export function factGuideText(type?: FactType): string {
+    const sections =
+        type === undefined
+            ? `词条（节名带 §·等号后是这一节写什么·〔必填〕＝缺了闸门要报）：通用节＝${commonSections
+                  .map(guideSection)
+                  .join(
+                      '／'
+                  )}——这几节哪一类都有·通用模板件就预置这几节。各类型的专属节与要填的格（建卡与切类型按这一类预置）：${libFactTypes
+                  .map(factGuideOf)
+                  .join('')}`
+            : `这一类的词条（节名带 §·等号后是这一节写什么·〔必填〕＝缺了闸门要报）：${factGuideOf(type)}`;
+    return [
+        guideIntro,
+        guideUsage,
+        guideAxes(),
+        guideAdmission,
+        guideEntries,
+        guideReconcile,
+        sections,
+        guideTail,
+    ].join('');
+}
+
+/** 件开头的 `_guide` 键名（键名不是标识符·走计算键·命名闸门只管标识符·与 `planBookCreate` 同一写法）。 */
+const guideKey = '_guide';
+
+/** 资产库那份通用模板件（建书那条链与 `scripts/init-project.mts` 共用这一份·两边不再各抄一遍）：
+ *  `_guide` 与预置节都由上面这张真源表生成——表改了指引跟着改·不会再说两套话。
+ *  限制：三轴写死在 角色库／候选（复制去改）·图谱不读它（在候选区）；要不要改成按类一份见台账 §4〔待拍板〕。 */
+export function factTemplateDoc(): Record<string, unknown> {
+    return {
+        [guideKey]: factGuideText(),
+        schemaVersion: 1,
+        docType: 'fact',
+        id: '资产模板',
+        type: 'character',
+        name: '资产模板',
+        lib: '角色库',
+        area: '候选',
+        category: '模板',
+        tags: ['模板'],
+        aliases: [],
+        firstChapter: '',
+        visibility: 'written',
+        appears: [],
+        acts: [],
+        cites: [],
+        facts: commonSections.map((spec) => ({
+            key: spec.key,
+            value: `（${spec.hint}）`,
+            visibility: 'undecided',
+            cites: [],
+        })),
+        relations: [],
+        ledger: [],
+        paths: [],
+        openQuestions: ['（这一档还没定·别让 AI 填平的问题句）'],
+        voice: '（角色＝语言腔调：句式·口头禅·禁语·禁以语言量描述；道具＝来历与质感；组织＝行事口气；场景＝氛围；种族＝可感表现）',
+        limits: '（不能做／不知道／不许写的边界：场景规矩·组织权限·种族凡人通道都写在这一段）',
+        knowledge:
+            '（知情边界与词汇边界：角色知道什么·谁知道这里·谁能认出来·成员知道什么——本拍不得填平项进 openQuestions）',
+        sourcePath: '',
+        sectionsCovered: [],
+        note: '模板件：一份兼容五库·三轴（type／lib／area）改成目标的·图谱不读它（在候选区）·复制去改。',
+    };
+}
