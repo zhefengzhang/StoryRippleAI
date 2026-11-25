@@ -6,7 +6,7 @@
  *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
  *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `项目.json` 的 `flowTemplate` 模板件）；书目登记件写前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { BooksFile, BooksSlice, BookWriteRequest, BookWriteResult } from '@contracts';
 import { bookWriteRequestSchema } from '@contracts';
@@ -25,6 +25,7 @@ import {
 import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
+import { writeProjectFacts } from '@server/features/book/projectFacts';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
@@ -318,31 +319,6 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
 /** 弹系统文件夹选择窗（§4 Q(a)·2026-11-26 判：建书要能指定建在本机哪个目录·可以选到工作区之外）。
  *  这一笔不写任何数据件·只回选中的绝对路径（项目外的书登记里就存那个绝对路径）。
  *  窗口在服务端弹（页面没有系统权限）·macOS 这版不做（明确回「不支持」·不静默退成手打路径）。 */
-/** 把建书卡片上选的创作模式与对标书籍写进 `项目.json`（负责人 2026-11-26 定：这两项落项目登记件）。
- *  只动这两键：读件里原物、改完原样落回（写前备份·留痕走这一笔 `POST /api/book` 的那一条日志）。 */
-async function writeProjectFacts(ctx: ServerContext, request: BookWriteRequest): Promise<void> {
-    const abs = ctx.handle.absOf('项目.json');
-    const rel = ctx.handle.relOf(abs);
-    let raw: unknown;
-    try {
-        raw = JSON.parse(readFileSync(abs, 'utf8')) as unknown;
-    } catch {
-        throw new ClientRequestError(400, `项目登记件读不出：${rel}`);
-    }
-    if (typeof raw !== 'object' || raw === null) {
-        throw new ClientRequestError(400, `项目登记件读不出：${rel}`);
-    }
-    const next = {
-        ...(raw as Record<string, unknown>),
-        creationMode: request.creationMode,
-        benchmarks: request.benchmarks,
-    };
-    await atomicWriteLf(abs, renderJson(next), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: rel,
-    });
-}
-
 async function pickBookDir(ctx: ServerContext, kind: 'folder' | 'file'): Promise<BookWriteResult> {
     const picked = await pickFolderDialog({
         title: kind === 'file' ? '选一份对标书档（在本机挑·不用手打路径）' : '选这本书建在哪（可以选到工作区之外）',
