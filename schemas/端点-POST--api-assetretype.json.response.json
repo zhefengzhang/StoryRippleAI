@@ -19,6 +19,13 @@
         "type": "string"
       }
     },
+    "removedSections": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "rev": {
       "type": "string"
     },
@@ -31,6 +38,7 @@
     "path",
     "archive",
     "addedSections",
+    "removedSections",
     "rev",
     "forced"
   ],

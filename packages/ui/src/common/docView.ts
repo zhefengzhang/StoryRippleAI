@@ -5,6 +5,7 @@
  *        与 `shell-legacy-1.css` 的 `.pill`／`.panel`／`.kv`；只在这里用 `style.*` 设颜色，值一律 `var(--x)`；
  *        一律建节点，不拼 `innerHTML`；`data-line` 是虚拟行号，**只由 `lineCursor` 产生**（同一份 doc 两条渲染路径同号）。 */
 import type { ChapterDoc, FactAct, FactDoc, FactDocRowList, FactEntry, FactDocTextField } from '@contracts';
+import { sectionsFor } from '@contracts';
 import { appendFactGrids } from '@ui/common/docViewGrids';
 import { appendAddRow, appendItemOps, colorOf, el, ensureMd, labelOf } from '@ui/common/docViewParts';
 
@@ -27,6 +28,8 @@ export interface ViewOpts {
     onRowOp?: (list: FactDocRowList, index: number, op: 'edit' | 'delete') => void;
     /** 某一格「加一行」（不传就不渲染那一钮）。 */
     onAddRow?: (list: FactDocRowList) => void;
+    /** 缺的节「补这一节」（不传就不渲染那一钮·只读场景只说「还没写」）。 */
+    onAddSection?: (key: string) => void;
 }
 
 /** 虚拟行号游标：每吐出一块占一行，从 1 起连续编号。
@@ -160,22 +163,50 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
         host.append(aliases);
     }
 
-    /* 可见档过滤会改下标：每条留着自己 `doc.facts` 里的原下标（写回口认的是原下标）。 */
-    const visible = doc.facts
+    /* 按这一类的词条摆：先摆该类的节（缺的显「还没写」＋「补这一节」），再把不属于这一类的条目归到「其余条目」。
+     *  切过类型的卡会留下上一类的节（不删·不丢内容）——分开放才看得出哪些是这一类的。
+     *  可见档过滤会改下标：每条留着自己 `doc.facts` 里的原下标（写回口认的是原下标）。 */
+    const tagged = doc.facts
         .map((entry, index) => ({ entry, index }))
         .filter(({ entry }) => (opts?.showAuthorOnly ?? true) || entry.visibility !== 'author-only');
-    if (visible.length > 0) {
-        appendSectionTitle(host, cursor, '事实', visible.length);
-        for (const { entry, index } of visible) {
-            appendFactEntry(host, cursor, entry, index, opts?.onFactOp);
+    const byKey = new Map<string, { entry: FactEntry; index: number }[]>();
+    for (const one of tagged) {
+        const list = byKey.get(one.entry.key) ?? [];
+        list.push(one);
+        byKey.set(one.entry.key, list);
+    }
+    const plan = sectionsFor(doc.type);
+    const wanted = plan.sections.map((spec) => spec.key);
+    const inPlan = new Set(wanted);
+    const mine = tagged.filter(({ entry }) => inPlan.has(entry.key));
+    appendSectionTitle(host, cursor, '事实', mine.length);
+    for (const spec of plan.sections) {
+        const found = byKey.get(spec.key) ?? [];
+        if (found.length === 0) {
+            const row = el('div', 'fentry');
+            row.dataset.line = String(cursor.take());
+            row.dataset.visibility = 'undecided';
+            row.style.borderLeftColor = 'var(--ink3)';
+            const head = el('div', 'fentry-head');
+            head.append(el('b', 'fentry-key', spec.key));
+            if (opts?.onAddSection !== undefined) {
+                appendItemOps(head, 0, () => opts.onAddSection!(spec.key), false);
+            }
+            row.append(head);
+            row.append(el('div', 'fentry-value', `（还没写）${spec.hint}`));
+            host.append(row);
+            continue;
         }
-    } else {
-        // 一条都没有就直接说没有（不靠屏上留白——负责人 2026-11-26 报的就是「没有就告诉用户没有」）。
-        const none = el('p', '');
-        none.dataset.line = String(cursor.take());
-        none.style.color = 'var(--ink3)';
-        none.textContent = '还没有条目。';
-        host.append(none);
+        for (const one of found) {
+            appendFactEntry(host, cursor, one.entry, one.index, opts?.onFactOp);
+        }
+    }
+    const others = tagged.filter(({ entry }) => !inPlan.has(entry.key));
+    if (others.length > 0) {
+        appendSectionTitle(host, cursor, '其余条目（不属于这一类）', others.length);
+        for (const one of others) {
+            appendFactEntry(host, cursor, one.entry, one.index, opts?.onFactOp);
+        }
     }
     if (opts?.onAdd !== undefined && doc.type !== 'ruleset') {
         appendAddRow(host, '加一条事实', () => opts.onAdd!('facts'));
@@ -245,7 +276,10 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
 
     /* 三张结构化格（关系／账面／动线）：列定义与渲染在 `docViewGrids.ts`（这一件顶在行数软上限上）；
      *  给了写入口就带「改／删」与「加一行」（图详情与世界观屏不给＝只读）。 */
-    appendFactGrids(host, cursor, doc, { onRowOp: opts?.onRowOp, onAddRow: opts?.onAddRow });
+    appendFactGrids(host, cursor, doc, {
+        ...(opts?.onRowOp === undefined ? {} : { onRowOp: opts.onRowOp }),
+        ...(opts?.onAddRow === undefined ? {} : { onAddRow: opts.onAddRow }),
+    });
 
     if (doc.appears.length > 0 || doc.acts.length > 0) {
         appendSectionTitle(host, cursor, '图谱摘要');

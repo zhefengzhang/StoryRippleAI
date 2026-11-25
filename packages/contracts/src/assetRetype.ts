@@ -25,8 +25,10 @@ export const assetRetypeResultSchema = z.object({
     path: z.string(),
     /** 旧位置归档到了哪里（撤销靠这一份）。 */
     archive: z.string(),
-    /** 按新类补上的节名（已有的节不补·旧类的节不删）。 */
+    /** 按新类补上的节名（已有的节不补）。 */
     addedSections: z.array(z.string()).default([]),
+    /** 不属于这一类而被删掉的节名（负责人 2026-11-27 定：数据必须唯一·不在一张卡里同时存好几种类型的字段；旧内容从归档那份拿回）。 */
+    removedSections: z.array(z.string()).default([]),
     /** 新文件的全文指纹（接着按条改用它）。 */
     rev: z.string(),
     forced: z.boolean(),

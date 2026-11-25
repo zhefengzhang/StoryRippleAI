@@ -5,8 +5,8 @@
  *        区跟着原路径走（切类型不改区）；锁与其余写回口同一把尺（判 2：`rev` ＝ 那份全文指纹·不符且无 `force` ＝ 409）。 */
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { AssetRetypeRequest, AssetRetypeResult } from '@contracts';
-import { factDocSchema, factTypeLib, sectionsFor } from '@contracts';
+import type { AssetRetypeRequest, AssetRetypeResult, FactType } from '@contracts';
+import { factDocSchema, factTypeLib, factTypes, sectionsFor } from '@contracts';
 import { absOfGraphDocPath, atomicWriteLf, digest } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
@@ -18,6 +18,32 @@ function areaOfRel(rel: string): string {
     const at = parts.indexOf('资产库');
     const hit = at >= 0 ? parts[at + 2] : undefined;
     return hit === undefined ? '候选' : hit;
+}
+
+/** 不属于这一类的节：出现在任一类的词条表里、但不在目标这一类的表里（五库共用的那几节不在里面）。
+ *  切走时删掉（负责人 2026-11-27 定：数据必须唯一·不在一张卡里同时存好几种类型的字段）；
+ *  写手自己加的、不在任何表里的节不动（那不是某一类的词条）。旧内容不丢：切之前的整份在归档里。 */
+function foreignSectionKeys(type: FactType): Set<string> {
+    const mine = new Set(sectionsFor(type).sections.map((spec) => spec.key));
+    const others = new Set<string>();
+    for (const other of factTypes) {
+        if (other === type) {
+            continue;
+        }
+        for (const spec of sectionsFor(other).sections) {
+            if (!mine.has(spec.key)) {
+                others.add(spec.key);
+            }
+        }
+    }
+    return others;
+}
+
+/** 一条事实的节名（认不出＝空串）。 */
+function keyOfRow(row: unknown): string {
+    return typeof row === 'object' && row !== null && typeof (row as { key?: unknown }).key === 'string'
+        ? String((row as { key: string }).key)
+        : '';
 }
 
 /** 按新类补缺的节：缺哪几节就补哪几节（`value` 空着·可见档标 `undecided`＝还没定），已有的节一个字不动。 */
@@ -84,6 +110,11 @@ export async function retypeAssetDoc(ctx: ServerContext, request: AssetRetypeReq
     const file = rel.slice(rel.lastIndexOf('/') + 1);
     const nextRel = `资产库/${lib}/${areaOfRel(rel)}/${file}`;
     const next: Record<string, unknown> = { ...(raw as Record<string, unknown>), type: request.type, lib };
+    /* 先删不属于这一类的节，再按新类补缺的节（切之前的整份在归档里·旧内容拿得回）。 */
+    const foreign = foreignSectionKeys(request.type);
+    const before = Array.isArray(next['facts']) ? (next['facts'] as unknown[]) : [];
+    const removed = before.map(keyOfRow).filter((key) => key !== '' && foreign.has(key));
+    next['facts'] = before.filter((row) => !foreign.has(keyOfRow(row)));
     const added = withMissingSections(next, request.type);
     const checked = factDocSchema.safeParse(next);
     if (!checked.success) {
@@ -115,6 +146,7 @@ export async function retypeAssetDoc(ctx: ServerContext, request: AssetRetypeReq
         to: nextRel,
         type: request.type,
         added: added.length,
+        removed: removed.length,
         archive,
     });
     void ctx.journal.append({
@@ -127,10 +159,19 @@ export async function retypeAssetDoc(ctx: ServerContext, request: AssetRetypeReq
             from: rel,
             type: request.type,
             addedSections: added.length,
+            removedSections: removed.length,
             archive,
             attempts: 1,
             ...(forced ? { force: 'rev-mismatch' } : {}),
         },
     });
-    return { ok: true, path: nextRel, archive, addedSections: added, rev: digest(nextText), forced };
+    return {
+        ok: true,
+        path: nextRel,
+        archive,
+        addedSections: added,
+        removedSections: removed,
+        rev: digest(nextText),
+        forced,
+    };
 }

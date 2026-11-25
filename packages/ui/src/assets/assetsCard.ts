@@ -8,7 +8,13 @@ import type { AssetCardView, ChapterDoc, FactDoc, RetypeableFactType } from '@co
 import { chapterDocSchema, docTypeOf, factDocSchema, retypeableTypeLabels } from '@contracts';
 import { renderChapterDoc, renderFactDoc } from '@ui/common/docView';
 import { renderMarkdown } from '@ui/common/markdown';
-import { loadCardHistory, cardName, wireAssetCardWrites, createFactRowWrites } from '@ui/assets/assetsCardWrites';
+import {
+    loadCardHistory,
+    cardName,
+    wireAssetCardWrites,
+    createFactRowWrites,
+    addFactSection,
+} from '@ui/assets/assetsCardWrites';
 import { openFactEditNear, openTextEditNear, type FactEditDeps } from '@ui/common/factEdits';
 import type { UiContext } from '@ui/common/panelSlot';
 import { makeResizable } from '@ui/common/sheetResize';
@@ -187,6 +193,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
                             onAdd: (list) => openFactEdit(md, doc.doc, list, -1, 'edit'),
                             onRowOp: (list, index, op) => openRowEdit(md, doc.doc, list, index, op),
                             onAddRow: (list) => openRowEdit(md, doc.doc, list, -1, 'edit'),
+                            onAddSection: (key) => void addFactSection(rowDeps, key),
                         });
                     } else {
                         renderChapterDoc(md, doc.doc);
@@ -279,7 +286,11 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
             const out = await requestApi('POST /api/assetretype', { path: card.path, type, rev: card.rev });
             const name = out.path.slice(out.path.lastIndexOf('/') + 1).replace(/\.json$/, '');
             const added = out.addedSections.length === 0 ? '' : `·补了 ${out.addedSections.length} 节`;
-            ctx.notify(`已改成${retypeableTypeLabels[type]}·这张卡挑到了对应库${added}`, 'info');
+            const dropped =
+                out.removedSections.length === 0
+                    ? ''
+                    : `·删了 ${out.removedSections.length} 节上一类的条目（旧内容在备份里拿得回）`;
+            ctx.notify(`已改成${retypeableTypeLabels[type]}·这张卡挑到了对应库${added}${dropped}`, 'info');
             openCard(out.path, name, currentTab);
             onChanged();
         } catch (error) {
@@ -288,11 +299,8 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     }
 
     /** 三张结构化格的行级写（关系／账面／动线）：写入口在 `assetsCardWrites.ts`（按条改·锁＝这张卡全文指纹）。 */
-    const openRowEdit = createFactRowWrites({
-        ctx,
-        cardOf: () => card,
-        reload: (cardPath) => reloadCard(cardPath),
-    });
+    const rowDeps = { ctx, cardOf: () => card, reload: (cardPath: string) => reloadCard(cardPath) };
+    const openRowEdit = createFactRowWrites(rowDeps);
 
     /** 写完重取这张卡（指纹变了才能接着改下一条·§8 第 5 条）。 */
     async function reloadCard(cardPath: string): Promise<void> {

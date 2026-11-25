@@ -5,7 +5,7 @@
  *        不需要再开一整份 textarea 整卡覆盖）；`assetfile` 端点与它的写回口径仍在，给未来的 md 卡用。 */
 import type { AssetCardView, FactDoc, FactDocRowList } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { factGridSpecs, rowValues } from '@ui/common/docViewGrids';
+import { factGridSpecs, gridRows, rowValues } from '@ui/common/docViewGrids';
 import { openFactRowEdit } from '@ui/common/factRowEdit';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
@@ -34,6 +34,27 @@ export interface RowWriteDeps {
     reload(path: string): Promise<void>;
 }
 
+/** 缺的节一键补上：加一条空条目（节名就是那一节），补完重取这张卡好接着填。 */
+export async function addFactSection(deps: RowWriteDeps, key: string): Promise<void> {
+    const card = deps.cardOf();
+    if (card === null) {
+        return;
+    }
+    try {
+        await requestApi('POST /api/factdoc', {
+            path: card.path,
+            list: 'facts',
+            index: -1,
+            op: 'update',
+            patch: { key, value: '' },
+            rev: card.rev,
+        });
+        await deps.reload(card.path);
+    } catch (error) {
+        deps.ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+    }
+}
+
 export function createFactRowWrites(
     deps: RowWriteDeps
 ): (md: HTMLElement, doc: FactDoc, list: FactDocRowList, index: number, op: 'edit' | 'delete') => void {
@@ -43,7 +64,7 @@ export function createFactRowWrites(
         if (spec === undefined || card === null) {
             return;
         }
-        const rows = doc[list] as unknown as readonly Record<string, unknown>[];
+        const rows = gridRows(doc, list);
         if (op === 'delete') {
             void (async () => {
                 try {
