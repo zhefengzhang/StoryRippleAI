@@ -34,7 +34,13 @@ const panel: PanelModule = {
     id: 'assets',
     title: '资产',
     slices: [],
-    writes: ['POST /api/assetfile', 'POST /api/fileop', 'POST /api/factdoc', 'POST /api/assetnew'],
+    writes: [
+        'POST /api/assetfile',
+        'POST /api/fileop',
+        'POST /api/factdoc',
+        'POST /api/assetnew',
+        'POST /api/assetretype',
+    ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         let lib = '';

@@ -247,20 +247,24 @@ export function createDeskPanel(): PanelModule {
             list.inert = true;
         }
         chapter = ctx.chapter.current();
+        // 这一本没章（清空内容重写·新书·章清单取不到）：章是空串·按章的端点只会回 404·一发也不打。
+        // 不拦的话流程面会「取不到→重画→再取」一轮轮转下去（页面卡死那条的源头之一）。
+        const noChapter = chapter === '';
         const status = await ctx.store.loadAs('chapterstatus', { force }).catch(() => null);
         const row = status?.rows.find((item) => item.chapter === chapter) ?? null;
         chapterOpenNotes = row?.openNotes ?? 0;
         hasBody = row?.files.body ?? false;
         strip?.render(status?.rows ?? [], chapter);
-        const design = await ctx.store.loadAs('beats', { chapter, force }).catch(() => null);
+        const design = noChapter ? null : await ctx.store.loadAs('beats', { chapter, force }).catch(() => null);
         beats = design?.rows ?? [];
         designState = design?.designState ?? false;
         // 骨架面按需取（第三面才读骨架件·其他两面不多打一次）。
-        if (mode === 'skel') {
+        if (mode === 'skel' && !noChapter) {
             await skelFace(ctx).load(force);
         }
         face?.setBeats(beats);
-        const prose = hasBody ? await ctx.store.loadAs('prose', { chapter, force }).catch(() => null) : null;
+        const prose =
+            hasBody && !noChapter ? await ctx.store.loadAs('prose', { chapter, force }).catch(() => null) : null;
         lastProse = prose;
         paras = prose?.rows ?? [];
         parasByPid = new Map(paras.map((item, index) => [item.paraId, { row: item, index }]));
@@ -286,6 +290,13 @@ export function createDeskPanel(): PanelModule {
 
     function paintList(): void {
         if (list === null) {
+            return;
+        }
+        if (chapter === '') {
+            // 没章：四面都没东西可画·只摆一句引导（章轨上的「＋ 新章」是入口）·不进各面的自愈。
+            list.innerHTML =
+                '<div class="dempty dguide"><b>这一本还没有章。</b>' +
+                '<span>先用上方章轨的「＋ 新章」把建章请求交给创作会话·章落了盘这一屏就有东西了。</span></div>';
             return;
         }
         if (mode === 'flow') {

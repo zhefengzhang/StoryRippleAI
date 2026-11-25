@@ -7,7 +7,9 @@
  *        状态标签与轮转序照旧页面**生效后的**口径（`unknown`＝`☐ 待验收`·不是 `? 待判`·`na` 不参与轮转）；
  *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
  *        缺件或章换了由这一面自己取回再画（台面只调 `render()`·同骨架面那套自愈口径·不留占位死等）。
- *  限制：改证据旧页面没有入口，这里按 E 键才开那一格（默认态不摆·不影响像素对照）。 */
+ *  限制：改证据旧页面没有入口，这里按 E 键才开那一格（默认态不摆·不影响像素对照）；
+ *        自愈只一次：没章／取件失败都不再回头重取（同骨架面 `lastError` 那道闸·缺了它 `render→load→onData→render`
+ *        会连成一串微任务死循环·整页卡死·负责人 m12985 报的那条）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -155,29 +157,37 @@ function renderKeys(host: HTMLElement, slice: FlowSlice): void {
 
 export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: () => void) {
     let slice: FlowSlice | null = null;
+    /** 手上这份（或上一次失败的那份）是哪一章的·失败时也记账：不记就会一轮轮自取（卡死那条）。 */
     let loadedChapter = '';
+    /** 上一次取件的错（空串＝没失败过）：有值就不再自动重试·只由失败条上的「重试」或换章清掉。 */
+    let lastError = '';
     let loading = false;
     const failure = createFetchFailure('取不到这一章的流程件', () => {
         void load(true).then(() => onData());
     });
 
-    /** 取这一章的流程件（章没定或已在取就不重入）。 */
+    /** 取这一章的流程件（章没定或已在取就不重入；失败也记账·不记账＝渲染层会一轮轮自取）。 */
     async function load(force: boolean): Promise<void> {
         const chapter = chapterOf();
         if (chapter === '' || loading) {
             return;
         }
         loading = true;
+        if (!force) {
+            // 新一轮自愈：先清掉旧错·失败时下面重新写回（同骨架面 `loadSeq` 那层意思）。
+            lastError = '';
+        }
+        loadedChapter = chapter;
         try {
             slice = await Promise.race([
                 ctx.store.loadAs('flow', { chapter, force }),
                 timeoutAfter(8000, '取流程超时'),
             ]);
-            loadedChapter = chapter;
             failure.clear();
         } catch (error) {
             slice = null;
-            failure.show(error instanceof Error ? error.message : String(error));
+            lastError = error instanceof Error ? error.message : String(error);
+            failure.show(lastError);
         } finally {
             loading = false;
         }
@@ -262,9 +272,31 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
     return {
         /** 画这一面：缺件或章换了就自己取回再叫台面重画一次（不留占位死等·同骨架面那套口径）。 */
         render(host: HTMLElement): void {
-            if (slice === null || loadedChapter !== chapterOf()) {
-                void load(false).then(() => onData());
-                host.append(failure.node, el('div', 'dempty', '取这一章的流程件中…（九步与事务都在流程件里·现读）'));
+            const want = chapterOf();
+            if (want === '') {
+                // 这一本没章（清空内容重写这类状态）：流程面没有可取的对象·摆引导句·一次都不取。
+                const guide = el('div', 'dempty dguide');
+                guide.append(
+                    el('b', null, '这一本还没有章。'),
+                    el('span', null, '流程件跟着章走·先在上方章轨的「＋ 新章」把建章请求交给创作会话。')
+                );
+                host.append(failure.node, guide);
+                return;
+            }
+            if (slice === null || loadedChapter !== want) {
+                // 只在「没失败过」或「章换了」时自愈一次；失败过就停下·由失败条上的「重试」再取（不然这一串
+                // `load().then(onData)`→`paintList`→`render` 会连成死循环·整页卡死）。
+                if (loadedChapter !== want || lastError === '') {
+                    void load(false).then(() => onData());
+                }
+                const why =
+                    loadedChapter === want && lastError !== ''
+                        ? `流程件读不到：${lastError}`
+                        : `取「${want}」的流程件中…（九步与事务都在流程件里·现读）`;
+                host.append(
+                    failure.node,
+                    el('div', `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`, why)
+                );
                 return;
             }
             const cols = el('div', 'flowcols');

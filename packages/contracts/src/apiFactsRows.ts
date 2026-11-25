@@ -15,6 +15,7 @@ import {
 } from './factsWrites';
 import { type EndpointContract } from './apiViews';
 import { assetCreateRequestSchema, assetCreateResultSchema } from './assetCreate';
+import { assetRetypeRequestSchema, assetRetypeResultSchema } from './assetRetype';
 import { factDocWriteRequestSchema, factDocWriteResultSchema } from './factDocWrite';
 
 export const apiFactsRows = [
@@ -101,5 +102,19 @@ export const apiFactsRows = [
         handler: 'packages/server/src/features/asset/register.ts',
         usecase: 'assetCreateHandler',
         note: '新建一张资产卡：库推种类·按「类型→词条」真源表预置该类的节·落进当前书的 资产库/<库>/<区>/<名>.json（同名不覆盖·没当前书不落）',
+    },
+    {
+        key: 'POST /api/assetretype',
+        scope: 'project',
+        route: '/api/assetretype',
+        method: 'POST',
+        guard: 'rev',
+        req: assetRetypeRequestSchema,
+        res: assetRetypeResultSchema,
+        writes: ['asset'],
+        slices: ['assets'],
+        handler: 'packages/server/src/features/asset/register.ts',
+        usecase: 'assetRetypeHandler',
+        note: '切类型＝改种类并换库（所有卡都能切·含已入文区）：按新类补缺的节·旧位置整份归档进备份目录（可撤销）·锁＝这张卡全文指纹',
     },
 ] as const satisfies readonly EndpointContract[];

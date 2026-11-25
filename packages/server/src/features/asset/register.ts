@@ -10,12 +10,14 @@ import type {
     AssetCardView,
     AssetCreateResult,
     AssetListSlice,
+    AssetRetypeResult,
     AssetWriteRequest,
     AssetWriteResult,
     FactDocWriteResult,
 } from '@contracts';
 import {
     assetCreateRequestSchema,
+    assetRetypeRequestSchema,
     assetWriteRequestSchema,
     chapterDocSchema,
     docTypeOf,
@@ -44,6 +46,7 @@ import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 import { writeFactDoc } from '@server/features/asset/factDoc';
 import { createAssetCard } from '@server/features/asset/create';
+import { retypeAssetDoc } from '@server/features/asset/retype';
 
 /** 卡面缓存（一个进程一个服务·模块级一份就够·上限写死在这里·§十七 5）。
  *  键带 `mtimeMs:size` 拼串·只缓存 `kind === 'ok'` 的结果（B-02）：把 `missing`／`forbidden` 也缓存下去，
@@ -292,10 +295,29 @@ export function assetCreateHandler(ctx: ServerContext, body: Record<string, unkn
     return createAssetCard(ctx, parsed.data);
 }
 
+/** 切类型的处理器入口：body 再过一次契约；两张卡面缓存都要清（旧路径没了·新路径是另一份）。 */
+export async function assetRetypeHandler(
+    ctx: ServerContext,
+    body: Record<string, unknown>
+): Promise<AssetRetypeResult> {
+    const parsed = assetRetypeRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        throw new ClientRequestError(
+            400,
+            `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
+        );
+    }
+    const out = await retypeAssetDoc(ctx, parsed.data);
+    dropCardCache(parsed.data.path);
+    dropCardCache(out.path);
+    return out;
+}
+
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/assets', (query) => assetList(ctx, query));
     router.get('GET /api/asset', (query) => assetCard(ctx, query.path ?? ''));
     router.post('POST /api/assetfile', (body) => assetWriteHandler(ctx, body));
     router.post('POST /api/factdoc', (body) => factDocHandler(ctx, body));
     router.post('POST /api/assetnew', (body) => assetCreateHandler(ctx, body));
+    router.post('POST /api/assetretype', (body) => assetRetypeHandler(ctx, body));
 }

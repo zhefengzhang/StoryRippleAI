@@ -1,6 +1,6 @@
 /** 故事图谱屏＝实体邻域／链路查询的可视化（三档视图：局部／全局／聚焦）。
  *  使用时机：顶栏「创作事实 · 故事图谱」进屏；`?w=graph` 可深链。
- *  限制：**默认局部**（当前章实体＋1 跳邻域·上限 30 节点）——全书 210 节点一次画出来是装饰品；
+ *  限制：**默认局部**（当前章实体＋1 跳邻域·只画有边的·上限 30 节点）——全书 210 节点一次画出来是装饰品；
  *        取数走切片 `graph`（`GET /api/graph`·面板只说「我要哪一片」，query 维度走 `params`）；
  *        布局与绘制不在本文件（`graphCanvas.ts`），详情不在本文件（`graphDetail.ts`·复用 A 段渲染器）；
  *        `unmount()` 必须注销章订阅与 `ResizeObserver`（不注销＝切屏再回来重复监听）。 */
@@ -12,7 +12,7 @@ import { paintDetail } from '@ui/graph/graphDetail';
 /** 局部档的节点上限（超了显示「+N」）。 */
 const localCap = 30;
 
-/** 试点只转了序章：当前章不在图里时回退到它（节点为空＝回退，界面会把这件说出来）。 */
+/** 试点的章是序章／第1章／第12章：当前章还没进图时回退到序章（节点为空＝回退，界面会把这件说出来）。 */
 const pilotChapter = '序章';
 
 const panel: PanelModule = {
@@ -115,13 +115,20 @@ const panel: PanelModule = {
             };
         }
 
-        /** 局部档只留当前章的实体＋1 跳邻域，且截到 30 个（超了报「+N」）。 */
+        /** 局部档只画与当前章有边的实体＋1 跳邻域，且截到 30 个（超了报「+N」）。
+         *  切片按契约给的是**全图节点**：本章一条边都没有的散点在这里滤掉（它们在画布底下占两排，纯噪声），
+         *  要连散点一起看换全局档。 */
         function localViewOf(full: GraphSlice): GraphSlice {
-            if (full.nodes.length <= localCap) {
+            const linked = new Set<string>();
+            for (const edge of full.edges) {
+                linked.add(edge.from);
+                linked.add(edge.to);
+            }
+            const nodes = full.nodes.filter((node) => linked.has(node.id)).slice(0, localCap);
+            if (nodes.length === full.nodes.length) {
                 return full;
             }
-            const keep = new Set(full.nodes.slice(0, localCap).map((node) => node.id));
-            const nodes = full.nodes.filter((node) => keep.has(node.id));
+            const keep = new Set(nodes.map((node) => node.id));
             return {
                 ...full,
                 nodes,
@@ -147,7 +154,7 @@ const panel: PanelModule = {
             info.textContent =
                 view === 'global'
                     ? `${Object.keys(full.stats.byType).length} 群 · ${full.stats.nodeCount} 节点`
-                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · ${pilotChapter}（试点仅此章）` : ''}`;
+                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · 回退到${pilotChapter}` : ''}`;
             routeBox.hidden = route === null;
             if (route !== null) {
                 const head = full.routes[0]!;
@@ -166,7 +173,7 @@ const panel: PanelModule = {
         info.className = 'pill';
 
         /** 取一份图切片（`params` 全部走契约那一行的 query·面板不写 URL）。
-         *  当前章不在图里（试点只转了序章）时回退到序章：否则进屏就是空画布，看着像没做成。 */
+         *  当前章还没进图时回退到序章：否则进屏就是空画布，看着像没做成。 */
         async function load(force: boolean): Promise<void> {
             if (loading) {
                 return;
@@ -175,7 +182,7 @@ const panel: PanelModule = {
             try {
                 const tried = await fetchSlice(force, ctx.chapter.current());
                 if (tried.nodes.length === 0) {
-                    /* 试点只转了序章：当前章没数据就把章轨拉到序章（不静默停在空画布上）。
+                    /* 当前章还没进图：把章轨拉到序章（不静默停在空画布上）。
                      * `chapter.set()` 会同步叫到 `onChanged`（那里清选中），所以选中值先存下来再放回。 */
                     const keep = selected;
                     ctx.chapter.set(pilotChapter);

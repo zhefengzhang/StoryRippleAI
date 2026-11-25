@@ -46,6 +46,14 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
     /** 取骨架件（失败把原文留在屏上与状态条里·不静默换空屏·同一章不重入）。 */
     async function load(force: boolean): Promise<void> {
         const want = chapterOf();
+        if (want === '') {
+            // 这一本没章：没件可取。也要记账（`sliceChapter`＋`lastError`）·不然 `html()` 那道闸
+            // 认不出「已经试过」·`load→onData→html→load` 就连成一串死循环（同流程面卡死那条）。
+            state.slice = null;
+            sliceChapter = want;
+            state.lastError = '这一本还没有章';
+            return;
+        }
         if (loading && sliceChapter === want) {
             return;
         }

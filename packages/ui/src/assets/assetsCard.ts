@@ -4,8 +4,8 @@
  *  写回口径：单条改走 `POST /api/factdoc`（按条、写前备份）·整卡删除走 `POST /api/fileop`（归档＋引用未闭合拦住）·
  *  改动史走 `GET /api/history`。
  *  限制：`.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
-import type { AssetCardView, ChapterDoc, FactDoc } from '@contracts';
-import { chapterDocSchema, docTypeOf, factDocSchema } from '@contracts';
+import type { AssetCardView, ChapterDoc, FactDoc, RetypeableFactType } from '@contracts';
+import { chapterDocSchema, docTypeOf, factDocSchema, retypeableTypeLabels } from '@contracts';
 import { renderChapterDoc, renderFactDoc } from '@ui/common/docView';
 import { renderMarkdown } from '@ui/common/markdown';
 import { loadCardHistory, cardName, wireAssetCardWrites } from '@ui/assets/assetsCardWrites';
@@ -105,6 +105,20 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
         tabButtons.set(tab, b);
         head.append(b);
     }
+    /** 切类型那一排：库与区跟着种类走（切了会把这张卡挑到对应库·旧位置进备份目录可撑销）。 */
+    const typeSel = document.createElement('select');
+    typeSel.id = 'ac-type';
+    typeSel.title = '这一类是什么（切了会把这张卡挑到对应的库）';
+    for (const [value, label] of Object.entries(retypeableTypeLabels)) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label;
+        typeSel.append(opt);
+    }
+    const retypeBtn = button('act', '切类型');
+    retypeBtn.id = 'ac-retype';
+    retypeBtn.addEventListener('click', () => void doRetype());
+    head.append(typeSel, retypeBtn);
     const close = button('act', '✕');
     close.id = 'aiclose';
     close.style.marginLeft = 'auto';
@@ -156,6 +170,9 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
                 return;
             }
             const doc = structuredDoc(card);
+            if (doc !== null && doc.kind === 'fact' && doc.doc.type in retypeableTypeLabels) {
+                typeSel.value = doc.doc.type;
+            }
             if (doc !== null) {
                 /* 形状对不上而不报错会让卡面停在「读全文中」那种看起来没加载完的样子：
                  * 渲染器抛错就在这一层折成一句可见的错（不静默）。 */
@@ -239,6 +256,33 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
         box.textContent = '读改动史…';
         body.append(box);
         void loadCardHistory({ ctx }, box, card === null ? '' : card.path);
+    }
+
+    /** 切一次类型：走 `POST /api/assetretype`（锁＝这张卡全文指纹），完事按新路径重开这张卡并刷清单。 */
+    async function doRetype(): Promise<void> {
+        if (card === null) {
+            return;
+        }
+        const doc = structuredDoc(card);
+        if (doc === null || doc.kind !== 'fact') {
+            ctx.notify('这张卡还是旧写法，逐条看不了，也切不了类型', 'warn');
+            return;
+        }
+        const type = typeSel.value as RetypeableFactType;
+        if (doc.doc.type === type) {
+            ctx.notify(`这张卡已经是${retypeableTypeLabels[type]}了`, 'info');
+            return;
+        }
+        try {
+            const out = await requestApi('POST /api/assetretype', { path: card.path, type, rev: card.rev });
+            const name = out.path.slice(out.path.lastIndexOf('/') + 1).replace(/\.json$/, '');
+            const added = out.addedSections.length === 0 ? '' : `·补了 ${out.addedSections.length} 节`;
+            ctx.notify(`已改成${retypeableTypeLabels[type]}·这张卡挑到了对应库${added}`, 'info');
+            openCard(out.path, name, currentTab);
+            onChanged();
+        } catch (error) {
+            ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+        }
     }
 
     function paintHead(name: string, cardPath: string): void {

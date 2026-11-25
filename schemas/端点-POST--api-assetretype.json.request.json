@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "character",
+        "race",
+        "faction",
+        "location",
+        "item",
+        "mechanism",
+        "ruleset"
+      ]
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "path",
+    "type",
+    "rev",
+    "force"
+  ],
+  "additionalProperties": false
+}
