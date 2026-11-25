@@ -47,7 +47,7 @@ export const apiChapterRows = [
         slices: ['chapters', 'chapterstatus'],
         handler: 'packages/server/src/features/chapter/register.ts',
         usecase: 'createChapter',
-        note: '建章＝按常见新章流程落章级六件（流程件拿当前书最近一份流程件当模板）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
+        note: '建章＝按常见新章流程落章级六件（流程件从通用流程模板件种·`可视化/流程模板.json`）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
     },
     {
         key: 'GET /api/check',

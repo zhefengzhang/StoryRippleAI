@@ -4,7 +4,7 @@
  *        本期只列有正文件的章（kind 默认 `body`），别的种类同一入口传 `kind` 取；
  *        段数按登记逐份读出来（十几章·一次面板载入读一遍）——常驻章索引归 P3（§十二）；
  *        建章走直建（`POST /api/chapter`·负责人 2026-11-26 定：不再走会话请求队列）：
- *        落盘与建书首章同一把尺（`planBookCreate` 的 `chapterSeeds`），流程件拿当前书最近一份流程件当模板。 */
+ *        落盘与建书首章同一把尺（`planBookCreate` 的 `chapterSeeds`），流程件从通用流程模板件种（真源在登记·不拿某一章的流程件当源头）。 */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ChapterCreateResult, ChapterListSlice, ChapterRow } from '@contracts';
