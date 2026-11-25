@@ -117,6 +117,9 @@ function appendFactEntry(
     }
     box.append(head);
     box.append(el('div', 'fentry-value', entry.value));
+    if (entry.note !== '') {
+        box.append(el('div', 'fentry-cite', `注：${entry.note}`));
+    }
     if (entry.cites.length > 0) {
         box.append(
             el(
@@ -136,6 +139,38 @@ function appendProse(host: HTMLElement, cursor: LineCursor, text: string): void 
     const para = el('p', '', text);
     para.dataset.line = String(cursor.take());
     host.append(para);
+}
+
+/** 一张结构化格（关系／账面／动线）：表形用现成的 `.md table`，不新增一条样式。
+ *  列头与行内容都在调用处拼（都是短标识，不拆句子）。 */
+function appendGrid(
+    host: HTMLElement,
+    cursor: LineCursor,
+    title: string,
+    columns: readonly string[],
+    rows: readonly (readonly string[])[]
+): void {
+    appendSectionTitle(host, cursor, title, rows.length);
+    const table = document.createElement('table');
+    table.dataset.line = String(cursor.take());
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    for (const name of columns) {
+        headRow.append(el('th', '', name));
+    }
+    thead.append(headRow);
+    table.append(thead);
+    const tbody = document.createElement('tbody');
+    for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.dataset.line = String(cursor.take());
+        for (const cell of row) {
+            tr.append(el('td', '', cell));
+        }
+        tbody.append(tr);
+    }
+    table.append(tbody);
+    host.append(table);
 }
 
 /** 事实档：标题＋别名＋facts（按可见档着色）＋未定＋腔调／边界／知情＋出场与动作摘要。 */
@@ -234,6 +269,36 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
 
     /* 溯源与覆盖节是**转换期的审计读数**（原 md 路径、这一份覆盖了哪几节），不是内容：
      * 世界观屏上不该出现（负责人 2026-11-25）。台账用不到就靠档里那个字段，不在屏上列。 */
+
+    /* 三张结构化格（按类加的字段）：有行才摆（没行就什么都不显·免得给只读场景摆一堆空框）。
+     *  关系与动线在图上也是边（`relates`／`flows`），这里呈的是档里那几行的原文。 */
+    if (doc.relations.length > 0) {
+        appendGrid(
+            host,
+            cursor,
+            '关系',
+            ['对方', '形态', '约束与本方视角'],
+            doc.relations.map((one) => [one.to, one.kind, one.note] as const)
+        );
+    }
+    if (doc.ledger.length > 0) {
+        appendGrid(
+            host,
+            cursor,
+            '账面',
+            ['什么账', '量', '额度', '进出', '结存', '算到哪章'],
+            doc.ledger.map((one) => [one.item, one.qty, one.quota, one.inOut, one.balance, one.chapter] as const)
+        );
+    }
+    if (doc.paths.length > 0) {
+        appendGrid(
+            host,
+            cursor,
+            '动线',
+            ['从', '到', '经由', '备注'],
+            doc.paths.map((one) => [one.from, one.to, one.via, one.note] as const)
+        );
+    }
 
     if (doc.appears.length > 0 || doc.acts.length > 0) {
         appendSectionTitle(host, cursor, '图谱摘要');

@@ -5,13 +5,21 @@
  *  限制：清单走切片（`ctx.store.loadAs('assets', { params })`·每页 300·滚到底续取），卡面全文走直调（C-03）；
  *        不把 `assets` 写进面板 `slices`（否则每次进屏先扫 1,636 份·C-02）——面板自己取、自己订阅（C-01）；
  *        写回与删档接了真口：保存走 `POST /api/assetfile`（抽屉里）·删除走 `POST /api/fileop`（归档不销毁·已入文区不得删）。 */
-import { isAssetArea, isAssetLib, type AssetIndexRow, type AssetListSlice } from '@contracts';
+import {
+    isAssetArea,
+    isAssetLib,
+    type AssetCardArea,
+    type AssetCardLib,
+    type AssetIndexRow,
+    type AssetListSlice,
+} from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
 import { createAssetSheet } from '@ui/assets/assetsCard';
+import { mkDialog } from '@ui/common/mkDialog';
 
 const pageSize = 300;
 
@@ -26,7 +34,7 @@ const panel: PanelModule = {
     id: 'assets',
     title: '资产',
     slices: [],
-    writes: ['POST /api/assetfile', 'POST /api/fileop', 'POST /api/factdoc'],
+    writes: ['POST /api/assetfile', 'POST /api/fileop', 'POST /api/factdoc', 'POST /api/assetnew'],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         let lib = '';
@@ -81,6 +89,39 @@ const panel: PanelModule = {
             return b;
         }
 
+        /** 建一张新卡（负责人 2026-11-27 定：平台要能直接建资产）：库与区就按屏上现在筛着的那一对·没筛就默认 角色库·候选；
+         *  种类由库推、节按那一类的真源表预置。名字空／同名／没当前书都在框里说清（不静默）。 */
+        function openNewCard(): void {
+            const targetLib = (lib === '' || !libChoices.includes(lib) ? '角色库' : lib) as AssetCardLib;
+            const targetArea = (area === '' || area === '序章试点' ? '候选' : area) as AssetCardArea;
+            document.body.append(
+                mkDialog({
+                    title: '新建一张资产卡',
+                    sub: `会建在 ${targetLib} · ${targetArea}（种类按库定·这一类的词条先摆好等你填）`,
+                    placeholder: '这张卡叫什么（实体本名·一个实体一份档）',
+                    ok: '建卡',
+                    emptyTip: '先给这张卡起个名',
+                    notify: (message, level) => ctx.notify(message, level),
+                    onOk: async (value) => {
+                        try {
+                            const out = await requestApi('POST /api/assetnew', {
+                                lib: targetLib,
+                                area: targetArea,
+                                name: value,
+                            });
+                            ctx.notify(`已建好这张卡：${out.title}`, 'info');
+                            await load(false);
+                            sheet.open(out.path, out.title);
+                            return true;
+                        } catch (error) {
+                            ctx.notify(messageOf(error), 'error');
+                            return false;
+                        }
+                    },
+                })
+            );
+        }
+
         function paintChips(): void {
             const nodes: Node[] = [];
             nodes.push(sbtn('全部库', lib === ''));
@@ -91,10 +132,11 @@ const panel: PanelModule = {
             for (const name of areaChoices) {
                 nodes.push(sbtn(name, area === name));
             }
+            const addCard = sbtn('＋ 新卡', false);
             const cards = sbtn('卡片', view === 'card');
             cards.style.marginLeft = 'auto';
             const rows = sbtn('列表', view === 'list');
-            nodes.push(cards, rows);
+            nodes.push(addCard, cards, rows);
             srcbar.replaceChildren(...nodes, failure.node, info);
             for (const node of nodes) {
                 if (!(node instanceof HTMLButtonElement)) {
@@ -110,6 +152,10 @@ const panel: PanelModule = {
                         paintPills();
                         grid.paint(slice === null ? [] : slice.items);
                         info.textContent = grid.info();
+                        return;
+                    }
+                    if (label === '＋ 新卡') {
+                        openNewCard();
                         return;
                     }
                     if (label === '全部库') {

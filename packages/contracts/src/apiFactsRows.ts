@@ -14,6 +14,7 @@ import {
     prefsWriteResultSchema,
 } from './factsWrites';
 import { type EndpointContract } from './apiViews';
+import { assetCreateRequestSchema, assetCreateResultSchema } from './assetCreate';
 import { factDocWriteRequestSchema, factDocWriteResultSchema } from './factDocWrite';
 
 export const apiFactsRows = [
@@ -86,5 +87,19 @@ export const apiFactsRows = [
         handler: 'packages/server/src/features/asset/register.ts',
         usecase: 'factDocHandler',
         note: '按条改：事实档的 facts／openQuestions 一条一条改、删、加（锁＝全文指纹·写前备份·只开给试点目录）',
+    },
+    {
+        key: 'POST /api/assetnew',
+        scope: 'project',
+        route: '/api/assetnew',
+        method: 'POST',
+        guard: 'none',
+        req: assetCreateRequestSchema,
+        res: assetCreateResultSchema,
+        writes: ['asset'],
+        slices: ['assets'],
+        handler: 'packages/server/src/features/asset/register.ts',
+        usecase: 'assetCreateHandler',
+        note: '新建一张资产卡：库推种类·按「类型→词条」真源表预置该类的节·落进当前书的 资产库/<库>/<区>/<名>.json（同名不覆盖·没当前书不落）',
     },
 ] as const satisfies readonly EndpointContract[];

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "path": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "sections": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rev": {
+      "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "path",
+    "title",
+    "sections",
+    "rev",
+    "forced"
+  ],
+  "additionalProperties": false
+}

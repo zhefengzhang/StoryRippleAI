@@ -25,6 +25,8 @@ export * from './docBlocks';
 export * from './assetJson';
 export * from './storyGraph';
 export * from './factSections';
+export * from './assetCreate';
+export * from './assetRetype';
 export * from './factDocWrite';
 export * from './libraryJson';
 export * from './foreshadowFile';
