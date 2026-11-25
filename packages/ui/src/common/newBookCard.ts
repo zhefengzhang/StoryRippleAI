@@ -18,6 +18,7 @@ import {
 } from '@ui/common/newBookForm';
 import { createDirRow } from '@ui/common/newBookDirRow';
 import { createBookFactsRow } from '@ui/common/newBookFactsRow';
+import { customSwatchEl, fieldRow } from '@ui/common/newBookRows';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NewBookDeps {
@@ -66,18 +67,6 @@ export function openNewBookCard(deps: NewBookDeps): void {
     covTools.append(swatches, upload);
     const left = el('div', 'nbk-left');
     left.append(cov, covTools);
-
-    /** 旧 `:2704` 那一行的骨架：`<div class="nbk-f"><span>标 <b class="nbk-req">*</b></span>…<em>字数</em></div>`。 */
-    function fieldRow(label: string, required: boolean): HTMLElement {
-        const row = el('div', 'nbk-f');
-        const span = document.createElement('span');
-        span.textContent = `${label} `;
-        if (required) {
-            span.append(el('b', 'nbk-req', '*'));
-        }
-        row.append(span);
-        return row;
-    }
 
     /** 旧 `:2704-2709`／`:2715-2716`：一行单行输入＋字数读数（没有读数的字段给一个空 `<em>` 占位·排法才对齐）。 */
     function inputRow(specIndex: number): HTMLElement {
@@ -226,26 +215,11 @@ export function openNewBookCard(deps: NewBookDeps): void {
                 b.title = `封面配色 ${index + 1}`;
                 return b;
             }),
-            customSwatch()
+            customSwatchEl(state.cover, state.custom)
         );
         covTitle.textContent = value('nbk-name').trim() === '' ? '未命名' : value('nbk-name').trim();
         covAuthor.textContent = value('nbk-author').trim() === '' ? '佚名' : value('nbk-author').trim();
         covGenre.textContent = `${state.channel} · ${state.genre}`;
-    }
-
-    /** 旧 `:2759`：色板末尾那一枚自定义取色（`<label class="nbk-sw nbk-swc">`＋`<input type="color">`）。 */
-    function customSwatch(): HTMLElement {
-        const label = el('label', `nbk-sw nbk-swc${state.cover < 0 ? ' on' : ''}`);
-        label.title = '自定义颜色：点开系统取色器';
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.id = 'nbk-color';
-        input.value = state.custom;
-        input.setAttribute('aria-label', '自定义封面颜色');
-        const plus = el('i', null, '＋');
-        plus.setAttribute('aria-hidden', 'true');
-        label.append(input, plus);
-        return label;
     }
 
     /** 旧 `nbCounts()`（`:2772`）：四行字数读数。 */
