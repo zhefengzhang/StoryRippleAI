@@ -7,6 +7,7 @@
 import type { ChapterStatusRow } from '@contracts';
 import type { PanelModule } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import { showToast } from '@ui/common/toast';
 import { sortChapters } from '@ui/common/cells';
 
 /** 这一模块用的写回口（面板登记在 `deskPanel.ts`·这里声明给自己对账：谁写哪个口从登记表可读）。 */
@@ -95,21 +96,14 @@ export function createChapStrip(
     }
 
     /** 「＋ 新章」直建：落六件后把当前章切到新那一章（章轨与台面随切片事件重取）；
-     *  失败就在钮上显一句短话并把原因挂到 `title`（屏上显性报错·不静默）。 */
+     *  失败走平台浮层提醒（负责人 2026-11-26 定：不在钮上改字）。 */
     async function createNextChapter(buttonEl: HTMLButtonElement): Promise<void> {
-        const label = buttonEl.textContent ?? '＋ 新章';
-        const tip = buttonEl.title;
         buttonEl.disabled = true;
         try {
             const out = await requestApi('POST /api/chapter', { rev: '', force: false });
             handlers.pick(out.chapter);
         } catch (error) {
-            buttonEl.textContent = '建章没成';
-            buttonEl.title = error instanceof Error ? error.message : String(error);
-            window.setTimeout(() => {
-                buttonEl.textContent = label;
-                buttonEl.title = tip;
-            }, 4000);
+            showToast(error instanceof Error ? error.message : String(error), 'warn');
         } finally {
             buttonEl.disabled = false;
         }

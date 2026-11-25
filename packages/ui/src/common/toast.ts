@@ -12,8 +12,9 @@ export interface Toast {
 const showMs = 2600;
 
 export function createToast(): Toast {
-    // 页面结构里已经有 `#toast`（旧平台同名）时直接用那一枚；没有才自己造一个。
+    // 页面结构里已经有 `#toast`（旧平台同名）时直接用那一枚；没有才自己造一个（造出来也顶同一个名字·共享入口拿到的就是同一只）。
     const node = document.getElementById('toast') ?? document.createElement('div');
+    node.id = 'toast';
     node.className = 'toast';
     node.setAttribute('role', 'status');
     node.hidden = true;
@@ -36,6 +37,22 @@ export function createToast(): Toast {
             node.classList.remove('on');
         },
     };
+}
+
+/** 模块级共享入口（负责人 2026-11-26 定：报错提醒走平台浮层，不在控件上改字）：
+ *  不属于面板的拆出模块（如台面的章轨）拿不到 `UiContext.notify`，走这一条进同一只浮层。
+ *  `createToast` 认屏上现成的 `#toast`：壳已挂过就直接用那一枚，没挂过才自己挂（幂等）。 */
+let shared: Toast | null = null;
+
+export function showToast(message: string, level: 'info' | 'warn' | 'error' = 'info'): void {
+    if (shared === null) {
+        const instance = createToast();
+        if (!instance.node.isConnected) {
+            document.body.append(instance.node);
+        }
+        shared = instance;
+    }
+    shared.show(message, level);
 }
 
 /** 没接住的接口失败不静默：窗口不能「空而不说原因」（服务宕机·端点报错·网络断都靠这条兑现）。 */

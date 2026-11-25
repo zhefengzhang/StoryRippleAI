@@ -16,7 +16,7 @@ import { createAiRail } from '@ui/shell/aiRail';
 import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
 import { createStatusLine } from '@ui/shell/statusLine';
-import { createToast, wireRejectionToast } from '@ui/shell/toast';
+import { createToast, wireRejectionToast } from '@ui/common/toast';
 import { urlParam } from '@ui/common/uiState';
 import { wireScrollMemory } from '@ui/shell/scrollMemory';
 import { createTopBar } from '@ui/shell/topBar';
