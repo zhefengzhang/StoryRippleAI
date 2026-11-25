@@ -10,7 +10,7 @@ export const projectSchemaVersion = 1;
 export const dataFileCarrierSchema = z.enum(['json', 'md']);
 export type DataFileCarrier = z.infer<typeof dataFileCarrierSchema>;
 
-/** 创作模式＝这本书是原创还是二创（对标既有作品再创作）·建书卡片上选（负责人 2026-11-26 定）。 */
+/** 创作模式＝这本书是原创还是二创（对标既有作品再创作）·建书卡片上选（负责人 2026-11-26 定：每本书一份·落书目那一行）。 */
 export const creationModeSchema = z.enum(['original', 'derivative']);
 export type CreationMode = z.infer<typeof creationModeSchema>;
 
@@ -56,10 +56,6 @@ export const projectFileSchema = z.object({
     /** 流程模板件＝建书／新章九步与事务的兵底来源（当前书没有流程件时按这一份种）。
      *  路径从登记来（§8.5：不在代码里写死）·件不在盘上＝只摆九步不带事务。 */
     flowTemplate: z.string().default('可视化/流程模板.json'),
-    /** 这本书的创作模式（原创／二创）·建书卡片上选·写在这一件里（负责人 2026-11-26 定）。 */
-    creationMode: creationModeSchema.default('original'),
-    /** 对标书籍清单（书名＋本机文件路径）·同样写在这一件里。 */
-    benchmarks: z.array(benchmarkBookSchema).default([]),
     /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
     backup: z.string().default('tmp/备份'),
 });
@@ -75,8 +71,6 @@ export const projectSliceSchema = z.object({
     books: z.string(),
     events: z.string(),
     flowTemplate: z.string(),
-    creationMode: creationModeSchema,
-    benchmarks: z.array(benchmarkBookSchema),
     backup: z.string(),
     platformVersion: z.string(),
 });

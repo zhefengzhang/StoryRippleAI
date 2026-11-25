@@ -117,36 +117,6 @@
       "default": "可视化/流程模板.json",
       "type": "string"
     },
-    "creationMode": {
-      "default": "original",
-      "type": "string",
-      "enum": [
-        "original",
-        "derivative"
-      ]
-    },
-    "benchmarks": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "path": {
-            "default": "",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "path"
-        ],
-        "additionalProperties": false
-      }
-    },
     "backup": {
       "default": "tmp/备份",
       "type": "string"
@@ -160,8 +130,6 @@
     "books",
     "events",
     "flowTemplate",
-    "creationMode",
-    "benchmarks",
     "backup"
   ],
   "additionalProperties": false

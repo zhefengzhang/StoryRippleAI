@@ -251,28 +251,16 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         }
     }
 
-    /** 屏上那一排 🗑：带行号＝删那一节（`POST /api/mdedit` 的 section 模式·空 text）；不带＝归档整份（`POST /api/fileop`）。 */
+    /** 屏上那一排 🗑：归档整份（`POST /api/fileop`·md 写回已退役·没有「只删一节」这一笔了）。 */
     async function deleteTarget(key: string): Promise<void> {
-        const [path = '', rawLine = ''] = key.split('|');
-        const line = Number(rawLine) || 0;
+        const [path = ''] = key.split('|');
         if (path === '') {
             return;
         }
         try {
             const file = await requestApi('GET /api/libraryfile', { path });
-            if (line > 0) {
-                const out = await requestApi('POST /api/mdedit', {
-                    path,
-                    mode: 'section',
-                    line,
-                    text: '',
-                    rev: file.rev,
-                });
-                ctx?.notify(`已删这一节（${out.path} 第 ${line} 行起·${out.sectionLines} 行·改前已备份）`);
-            } else {
-                const out = await requestApi('POST /api/fileop', { op: 'delete', path, rev: file.rev });
-                ctx?.notify(`这一份已归档（可撤销）：${out.archive}`);
-            }
+            const out = await requestApi('POST /api/fileop', { op: 'delete', path, rev: file.rev });
+            ctx?.notify(`这一份已归档（可撤销）：${out.archive}`);
             await load(true);
         } catch (error) {
             handleWriteFailure(error, {
@@ -289,13 +277,13 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         title: panelTitle,
         // 不把 `library` 写进这里：进屏就全库扫一遍不划算（C-02 同一口径）——面板自己取、自己订阅。
         slices: [],
-        writes: ['POST /api/mdedit', 'POST /api/fileop'],
+        writes: ['POST /api/fileop'],
 
         mount(nextHost: HTMLElement, nextCtx: UiContext) {
             host = nextHost;
             ctx = nextCtx;
-            // 旧 `createDocSheet` 要一个 `UiContext`·这里补上（写回与报错都走它那一侧的 `notify`）
-            const docSheet = createDocSheet(nextCtx);
+            // 文档抽屉只读（md 写回已退役）·这里补上屏体（报错与定位读数走它那一侧）。
+            const docSheet = createDocSheet();
             openDocSheet = docSheet;
             host.append(failure.node, cols);
             document.body.append(docSheet.element);
@@ -317,16 +305,10 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 if (del !== null) {
                     event.stopPropagation();
                     const key = del.dataset.key ?? del.dataset.path ?? '';
-                    const rowLine = Number((key.split('|')[1] ?? '') || '0');
                     if (armedDelete !== key) {
                         armedDelete = key;
-                        // 带行号那一行＝删标题下的那一节（`mdedit` 的 section 模式）；行上没有行号＝只能归档整份（`fileop`）。
-                        del.textContent = rowLine > 0 ? '确认删这一节?' : '确认删整份?';
-                        nextCtx.notify(
-                            rowLine > 0
-                                ? `删除要二次确认：只换这一节（从第 ${rowLine} 行起）·写前备份 tmp/备份/·事件日志登记·可撤销`
-                                : '删除要二次确认：这一行没有行号·这一笔归档的是整份文件（可撤销）'
-                        );
+                        del.textContent = '确认删整份?';
+                        nextCtx.notify('删除要二次确认：这一笔归档的是整份文件（可撤销）');
                         return;
                     }
                     armedDelete = '';
@@ -358,18 +340,9 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 }, 250);
             });
             const wanted = new URLSearchParams(window.location.search).get('path');
-            const editSec = new URLSearchParams(window.location.search).get('editsec') !== null;
             void load(false).then(() => {
                 if (wanted !== null && wanted !== '') {
                     void openDoc(wanted, Number(new URLSearchParams(window.location.search).get('line')) || 0);
-                    return;
-                }
-                if (editSec) {
-                    // 旧 `drawLibrary` 的 `?editsec=`：点开屏上第一条·再把第一个标题的就地改框开起来
-                    const first = rows[0];
-                    if (first !== undefined) {
-                        void openDoc(first.path, 0).then(() => openDocSheet?.editFirstSection());
-                    }
                 }
             });
             panel.unmount = () => {

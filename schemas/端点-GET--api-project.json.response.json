@@ -114,34 +114,6 @@
     "flowTemplate": {
       "type": "string"
     },
-    "creationMode": {
-      "type": "string",
-      "enum": [
-        "original",
-        "derivative"
-      ]
-    },
-    "benchmarks": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "path": {
-            "default": "",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "path"
-        ],
-        "additionalProperties": false
-      }
-    },
     "backup": {
       "type": "string"
     },
@@ -158,8 +130,6 @@
     "books",
     "events",
     "flowTemplate",
-    "creationMode",
-    "benchmarks",
     "backup",
     "platformVersion"
   ],

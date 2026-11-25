@@ -1,4 +1,5 @@
-/** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。
+/** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。建书那一笔：首章六件＋本书世界观落进书目录，
+ *  再带一份书级记忆锚点（`AGENTS.md`·模板归平台仓），创作模式与对标书籍随书目那一行走（每本书一份）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
  *  限制：建书、切书与删书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
@@ -25,7 +26,8 @@ import {
 import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
-import { writeProjectFacts } from '@server/features/book/projectFacts';
+import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
+import { ensureProjectPrefsTemplate } from '@server/features/book/projectScaffold';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
@@ -236,6 +238,8 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         flowTemplate: flowTpl.steps,
         flowTemplateEight: flowTpl.eight,
         ...(request.dir === '' ? {} : { dir: request.dir }),
+        creationMode: request.creationMode,
+        benchmarks: request.benchmarks,
     });
     if (plan.error !== '') {
         throw new ClientRequestError(plan.error.startsWith('这本书的目录已存在') ? 409 : 400, plan.error);
@@ -264,6 +268,10 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
     }
+    // 书级记忆锚点（AGENTS.md）：模板在平台仓里（`features/book/agentsTemplate.ts`）·每本书根目录落一份。
+    await writeBookAgentsMd(ctx, plan.dir, request.title.trim());
+    // 项目级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏不能再「数据件不存在」）。
+    await ensureProjectPrefsTemplate(ctx);
     const regAbs = ctx.handle.dataFileOf('books');
     const regRel = ctx.handle.relOf(regAbs);
     const written = await atomicWriteLf(regAbs, renderJson(plan.next, raw === null ? defaultJsonStyle : raw.style), {
@@ -275,8 +283,6 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     ctx.handle.useBook(plan.dir);
     ctx.watcher.stop();
     ctx.watcher.start();
-    // 创作模式与对标书籍落在 `项目.json`（负责人 2026-11-26 定）：只改这两键·其余登记一字不动。
-    await writeProjectFacts(ctx, request);
     const title = request.title.trim();
     ctx.logger.info('已建书（首章五件已种·句柄指到新目录）', {
         id: plan.id,

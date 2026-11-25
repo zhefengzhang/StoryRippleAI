@@ -118,7 +118,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     genreRow.append(genreChips);
     right.append(genreRow);
 
-    // 创作模式（原创／二创）与对标书籍（书名＋本机那份书档）：选中的值随建书那笔送出，服务端写进 `项目.json`。
+    // 创作模式（原创／二创）与对标书籍（书名＋本机那份书档）：选中的值随建书那笔送出，服务端落进书目那一行（每本书一份）。
     const facts = createBookFactsRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(facts.modeRow, facts.bookRow);
 

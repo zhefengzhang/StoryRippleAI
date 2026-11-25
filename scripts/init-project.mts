@@ -22,7 +22,7 @@ interface DataFileRow {
     note?: string;
 }
 
-/** 登记行＝旧 REGISTRY 的十一条＋本期要读的库件（md 载体＝只读文本·不校形状）。
+/** 登记行＝只认 json 生态的数据件（md 载体已退出登记与读链·§5 第 10／11 条）。
  *  路径写法照旧仓真源（`ch_rel()`）：章件是 `章节创作/第18章正文.json` 这样的平铺文件，`{chapter}` 占位＝章名（`第18章`／`序章`）。 */
 const dataFileRows: readonly DataFileRow[] = [
     {
@@ -121,7 +121,7 @@ const dataFileRows: readonly DataFileRow[] = [
         role: '真源',
         owner: '负责人（页面选书）',
         writeApi: 'POST /api/book',
-        note: '页面建书（只页面同源·AI 会话不得代建）：落 `books/<目录>/章节创作/第1章×.json` 四件并把 `cur` 指过去·切书这一版未开放（旧基线同口径）',
+        note: '页面建书（只页面同源·AI 会话不得代建）：在选定的父目录下建 `<书名>/`·落首章六件＋本书世界观＋书级锁点 `AGENTS.md`·并把 `cur` 指过去；创作模式与对标书籍随那一行落（每本书一份）',
     },
     {
         kind: 'prefs',
@@ -130,7 +130,8 @@ const dataFileRows: readonly DataFileRow[] = [
         carrier: 'json',
         role: '真源',
         owner: '负责人（会话沉淀·页面上改）',
-        note: '新平台本期只读（`GET /api/prefs` 投影）·旧平台写回口＝`POST /api/prefs`（整文件重写·无实体指纹守卫）未迁——要先定「按块写＋条目指纹」的形状',
+        writeApi: 'POST /api/prefs',
+        note: '负责人的口味与判定·页面按块写（每块各锁各的·没动的块连字节都不改）；建书时缺了会补一份空的（只补缺的）',
     },
     {
         kind: 'foreshadow',
@@ -145,56 +146,13 @@ const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'asset',
         dir: '资产库',
-        file: '一X一档.md',
-        // 五库的真源在子树里（`资产库/<库>/<区>/<档>.md`·实测 1636 份），登记只写得到一个占位名：
-        // 不标 `tree` 就会被当成「目录的直接子文件」，那一类下每一次外部改动都被判成登记外（B-03）。
+        file: '一X一档.json',
+        // 五库的真源在子树里（`资产库/<库>/<区>/<档>.json`），不标 `tree` 就会被当成「目录的直接子文件」（B-03）。
         scope: 'tree',
-        carrier: 'md',
+        carrier: 'json',
         role: '真源',
         owner: '各库归属会话',
-        note: '五库同构：库/区/一X一档；新平台本期只读（`GET /api/assets` 清单＋`GET /api/asset` 全文）·写回与整文件删除归档未迁',
-    },
-    {
-        kind: 'worldview',
-        dir: '世界观设定',
-        file: '仙管所小说世界观设定.md',
-        carrier: 'md',
-        role: '真源',
-        owner: '负责人',
-    },
-    {
-        kind: 'worldview',
-        dir: '世界观设定',
-        file: '一条目一份.md',
-        scope: 'tree',
-        carrier: 'md',
-        role: '真源',
-        owner: '负责人',
-        note: '设定按档分文件时由这一行扫全目录（文库屏与 watcher 都跟这一行）',
-    },
-    { kind: 'rules', dir: '.', file: '仙管所写作陷阱库.md', carrier: 'md', role: '真源', owner: '负责人' },
-    { kind: 'rules', dir: '.', file: '仙管所写作参考经验.md', carrier: 'md', role: '真源', owner: '负责人' },
-    { kind: 'rules', dir: '.', file: '仙管所写作风格指南.md', carrier: 'md', role: '真源', owner: '负责人' },
-    { kind: 'rules', dir: '.', file: '仙管所写作语义库.md', carrier: 'md', role: '真源', owner: '负责人' },
-    { kind: 'ruleIndex', dir: '.', file: '规则索引速查表.md', carrier: 'md', role: '真源', owner: '负责人' },
-    {
-        kind: 'standard',
-        dir: '写作标准库',
-        file: '内容类型标签表.md',
-        carrier: 'md',
-        role: '真源',
-        owner: '负责人',
-        note: '导航件（类型索引）·条目件由下一行按目录扫',
-    },
-    {
-        kind: 'standard',
-        dir: '写作标准库',
-        file: '一标签一份.md',
-        scope: 'tree',
-        carrier: 'md',
-        role: '真源',
-        owner: '负责人',
-        note: '类型标准条目（含外部书库检索记录）·文库屏按这一行扫全目录',
+        note: '五库三区·一物一档：创作事实档（按 `assetDocSchema` 校）',
     },
 ];
 

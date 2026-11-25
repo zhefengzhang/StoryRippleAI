@@ -1,6 +1,7 @@
 /** 书目索引（`可视化/数据/书目.json`）＝多书期的书与当前书指针。
  *  使用时机：书库面列书、切书（`POST /api/book`·只页面同源）；句柄按 `cur` 那一本的 `dir` 解析各书章级数据件（P6）。
- *  限制：单书期一条（id＝main·dir＝`.`）；`meta` 字段原样保留。 */
+ *  限制：单书期一条（id＝main·dir＝`.`）；`meta` 字段原样保留；
+ *        创作模式与对标书籍每本书一份（负责人 2026-11-26 改口径：不落 `项目.json`·随书目那一行走）。 */
 import { z } from 'zod';
 import { benchmarkBookSchema, creationModeSchema } from './project';
 
@@ -11,6 +12,10 @@ export const bookRowSchema = z.looseObject({
     title: z.string().default(''),
     dir: z.string().default('.'),
     meta: bookMetaSchema.nullable().default({}),
+    /** 这一本的创作模式（原创／二创）·建书卡片上选（负责人 2026-11-26 定：每本书一份）。 */
+    creationMode: creationModeSchema.default('original'),
+    /** 这一本的对标书籍（书名＋本机那份书档）·同样随建书那一笔落在书目里。 */
+    benchmarks: z.array(benchmarkBookSchema).default([]),
 });
 export type BookRow = z.infer<typeof bookRowSchema>;
 
@@ -59,9 +64,9 @@ export const bookWriteRequestSchema = z.object({
     dir: z.string().default(''),
     /** `op: 'pick'` 那笔：要弹**文件夹**窗还是**文件**窗（选对标书档用后者·负责人 2026-11-26 定）。 */
     pickKind: z.enum(['folder', 'file']).default('folder'),
-    /** 建书卡片上选的创作模式（原创／二创）·随这一笔写进 `项目.json`（负责人 2026-11-26 定）。 */
+    /** 建书卡片上选的创作模式（原创／二创）·随这一笔落进书目里新建的那一行（负责人 2026-11-26 定：每本书一份）。 */
     creationMode: creationModeSchema.default('original'),
-    /** 建书卡片上选的对标书籍（书名＋本机文件路径）·同样写进 `项目.json`。 */
+    /** 建书卡片上选的对标书籍（书名＋本机文件路径）·同样落进那一行。 */
     benchmarks: z.array(benchmarkBookSchema).default([]),
 });
 export type BookWriteRequest = z.infer<typeof bookWriteRequestSchema>;

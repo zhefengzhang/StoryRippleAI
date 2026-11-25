@@ -17,8 +17,6 @@ export function projectSlice(ctx: ServerContext): ProjectSlice {
         books: file.books,
         events: file.events,
         flowTemplate: file.flowTemplate,
-        creationMode: file.creationMode,
-        benchmarks: file.benchmarks,
         backup: file.backup,
         platformVersion: ctx.platformVersion,
     };

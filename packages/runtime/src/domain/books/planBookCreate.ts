@@ -9,7 +9,7 @@
  *        当前书没有流程件（把一本书清空重写这类状态）就退到 `项目.json` 登记的 `flowTemplate` 模板件·落档八件事同源。
  *        建书目录可由 `dir` 指定（§4 Q(a)·2026-11-26 判）：只认项目根内的相对路径·不许 `..`／绝对路径／盘符；
  *        空＝沿用 `books/<书名>`。`id` 仍按书名生成（目录改名不改 id 规则）。 */
-import type { BooksFile, ChapterFlowFile, FlowStep } from '@contracts';
+import type { BenchmarkBook, BooksFile, ChapterFlowFile, CreationMode, FlowStep } from '@contracts';
 import { stepNames } from '@contracts';
 
 export interface BookCreatePlanInput {
@@ -26,6 +26,10 @@ export interface BookCreatePlanInput {
     /** 建书时指定的**父目录**（系统文件夹窗口选来的那个目录）：书目录建在它下面·以书名命名。
      *  空＝父目录是项目内的 `books`（旧口径 `books/<书名>`）。工作区之内或之外都行（§4 Q(a)·2026-11-26 判）。 */
     readonly dir?: string | undefined;
+    /** 创作模式（原创／二创）·卡片上选的·随书目那一行落（负责人 2026-11-26 定：每本书一份）。 */
+    readonly creationMode?: CreationMode | undefined;
+    /** 对标书籍（书名＋本机那份书档）·同样随那一行落。 */
+    readonly benchmarks?: readonly BenchmarkBook[] | undefined;
 }
 
 export interface BookSeed {
@@ -239,7 +243,10 @@ function checkBookDir(raw: string): { dir: string; error: string } {
         }
     }
     if (isAbs) {
-        return { dir: body, error: '' };
+        // 绝对路径（文件夹窗口选来的）一律归成正斜杠：Windows 弹窗回的是反斜杠，
+        // 再和代码里拼的 `/` 接起来就是 `D:\Work\Git/仙管所` 这种混写（书目里真出过）。
+        // 落盘与解析同一把尺：登记里只存正斜杠形，读侧（`absOfBook`／`useBook`）本来就两种都认。
+        return { dir: body.replace(/[\\/]+/g, '/'), error: '' };
     }
     return { dir: segments.join('/'), error: '' };
 }
@@ -280,6 +287,8 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         title,
         dir,
         meta: input.meta ?? {},
+        creationMode: input.creationMode ?? ('original' as const),
+        benchmarks: [...(input.benchmarks ?? [])],
     };
     return {
         error: '',

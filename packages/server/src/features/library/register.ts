@@ -1,12 +1,11 @@
-/** 文库功能域＝md 载体的清单、单文全文，以及两份写回口（改一份 md／条目删除归档）。
+/** 文库功能域＝md 载体的清单与单文全文，加一份写回口（条目删除归档）。
  *  插槽＝`register(router, ctx)`。
- *  写回口径（判 2·D-32）：锁＝这份 md 的现值文本指纹（读侧 `GET /api/libraryfile` 给的 `rev`·同一份文本现算）；
- *        写＝按段：`mode:'section'` 只换那一节的行（空 `text`＝删这一节），绝不拿页面上那份副本整件覆盖
- *        ——旧基线 `/api/mdedit` 是「整文件重写无守卫」，那条不搬。
+ *  md 写回已退役（`POST /api/mdedit`·§5 第 10／13 条：md 一律退出读链·写回只开白名单那几类）；
+ *  文库读链现在只开世界观一类（开关在契约 `libraryOpenKinds`），世界观屏只列书目录下的 `世界观.json`。
  *  删除口径：归档不销毁（移到备份目录下的 `删除/` 同构路径·可撤销）·落写回留痕·`已入文/` 那一片不得删（入文即锁）·
  *        资产卡还要过引用闭合（章件里还在指这张名＝拦住）。
  *  限制：单文走有界 LRU（120 份或 8 MB·与资产卡同一把尺·键带 `mtimeMs:size`）；写成功要清这一份的缓存并按登记发事件；
- *        可写范围＝登记里的 md 载体（`runtime/data/mdIndex.ts` 按登记判·这里不再写死目录）。 */
+ *        可写范围＝登记里的数据件（`runtime/data/mdIndex.ts` 按登记判·这里不再写死目录）。 */
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -14,26 +13,21 @@ import {
     isLibraryKind,
     isLibraryKindOpen,
     isOpenLibraryKind,
-    mdEditRequestSchema,
     slicesOfDataFile,
     type FileOpRequest,
     type FileOpResult,
     type LibraryFileView,
     type LibraryRequest,
     type LibrarySlice,
-    type MdEditRequest,
-    type MdEditResult,
     type LibraryRow,
 } from '@contracts';
 import {
     assembleLibrarySlice,
-    atomicWriteLf,
     BoundedLru,
     digest,
     listLibrary,
     isStoryGraphPath,
     listStoryGraphRules,
-    planMdWrite,
     readLibraryFile,
     readStoryGraphText,
     type LibraryFileRead,
@@ -191,74 +185,6 @@ export function fileCacheStats(): { entries: number; bytes: number; hits: number
     return fileCache.stats();
 }
 
-/** 改一份 md 载体：整份换或只换那一节（旧 `/api/mdedit` 的「整文件重写无守卫」不搬·见文件头）。 */
-export async function writeMdFile(ctx: ServerContext, request: MdEditRequest): Promise<MdEditResult> {
-    const read = readCached(ctx, request.path);
-    if (read.kind === 'forbidden') {
-        throw new ClientRequestError(
-            403,
-            `写回白名单外：只允许登记里开着的 md 载体（世界观设定/·规则库／标准库本期停用·§5 第 11 条）：${read.path}`
-        );
-    }
-    if (read.kind === 'missing') {
-        throw new ClientRequestError(404, `文件不存在：${read.path}`);
-    }
-    const plan = planMdWrite({
-        current: read.text,
-        mode: request.mode,
-        line: request.line,
-        text: request.text,
-        rev: request.rev,
-    });
-    const forced = guardRev(`这一份 md（${read.path}）`, request.rev, plan.nowHash, request.force);
-    if (plan.conflict && !forced) {
-        throw new ClientRequestError(409, `${read.path} 在载入后又被别处改过——先重取再改，不盖别人的改动`, {
-            now: plan.nowHash,
-        });
-    }
-    if (plan.next === null) {
-        throw new ClientRequestError(400, plan.error === '' ? '这一笔没排下去' : plan.error);
-    }
-    const abs = ctx.handle.absOf(read.path);
-    const rel = ctx.handle.relOf(abs);
-    const written = await atomicWriteLf(abs, `${read.bom ? '\ufeff' : ''}${plan.next}`, {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: rel,
-    });
-    void ctx.journal.append({
-        at: new Date().toISOString(),
-        route: 'POST /api/mdedit',
-        ok: true,
-        status: 200,
-        relPath: rel,
-        inputs: {
-            mode: request.mode,
-            ...(request.line > 0 ? { line: request.line } : {}),
-            lines: plan.sectionLines,
-            chars: Array.from(request.text).length,
-            attempts: written.attempts,
-            ...(request.force && plan.conflict ? { force: 'rev-mismatch' } : {}),
-        },
-    });
-    dropFileCache(read.path);
-    for (const slice of slicesOfDataFile(read.libraryKind)) {
-        ctx.ring.publish({ slice, ids: [read.path], kind: read.libraryKind, origin: 'self', at: Date.now() });
-    }
-    const nextText = plan.next;
-    return {
-        ok: true,
-        path: read.path,
-        mode: request.mode,
-        sectionLines: plan.sectionLines,
-        rev: digest(nextText),
-        lines: nextText.endsWith('\n') ? nextText.slice(0, -1).split('\n').length : nextText.split('\n').length,
-        size: Buffer.byteLength(`${read.bom ? '\ufeff' : ''}${nextText}`, 'utf8'),
-        attempts: written.attempts,
-        backupRel: written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs),
-        forced: request.force && plan.conflict,
-    };
-}
-
 /** 这一张卡还被哪些章件指着（旧基线 `asset_referenced` 同口径：章件原文里出现这张卡的文件名）。 */
 function assetReferencedHits(ctx: ServerContext, name: string): string[] {
     const hits: string[] = [];
@@ -290,7 +216,7 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
     if (!rel.endsWith('.md')) {
         throw new ClientRequestError(
             403,
-            '删除白名单外：只允许登记里的 md 载体（资产库/·世界观设定/·写作标准库/·根目录规则本体·章节大纲/）'
+            '删除白名单外：md 载体已退出登记（§5 第 10 条）·json 条目的删与改走各自自己的写回口'
         );
     }
     let abs: string;
@@ -362,17 +288,6 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
 }
 
 /** 处理器入口：body 再过一次写入契约（写回口宁可多校一次）。 */
-function mdHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<MdEditResult> {
-    const parsed = mdEditRequestSchema.safeParse(body);
-    if (!parsed.success) {
-        throw new ClientRequestError(
-            400,
-            `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
-        );
-    }
-    return writeMdFile(ctx, parsed.data);
-}
-
 function fileOpHandler(ctx: ServerContext, body: Record<string, unknown>): FileOpResult {
     const parsed = fileOpRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -387,6 +302,5 @@ function fileOpHandler(ctx: ServerContext, body: Record<string, unknown>): FileO
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/library', (query) => librarySlice(ctx, query));
     router.get('GET /api/libraryfile', (query) => libraryFile(ctx, query.path ?? ''));
-    router.post('POST /api/mdedit', (body) => mdHandler(ctx, body));
     router.post('POST /api/fileop', (body) => fileOpHandler(ctx, body));
 }

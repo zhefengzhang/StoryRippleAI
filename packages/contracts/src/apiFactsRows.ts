@@ -1,8 +1,8 @@
-/** 契约表的「创作事实写回」那一半（md 载体写回·资产卡写回·条目删除归档·偏好按块写·改动史）。
+/** 契约表的「创作事实写回」那一半（资产卡写回·条目删除归档·偏好按块写·改动史·事实档按条改）。
  *  使用时机：`api.ts` 把这一半与另两半拼成唯一那张表；派生与推导只在那一头做。
  *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；
  *        写回口的 `rev` 一律是「读侧给页面的那一份原物指纹」（判 2·D-32）；
- *        旧基线那三条（`/api/mdedit`·`/api/assetfile`·`/api/prefs`）都是整文件重写无守卫·这里改成按段按块写＋指纹。 */
+ *        旧基线的 `/api/mdedit`（改一份 md）已退役（§5 第 10／13 条：md 退出读链·写回只开白名单那几类）。 */
 import {
     assetWriteRequestSchema,
     assetWriteResultSchema,
@@ -10,8 +10,6 @@ import {
     fileOpResultSchema,
     historyRequestSchema,
     historySliceSchema,
-    mdEditRequestSchema,
-    mdEditResultSchema,
     prefsWriteRequestSchema,
     prefsWriteResultSchema,
 } from './factsWrites';
@@ -19,20 +17,6 @@ import { type EndpointContract } from './apiViews';
 import { factDocWriteRequestSchema, factDocWriteResultSchema } from './storyGraph';
 
 export const apiFactsRows = [
-    {
-        key: 'POST /api/mdedit',
-        scope: 'project',
-        route: '/api/mdedit',
-        method: 'POST',
-        guard: 'rev',
-        req: mdEditRequestSchema,
-        res: mdEditResultSchema,
-        writes: ['worldview', 'rules', 'ruleIndex', 'standard'],
-        slices: ['library'],
-        handler: 'packages/server/src/features/library/register.ts',
-        usecase: 'writeMdFile',
-        note: '改一份 md 载体：file＝整份换·section＝只换那一节的行（空 text＝删这一节）·白名单＝登记里的 md 载体·写前备份',
-    },
     {
         key: 'POST /api/assetfile',
         scope: 'project',
@@ -55,7 +39,7 @@ export const apiFactsRows = [
         guard: 'rev',
         req: fileOpRequestSchema,
         res: fileOpResultSchema,
-        writes: ['asset', 'worldview', 'rules', 'ruleIndex', 'standard', 'foreshadow'],
+        writes: ['asset'],
         slices: ['assets', 'library', 'foreshadow'],
         handler: 'packages/server/src/features/library/register.ts',
         usecase: 'fileOpDelete',
