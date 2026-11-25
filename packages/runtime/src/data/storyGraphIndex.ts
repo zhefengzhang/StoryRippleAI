@@ -39,11 +39,12 @@ export const storyGraphRoots: readonly StoryGraphRoot[] = [
 
 /** 角色档根＝旧形状那 18 份（顶层是 `lib`／`area`／`sections`·没有 `facts`／`appears`）。
  *  **只读 `已入文` 这一棵**：`待入文`／`候选` 不进图（图谱准入只收已入文／世界观／剧情／伏笔）。
- *  它不在 `storyGraphRoots` 里：那两棵还管资产清单与世界观名单，这一棵只喂图。 */
+ *  它不在 `storyGraphRoots` 里：那两棵还管资产清单与世界观名单，这一棵只喂图；根按**当前书目录**给。 */
 const characterRootRel = '资产库/角色库/已入文';
 
 /** 五库的 `已入文` 那五棵＝v2 事实档（`docType:'fact'`）进图的根（模板件在 `候选`·不进图）。
- *  准入只收已入文：`待入文` 是已设计未出场、`候选` 是外部素材与提案（§4 F 口径）。 */
+ *  准入只收已入文：`待入文` 是已设计未出场、`候选` 是外部素材与提案（§4 F 口径）。
+ *  这些是**当前书目录内**的相对路径（资产库每本书一份）。 */
 const assetFactRootRels: readonly string[] = (['角色库', '种族库', '组织库', '场景库', '道具库'] as const).map(
     (lib) => `资产库/${lib}/已入文`
 );
@@ -74,6 +75,17 @@ export function isStoryGraphPath(rel: string): boolean {
         isWorldDocPath(posix) ||
         (posix.startsWith('资产库/') && posix.endsWith('.json'))
     );
+}
+
+/** 这一族档落在哪（卡面读·按条改·文库单文读共用这一口）：`资产库/` 开头的按**当前书目录**解析
+ *  （负责人 2026-11-27 定：资产库每本书一份·路径是书目录内的相对写法），其余（试点目录、库外书的世界观绝对写法）
+ *  按项目句柄解析。越界＝抛错，调用方折 403。 */
+export function absOfGraphDocPath(handle: ProjectHandle, rel: string): string {
+    const posix = rel
+        .split('\\')
+        .join('/')
+        .replace(/^[./]+/, '');
+    return posix.startsWith('资产库/') ? handle.bookFileOf(posix) : handle.absOf(rel);
 }
 
 function handleRel(abs: string, rootAbs: string): string {
@@ -135,9 +147,9 @@ function firstChapterOf(doc: AssetDoc): string {
 
 /** 角色档（旧形状）→ 图里的最小身份：只出节点与出场边，`sections` 不转 facts（那是另一件独立的活）。
  *  这些档没有别名表，所以 `aliases` 给空（不拿 `subtitle`／`category` 凑——那是给人读的文本）。 */
-export function listStoryGraphCharacters(rootAbs: string): LegacyEntityDoc[] {
+export function listStoryGraphCharacters(bookAbs: string): LegacyEntityDoc[] {
     const out: LegacyEntityDoc[] = [];
-    for (const abs of filesOfTree(path.join(rootAbs, characterRootRel))) {
+    for (const abs of filesOfTree(path.join(bookAbs, characterRootRel))) {
         let raw: unknown;
         try {
             raw = JSON.parse(readFileSync(abs, 'utf8'));
@@ -161,10 +173,11 @@ export function listStoryGraphCharacters(rootAbs: string): LegacyEntityDoc[] {
     return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** 一次图查询要的三份输入：事实层（试点＋五库已入文的 v2 档）＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
+/** 一次图查询要的三份输入：事实层（试点＋当前书五库已入文的 v2 档）＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
  *  都走这一份，别在壳里补第二份。形状不对的跳过：图不该因为一份歪档整片不出来。
- *  五库已入文里同一个 `id` 只认第一份（试点里已有的不重复收：同实体两份就是图上一对撞节点）。 */
-export function loadStoryGraphInputs(rootAbs: string): StoryGraphInputs {
+ *  五库已入文里同一个 `id` 只认第一份（试点里已有的不重复收：同实体两份就是图上一对撞节点）。
+ *  `rootAbs`＝项目根（试点那两棵在根上）·`bookAbs`＝当前书目录（五库在书目录下·不填＝按项目根·单书期口径）。 */
+export function loadStoryGraphInputs(rootAbs: string, bookAbs: string = rootAbs): StoryGraphInputs {
     const facts: FactDoc[] = [];
     const chapters: ChapterDoc[] = [];
     for (const root of storyGraphRoots) {
@@ -190,7 +203,7 @@ export function loadStoryGraphInputs(rootAbs: string): StoryGraphInputs {
     }
     const seenIds = new Set(facts.map((fact) => fact.id));
     for (const rel of assetFactRootRels) {
-        for (const abs of filesOfTree(path.join(rootAbs, rel))) {
+        for (const abs of filesOfTree(path.join(bookAbs, rel))) {
             let raw: unknown;
             try {
                 raw = JSON.parse(readFileSync(abs, 'utf8'));
@@ -209,7 +222,7 @@ export function loadStoryGraphInputs(rootAbs: string): StoryGraphInputs {
     }
     facts.sort((a, b) => a.id.localeCompare(b.id));
     chapters.sort((a, b) => a.chapter.localeCompare(b.chapter));
-    return { facts, chapters, characters: listStoryGraphCharacters(rootAbs) };
+    return { facts, chapters, characters: listStoryGraphCharacters(bookAbs) };
 }
 
 /** 清单行（与 `资产库/` 扫出来的行同形：卡面只认 `path`·`title` 由文件名去扩展）。
@@ -312,11 +325,11 @@ function headsOfRules(abs: string, base: string): { line: number; title: string 
     return heads;
 }
 
-/** 试点档的原始文本（读不到＝空串·调用方按 `null` 折 404）。 */
+/** 试点档与五库档的原始文本（读不到＝空串·调用方按 `null` 折 404）·路径按 `absOfGraphDocPath` 解析。 */
 export function readStoryGraphText(handle: ProjectHandle, rel: string): string | null {
     let abs: string;
     try {
-        abs = handle.absOf(rel);
+        abs = absOfGraphDocPath(handle, rel);
     } catch {
         return null;
     }

@@ -59,6 +59,10 @@
               "tree"
             ]
           },
+          "book": {
+            "default": false,
+            "type": "boolean"
+          },
           "carrier": {
             "type": "string",
             "enum": [
@@ -97,6 +101,7 @@
           "dir",
           "file",
           "scope",
+          "book",
           "carrier",
           "role",
           "owner",

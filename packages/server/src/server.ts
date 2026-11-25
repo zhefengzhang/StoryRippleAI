@@ -20,6 +20,7 @@ import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerDesign } from '@server/features/design/register';
 import { register as registerBook } from '@server/features/book/register';
+import { ensureAssetScaffold, ensureBookPrefsTemplate } from '@server/features/book/projectScaffold';
 import { register as registerDelivLog } from '@server/features/delivlog/register';
 import { register as registerAsset } from '@server/features/asset/register';
 import { register as registerChapter } from '@server/features/chapter/register';
@@ -170,6 +171,11 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
     }
     router.assertComplete();
     ctx.logger.info('功能域已挂载', { slots: featureSlots.map((slot) => slot.name).join('、') });
+
+    // 书级脚手架补齐（只补缺的）：资产库与偏好档每本书一份（负责人 2026-11-27 定）——旧书目录下没这两族，启动这一笔补上，
+    // 补在挂监听之前（登记目录不在位就不挂监听）。
+    await ensureBookPrefsTemplate(ctx, ctx.handle.bookDir());
+    await ensureAssetScaffold(ctx, ctx.handle.bookDir());
 
     const sockets = new Set<Socket>();
     const server = createServer((req, res) => {

@@ -2,11 +2,19 @@
  *  插槽＝`register(router, ctx)`（与资产卡同一个功能域：改的就是资产屏点开的那一份档）。
  *  口径（判 2 同一把尺）：锁＝`GET /api/asset` 给的那份全文指纹（`rev`），不符且无 `force` ＝ 409 带 `{now}`；
  *        写前备份（`atomicWriteLf` 的 `backupRel`）·写完清这一张卡的缓存并按 `asset` 那条发事件刷屏。
- *  限制：只改 `事实档`（`docType: 'fact'`）且只在试点目录下（`实验/storygraph-试点/`）——其余章节与旧 122 份 json 不在这一版范围；
+ *  限制：只改 `事实档`（`docType: 'fact'`）——试点目录、世界观与五库那几棵都在这一族（`isStoryGraphPath`）；
+ *        五库的路径按**当前书目录**解析（资产库每本书一份·负责人 2026-11-27 定）。
  *        写的是 JSON 而不是 md：一条一条地动，别的条目的字节不被重排。 */
 import type { FactDocWriteRequest, FactDocWriteResult } from '@contracts';
 import { factDocSchema, slicesOfDataFile } from '@contracts';
-import { atomicWriteLf, digest, isStoryGraphPath, planFactDocWrite, readStoryGraphText } from '@runtime';
+import {
+    absOfGraphDocPath,
+    atomicWriteLf,
+    digest,
+    isStoryGraphPath,
+    planFactDocWrite,
+    readStoryGraphText,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
@@ -61,7 +69,12 @@ export async function writeFactDoc(ctx: ServerContext, request: FactDocWriteRequ
         );
     }
     const nextText = `${JSON.stringify(plan.next, null, 2)}\n`;
-    const abs = ctx.handle.absOf(request.path);
+    let abs: string;
+    try {
+        abs = absOfGraphDocPath(ctx.handle, request.path);
+    } catch {
+        throw new ClientRequestError(403, `这一份不在当前书目录里（资产库按当前书解析）：${request.path}`);
+    }
     const written = await atomicWriteLf(abs, nextText, {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: request.path,

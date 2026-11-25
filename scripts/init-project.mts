@@ -15,6 +15,8 @@ interface DataFileRow {
     file: string;
     /** `file`＝只认目录的直接子文件（默认）；`tree`＝这一棵子树内同载体的档都算这一类（watcher 才递归监听）。 */
     scope?: 'file' | 'tree';
+    /** 书级行＝按当前书目录解析（契约 `dataFileEntrySchema.book`·资产库每本书一份）。 */
+    book?: boolean;
     carrier: 'json' | 'md';
     role: '真源' | '派生';
     owner: string;
@@ -127,6 +129,8 @@ const dataFileRows: readonly DataFileRow[] = [
         kind: 'prefs',
         dir: '.',
         file: '章节创作偏好.json',
+        // 每本书一份（负责人 2026-11-27 定）：这一行按当前书目录解析。
+        book: true,
         carrier: 'json',
         role: '真源',
         owner: '负责人（会话沉淀·页面上改）',
@@ -149,10 +153,12 @@ const dataFileRows: readonly DataFileRow[] = [
         file: '一X一档.json',
         // 五库的真源在子树里（`资产库/<库>/<区>/<档>.json`），不标 `tree` 就会被当成「目录的直接子文件」（B-03）。
         scope: 'tree',
+        // 每本书一份（负责人 2026-11-27 定）：这一行按当前书目录解析。
+        book: true,
         carrier: 'json',
         role: '真源',
         owner: '各库归属会话',
-        note: '五库三区·一物一档：创作事实档（按 `assetDocSchema` 校）',
+        note: '五库三区·一物一档：创作事实档（旧形状按 `assetDocSchema` 校·新写的 v2 事实档按 `factDocSchema` 校·通用模板在 角色库/候选/资产模板.json·建书时补缺）',
     },
 ];
 

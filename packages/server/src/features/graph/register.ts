@@ -23,7 +23,7 @@ export function graphSlice(ctx: ServerContext, query: Record<string, string>): G
             `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
         );
     }
-    return queryGraph(loadStoryGraphInputs(ctx.handle.rootAbs), parsed.data);
+    return queryGraph(loadStoryGraphInputs(ctx.handle.rootAbs, ctx.handle.bookDirAbs()), parsed.data);
 }
 
 export function register(router: Router, ctx: ServerContext): void {

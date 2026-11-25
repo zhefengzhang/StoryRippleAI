@@ -21,11 +21,15 @@ interface DataFileEntryLike {
     role?: string;
     /** 只对 `scope: 'tree'` 的行有意义：子树里这些**顶层子目录名**不扫（与 `runtime/data/mdIndex.ts` 的 `walk` 同一把尺）。 */
     exclude?: string[];
+    /** 书级行＝这一行按**当前书目录**解析（契约 `dataFileEntrySchema.book`·资产库每本书一份）。 */
+    book?: boolean;
 }
 
 interface ProjectFileLike {
     id: string;
     dataFiles: DataFileEntryLike[];
+    /** 书目登记件（项目根内的相对路径）·书级行要扫每一本的目录。 */
+    books?: string;
 }
 
 /** 不符聚合：`种类｜路径` → 条数、样本文件与首条消息。 */
@@ -108,6 +112,21 @@ function filesOf(entry: DataFileEntryLike, dirAbs: string): string[] {
     return readdirSync(dirAbs, { withFileTypes: true })
         .filter((item) => item.isFile() && item.name.startsWith(prefix) && item.name.endsWith(suffix))
         .map((item) => path.join(dirAbs, item.name));
+}
+
+/** 书级行（契约 `dataFileEntrySchema.book`）落在每一本书目录下：项目根（`dir` 是 `.` 的旧布局）＋书目登记的每一本；
+ *  书目读不到＝只扫项目根（不静默当成没书）。 */
+function bookRootsOf(projectRoot: string, project: ProjectFileLike): string[] {
+    const abs = path.join(projectRoot, project.books ?? '可视化/数据/书目.json');
+    const toAbs = (dir: string): string =>
+        /^[A-Za-z]:[\\/]/.test(dir) ? path.resolve(dir) : path.resolve(projectRoot, dir);
+    try {
+        const file = JSON.parse(readFileSync(abs, 'utf8')) as { books?: { dir?: string }[] };
+        const dirs = (file.books ?? []).map((row) => (row.dir ?? '').trim());
+        return [projectRoot, ...new Set(dirs.filter((dir) => dir !== '' && dir !== '.').map(toAbs))];
+    } catch {
+        return [projectRoot];
+    }
 }
 
 /** 一条不符记进聚合表（`种类｜路径` 计数·留一个样本文件）。 */
@@ -322,7 +341,8 @@ async function main(): Promise<void> {
             counters.badLines.push(`${entry.kind}：登记里是 json 载体，但契约层没有这一类的 schema`);
             continue;
         }
-        const found = filesOf(entry, path.join(projectRoot, entry.dir));
+        const bases = entry.book === true ? bookRootsOf(projectRoot, project) : [projectRoot];
+        const found = bases.flatMap((base) => filesOf(entry, path.join(base, entry.dir)));
         if (found.length === 0) {
             counters.absentKinds += 1;
         }

@@ -23,9 +23,9 @@ export class ProjectHandleError extends Error {
 }
 
 /** 一个小说项目的句柄：根目录＋登记件＋按登记取路径（其余地方不再拼路径）。
- *  多书（P6）：`书目.json` 的 `cur` 指到哪一本，章级数据件（登记里 `file` 带 `{chapter}` 的那几行）就从那一本的
- *  目录里读；项目级的行（书目、偏好、世界观、规则库、标准库、资产库、会话队列这类）不跟着换——旧基线就是
- *  这个布局（`books/<slug>/` 下只有 `章节创作/`）。路径只在这一处按当前书拼，别处不得自己拼。 */
+ *  多书（P6）：`书目.json` 的 `cur` 指到哪一本，那本书自己的数据件就从那一本的目录里读——两类行跟着换：
+ *  `file` 带 `{chapter}` 占位的章级行，与标了 `book: true` 的书级行（资产库·负责人 2026-11-27 定每本书一份）；
+ *  项目级的行（书目、会话分区、会话队列这类平台内部账）不跟着换。路径只在这一处按当前书拼，别处不得自己拼。 */
 export interface ProjectHandle {
     readonly id: string;
     readonly name: string;
@@ -40,7 +40,10 @@ export interface ProjectHandle {
     entriesOf(kind: DataFileKind): readonly DataFileEntry[];
     /** 章名占位是 `{chapter}`（如 `第18章`／`序章`）·不带占位的 kinds 不传章名。 */
     dataFileOf(kind: DataFileKind, chapter?: string): string;
-    /** 登记行落在哪个目录（绝对）：章级行按当前书目录解析，其余按项目根。 */
+    /** 当前书目录内的相对路径 → 绝对路径（书级件：`资产库/<库>/<区>/<档>.json` 这种）。
+     *  书建在库外时这一处就是那一本自己的边界；越出当前书目录＝抛错。 */
+    bookFileOf(rel: string): string;
+    /** 登记行落在哪个目录（绝对）：带 `{chapter}` 占位的行与标了 `book` 的书级行按当前书目录解析，其余按项目根。 */
     dataDirAbs(entry: DataFileEntry): string;
     /** 当前书在项目里的目录（`.`＝项目根本身·单书期就是这一种；可以是项目外的绝对路径）。 */
     bookDir(): string;
@@ -127,7 +130,20 @@ export function openProject(rootArg: string): ProjectHandle {
         return `${bookRel.replace(/\/+$/, '').replace(/^\/+/, '')}/`;
     };
     const dataDirAbs = (entry: DataFileEntry): string =>
-        absOf(entry.file.includes('{chapter}') ? `${bookPrefix()}${entry.dir}` : entry.dir);
+        entry.file.includes('{chapter}') || entry.book ? absOf(`${bookPrefix()}${entry.dir}`) : absOf(entry.dir);
+
+    /** 当前书目录内的相对路径（书级件走这一条：资产库每本书一份）·越出当前书目录＝抛错。 */
+    const bookFileOf = (rel: string): string => {
+        const clean = rel.trim().split('\\').join('/');
+        if (clean === '' || clean.startsWith('/') || /^[A-Za-z]:/.test(clean)) {
+            throw new ProjectHandleError(`书级件要写当前书目录内的相对路径：${rel}`);
+        }
+        const abs = path.resolve(bookAbsRoot, clean);
+        if (!sameOrInside(abs, bookAbsRoot)) {
+            throw new ProjectHandleError(`路径越出当前书目录：${rel}`);
+        }
+        return abs;
+    };
 
     return {
         id: file.id,
@@ -155,6 +171,7 @@ export function openProject(rootArg: string): ProjectHandle {
             return path.join(dataDirAbs(entry), fileName);
         },
         dataDirAbs,
+        bookFileOf,
         bookDir: (): string => bookRel,
         bookDirAbs: (): string => bookAbsRoot,
         useBook: (dir: string): void => {

@@ -1,8 +1,8 @@
-/** 建书时要补齐的**项目级**空模板件（只补缺的·已存在一律不动）。
- *  使用时机：`features/book/register.ts` 的建书那一笔在种子件之后调。
- *  口径（负责人 2026-11-26 报的缺口）：新建一本书后偏好屏与资产屏不能开屏就没东西——
- *        偏好与资产库都是全书共用的一份（项目根·§6.10 分界），缺了就在这一笔补上；
- *        形状照契约（`prefsFileSchema`／`factDocSchema`）·与 `scripts/init-project.mts` 的模板件同一份·`updatedAt` 不落（谁写谁负时刻）。
+/** 建书时要补齐的空模板件（只补缺的·已存在一律不动）。
+ *  使用时机：`features/book/register.ts` 的建书那一笔在种子件之后调；启动时给当前书也补一次（旧书目录里没有）。
+ *  口径（负责人 2026-11-27 定）：资产库**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）；
+ *  口径（负责人 2026-11-27 定）：资产库与偏好档都**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）。
+ *  形状照契约（`prefsFileSchema`／`factDocSchema`）·与 `scripts/init-project.mts` 的模板件同一份·`updatedAt` 不落（谁写谁负时刻）。
  *  资产模板＝五库通用的 v2 事实档（StoryGraph 形状）：进图准入只有 `已入文/`·模板在 `候选` 不被图读；
  *        平台侧读链（卡面渲染·按条改走 `POST /api/factdoc`）与项目侧（AI 复制去改）都认这一份。
  *  限制：路径从登记来（`handle.dataFileOf('prefs')`·§8.5 不写死）；已有件不覆盖。 */
@@ -24,14 +24,20 @@ const emptyPrefsFile: Record<string, unknown> = {
     sections: [],
 };
 
-/** 补齐偏好档（项目根那一份）·回了没回＝这次落了没有。 */
-export async function ensureProjectPrefsTemplate(ctx: ServerContext): Promise<boolean> {
-    const abs = ctx.handle.dataFileOf('prefs');
+/** 补齐这一本书的偏好档（登记里 `prefs` 那一行标了 `book`＝落当前书目录·只补缺的）·回了没回＝这次落了没有。 */
+export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: string): Promise<boolean> {
+    const entry = ctx.handle.entriesOf('prefs')[0];
+    if (entry === undefined) {
+        ctx.logger.warn('登记里没有偏好档那一行，跳过补齐', { kind: 'prefs' });
+        return false;
+    }
+    const abs = ctx.handle.absOfBook(`${bookDir}/${entry.dir}/${entry.file}`);
     if (existsSync(abs)) {
         return false;
     }
+    mkdirSync(path.dirname(abs), { recursive: true });
     await atomicWriteLf(abs, renderJson(emptyPrefsFile, { indent: 2, trailingNewline: true, eol: '\n' }));
-    ctx.logger.info('建书补齐了项目根的偏好档（只补缺的）', { path: ctx.handle.relOf(abs) });
+    ctx.logger.info('补齐了这本书的偏好档（只补缺的）', { path: ctx.handle.relOf(abs) });
     return true;
 }
 
@@ -84,9 +90,9 @@ const assetTemplateDoc: Record<string, unknown> = {
     note: '模板件：一份兼容五库·三轴（type／lib／area）改成目标的·图谱不读它（在候选区）·复制去改。',
 };
 
-/** 补齐资产库脚手架（五库三区目录＋一份通用模板件·都在位就什么都不做）。 */
-export async function ensureAssetScaffold(ctx: ServerContext): Promise<void> {
-    const rootAbs = path.join(ctx.handle.rootAbs, '资产库');
+/** 补齐这一本书的资产库脚手架（`<书目录>/资产库/` 五库三区＋一份通用模板件·都在位就什么都不做）。 */
+export async function ensureAssetScaffold(ctx: ServerContext, bookDir: string): Promise<void> {
+    const rootAbs = path.join(ctx.handle.absOfBook(bookDir), '资产库');
     for (const lib of assetLibs) {
         for (const area of assetAreas) {
             mkdirSync(path.join(rootAbs, lib, area), { recursive: true });
@@ -97,5 +103,5 @@ export async function ensureAssetScaffold(ctx: ServerContext): Promise<void> {
         return;
     }
     await atomicWriteLf(templateAbs, renderJson(assetTemplateDoc, { indent: 2, trailingNewline: true, eol: '\n' }));
-    ctx.logger.info('建书补齐了资产库脚手架（五库三区＋通用模板件）', { path: ctx.handle.relOf(templateAbs) });
+    ctx.logger.info('补齐了这本书的资产库脚手架（五库三区＋通用模板件）', { path: ctx.handle.relOf(templateAbs) });
 }

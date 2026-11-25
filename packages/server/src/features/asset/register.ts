@@ -4,7 +4,8 @@
  *        不符且无 `force`＝409；写前备份·写完清这一张的卡面缓存并按登记发事件（不清＝点开还是旧全文·§8 第 4 条）。
  *  限制：整文件删除归档走 `POST /api/fileop`（在文库那一侧·同一道白名单口径）；
  *        清单每次现扫盘（1,500 量级·一次几十毫秒·常驻索引与增量归 P4 的 watch）；
- *        卡面走有界 LRU（120 张或 8 MB 先到为准·§12.2）；越界与不在资产库前缀＝拒读拒写（403）。 */
+ *        卡面走有界 LRU（120 张或 8 MB 先到为准·§12.2）；越界与不在资产库前缀＝拒读拒写（403）；
+ *        资产库按**当前书目录**解析（每本书一份·负责人 2026-11-27 定）：卡面路径是书目录内的相对写法。 */
 import type {
     AssetCardView,
     AssetListSlice,
@@ -23,6 +24,7 @@ import {
     slicesOfDataFile,
 } from '@contracts';
 import {
+    absOfGraphDocPath,
     atomicWriteLf,
     BoundedLru,
     digest,
@@ -55,10 +57,10 @@ const cardCache = new BoundedLru<CachedCard>({
         entry.read.kind === 'ok' ? (entry.read.card.text.length + entry.read.card.path.length) * 2 : 96,
 });
 
-/** 件在不在项目根内（越界的路径不缓存·也不 stat）。 */
-function absInsideRoot(ctx: ServerContext, rel: string): string | null {
+/** 这一份在不在可读范围（按当前书目录解析·越界的路径不缓存·也不 stat）。 */
+function absOfAssetPath(ctx: ServerContext, rel: string): string | null {
     try {
-        return ctx.handle.absOf(rel);
+        return absOfGraphDocPath(ctx.handle, rel);
     } catch {
         return null;
     }
@@ -125,7 +127,7 @@ export function assetCard(ctx: ServerContext, rel: string): AssetCardView {
     ) {
         return unwrapCard(readStoryGraphCard(ctx, rel));
     }
-    const abs = absInsideRoot(ctx, rel);
+    const abs = absOfAssetPath(ctx, rel);
     const stamp = abs === null ? '' : stampOfFile(abs);
     if (stamp !== '') {
         const cached = cardCache.get(rel);
@@ -215,7 +217,12 @@ export async function writeAssetFile(ctx: ServerContext, request: AssetWriteRequ
             now: nowHash,
         });
     }
-    const abs = ctx.handle.absOf(card.path);
+    let abs: string;
+    try {
+        abs = absOfGraphDocPath(ctx.handle, card.path);
+    } catch {
+        throw new ClientRequestError(403, `这一份不在当前书目录里（资产库按当前书解析）：${card.path}`);
+    }
     const written = await atomicWriteLf(abs, request.text, {
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: card.path,

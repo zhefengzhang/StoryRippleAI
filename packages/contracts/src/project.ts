@@ -31,6 +31,11 @@ export const dataFileEntrySchema = z.object({
      *  `tree`＝`dir` 子树内同载体的档都算这一类（`资产库/<库>/<区>/<档>.md` 这种多层的真源）。
      *  默认 `file`；只有 `tree` 的登记才会被 watcher 递归监听（不写这一项就会把项目根也递归挂上）。 */
     scope: z.enum(['file', 'tree']).default('file'),
+    /** 书级行＝这一行按**当前书目录**解析（负责人 2026-11-27 定：资产库每本书一份·与 世界观／`AGENTS.md` 同一口径）。
+     *  机制与 `file` 里的 `{chapter}` 占位同一套：`ProjectHandle.dataDirAbs()` 给这一行的 `dir` 上当前书前缀，
+     *  切书／建书时句柄指过去，登记索引与监听跟着走（不重建索引）。默认 `false`＝落项目根（书目、会话分区这类平台内部账）。
+     *  加字段不升版：现有登记件一字不用改。 */
+    book: z.boolean().default(false),
     carrier: dataFileCarrierSchema,
     /** `归档`＝这一行不在读链里（登记行标归档·文件留盘不删·5d md 退役第一段）。
      *  加值不升版：`真源`／`派生` 的语义不变，现有登记件一字不用改。 */
