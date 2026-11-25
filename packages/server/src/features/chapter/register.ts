@@ -51,6 +51,12 @@ export async function createChapter(ctx: ServerContext, body: Record<string, unk
             `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
         );
     }
+    const booksRaw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
+    const curBook = booksRaw === null ? undefined : booksRaw.value.books.find((row) => row.id === booksRaw.value.cur);
+    if (curBook === undefined) {
+        // 没有当前书＝章没有家（句柄还指在项目根）：先建书·章要落在书的目录里。
+        throw new ClientRequestError(400, '先建一本书再开新章——这一本的书名与目录还没定，章没有落脚处');
+    }
     const existing = new Set<string>();
     for (const kind of ['body', 'design', 'flow'] as const) {
         for (const raw of ctx.registry.chaptersOf(kind)) {
