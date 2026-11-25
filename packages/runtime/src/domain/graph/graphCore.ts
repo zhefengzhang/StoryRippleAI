@@ -16,8 +16,13 @@ export const graphBudget = {
 /** 边的权重（`specificity = 权重 / 目标节点度数`：越具体的边排越前，接到大节点的边排越后）。 */
 export const edgeWeight: Record<GraphEdge['type'], number> = {
     acts: 3,
+    /** 静态关系（上下级／成员／持有／位于）与动作同权重：两者都是实体之间的直接连线，
+     *  区别只在关系不带章位（不参与时间切片）。 */
+    relates: 3,
     foreshadows: 2,
     casts: 2,
+    /** 场景动线：比出场强（它是设定·不是某一章里碰巧在场）。 */
+    flows: 2,
     appears_in: 1,
 };
 

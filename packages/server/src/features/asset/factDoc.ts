@@ -9,6 +9,7 @@ import type { FactDocWriteRequest, FactDocWriteResult } from '@contracts';
 import { factDocSchema, slicesOfDataFile } from '@contracts';
 import {
     absOfGraphDocPath,
+    assetIdsOfBook,
     atomicWriteLf,
     digest,
     isStoryGraphPath,
@@ -59,6 +60,20 @@ export async function writeFactDoc(ctx: ServerContext, request: FactDocWriteRequ
     const plan = planFactDocWrite(raw, request);
     if (plan.next === null) {
         throw new ClientRequestError(400, plan.error === '' ? '这一笔没排下去' : plan.error);
+    }
+    // 关系写的对方必须在**本书的资产库**里有档（负责人 2026-11-27 定：没建档就不给写·不是报疑点）。
+    if (request.list === 'relations' && request.op === 'update') {
+        const rows = Array.isArray(plan.next['relations']) ? (plan.next['relations'] as unknown[]) : [];
+        const row = rows[request.index === -1 ? rows.length - 1 : request.index];
+        const to = typeof row === 'object' && row !== null ? (row as { to?: unknown }).to : undefined;
+        const target = typeof to === 'string' ? to.trim() : '';
+        const selfId = typeof plan.next['id'] === 'string' ? plan.next['id'] : '';
+        if (target !== '' && target !== selfId && !assetIdsOfBook(ctx.handle.bookDirAbs()).has(target)) {
+            throw new ClientRequestError(
+                400,
+                `关系里的对方「${target}」在这本书的资产库里还没有档——先在对应的库里给它建一张卡，再写这一条关系`
+            );
+        }
     }
     // 写完必须仍是一份合法的事实档：形状歪了就整笔不落（宁可 400 也不写坏）。
     const checked = factDocSchema.safeParse(plan.next);

@@ -173,6 +173,21 @@ export function listStoryGraphCharacters(bookAbs: string): LegacyEntityDoc[] {
     return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** 这本书资产库里的实体名集合（文件名去扩展＝id·一份档一个实体）：写回口拿它拦「关系指向没建档的对方」。
+ *  三区都算（已入文／待入文／候选）：关系指向一张还没入文的卡是正常创作。 */
+export function assetIdsOfBook(bookAbs: string): Set<string> {
+    const out = new Set<string>();
+    for (const lib of ['角色库', '种族库', '组织库', '场景库', '道具库']) {
+        for (const area of ['已入文', '待入文', '候选']) {
+            for (const abs of filesOfTree(path.join(bookAbs, `资产库/${lib}/${area}`))) {
+                const base = path.basename(abs);
+                out.add(base.slice(0, base.length - '.json'.length));
+            }
+        }
+    }
+    return out;
+}
+
 /** 一次图查询要的三份输入：事实层（试点＋当前书五库已入文的 v2 档）＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
  *  都走这一份，别在壳里补第二份。形状不对的跳过：图不该因为一份歪档整片不出来。
  *  五库已入文里同一个 `id` 只认第一份（试点里已有的不重复收：同实体两份就是图上一对撞节点）。

@@ -270,10 +270,12 @@ export const graphNodeSchema = z.object({
 });
 export type GraphNode = z.infer<typeof graphNodeSchema>;
 
-/** 一条图边：`appears_in`（实体—章·事实档）／`casts`（实体—章·章件 cast 表）／`acts`（实体—实体）／`foreshadows`（章—伏笔）。
+/** 一条图边：`appears_in`（实体—章·事实档）／`casts`（实体—章·章件 cast 表）／`acts`（实体—实体·谁对谁做了什么）／
+ *  `relates`（实体—实体·静态关系：上下级／成员／持有／位于——来自档里的 `relations[]`·不带章位）／
+ *  `flows`（场景—场景·动线：来自 `paths[]`·不带章位）／`foreshadows`（章—伏笔）。
  *  `via`＝这条边是从哪个种子端点连过来的（空＝本次查询不是按实体展开的）；`specificity`＝边权/目标度数（已有的具体度判据）。 */
 export const graphEdgeSchema = z.object({
-    type: z.enum(['appears_in', 'casts', 'acts', 'foreshadows']),
+    type: z.enum(['appears_in', 'casts', 'acts', 'relates', 'flows', 'foreshadows']),
     from: z.string().min(1),
     to: z.string().min(1),
     what: z.string().default(''),

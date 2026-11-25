@@ -80,6 +80,8 @@
               "appears_in",
               "casts",
               "acts",
+              "relates",
+              "flows",
               "foreshadows"
             ]
           },
@@ -243,6 +245,8 @@
                     "appears_in",
                     "casts",
                     "acts",
+                    "relates",
+                    "flows",
                     "foreshadows"
                   ]
                 },

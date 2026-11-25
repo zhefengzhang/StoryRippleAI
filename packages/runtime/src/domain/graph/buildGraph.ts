@@ -8,6 +8,7 @@
 import type { ChapterDoc, FactDoc, GraphEdge, GraphNode, LegacyEntityDoc } from '@contracts';
 import { appearsWarning, chapterTextOf } from './graphAudit';
 import { chapterOrderOf, edgeKey } from './graphCore';
+import { staticEdgesOf } from './graphStaticEdges';
 import type { Adjacency, GraphNeighborhood, GraphPath } from './graphTraverse';
 import { adjacencyOf, degreesOf, expandNeighborhood } from './graphTraverse';
 
@@ -252,6 +253,8 @@ function partsOf(input: GraphInput): GraphParts {
             });
         }
     }
+    /* 静态关系与动线（`relations[]`／`paths[]`）：折成不带章位的边——规则在 `graphStaticEdges.ts`（这一件顶在行数软上限上）。 */
+    staticEdgesOf(input.facts, known, add);
     /* 章件 cast 表→`casts` 边（实体—章）：只连已有事实档的实体（与 `acts` 同一口径：
      * 认不出的名字不造影子节点，那些名字留在 `beats[].actors` 里供人读）。 */
     for (const doc of input.chapters) {
@@ -306,7 +309,8 @@ function indexOf(parts: GraphParts): GraphIndex {
             if (limit === Number.POSITIVE_INFINITY) {
                 return self;
             }
-            const kept = parts.edges.filter((edge) => chapterOrderOf(edge.chapter) <= limit);
+            // 静态关系与动线边不带章位（`chapter: ''`）：它们是设定不是事件，时间切片不动它们。
+            const kept = parts.edges.filter((edge) => edge.chapter === '' || chapterOrderOf(edge.chapter) <= limit);
             const keptNodes = parts.nodes.filter((node) =>
                 node.type === 'chapter' ? chapterOrderOf(node.id) <= limit : true
             );

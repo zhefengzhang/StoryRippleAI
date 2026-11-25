@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadContracts, type ContractsModule, type ParseResultLike } from './contracts-loader.mts';
+import { assetRowIssues, bookRootsOf } from './audit-asset-rows.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -112,21 +113,6 @@ function filesOf(entry: DataFileEntryLike, dirAbs: string): string[] {
     return readdirSync(dirAbs, { withFileTypes: true })
         .filter((item) => item.isFile() && item.name.startsWith(prefix) && item.name.endsWith(suffix))
         .map((item) => path.join(dirAbs, item.name));
-}
-
-/** 书级行（契约 `dataFileEntrySchema.book`）落在每一本书目录下：项目根（`dir` 是 `.` 的旧布局）＋书目登记的每一本；
- *  书目读不到＝只扫项目根（不静默当成没书）。 */
-function bookRootsOf(projectRoot: string, project: ProjectFileLike): string[] {
-    const abs = path.join(projectRoot, project.books ?? '可视化/数据/书目.json');
-    const toAbs = (dir: string): string =>
-        /^[A-Za-z]:[\\/]/.test(dir) ? path.resolve(dir) : path.resolve(projectRoot, dir);
-    try {
-        const file = JSON.parse(readFileSync(abs, 'utf8')) as { books?: { dir?: string }[] };
-        const dirs = (file.books ?? []).map((row) => (row.dir ?? '').trim());
-        return [projectRoot, ...new Set(dirs.filter((dir) => dir !== '' && dir !== '.').map(toAbs))];
-    } catch {
-        return [projectRoot];
-    }
 }
 
 /** 一条不符记进聚合表（`种类｜路径` 计数·留一个样本文件）。 */
@@ -369,6 +355,11 @@ async function main(): Promise<void> {
             }
             if (entry.kind === 'asset') {
                 checkRefPaths(raw, rel, tops, projectRoot, counters);
+                const wanted = (mod as { requiredSectionKeys?: (t: string) => string[] }).requiredSectionKeys;
+                for (const issue of assetRowIssues(raw, rel, wanted)) {
+                    counters.badFiles.add(rel);
+                    counters.badLines.push(`${rel}｜asset：${issue}`);
+                }
             }
             const parsed = schema.safeParse(raw);
             if (parsed.success === false) {
