@@ -32,6 +32,8 @@ function docFromSlice(slice: GraphSlice, id: string): FactDoc | null {
         id: node.id,
         type: node.type === 'chapter' ? 'mechanism' : node.type,
         name: node.name,
+        category: '',
+        tags: [],
         aliases: [],
         firstChapter: node.firstChapter,
         visibility: 'written',

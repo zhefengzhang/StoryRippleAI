@@ -14,7 +14,7 @@ import {
     prefsWriteResultSchema,
 } from './factsWrites';
 import { type EndpointContract } from './apiViews';
-import { factDocWriteRequestSchema, factDocWriteResultSchema } from './storyGraph';
+import { factDocWriteRequestSchema, factDocWriteResultSchema } from './factDocWrite';
 
 export const apiFactsRows = [
     {

@@ -33,6 +33,37 @@
       "type": "string",
       "minLength": 1
     },
+    "lib": {
+      "type": "string",
+      "enum": [
+        "角色库",
+        "种族库",
+        "组织库",
+        "场景库",
+        "道具库",
+        "故事图谱"
+      ]
+    },
+    "area": {
+      "type": "string",
+      "enum": [
+        "已入文",
+        "待入文",
+        "候选",
+        "序章试点"
+      ]
+    },
+    "category": {
+      "default": "",
+      "type": "string"
+    },
+    "tags": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "aliases": {
       "default": [],
       "type": "array",
@@ -257,6 +288,8 @@
     "id",
     "type",
     "name",
+    "category",
+    "tags",
     "aliases",
     "firstChapter",
     "visibility",

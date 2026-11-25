@@ -1,10 +1,13 @@
 /** StoryGraph 两份数据件的形状＝序章试点（`实验/storygraph-试点/_契约.json`）定下的 v2 契约。
  *  使用时机：`GET /api/asset` 对 json 载体给「过 schema 后的 doc」；`packages/ui/src/common/docView.ts` 按 docType 选渲染器；
  *            `packages/runtime/src/domain/graph/buildGraph.ts` 只读事实层的 entities 与章节件建图。
- *  限制：形状照 `_契约.json` 的 `fields` 一字不改（旧 `sections`／`blocks`／`refs`／`area`／`stance` 一律不在这里出现）；
+ *  限制：形状照 `_契约.json` 的 `fields` 为底（旧 `sections`／`blocks`／`refs`／`stance` 不在这里出现）；
+ *        唯一的向后兼容加法是资产库三轴（`lib`／`area`／`category`＋`tags`·负责人 2026-11-26 定：
+ *        一份模板兼容全部资产类型·新字段一律带默认值不升版）；
  *        形状里不得内嵌 transform／custom（`z.toJSONSchema()` 判为不可表示类型·§8.3）；
  *        本文件只定形状，不写渲染、不写图算法。 */
 import { z } from 'zod';
+import { assetAreas, assetLibs } from './assetFile';
 
 /** 事实档的版本。加字段不升版（新字段一律 `default()`）；删字段／改语义／收紧必填才升版。 */
 export const storyGraphSchemaVersion = 1;
@@ -65,7 +68,11 @@ export const factEntrySchema = z.object({
 });
 export type FactEntry = z.infer<typeof factEntrySchema>;
 
-/** 一份事实档（一个实体一件）。 */
+/** 一份事实档（一个实体一件）。
+ *  资产库五库的档都走这一形状（负责人 2026-11-26 定：一份模板兼容全部资产类型·库/区/种类三轴用字段表达）：
+ *  `type` 选种类（角色/种族/组织/场景/道具·加机制与世界观两层），`lib`／`area` 带库区归属——
+ *  清单行按路径认这两轴（`资产库/<库>/<区>/`），件里的字段是创作侧的自述与筛选轴，两边必须一致（放错地方就是写错字段）；
+ *  `category`／`tags` 是库内细分与标签（旧五库形状 `assetDocSchema` 的同名轴，v2 里留着给清单与检索用）。 */
 export const factDocSchema = z.object({
     schemaVersion: storyGraphVersionSchema,
     docType: z.literal('fact').default('fact'),
@@ -73,6 +80,12 @@ export const factDocSchema = z.object({
     id: z.string().min(1),
     type: z.enum(factTypes),
     name: z.string().min(1),
+    /** 资产归属两轴（只对 `资产库/` 里的档有意义；世界观与图内部档不填）·要与所在路径一致。 */
+    lib: z.enum(assetLibs).optional(),
+    area: z.enum(assetAreas).optional(),
+    /** 库内细分（旧五库形状的 `category` 同名轴）与标签·清单与检索的筛选轴。 */
+    category: z.string().default(''),
+    tags: z.array(z.string()).default([]),
     aliases: z.array(z.string()).default([]),
     firstChapter: z.string().default(''),
     visibility: factVisibilitySchema.default('written'),
@@ -179,52 +192,8 @@ export const chapterDocSchema = z.object({
 });
 export type ChapterDoc = z.infer<typeof chapterDocSchema>;
 
-/** 事实档里可以按条／按段改的名单：两个数组＋三段自由文本（腔调／边界／知情）。
- *  数组认 `index`；三段文本只有一段，`index` 忽略、给 `-1`。 */
-export const factDocLists = ['facts', 'openQuestions', 'voice', 'limits', 'knowledge'] as const;
-export type FactDocList = (typeof factDocLists)[number];
-
-/** 三段自由文本（渲成一节小标题 + 一段话）。 */
-export const factDocTextFields = ['voice', 'limits', 'knowledge'] as const;
-export type FactDocTextField = (typeof factDocTextFields)[number];
-
-/** 按条写（一条一实体，与判 2 同一口径：`rev` ＝ `GET /api/asset` 给的那份全文指纹）。
- *  `index` 是这一条在名单里的下标（`-1` ＝新增到末尾）；`delete` 就只认 `index`。
- *  写的是 JSON 里的那一条，不是整份重写：别的条连字节都不动。 */
-export const factDocWriteRequestSchema = z.object({
-    path: z.string().min(1),
-    list: z.enum(factDocLists),
-    index: z.number().int().min(-1),
-    op: z.enum(['update', 'delete']).default('update'),
-    /** `update` 时至少给一样：`key`／`value`／`visibility`（facts）、`text`（openQuestions）。 */
-    patch: z
-        .object({
-            key: z.string().optional(),
-            value: z.string().optional(),
-            visibility: factVisibilitySchema.optional(),
-            text: z.string().optional(),
-        })
-        .default({}),
-    /** 只对三段文本有意义：`voice`／`limits`／`knowledge` 整段换成这一句（空串＝清空）。 */
-    text: z.string().optional(),
-    rev: z.string().default(''),
-    force: z.boolean().default(false),
-});
-export type FactDocWriteRequest = z.infer<typeof factDocWriteRequestSchema>;
-
-export const factDocWriteResultSchema = z.object({
-    ok: z.literal(true),
-    path: z.string(),
-    list: z.enum(factDocLists),
-    index: z.number().int(),
-    /** 写完之后整份的新指纹（页面据此接着改下一条）。 */
-    rev: z.string(),
-    backupRel: z.string(),
-    forced: z.boolean(),
-});
-export type FactDocWriteResult = z.infer<typeof factDocWriteResultSchema>;
-
-/** 载体判读：一份 json 资产档是事实档还是章节件（都不是＝旧 `assetDocSchema` 那一批·按原样显示）。 */
+/** 事实档按条改的入参与回执（`factDocLists`／`factDocWriteRequestSchema`／`factDocWriteResultSchema`）已拆到 `factDocWrite.ts`（这一件过了 400 行软上限）。
+ *  载体判读：一份 json 资产档是事实档还是章节件（都不是＝旧 `assetDocSchema` 那一批·按原样显示）。 */
 export function docTypeOf(raw: unknown): 'fact' | 'chapter' | null {
     if (typeof raw !== 'object' || raw === null) {
         return null;
