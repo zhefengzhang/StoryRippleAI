@@ -161,6 +161,13 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
         for (const { entry, index } of visible) {
             appendFactEntry(host, cursor, entry, index, opts?.onFactOp);
         }
+    } else {
+        // 一条都没有就直接说没有（不靠屏上留白——负责人 2026-11-26 报的就是「没有就告诉用户没有」）。
+        const none = el('p', '');
+        none.dataset.line = String(cursor.take());
+        none.style.color = 'var(--ink3)';
+        none.textContent = '还没有条目。';
+        host.append(none);
     }
     if (opts?.onAdd !== undefined && doc.type !== 'ruleset') {
         appendAddRow(host, '加一条事实', () => opts.onAdd!('facts'));

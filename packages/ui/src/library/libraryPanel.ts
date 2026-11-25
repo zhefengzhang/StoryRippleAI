@@ -192,8 +192,12 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                      * 世界观现在多了一份 JSON（StoryGraph 契约形状那本），两本都在清单里：
                      * 条目数按 JSON 那一本的 facts 条数算（它是新真相），没有 JSON 才回退到 md 的标题行数。 */
                     const jsonRow = rows.find((row) => row.name.endsWith('.json'));
+                    // 世界观那一枚数的是**条目条数**，不是清单里有几行：JSON 档在清单里只占一行（第一条是档名占位·行号 0），
+                    // 真的条目是行号大于 0 那几条（一条一节）。没有就直接显 0（负责人 2026-11-26 报的「明明没有条目却显条目 1」）。
                     num.textContent = String(
-                        panelId === 'world' ? (jsonRow?.heads.length ?? rows[0]?.heads.length ?? 0) : rows.length
+                        panelId === 'world'
+                            ? (jsonRow?.heads.filter((head) => head.line > 0).length ?? rows[0]?.heads.length ?? 0)
+                            : rows.length
                     );
                 }
             }
