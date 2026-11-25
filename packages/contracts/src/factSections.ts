@@ -248,10 +248,16 @@ const guideReconcile =
     '对账纪律：appears／acts 的章号必须对上正文（图谱会把对不上的边标疑点·不是删边）；visibility 四档：written＝正文已写／author-only＝作者侧／to-reveal＝瞒读者／undecided＝还没定——后三档默认不进图。';
 const guideTail =
     '「方向已定·细节未落」用 facts 里的 visibility: undecided 标；未定的问题句进 openQuestions·别让 AI 填平。';
+const guideDiscipline =
+    '写内容的四条硬规矩：① 没给的不许编——值没定就留空、问题句进 openQuestions（不许拿推断值填平）；② 机制真相在世界观·档里只写精要＋指针·不复制机制全文；③ 章级流水不进档（谁在哪一章说了什么、某场景这一章被用过一次·只进正文与剧情件）；④ 一份档只装这一类的字段（切类型＝换库并按新类补节、删掉不属于新类的节·旧内容从归档那份拿回）。';
+const guideEdits =
+    '改与删都在平台上做：改一条走卡面那一行的「改」（按条改·带现值指纹·写前先备份）·不要整份重写文件（会盖掉别人刚写的）；删一张卡走卡面或行上的 🗑（统一删除口·原件归档进备份目录下的 删除/·可撤销·已入文区照删·章件里还指着这张名会拦住）；这份模板件删了会在建书与启动时补回·要改形状改平台那张真源表·不要在盘上改这一份。';
+const guideCheck =
+    '落完自查两条：平台仓跑 npm run audit:data -- --project <小说项目根>·看「不符 0 份·口径不符 0 条」（份数会随并行改动波动·只看不符数）；平台上打开资产屏找到这张卡·节按这一类摆出来、缺的节显「还没写」、三张格有该有行、控制台零报错。';
 
-/** 给 AI 与写手的资产写作指引（模板件的 `_guide` 与各书锚点里那段「本库专属」都从这一份生成·别处不得再抄）。
+/** 给 AI 与写手的资产建档教程＝怎么写一份资产 json（模板件的 `_guide` 从这一份生成·负责人 2026-11-28 定：这一份就是教程真源·不设专门的建档技能）。
  *  不带 `type`＝通用节加五类全列（一份兼容五库的模板件用）；带 `type`＝只列这一类（按类一份时用）。
- *  这一份是创作侧的话（给直接读文件的 AI 与写手看）·不上屏（§5 第 14 条）。 */
+ *  限制：只写创作侧的话（不上屏·§5 第 14 条）；词条清单从 `factSectionPlans` 现取·这里不列第二份节清单。 */
 export function factGuideText(type?: FactType): string {
     const sections =
         type === undefined
@@ -271,7 +277,10 @@ export function factGuideText(type?: FactType): string {
         guideEntries,
         guideReconcile,
         sections,
+        guideDiscipline,
         guideTail,
+        guideEdits,
+        guideCheck,
     ].join('');
 }
 
