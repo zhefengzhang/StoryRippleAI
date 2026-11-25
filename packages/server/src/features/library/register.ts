@@ -2,17 +2,24 @@
  *  插槽＝`register(router, ctx)`。
  *  md 写回已退役（`POST /api/mdedit`·§5 第 10／13 条：md 一律退出读链·写回只开白名单那几类）；
  *  文库读链现在只开世界观一类（开关在契约 `libraryOpenKinds`），世界观屏只列书目录下的 `世界观.json`。
- *  删除口径：归档不销毁（移到备份目录下的 `删除/` 同构路径·可撤销）·落写回留痕·`已入文/` 那一片不得删（入文即锁）·
+ *  删除口径（统一管道·负责人 2026-11-28 定）：登记里的数据件都走这一条，md／json 载体一视同仁，不再「只删 md」；
+ *        只开**可重生资源**那一类（`deletableDataKinds`：资产卡＋建书／建章自动种的章级六件与批注件）——
+ *        偏好档、世界观这类全书唯一的真源不给删（要改就在它自己那一屏改）；
+ *        归档不销毁（移到备份目录下的 `删除/` 同构路径·按原扩展名·可撤销）·落写回留痕；
+ *        已入文区的卡照删（负责人 2026-11-28 定：删除不做「入文不删」的守卫·旧内容从归档那一份拿回）；
  *        资产卡还要过引用闭合（章件里还在指这张名＝拦住）。
  *  限制：单文走有界 LRU（120 份或 8 MB·与资产卡同一把尺·键带 `mtimeMs:size`）；写成功要清这一份的缓存并按登记发事件；
- *        可写范围＝登记里的数据件（`runtime/data/mdIndex.ts` 按登记判·这里不再写死目录）。 */
+ *        可删范围＝登记里的数据件（`runtime/data/mdIndex.ts` 按登记判·这里不再写死目录）；
+ *        路径按当前书解析（`资产库/` 与章级件在库外书里就在那一本目录下）·与读侧同一把尺。 */
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
     fileOpRequestSchema,
+    isDeletableDataKind,
     isLibraryKind,
     isLibraryKindOpen,
     isOpenLibraryKind,
+    notDeletableReason,
     slicesOfDataFile,
     type FileOpRequest,
     type FileOpResult,
@@ -22,11 +29,13 @@ import {
     type LibraryRow,
 } from '@contracts';
 import {
+    absOfGraphDocPath,
     assembleLibrarySlice,
     BoundedLru,
     digest,
     listLibrary,
     isStoryGraphPath,
+    worldFileName,
     listStoryGraphRules,
     readLibraryFile,
     readStoryGraphText,
@@ -185,7 +194,8 @@ export function fileCacheStats(): { entries: number; bytes: number; hits: number
     return fileCache.stats();
 }
 
-/** 这一张卡还被哪些章件指着（旧基线 `asset_referenced` 同口径：章件原文里出现这张卡的文件名）。 */
+/** 这一张卡还被哪些章件指着（旧基线 `asset_referenced` 同口径：章件原文里出现这张卡的文件名·不带扩展）。
+ *  章件路径走句柄按当前书现算（`dataFileOf`）——书建在库外时章件在那一本目录下，按项目根拼就扫到空处。 */
 function assetReferencedHits(ctx: ServerContext, name: string): string[] {
     const hits: string[] = [];
     if (name === '') {
@@ -196,11 +206,10 @@ function assetReferencedHits(ctx: ServerContext, name: string): string[] {
             continue;
         }
         for (const chapter of ctx.registry.chaptersOf(entry.kind)) {
-            const rel = `${entry.dir}/${entry.file.replace('{chapter}', chapter)}`;
             try {
-                const abs = ctx.handle.absOf(rel);
+                const abs = ctx.handle.dataFileOf(entry.kind, chapter);
                 if (statSync(abs).isFile() && readFileSync(abs, 'utf8').includes(name)) {
-                    hits.push(rel);
+                    hits.push(`${entry.dir}/${entry.file.replace('{chapter}', chapter)}`);
                 }
             } catch {
                 // 这一份取不到就当没指（不静默放行：还有一整条引用闭合在端口这一处）。
@@ -210,31 +219,67 @@ function assetReferencedHits(ctx: ServerContext, name: string): string[] {
     return hits;
 }
 
-/** 条目删除＝归档（旧 `/api/fileop` 同口径·原件移进备份目录下的 `删除/`·可撤销）。 */
-export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOpResult {
-    const rel = request.path.split('\\').join('/');
-    if (!rel.endsWith('.md')) {
-        throw new ClientRequestError(
-            403,
-            '删除白名单外：md 载体已退出登记（§5 第 10 条）·json 条目的删与改走各自自己的写回口'
-        );
+/** 这一份删落在哪个绝对路径（与读侧同一把尺）：`资产库/` 按当前书；其余先在当前书目录里找
+ *  （书建在库外时章级件就在那一本目录下），找不到再按项目句柄找。越出这两条边界＝拒。 */
+function insideOrSame(candidate: string, base: string): boolean {
+    const rel = path.relative(base, candidate);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+function resolveDataFileAbs(ctx: ServerContext, rel: string): string {
+    if (rel.startsWith('资产库/')) {
+        try {
+            return absOfGraphDocPath(ctx.handle, rel);
+        } catch {
+            throw new ClientRequestError(403, `这一份不在当前书目录里（资产库按当前书解析）：${rel}`);
+        }
     }
-    let abs: string;
+    if (/^[A-Za-z]:[\\/]/.test(rel) || rel.startsWith('/')) {
+        const abs = path.resolve(rel);
+        if (!insideOrSame(abs, ctx.handle.bookDirAbs()) && !insideOrSame(abs, ctx.handle.rootAbs)) {
+            throw new ClientRequestError(403, `这一份不在这个项目（或这本书）里：${rel}`);
+        }
+        return abs;
+    }
     try {
-        abs = ctx.handle.absOf(rel);
+        const bookAbs = ctx.handle.bookFileOf(rel);
+        if (existsSync(bookAbs)) {
+            return bookAbs;
+        }
     } catch {
-        throw new ClientRequestError(403, `删除白名单外：${rel}`);
+        // 没定当前书（句柄还在项目根）：往下按项目句柄找。
+    }
+    try {
+        return ctx.handle.absOf(rel);
+    } catch {
+        throw new ClientRequestError(403, `这一份不在这个项目里：${rel}`);
+    }
+}
+
+/** 条目删除＝归档（统一管道·旧 `/api/fileop` 同口径）：登记里的数据件都走这一条，md／json 载体一视同仁，
+ *  原件移进备份目录下的 `删除/`（可撤销）。只开可重生资源（契约 `deletableDataKinds`·负责人 2026-11-28 定）。 */
+export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOpResult {
+    const rel = request.path
+        .split('\\')
+        .join('/')
+        .replace(/^[./]+/, '');
+    if (!/\.(json|md)$/.test(rel)) {
+        throw new ClientRequestError(400, `要删的得是数据件（json 或 md）：${request.path}`);
+    }
+    const abs = resolveDataFileAbs(ctx, rel);
+    if (path.basename(rel) === worldFileName) {
+        // 世界观档不在登记行里（按当前书目录读）·同样属于唯一的真源·不给删。
+        throw new ClientRequestError(403, `${notDeletableReason()}：${rel}`);
     }
     const kind = ctx.registry.kindOf(abs);
     if (kind === null) {
-        throw new ClientRequestError(403, `删除白名单外：这一份不在登记的数据件里：${rel}`);
+        throw new ClientRequestError(403, `这一份不在登记的数据件里，不给删：${rel}`);
+    }
+    if (!isDeletableDataKind(kind)) {
+        throw new ClientRequestError(403, `${notDeletableReason()}：${rel}`);
     }
     if (isLibraryKind(kind) && !isLibraryKindOpen(kind)) {
         throw new ClientRequestError(403, `规则库／标准库本期停用（§5 第 11 条·要恢复走「先补数据再放开」）：${rel}`);
-    }
-    // 入文即锁先看（旧基线同一顺序）：这一片根本不给删的机会，不看它在不在。
-    if (rel.startsWith('资产库/') && `/${rel}`.includes('/已入文/')) {
-        throw new ClientRequestError(403, '入文即锁：已入文区的档不得删——先改正文引用或转候选');
     }
     if (!existsSync(abs) || !statSync(abs).isFile()) {
         throw new ClientRequestError(404, `文件不存在：${rel}`);
@@ -251,7 +296,8 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
             now: digest(currentText),
         });
     }
-    const base = path.basename(rel).replace(/\.md$/, '');
+    const ext = path.extname(rel);
+    const base = path.basename(rel, ext);
     if (kind === 'asset') {
         const hits = assetReferencedHits(ctx, base);
         if (hits.length > 0) {
@@ -262,7 +308,7 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
     let targetAbs = ctx.handle.absOf(archiveRel);
     if (existsSync(targetAbs)) {
         const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-        targetAbs = `${targetAbs.slice(0, -'.md'.length)}-${stamp}.md`;
+        targetAbs = `${targetAbs.slice(0, -ext.length)}-${stamp}${ext}`;
     }
     mkdirSync(path.dirname(targetAbs), { recursive: true });
     renameSync(abs, targetAbs);

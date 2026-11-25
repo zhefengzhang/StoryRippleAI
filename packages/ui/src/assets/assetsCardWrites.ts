@@ -137,7 +137,7 @@ export async function sendCardDelete(deps: CardWritesDeps, path: string, rev: st
     }
 }
 
-/** 接上删除那枚钮（旧 `#adel`·二次确认＋入文即锁守卫在调用侧）。 */
+/** 接上删除那枚钮（旧 `#adel`·只二次确认·已入文区照删·负责人 2026-11-28 定）。 */
 export function wireAssetCardWrites(deps: CardWritesDeps): void {
     let armed = false;
     deps.del.onclick = () => {

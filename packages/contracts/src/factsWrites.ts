@@ -5,6 +5,7 @@
  *         偏好＝每一块各自的指纹·与 `GET /api/prefs` 块视图上的 `h` 同源），不符且无 `force`＝409 带 `{now}`。
  *        写＝按段按块：md 只换那一节的行、偏好只换那几块，绝不拿页面上那份副本整件覆盖（旧基线那是「整文件重写无守卫」）。 */
 import { z } from 'zod';
+import type { DataFileKind } from './slices';
 import { prefBlockSchema } from './prefsFile';
 
 /** 改一份 md 载体（世界观设定／规则本体／规则索引／写作标准库）。
@@ -59,7 +60,34 @@ export const assetWriteResultSchema = z.object({
 });
 export type AssetWriteResult = z.infer<typeof assetWriteResultSchema>;
 
-/** 条目删除＝归档（移到备份目录下的 `删除/`·原件不销毁）·`已入文/` 那一片不得删（入文即锁）。 */
+/** 删得动的数据件种类＝**可重生资源**（负责人 2026-11-28 定）：资产卡（平台「＋ 新卡」建、AI 照资产 skill 也能建）
+ *  加建书／建章自动种的章级六件（骨架／剧情／正文／状态／流程／本章伏笔账）与本章批注件。
+ *  名单只在这一处：写回口与界面置灰都读它，别处不再列一份。 */
+export const deletableDataKinds: readonly DataFileKind[] = [
+    'asset',
+    'skeleton',
+    'design',
+    'body',
+    'flow',
+    'state',
+    'foreshadow',
+    'note',
+];
+
+/** 这一类删不删得动（闸门谓词）。 */
+export function isDeletableDataKind(kind: DataFileKind): boolean {
+    return (deletableDataKinds as readonly string[]).includes(kind);
+}
+
+/** 不给删的那一句原话（创作侧的话·不摆种类名）。 */
+export function notDeletableReason(): string {
+    return (
+        '这一份是这本书唯一的真源（偏好档、世界观、书目与会话那几本账、验收判定都算）——删了就没了，不给删；' +
+        '要改就在它自己那一屏里改'
+    );
+}
+
+/** 条目删除＝归档（移到备份目录下的 `删除/`·原件不销毁）·只开可重生资源（`deletableDataKinds`）·`已入文/` 那一片不得删（入文即锁）。 */
 export const fileOpRequestSchema = z.object({
     op: z.enum(['delete']),
     path: z.string().min(1),

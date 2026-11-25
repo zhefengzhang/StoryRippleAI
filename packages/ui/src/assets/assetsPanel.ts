@@ -4,7 +4,7 @@
  *  点卡开的是旧那张 `#acard` 抽屉（`assetsCard.ts`），不是屏内的一栏读窗。
  *  限制：清单走切片（`ctx.store.loadAs('assets', { params })`·每页 300·滚到底续取），卡面全文走直调（C-03）；
  *        不把 `assets` 写进面板 `slices`（否则每次进屏先扫 1,636 份·C-02）——面板自己取、自己订阅（C-01）；
- *        写回与删档接了真口：保存走 `POST /api/assetfile`（抽屉里）·删除走 `POST /api/fileop`（归档不销毁·已入文区不得删）。 */
+ *        写回与删档接了真口：保存走 `POST /api/assetfile`（抽屉里）·删除走 `POST /api/fileop`（归档不销毁·已入文区照删）。 */
 import {
     isAssetArea,
     isAssetLib,
@@ -240,7 +240,7 @@ const panel: PanelModule = {
             { passive: true }
         );
 
-        /** 卡／行上的 ✎ 与 🗑（旧 `handleOps(e,'asset')`）：✎ 开抽屉的编辑页签，🗑 走二次确认＋入文即锁守卫。 */
+        /** 卡／行上的 ✎ 与 🗑（旧 `handleOps(e,'asset')`）：✎ 开抽屉到阅读页，🗑 走二次确认（已入文区照删·负责人 2026-11-28 定）。 */
         let armedDelete = '';
         list.addEventListener('click', (event: MouseEvent) => {
             const target = event.target;
@@ -262,10 +262,6 @@ const panel: PanelModule = {
             if (del !== null) {
                 event.stopPropagation();
                 const path = del.dataset.path ?? '';
-                if (del.dataset.area === '已入文') {
-                    ctx.notify('守卫：入文即锁——已入文区的档不得删。要撤它先改正文引用或转候选', 'warn');
-                    return;
-                }
                 if (armedDelete !== path) {
                     armedDelete = path;
                     del.textContent = '确认删?';
