@@ -3,7 +3,8 @@
  *  写回口径（判 2·旧基线 `tools/viz_server.py:1347` 是整文件重写无守卫·那条不搬）：
  *        每一块各锁各的（块指纹＝件里原物那一块现算·读侧切片块视图上的 `h` 就是它·两侧同一处算）；
  *        页面把编辑后的节与块交回来，端口只把真变了的那几块换下去·没动的块连字节都不改；
- *        件级还有一道 `rev`（这份件的现值指纹）兜底：节本身有增删／改标题时只认这一道。
+ *        件级还有一道 `rev`（这份件的现值指纹）兜底：节本身有增删／改标题时只认这一道；
+ *        「没变不动盘」按要落的那一份与件里原物现算比（不按块数·删节这类也是 0 块）。
  *  限制：缺登记件由 `DataFileMissingError` 折成 404（旧基线同义：「章节创作偏好.json 不在位」）；
  *        切片上的 `raw`＝件里原物的文本（按件自己的 JSON 样式重排）·编辑页签改的就是这一份，不是界面投影。 */
 import {
@@ -75,7 +76,8 @@ export async function writePrefsBlocks(ctx: ServerContext, request: PrefsWriteRe
         throw new ClientRequestError(400, '这一笔没排下去');
     }
     const relPath = raw.relPath;
-    if (plan.written === 0) {
+    // 「一字都没变」按**要落的那一份**与件里原物比（不按块数·块数会骗人：删掉最后一节也是 0 块，得落盘）。
+    if (digest(plan.file) === digest(raw.value)) {
         // 一个字都没变：不动盘（也不留一份跟自己一样的备份）。
         return {
             ok: true,

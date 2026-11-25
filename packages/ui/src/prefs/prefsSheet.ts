@@ -1,6 +1,7 @@
 /** 偏好屏的抽屉＝旧平台 `#prefsheet` 那张 `.sheet`（骨架 `tools/platform_page.py:411-418`·行为 `tools/web/45-prefs.js:26-91`）：
  *  `.sh`（节名＋件名＋阅读／编辑／改动史三个页签＋✕）／`.sb`（正文）／`.sf`（保存写回＋读数）。
- *  阅读页签＝这一节按块画（表格块一行一条 `.kv`、列表块一条一行 `.pftext` 行首带 `· `、其余走行内 `prefsCell`）；编辑页签＝左整份 JSON 右渲染（随输入重画·
+ *  阅读页签＝这一节按块画（表格块一行一条 `.kv`、列表块一条一行 `.pftext` 行首带 `· `、其余走行内 `prefsCell`），
+ *  末尾一枚「＋ 在这一节加一条」（就地开 `.inl` 多行框·先重取再写·辅助在 `prefsWrites.ts`）；编辑页签＝左整份 JSON 右渲染（随输入重画·
  *  「JSON 合法 · N 节」／「JSON 有误：…」落 `.sf` 读数）——左框改的就是件里原物（切片的 `raw`）·保存走按块写（每块带现值指纹）；
  *  改动史走 `GET /api/history`（git 管字节史·旧基线同口径）。
  *  关闭：页签与 ✕ 在 `.sh` 里（旧基线位置）·顶栏不再盖住它（`base.css` 的 `.sheet{top:var(--topbar-h)}`）·`Esc` 也能收。
@@ -10,62 +11,12 @@ import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { renderInline } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
+import type { PrefsWriteDeps } from '@ui/prefs/prefsWrites';
+import { toSections, wirePrefsAddRow } from '@ui/prefs/prefsWrites';
 import { requestApi } from '@ui/common/requestApi';
 import { makeResizable } from '@ui/common/sheetResize';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
-
-/** 一个字段值只取标量可读部分（对象不拼 `[object Object]`）。 */
-function scalarText(value: unknown): string {
-    if (value === null || value === undefined) {
-        return '';
-    }
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-        return String(value);
-    }
-    return '';
-}
-
-function asTextArray(value: unknown): string[] {
-    return Array.isArray(value) ? value.map((cell: unknown) => scalarText(cell)) : [];
-}
-
-/** 编辑框里的 JSON 只用来预览：一块两种写法都认（切片的 `kind`·件里的 `t`），认不出的按 `other` 原样呈。 */
-function toBlock(raw: unknown): PrefBlockView {
-    if (raw === null || typeof raw !== 'object') {
-        return { kind: 'other', text: scalarText(raw), head: [], rows: [], items: [], h: '' };
-    }
-    const fields = raw as Record<string, unknown>;
-    const tag =
-        typeof fields['kind'] === 'string' ? fields['kind'] : typeof fields['t'] === 'string' ? fields['t'] : '';
-    const kind: PrefBlockView['kind'] =
-        tag === 'table' ? 'table' : tag === 'list' ? 'list' : tag === 'text' ? 'text' : 'other';
-    const rows = Array.isArray(fields['rows']) ? fields['rows'].map((row: unknown) => asTextArray(row)) : [];
-    const items = Array.isArray(fields['items']) ? asTextArray(fields['items']) : [];
-    return { kind, text: scalarText(fields['text']), head: asTextArray(fields['head']), rows, items, h: '' };
-}
-
-/** 编辑框里的一份 JSON → 节表（缺 `sections` 就报错·旧 `prefsTab('edit')` 同一句）。 */
-function toSections(raw: unknown): PrefSectionView[] {
-    if (raw === null || typeof raw !== 'object') {
-        throw new Error('缺 sections 数组');
-    }
-    const fields = raw as Record<string, unknown>;
-    if (!Array.isArray(fields['sections'])) {
-        throw new Error('缺 sections 数组');
-    }
-    const out: PrefSectionView[] = [];
-    for (const item of fields['sections'] as unknown[]) {
-        if (item === null || typeof item !== 'object') {
-            out.push({ title: '', blocks: [] });
-            continue;
-        }
-        const entry = item as Record<string, unknown>;
-        const blocks = Array.isArray(entry['blocks']) ? entry['blocks'].map(toBlock) : [];
-        out.push({ title: scalarText(entry['title']), blocks });
-    }
-    return out;
-}
 
 /** 旧 `prefsCell`：块里的文本只走行内（`**粗**` 与受控词标记）。 */
 function inlineNode(tag: string, value: string): HTMLElement {
@@ -263,6 +214,31 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
         void sendSave(false);
     };
 
+    /** 新增那一笔的落点与重取（写成后抽屉与卡片墙都按新现值重画·接着写不再撞旧指纹）。 */
+    function addDeps(): PrefsWriteDeps {
+        return {
+            ctx,
+            onAdded: () => {
+                onSaved();
+                void reloadRead();
+            },
+            anchor: (): HTMLElement => foot,
+        };
+    }
+
+    /** 抽屉自己重取这一节（件里原物＋新指纹）·重画阅读页签。 */
+    async function reloadRead(): Promise<void> {
+        try {
+            const next = await requestApi('GET /api/prefs', {});
+            sections = next.sections;
+            file = { raw: next.raw, rev: next.rev, path: next.file };
+            section = next.sections.find((one) => one.title === section.title) ?? section;
+        } catch (error) {
+            ctx.notify(`这一节重取没成：${error instanceof Error ? error.message : String(error)}`, 'warn');
+        }
+        paintTab('read');
+    }
+
     function paintTab(tab: PrefsTab): void {
         for (const [name, b] of tabButtons) {
             b.classList.toggle('on', name === tab);
@@ -278,6 +254,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
             for (const block of section.blocks) {
                 box.append(blockNode(block));
             }
+            wirePrefsAddRow(box, addDeps(), section.title);
             body.append(box);
             return;
         }

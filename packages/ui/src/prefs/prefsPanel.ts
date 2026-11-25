@@ -3,11 +3,15 @@
  *  点卡开抽屉（`prefsSheet.ts`）。屏头两枚胶囊＝旧 `00-core.js:209` 的「节 N」与「条 M」（M＝各节条目数之和：表格按行、文字按一块一条）。
  *  序号与节名照旧基线的拆法：`^([一二三四五六七八九十]+)、\s*(.*)$`，拆不出就用序号。
  *  限制：写回接了真口：`POST /api/prefs` 按块写（每块各带现值指纹·旧基线那套整文件重写不搬·台账 §4 D 那一条已落）。
+ *  新增流程（负责人 2026-11-28 定）：屏上一枚「＋ 新节」（空的这一档也给一枚「＋ 加第一节」）·点开某一节后「＋ 在这一节加一条」；
+ *  两笔都先重取再写（拿件里原物追加·不拿页面副本）·实现在 `prefsWrites.ts`。
  *  数据口径：`t:'list'` 的块现在走切片的 `kind:'list'` ＋ `items`（台账 §6 第 5 条·负责人已批）——
  *  九节里两节是 list（造物纪律 11 条、梗概与台本写法纪律 10 条），卡面预览与「条 M」靠它们才对得上旧基线的 185。 */
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
+import { mkDialog } from '@ui/common/mkDialog';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
 
 /** 一块里的条目数（旧 `drawPrefs` 里那一串 reduce 的对应：表格按行、列表按项、其余按一块一条）。 */
@@ -94,6 +98,37 @@ export function createPrefsPanel(): PanelModule {
             const sheet = createPrefsSheet(ctx, () => void refresh());
             document.body.append(sheet.element);
 
+            /** 「＋ 新节」：先给一句节名（旧 `mkDialog` 那张小卡·回车即确认）·写成后重取重画。 */
+            function openNewSection(): void {
+                document.body.append(
+                    mkDialog({
+                        title: '加一节偏好',
+                        sub: '节名就是卡片上那一行·之后点开它一条条加',
+                        placeholder: '例如：五、落笔偏好',
+                        ok: '建立',
+                        emptyTip: '先给这一节起个名',
+                        notify: (message, level) => ctx.notify(message, level),
+                        onOk: (value) =>
+                            addPrefsSection({ ctx, onAdded: () => void refresh(), anchor: () => host }, value),
+                    })
+                );
+            }
+
+            /** 屏头那一排控制（只一枚新增钮·样式全吃现成的 `.act`）。 */
+            function controlBar(): HTMLElement {
+                const bar = document.createElement('div');
+                bar.style.padding = 'var(--s3) var(--s4) 0';
+                const btn = document.createElement('button');
+                btn.className = 'act';
+                btn.type = 'button';
+                btn.id = 'pf-addsec';
+                btn.textContent = slice !== null && slice.sections.length === 0 ? '＋ 加第一节' : '＋ 新节';
+                btn.title = '加一节偏好（先给节名·之后点开这一节加条目）';
+                btn.addEventListener('click', openNewSection);
+                bar.append(btn);
+                return bar;
+            }
+
             function paint(): void {
                 if (slice === null) {
                     return;
@@ -113,6 +148,7 @@ export function createPrefsPanel(): PanelModule {
                     }
                 }
                 host.replaceChildren();
+                host.append(controlBar());
                 if (slice.sections.length === 0) {
                     host.append(
                         Object.assign(document.createElement('div'), {
