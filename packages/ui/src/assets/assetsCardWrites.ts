@@ -3,8 +3,10 @@
  *        改动史走 `GET /api/history`；409 一律走共用冲突提示条（先重取／已提醒过仍要写入两条出路·判 2）。
  *  限制：整卡文本写回（`POST /api/assetfile`）已从本屏移除（负责人 2026-11-25：json 事实档按条改，
  *        不需要再开一整份 textarea 整卡覆盖）；`assetfile` 端点与它的写回口径仍在，给未来的 md 卡用。 */
-import type { AssetCardView } from '@contracts';
+import type { AssetCardView, FactDoc, FactDocRowList } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
+import { factGridSpecs, rowValues } from '@ui/common/docViewGrids';
+import { openFactRowEdit } from '@ui/common/factRowEdit';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 
@@ -19,6 +21,72 @@ export interface CardWritesDeps {
     onChanged(): void;
     /** 删成之后收抽屉。 */
     close(): void;
+}
+
+/** 三张结构化格（关系／账面／动线）的行级写入口：改、删、加一行都走 `POST /api/factdoc`（按条改·锁＝这张卡全文指纹）。
+ *  口径（负责人 2026-11-27 定：四处同一把尺）：页面上要能改这些行，不能只让会话写文件；
+ *  对方没建档的关系会被服务端拒（400 说清先建卡），报错就在框边上显出来（不静默）。 */
+export interface RowWriteDeps {
+    ctx: UiContext;
+    /** 当前这张卡（没读到＝null）。 */
+    cardOf(): AssetCardView | null;
+    /** 写成之后重取这张卡（指纹变了才能接着改下一条·§8 第 5 条）。 */
+    reload(path: string): Promise<void>;
+}
+
+export function createFactRowWrites(
+    deps: RowWriteDeps
+): (md: HTMLElement, doc: FactDoc, list: FactDocRowList, index: number, op: 'edit' | 'delete') => void {
+    return (md, doc, list, index, op) => {
+        const spec = factGridSpecs.find((one) => one.list === list);
+        const card = deps.cardOf();
+        if (spec === undefined || card === null) {
+            return;
+        }
+        const rows = doc[list] as unknown as readonly Record<string, unknown>[];
+        if (op === 'delete') {
+            void (async () => {
+                try {
+                    await requestApi('POST /api/factdoc', {
+                        path: card.path,
+                        list,
+                        index,
+                        op: 'delete',
+                        rev: card.rev,
+                    });
+                    deps.ctx.notify('这一行删了（写前有备份·要拿回就从备份目录）', 'info');
+                    await deps.reload(card.path);
+                } catch (error) {
+                    deps.ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                }
+            })();
+            return;
+        }
+        openFactRowEdit({
+            host: md,
+            title: index === -1 ? spec.addLabel : `改这一行${spec.title}`,
+            columns: spec.columns,
+            current: rowValues(spec, rows[index] ?? null),
+            notify: (message, level) => deps.ctx.notify(message, level),
+            onOk: async (values) => {
+                try {
+                    await requestApi('POST /api/factdoc', {
+                        path: card.path,
+                        list,
+                        index,
+                        op: 'update',
+                        patch: values,
+                        rev: card.rev,
+                    });
+                    await deps.reload(card.path);
+                    return true;
+                } catch (error) {
+                    deps.ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                    return false;
+                }
+            },
+        });
+    };
 }
 
 /** 卡名＝文件名去扩展（旧 `30-assets.js` 同一取法）。 */

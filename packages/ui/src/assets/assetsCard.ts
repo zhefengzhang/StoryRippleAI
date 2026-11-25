@@ -8,7 +8,7 @@ import type { AssetCardView, ChapterDoc, FactDoc, RetypeableFactType } from '@co
 import { chapterDocSchema, docTypeOf, factDocSchema, retypeableTypeLabels } from '@contracts';
 import { renderChapterDoc, renderFactDoc } from '@ui/common/docView';
 import { renderMarkdown } from '@ui/common/markdown';
-import { loadCardHistory, cardName, wireAssetCardWrites } from '@ui/assets/assetsCardWrites';
+import { loadCardHistory, cardName, wireAssetCardWrites, createFactRowWrites } from '@ui/assets/assetsCardWrites';
 import { openFactEditNear, openTextEditNear, type FactEditDeps } from '@ui/common/factEdits';
 import type { UiContext } from '@ui/common/panelSlot';
 import { makeResizable } from '@ui/common/sheetResize';
@@ -185,6 +185,8 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
                             onQuestionOp: (index, op) => openFactEdit(md, doc.doc, 'openQuestions', index, op),
                             onTextField: (field, text) => openTextEdit(md, field, text),
                             onAdd: (list) => openFactEdit(md, doc.doc, list, -1, 'edit'),
+                            onRowOp: (list, index, op) => openRowEdit(md, doc.doc, list, index, op),
+                            onAddRow: (list) => openRowEdit(md, doc.doc, list, -1, 'edit'),
                         });
                     } else {
                         renderChapterDoc(md, doc.doc);
@@ -282,6 +284,23 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
             onChanged();
         } catch (error) {
             ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+        }
+    }
+
+    /** 三张结构化格的行级写（关系／账面／动线）：写入口在 `assetsCardWrites.ts`（按条改·锁＝这张卡全文指纹）。 */
+    const openRowEdit = createFactRowWrites({
+        ctx,
+        cardOf: () => card,
+        reload: (cardPath) => reloadCard(cardPath),
+    });
+
+    /** 写完重取这张卡（指纹变了才能接着改下一条·§8 第 5 条）。 */
+    async function reloadCard(cardPath: string): Promise<void> {
+        try {
+            card = await requestApi('GET /api/asset', { path: cardPath });
+            paintTab(currentTab);
+        } catch (error) {
+            ctx.notify(`重取这张卡没成：${error instanceof Error ? error.message : String(error)}`, 'error');
         }
     }
 
