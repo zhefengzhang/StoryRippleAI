@@ -121,12 +121,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     del.style.display = 'none';
     const note = document.createElement('span');
     note.style.marginLeft = 'auto';
-    note.append(
-        document.createTextNode('删除走 '),
-        Object.assign(document.createElement('code'), { textContent: 'POST /api/fileop' }),
-        document.createTextNode('（二次确认＋备份＋事件日志）·逐条改走 '),
-        Object.assign(document.createElement('code'), { textContent: 'POST /api/factdoc' })
-    );
+    note.append(document.createTextNode('删除要二次确认（写前归档·可撤销）·逐条改点条目旁的「改」与「删」'));
     foot.append(del, note);
     sheet.append(handle, head, body, foot);
 

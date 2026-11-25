@@ -14,7 +14,9 @@ export class ApiError extends Error {
     public readonly detail: Record<string, unknown>;
 
     public constructor(status: number, routeKey: string, message: string, detail: Record<string, unknown> = {}) {
-        super(`${routeKey} → ${message}`);
+        // 屏上只演服务端原话（§5 第 14 条：界面不摆端点名这类实现字眼）；
+        // 路由键留在 `routeKey` 属性上——控制台与网络面板里照旧查得到是哪一笔。
+        super(message);
         this.name = 'ApiError';
         this.status = status;
         this.routeKey = routeKey;
