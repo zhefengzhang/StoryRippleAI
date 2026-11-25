@@ -44,7 +44,11 @@ export function createBookFactsRow(deps: {
     modeRow.append(seg);
 
     const bookRow = el('div', 'nbk-f');
-    bookRow.append(el('span', null, '对标书籍 '));
+    const bookLabel = el('span', null, '对标书籍 ');
+    const bookReq = el('b', 'nbk-req', '*');
+    bookReq.hidden = true;
+    bookLabel.append(bookReq);
+    bookRow.append(bookLabel);
     const input = document.createElement('input');
     input.className = 'inl';
     input.id = 'nbk-bm';
@@ -63,6 +67,12 @@ export function createBookFactsRow(deps: {
     bookRow.append(input, fileBtn, where);
 
     function paintMode(): void {
+        // 必填标记与提示文字跟着创作模式走（负责人 2026-11-26 报：选二创时这一格没变成必填、屏上也没说出来）。
+        bookReq.hidden = mode !== 'derivative';
+        input.placeholder = mode === 'derivative' ? '二创必填：对标的那本书叫什么' : '对标的那本书叫什么（原创可不填）';
+        if (pickedPath === '') {
+            where.textContent = mode === 'derivative' ? '二创必填：填书名或选本机那份书档' : '原创可不填';
+        }
         seg.replaceChildren(
             ...(['original', 'derivative'] as const).map((key) => {
                 const on = mode === key;

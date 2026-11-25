@@ -41,7 +41,8 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     button.id = 'nbk-dirpick';
     button.textContent = '选择…';
     button.title = '打开系统文件夹窗口挑一个父目录（可以当场新建一个）';
-    row.append(button);
+    const dirHint = el('em', 'nbk-count', '可选·不选就建在 books/书名');
+    row.append(button, dirHint);
 
     const pick = async (): Promise<void> => {
         button.disabled = true;
