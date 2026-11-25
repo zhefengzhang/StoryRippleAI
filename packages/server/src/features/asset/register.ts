@@ -5,14 +5,40 @@
  *  限制：整文件删除归档走 `POST /api/fileop`（在文库那一侧·同一道白名单口径）；
  *        清单每次现扫盘（1,500 量级·一次几十毫秒·常驻索引与增量归 P4 的 watch）；
  *        卡面走有界 LRU（120 张或 8 MB 先到为准·§12.2）；越界与不在资产库前缀＝拒读拒写（403）。 */
-import type { AssetCardView, AssetListSlice, AssetWriteRequest, AssetWriteResult } from '@contracts';
-import { assetWriteRequestSchema, isAssetArea, isAssetLib, slicesOfDataFile } from '@contracts';
-import { atomicWriteLf, BoundedLru, digest, listAssetIndex, readAssetCard, type AssetCardRead } from '@runtime';
+import type {
+    AssetCardView,
+    AssetListSlice,
+    AssetWriteRequest,
+    AssetWriteResult,
+    FactDocWriteResult,
+} from '@contracts';
+import {
+    assetWriteRequestSchema,
+    chapterDocSchema,
+    docTypeOf,
+    factDocSchema,
+    factDocWriteRequestSchema,
+    isAssetArea,
+    isAssetLib,
+    slicesOfDataFile,
+} from '@contracts';
+import {
+    atomicWriteLf,
+    BoundedLru,
+    digest,
+    isStoryGraphPath,
+    listAssetIndex,
+    listStoryGraphIndex,
+    readAssetCard,
+    readStoryGraphText,
+    type AssetCardRead,
+} from '@runtime';
 import { statSync } from 'node:fs';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
+import { writeFactDoc } from '@server/features/asset/factDoc';
 
 /** 卡面缓存（一个进程一个服务·模块级一份就够·上限写死在这里·§十七 5）。
  *  键带 `mtimeMs:size` 拼串·只缓存 `kind === 'ok'` 的结果（B-02）：把 `missing`／`forbidden` 也缓存下去，
@@ -67,24 +93,77 @@ export function assetList(ctx: ServerContext, query: Record<string, string>): As
         offset,
         limit,
     });
-    return { libs: scanned.libs, items: scanned.rows, total: scanned.total, offset, limit };
+    /* 序章试点那 9 份档与五库三区同屏但要隔开（`故事图谱 · 序章试点`）：清单不分页地并进尾部——
+     * 试点是固定的一小批，不参与 1,600 多份那套分页预算（否则筛到一页尽头的试点行会被截掉）。 */
+    const pilot = listStoryGraphIndex(ctx.handle).filter((row) => {
+        const name = (query.name ?? '').toLowerCase();
+        return (
+            (isAssetLib(libRaw) ? libRaw === row.lib : true) &&
+            (isAssetArea(areaRaw) ? areaRaw === row.area : true) &&
+            (name === '' || row.path.toLowerCase().includes(name))
+        );
+    });
+    return {
+        libs: scanned.libs,
+        items: offset === 0 ? [...pilot, ...scanned.rows] : scanned.rows,
+        total: scanned.total + pilot.length,
+        offset,
+        limit,
+    };
 }
 
 /** 一份资产档的全文（点开才读·命中走有界 LRU·指纹不符就重读）。 */
 export function assetCard(ctx: ServerContext, rel: string): AssetCardView {
+    if (isStoryGraphPath(rel)) {
+        return unwrapCard(readStoryGraphCard(ctx, rel));
+    }
     const abs = absInsideRoot(ctx, rel);
     const stamp = abs === null ? '' : stampOfFile(abs);
     if (stamp !== '') {
         const cached = cardCache.get(rel);
         if (cached !== undefined && cached.stamp === stamp) {
-            return unwrapCard(cached.read);
+            return verifiedFields(unwrapCard(cached.read));
         }
     }
     const read = readAssetCard(ctx.handle, rel);
     if (read.kind === 'ok' && stamp !== '') {
         cardCache.set(rel, { read, stamp });
     }
-    return unwrapCard(read);
+    return verifiedFields(unwrapCard(read));
+}
+
+/** 试点档的卡面读数（与 `readAssetCard` 同形：`fields` 是解出来的整个对象·文本载体没有）。 */
+function readStoryGraphCard(ctx: ServerContext, rel: string): AssetCardRead {
+    const text = readStoryGraphText(ctx.handle, rel);
+    if (text === null) {
+        return { kind: 'missing', path: rel };
+    }
+    let fields: Record<string, unknown> = {};
+    try {
+        const parsed: unknown = JSON.parse(text);
+        fields = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+    } catch {
+        fields = { 读不出: text.slice(0, 400) };
+    }
+    return { kind: 'ok', card: { path: rel, carrier: 'json', text: '', fields, rev: digest(text) } };
+}
+
+/** json 载体且 `docType` 认得出来时，把 `fields` 换成**过 schema 后的 doc**（不校就等于没契约：
+ *  后端给什么前端画什么，形状歪了要到屏上才看得见）。`docType` 认不出（旧 `assetDocSchema` 那 122 份）
+ *  或校验不过就原样给 `fields`——旧档还在写回链上，不因为试点形状把它整卡拦死。 */
+function verifiedFields(card: AssetCardView): AssetCardView {
+    if (card.carrier !== 'json' || card.fields === null) {
+        return card;
+    }
+    const kind = docTypeOf(card.fields);
+    if (kind === null) {
+        return card;
+    }
+    const parsed = kind === 'fact' ? factDocSchema.safeParse(card.fields) : chapterDocSchema.safeParse(card.fields);
+    if (!parsed.success) {
+        return card;
+    }
+    return { ...card, fields: parsed.data };
 }
 
 /** 三种结果各自折成界面要的东西（拒读 403／缺件 404 的原话只在这一处）。 */
@@ -101,6 +180,11 @@ function unwrapCard(read: AssetCardRead): AssetCardView {
 /** 卡面缓存体检读数（自检面呈读数用·不是验收结论）。 */
 export function cardCacheStats(): { entries: number; bytes: number; hits: number; misses: number; evictions: number } {
     return cardCache.stats();
+}
+
+/** 这份档的卡面缓存删掉（写回成功后调：不删＝点开还是旧内容·§8 第 4 条）。 */
+export function dropCardCache(rel: string): void {
+    cardCache.delete(rel);
 }
 
 /** 写一张资产卡（旧 `POST /api/assetfile` 同口径·但带上这一张卡的现值指纹·见文件头）。 */
@@ -166,8 +250,21 @@ function assetWriteHandler(ctx: ServerContext, body: Record<string, unknown>): P
     return writeAssetFile(ctx, parsed.data);
 }
 
+/** 按条改的处理器入口：body 再过一次契约（写回口宁可多校一次）。 */
+export function factDocHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<FactDocWriteResult> {
+    const parsed = factDocWriteRequestSchema.safeParse(body);
+    if (!parsed.success) {
+        throw new ClientRequestError(
+            400,
+            `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
+        );
+    }
+    return writeFactDoc(ctx, parsed.data);
+}
+
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/assets', (query) => assetList(ctx, query));
     router.get('GET /api/asset', (query) => assetCard(ctx, query.path ?? ''));
     router.post('POST /api/assetfile', (body) => assetWriteHandler(ctx, body));
+    router.post('POST /api/factdoc', (body) => factDocHandler(ctx, body));
 }

@@ -15,8 +15,8 @@ import { createAssetSheet } from '@ui/assets/assetsCard';
 
 const pageSize = 300;
 
-const libChoices: readonly string[] = ['角色库', '种族库', '组织库', '场景库', '道具库'];
-const areaChoices: readonly string[] = ['已入文', '待入文', '候选'];
+const libChoices: readonly string[] = ['角色库', '种族库', '组织库', '场景库', '道具库', '故事图谱'];
+const areaChoices: readonly string[] = ['已入文', '待入文', '候选', '序章试点'];
 
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -26,7 +26,7 @@ const panel: PanelModule = {
     id: 'assets',
     title: '资产',
     slices: [],
-    writes: ['POST /api/assetfile', 'POST /api/fileop'],
+    writes: ['POST /api/assetfile', 'POST /api/fileop', 'POST /api/factdoc'],
 
     mount(host: HTMLElement, ctx: UiContext): void {
         let lib = '';
@@ -200,7 +200,9 @@ const panel: PanelModule = {
                 event.stopPropagation();
                 const path = edit.dataset.path ?? '';
                 if (path !== '') {
-                    sheet.open(path, path.split('/').pop() ?? path, 'edit');
+                    /* 「编辑」页签已移除（json 事实档改成按条改）：✎ 现在只负责把抽屉打开到阅读页，
+                     * 改哪里就在那一行上点「改」。 */
+                    sheet.open(path, path.split('/').pop() ?? path);
                 }
                 return;
             }

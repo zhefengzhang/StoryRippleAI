@@ -16,6 +16,7 @@ import {
     prefsWriteResultSchema,
 } from './factsWrites';
 import { type EndpointContract } from './apiViews';
+import { factDocWriteRequestSchema, factDocWriteResultSchema } from './storyGraph';
 
 export const apiFactsRows = [
     {
@@ -87,5 +88,19 @@ export const apiFactsRows = [
         handler: 'packages/server/src/features/history/register.ts',
         usecase: 'historyOf',
         note: '改动史＝这一份文件最近 20 次提交（旧基线同一口径·git 管字节史）·不在登记范围内＝拒·git 不在位给一句说明',
+    },
+    {
+        key: 'POST /api/factdoc',
+        scope: 'project',
+        route: '/api/factdoc',
+        method: 'POST',
+        guard: 'rev',
+        req: factDocWriteRequestSchema,
+        res: factDocWriteResultSchema,
+        writes: ['asset'],
+        slices: ['assets'],
+        handler: 'packages/server/src/features/asset/register.ts',
+        usecase: 'factDocHandler',
+        note: '按条改：事实档的 facts／openQuestions 一条一条改、删、加（锁＝全文指纹·写前备份·只开给试点目录）',
     },
 ] as const satisfies readonly EndpointContract[];

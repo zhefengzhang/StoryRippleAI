@@ -1,0 +1,511 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "asOf": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "character",
+              "race",
+              "faction",
+              "location",
+              "item",
+              "mechanism",
+              "chapter"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "firstChapter": {
+            "default": "",
+            "type": "string"
+          },
+          "synopsis": {
+            "default": "",
+            "type": "string"
+          },
+          "matchedBy": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "legacyShape": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "firstChapter",
+          "synopsis",
+          "matchedBy",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "appears_in",
+              "casts",
+              "acts",
+              "foreshadows"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "what": {
+            "default": "",
+            "type": "string"
+          },
+          "mode": {
+            "default": "",
+            "type": "string"
+          },
+          "chapter": {
+            "default": "",
+            "type": "string"
+          },
+          "via": {
+            "default": "",
+            "type": "string"
+          },
+          "specificity": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0
+          },
+          "suspect": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "from",
+          "to",
+          "what",
+          "mode",
+          "chapter",
+          "via",
+          "specificity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "factsByEntity": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "default": "",
+              "type": "string"
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "written",
+                "author-only",
+                "to-reveal",
+                "undecided"
+              ]
+            },
+            "cites": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chapter": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "line": {
+                    "default": "",
+                    "type": "string"
+                  },
+                  "beat": {
+                    "default": "",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "chapter",
+                  "line",
+                  "beat"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "matchedBy": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "score": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "key",
+            "value",
+            "visibility",
+            "cites",
+            "matchedBy",
+            "score"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "hops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "appears_in",
+                    "casts",
+                    "acts",
+                    "foreshadows"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "to": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "what": {
+                  "default": "",
+                  "type": "string"
+                },
+                "mode": {
+                  "default": "",
+                  "type": "string"
+                },
+                "chapter": {
+                  "default": "",
+                  "type": "string"
+                },
+                "via": {
+                  "default": "",
+                  "type": "string"
+                },
+                "specificity": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": 0
+                },
+                "suspect": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "from",
+                "to",
+                "what",
+                "mode",
+                "chapter",
+                "via",
+                "specificity"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "length",
+          "hops"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hubs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "nodeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "edgeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "returned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "byType": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "omittedBy": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": [
+        "nodeCount",
+        "edgeCount",
+        "returned",
+        "omitted",
+        "byType",
+        "omittedBy"
+      ],
+      "additionalProperties": false
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string"
+          },
+          "scene": {
+            "default": "",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          },
+          "syn": {
+            "default": "",
+            "type": "string"
+          },
+          "actors": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "matchedBy": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "chapter",
+          "scene",
+          "id",
+          "title",
+          "syn",
+          "actors",
+          "matchedBy",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dialogues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string"
+          },
+          "beat": {
+            "default": "",
+            "type": "string"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "to": {
+            "default": "",
+            "type": "string"
+          },
+          "manner": {
+            "default": "",
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "matchedBy": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "chapter",
+          "beat",
+          "speaker",
+          "to",
+          "manner",
+          "line",
+          "matchedBy",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "worldview": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ok",
+    "asOf",
+    "nodes",
+    "edges",
+    "factsByEntity",
+    "routes",
+    "hubs",
+    "truncated",
+    "notes",
+    "warnings",
+    "stats",
+    "beats",
+    "dialogues",
+    "worldview"
+  ],
+  "additionalProperties": false
+}

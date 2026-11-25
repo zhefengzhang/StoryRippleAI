@@ -30,7 +30,8 @@
               "assets",
               "foreshadow",
               "prefs",
-              "library"
+              "library",
+              "graph"
             ]
           },
           "route": {

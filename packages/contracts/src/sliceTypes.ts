@@ -19,6 +19,7 @@ import type { SessionsSlice } from './sessionsFile';
 import type { SessReqSlice } from './sessreqFile';
 import type { SkeletonSlice } from './skeletonFile';
 import type { StateSlice } from './stateFile';
+import type { GraphSlice } from './storyGraph';
 
 export interface SliceTypeMap {
     project: ProjectSlice;
@@ -38,4 +39,5 @@ export interface SliceTypeMap {
     foreshadow: ForeshadowSlice;
     prefs: PrefsSlice;
     library: LibrarySlice;
+    graph: GraphSlice;
 }

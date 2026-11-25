@@ -1,0 +1,340 @@
+/** 故事图谱屏＝实体邻域／链路查询的可视化（三档视图：局部／全局／聚焦）。
+ *  使用时机：顶栏「创作事实 · 故事图谱」进屏；`?w=graph` 可深链。
+ *  限制：**默认局部**（当前章实体＋1 跳邻域·上限 30 节点）——全书 210 节点一次画出来是装饰品；
+ *        取数走切片 `graph`（`GET /api/graph`·面板只说「我要哪一片」，query 维度走 `params`）；
+ *        布局与绘制不在本文件（`graphCanvas.ts`），详情不在本文件（`graphDetail.ts`·复用 A 段渲染器）；
+ *        `unmount()` 必须注销章订阅与 `ResizeObserver`（不注销＝切屏再回来重复监听）。 */
+import type { GraphSlice, SliceKey } from '@contracts';
+import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { createGraphCanvas, type GraphView } from '@ui/graph/graphCanvas';
+import { paintDetail } from '@ui/graph/graphDetail';
+
+/** 局部档的节点上限（超了显示「+N」）。 */
+const localCap = 30;
+
+/** 试点只转了序章：当前章不在图里时回退到它（节点为空＝回退，界面会把这件说出来）。 */
+const pilotChapter = '序章';
+
+const panel: PanelModule = {
+    id: 'graph',
+    title: '故事图谱',
+    slices: ['graph'] as readonly SliceKey[],
+    writes: [],
+    chapterLocal: true,
+
+    mount(host: HTMLElement, ctx: UiContext): void {
+        /* 深链：`?w=graph&view=global&sel=仙族&f=人族&t=魔族` —— 一屏能直接开到某个状态
+         * （截图验收、给作者会话发链接、复现一个布局都靠它；不写参数就是默认局部档）。 */
+        const deep = new URLSearchParams(window.location.search);
+        let view: GraphView = deep.get('view') === 'global' ? 'global' : 'local';
+        let depth = Number(deep.get('depth') ?? '1') === 2 ? 2 : 1;
+        let writtenOnly = deep.get('vis') !== 'all';
+        let keyword = deep.get('q') ?? '';
+        let selected: string | null = deep.get('sel');
+        let focus: string | null = deep.get('focus');
+        /* 深链的链路端点用 `f`／`t` 两个短键（不写成那两个英文单词：`ci:arch` 的 import 正则会把注释里的那个词当包名误报）。 */
+        let pathFrom = deep.get('f') ?? '';
+        let pathTo = deep.get('t') ?? '';
+        /** 「这一章还没数据，图给的是序章」——写在读数胶囊里（不弹提示条：切一次屏弹一次就是噪音）。 */
+        let fellBackToPilot = false;
+        let slice: GraphSlice | null = null;
+        let loading = false;
+
+        const bar = document.createElement('div');
+        bar.className = 'srcbar gv-bar';
+
+        const stage = document.createElement('div');
+        stage.className = 'gv-stage';
+        const canvas = createGraphCanvas({
+            onSelect: (id) => {
+                selected = id;
+                focus = null;
+                paintCanvas();
+                void paintDetail(detail, slice ?? emptySlice(), id, { showAuthorOnly: !writtenOnly });
+            },
+            onFocus: (id) => {
+                selected = id;
+                focus = id;
+                paintCanvas();
+                void paintDetail(detail, slice ?? emptySlice(), id, { showAuthorOnly: !writtenOnly });
+            },
+            onEdgeHover: (edge, at) => {
+                if (edge === null || at === null) {
+                    tip.hidden = true;
+                    return;
+                }
+                tip.hidden = false;
+                tip.textContent = `${edge.from} → ${edge.to} · ${edge.what} · ${edge.mode} · ${edge.chapter}`;
+                tip.style.left = `${Math.round(at.x)}px`;
+                tip.style.top = `${Math.round(at.y)}px`;
+            },
+        });
+        const tip = document.createElement('div');
+        tip.className = 'gv-tip';
+        tip.hidden = true;
+        stage.append(canvas.element, tip);
+
+        const detail = document.createElement('div');
+        detail.className = 'gv-detail';
+        detail.append(
+            Object.assign(document.createElement('div'), { className: 'empty', textContent: '点一个节点看它的设定' })
+        );
+
+        const routeBox = document.createElement('div');
+        routeBox.className = 'gv-route';
+        routeBox.hidden = true;
+
+        const slider = document.createElement('div');
+        slider.className = 'gv-slider';
+        slider.append(
+            Object.assign(document.createElement('span'), {
+                className: 'gv-chapter',
+                textContent: ctx.chapter.current(),
+            })
+        );
+
+        host.append(bar, stage, routeBox, detail, slider);
+
+        /** 空切片（取数失败或还没取到时给渲染器用）。 */
+        function emptySlice(): GraphSlice {
+            return {
+                ok: true,
+                asOf: '',
+                nodes: [],
+                edges: [],
+                factsByEntity: {},
+                routes: [],
+                hubs: [],
+                truncated: false,
+                notes: [],
+                warnings: [],
+                stats: { nodeCount: 0, edgeCount: 0, returned: 0, omitted: 0, byType: {}, omittedBy: {} },
+                worldview: '',
+                beats: [],
+                dialogues: [],
+            };
+        }
+
+        /** 局部档只留当前章的实体＋1 跳邻域，且截到 30 个（超了报「+N」）。 */
+        function localViewOf(full: GraphSlice): GraphSlice {
+            if (full.nodes.length <= localCap) {
+                return full;
+            }
+            const keep = new Set(full.nodes.slice(0, localCap).map((node) => node.id));
+            const nodes = full.nodes.filter((node) => keep.has(node.id));
+            return {
+                ...full,
+                nodes,
+                edges: full.edges.filter((edge) => keep.has(edge.from) && keep.has(edge.to)),
+                stats: { ...full.stats, returned: nodes.length, omitted: full.nodes.length - nodes.length },
+            };
+        }
+
+        function paintCanvas(): void {
+            const full = slice ?? emptySlice();
+            const shown = view === 'global' ? full : localViewOf(full);
+            const hits =
+                keyword === '' ? [] : full.nodes.filter((node) => node.name.includes(keyword)).map((node) => node.id);
+            const route =
+                full.routes.length > 0
+                    ? {
+                          nodes: full.routes[0]!.hops.flatMap((hop) => [hop.from, hop.to]),
+                          edges: full.routes[0]!.hops,
+                      }
+                    : null;
+            canvas.paint(shown, { view, selected, focus, hits, route });
+            const over = view === 'global' ? 0 : full.nodes.length - shown.nodes.length;
+            info.textContent =
+                view === 'global'
+                    ? `${Object.keys(full.stats.byType).length} 群 · ${full.stats.nodeCount} 节点`
+                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · ${pilotChapter}（试点仅此章）` : ''}`;
+            routeBox.hidden = route === null;
+            if (route !== null) {
+                const head = full.routes[0]!;
+                routeBox.replaceChildren(
+                    Object.assign(document.createElement('b'), { textContent: `${head.from} → ${head.to}` }),
+                    ...head.hops.map((hop, index) =>
+                        Object.assign(document.createElement('div'), {
+                            textContent: `${index + 1}. ${hop.from} → ${hop.to} · ${hop.what} · ${hop.mode} · ${hop.chapter}`,
+                        })
+                    )
+                );
+            }
+        }
+
+        const info = document.createElement('span');
+        info.className = 'pill';
+
+        /** 取一份图切片（`params` 全部走契约那一行的 query·面板不写 URL）。
+         *  当前章不在图里（试点只转了序章）时回退到序章：否则进屏就是空画布，看着像没做成。 */
+        async function load(force: boolean): Promise<void> {
+            if (loading) {
+                return;
+            }
+            loading = true;
+            try {
+                const tried = await fetchSlice(force, ctx.chapter.current());
+                if (tried.nodes.length === 0) {
+                    /* 试点只转了序章：当前章没数据就把章轨拉到序章（不静默停在空画布上）。
+                     * `chapter.set()` 会同步叫到 `onChanged`（那里清选中），所以选中值先存下来再放回。 */
+                    const keep = selected;
+                    ctx.chapter.set(pilotChapter);
+                    fellBackToPilot = true;
+                    slice = await fetchSlice(force, pilotChapter);
+                    selected = keep;
+                } else {
+                    fellBackToPilot = false;
+                    slice = tried;
+                }
+                selected = slice.nodes.some((node) => node.id === selected) ? selected : null;
+                paintCanvas();
+                if (selected !== null) {
+                    void paintDetail(detail, slice, selected, { showAuthorOnly: !writtenOnly });
+                }
+            } catch (error) {
+                ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+            } finally {
+                loading = false;
+            }
+        }
+
+        /** 一次实际取数（章号与其余 query 都进 `params`）。 */
+        function fetchSlice(force: boolean, chapter: string): Promise<GraphSlice> {
+            const isPath = pathFrom !== '' && pathTo !== '';
+            const params: Record<string, string> = {
+                mode: isPath ? 'path' : 'chapter',
+                q: isPath ? pathFrom : chapter,
+                to: pathTo,
+                asOf: chapter,
+                depth: String(depth),
+                includeVisibility: writtenOnly ? 'written' : 'all',
+            };
+            return ctx.store.loadAs('graph', { params, force });
+        }
+
+        function sbtn(label: string, on: boolean, onClick: () => void): HTMLButtonElement {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = on ? 'sbtn on' : 'sbtn';
+            button.textContent = label;
+            button.onclick = onClick;
+            return button;
+        }
+
+        function paintBar(): void {
+            const search = document.createElement('input');
+            search.className = 'gv-search';
+            search.type = 'search';
+            search.placeholder = '按名字／别名找';
+            search.value = keyword;
+            search.addEventListener('input', () => {
+                keyword = search.value.trim();
+                paintCanvas();
+            });
+            const from = document.createElement('input');
+            from.className = 'gv-path';
+            from.placeholder = '从';
+            from.value = pathFrom;
+            from.addEventListener('input', () => {
+                pathFrom = from.value.trim();
+            });
+            const to = document.createElement('input');
+            to.className = 'gv-path';
+            to.placeholder = '到';
+            to.value = pathTo;
+            to.addEventListener('input', () => {
+                pathTo = to.value.trim();
+            });
+            bar.replaceChildren(
+                search,
+                sbtn('局部', view === 'local', () => {
+                    view = 'local';
+                    focus = null;
+                    paintBar();
+                    paintCanvas();
+                }),
+                sbtn('全局', view === 'global', () => {
+                    view = 'global';
+                    focus = null;
+                    paintBar();
+                    paintCanvas();
+                }),
+                sbtn('深度 1', depth === 1, () => {
+                    depth = 1;
+                    paintBar();
+                    void load(true);
+                }),
+                sbtn('深度 2', depth === 2, () => {
+                    depth = 2;
+                    paintBar();
+                    void load(true);
+                }),
+                sbtn('只看 written', writtenOnly, () => {
+                    writtenOnly = !writtenOnly;
+                    paintBar();
+                    void load(true);
+                }),
+                from,
+                to,
+                sbtn('查链路', false, () => {
+                    void load(true);
+                }),
+                info
+            );
+        }
+
+        paintBar();
+        paintCanvas();
+
+        /* 章滑块：底部常驻，拖一下＝`asOf` 重取（局部档的种子就是当前章）。 */
+        const chapterSlider = document.createElement('input');
+        chapterSlider.type = 'range';
+        chapterSlider.className = 'gv-range';
+        chapterSlider.min = '0';
+        chapterSlider.max = '19';
+        chapterSlider.value = '0';
+        chapterSlider.addEventListener('change', () => {
+            const index = Number(chapterSlider.value);
+            const label = index === 0 ? '序章' : `第${index}章`;
+            ctx.chapter.set(label);
+        });
+        slider.append(chapterSlider);
+
+        /* 深链给了 `sel`：开屏就把它选中并拉详情（不用手点一下才看得到）。 */
+        if (selected !== null) {
+            void paintDetail(detail, slice ?? emptySlice(), selected, { showAuthorOnly: !writtenOnly });
+        }
+
+        const offChapter = ctx.chapter.onChanged((chapter) => {
+            slider.firstElementChild!.textContent = chapter;
+            chapterSlider.value = chapter === '序章' ? '0' : String(Number(/^第(\d+)章$/.exec(chapter)?.[1] ?? '0'));
+            selected = null;
+            focus = null;
+            void load(true);
+        });
+
+        /* 切片被别处改过（资产库写回）就重算——「档改了图要重算」那一条。 */
+        const offSlice = ctx.store.subscribe('graph', () => {
+            void load(true);
+        });
+
+        /* 画布尺寸变了只重设自己的高度（viewBox 是逻辑坐标·不重算布局）。 */
+        const resize = new ResizeObserver(() => {
+            const size = canvas.size();
+            canvas.element.style.height = size.height > 0 ? `${Math.round(size.height)}px` : '';
+        });
+        resize.observe(stage);
+
+        panel.unmount = () => {
+            offChapter();
+            offSlice();
+            resize.disconnect();
+        };
+
+        void load(false);
+    },
+};
+
+export function createGraphPanel(): PanelModule {
+    return panel;
+}

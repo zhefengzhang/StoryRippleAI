@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "path": {
+      "type": "string"
+    },
+    "list": {
+      "type": "string",
+      "enum": [
+        "facts",
+        "openQuestions",
+        "voice",
+        "limits",
+        "knowledge"
+      ]
+    },
+    "index": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "rev": {
+      "type": "string"
+    },
+    "backupRel": {
+      "type": "string"
+    },
+    "forced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "path",
+    "list",
+    "index",
+    "rev",
+    "backupRel",
+    "forced"
+  ],
+  "additionalProperties": false
+}

@@ -86,6 +86,9 @@ export const libraryFileViewSchema = z.object({
     size: z.number().int().nonnegative(),
     /** 件首有没有 BOM（本书 md 载体有的带·落盘要原样留着）。 */
     bom: z.boolean(),
+    /** JSON 载体（StoryGraph 契约形状的世界观）给整份档；md 载体＝null。
+     *  界面据此选渲染器：有 `doc` 走 `renderFactDoc`（逐条可改），没有走 `renderMarkdown`。 */
+    doc: z.looseObject({}).nullable().default(null),
     rev: contentHashSchema,
 });
 export type LibraryFileView = z.infer<typeof libraryFileViewSchema>;

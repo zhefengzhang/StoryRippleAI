@@ -20,6 +20,7 @@ import { createForeshadowPanel } from '@ui/foreshadow/foreshadowPanel';
 import { createNotesPanel } from '@ui/notes/notesPanel';
 import { createSessionsPanel } from '@ui/sessions/sessionsPanel';
 import { createLibraryPanel } from '@ui/library/libraryPanel';
+import { createGraphPanel } from '@ui/graph/graphPanel';
 
 export function registerPanels(registry: PanelRegistry): void {
     // 登记顺序＝顶栏各组里的出现顺序（组序＝创作→创作事实→事务·由 `shell/topBar.ts` 的组表定）。
@@ -49,6 +50,7 @@ export function registerPanels(registry: PanelRegistry): void {
         place(createLibraryPanel({ id: 'standards', title: '标准库', kinds: ['standard'] }), 'facts', '类型标准条目')
     );
     registry.add(place(createAssetsPanel(), 'facts', '角色·种族·组织·场景·道具五库'));
+    registry.add(place(createGraphPanel(), 'facts', '故事图谱：链路查询与实体邻域'));
     registry.add(place(createForeshadowPanel(), 'facts', '伏笔账·埋设与回收'));
     registry.add(place(createPrefsPanel(), 'facts', '负责人口味与判定'));
     registry.add(hideFromNav(place(createSessionsPanel(), 'affairs', '会话分区与绑定（旧平台收在右侧栏）')));

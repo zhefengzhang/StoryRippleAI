@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": 1,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "docType": {
+      "default": "fact",
+      "type": "string",
+      "const": "fact"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "character",
+        "race",
+        "faction",
+        "location",
+        "item",
+        "mechanism",
+        "ruleset"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "firstChapter": {
+      "default": "",
+      "type": "string"
+    },
+    "visibility": {
+      "default": "written",
+      "type": "string",
+      "enum": [
+        "written",
+        "author-only",
+        "to-reveal",
+        "undecided"
+      ]
+    },
+    "appears": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scene": {
+            "default": "",
+            "type": "string"
+          },
+          "how": {
+            "default": "clue",
+            "type": "string",
+            "enum": [
+              "onscene",
+              "mention",
+              "clue"
+            ]
+          }
+        },
+        "required": [
+          "chapter",
+          "scene",
+          "how"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "acts": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "what": {
+            "default": "",
+            "type": "string"
+          },
+          "mode": {
+            "default": "solid",
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "accent"
+            ]
+          }
+        },
+        "required": [
+          "chapter",
+          "from",
+          "to",
+          "what",
+          "mode"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cites": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "default": "",
+            "type": "string"
+          },
+          "beat": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chapter",
+          "line",
+          "beat"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "facts": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          },
+          "visibility": {
+            "default": "written",
+            "type": "string",
+            "enum": [
+              "written",
+              "author-only",
+              "to-reveal",
+              "undecided"
+            ]
+          },
+          "cites": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chapter": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "line": {
+                  "default": "",
+                  "type": "string"
+                },
+                "beat": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "chapter",
+                "line",
+                "beat"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "visibility",
+          "cites"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "openQuestions": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "voice": {
+      "default": "",
+      "type": "string"
+    },
+    "limits": {
+      "default": "",
+      "type": "string"
+    },
+    "knowledge": {
+      "default": "",
+      "type": "string"
+    },
+    "sourcePath": {
+      "default": "",
+      "type": "string"
+    },
+    "sectionsCovered": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "docType",
+    "id",
+    "type",
+    "name",
+    "aliases",
+    "firstChapter",
+    "visibility",
+    "appears",
+    "acts",
+    "cites",
+    "facts",
+    "openQuestions",
+    "voice",
+    "limits",
+    "knowledge",
+    "sourcePath",
+    "sectionsCovered",
+    "note"
+  ],
+  "additionalProperties": false
+}

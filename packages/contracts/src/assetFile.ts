@@ -3,10 +3,12 @@
  *  限制：1,500+ 行走虚拟列表；索引行必须轻量（不含正文），全文按需读盘并进有界 LRU（§12.2）。 */
 import { z } from 'zod';
 
-export const assetLibs = ['角色库', '种族库', '组织库', '场景库', '道具库'] as const;
+export const assetLibs = ['角色库', '种族库', '组织库', '场景库', '道具库', '故事图谱'] as const;
 export type AssetLib = (typeof assetLibs)[number];
 
-export const assetAreas = ['已入文', '待入文', '候选'] as const;
+/** 三区之外多一个 `序章试点`：StoryGraph v2 契约的 9 份档不在五库三区里（它们是另一个载体形状·
+ *  一个实体一件但字段轴不同），用一个新词把它们在清单里隔出来，不跟 122 份旧档混成一片。 */
+export const assetAreas = ['已入文', '待入文', '候选', '序章试点'] as const;
 export type AssetArea = (typeof assetAreas)[number];
 
 /** 库名守卫（查询参数先过这一关）。 */

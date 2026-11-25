@@ -23,6 +23,7 @@ export * from './sessreqFile';
 export * from './assetFile';
 export * from './docBlocks';
 export * from './assetJson';
+export * from './storyGraph';
 export * from './libraryJson';
 export * from './foreshadowFile';
 export * from './skills';

@@ -8,5 +8,8 @@
   "exports": {
     ".": "./src/ui.ts",
     "./*": "./src/*"
+  },
+  "dependencies": {
+    "d3-force": "3.0.1"
   }
 }

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "list": {
+      "type": "string",
+      "enum": [
+        "facts",
+        "openQuestions",
+        "voice",
+        "limits",
+        "knowledge"
+      ]
+    },
+    "index": {
+      "type": "integer",
+      "minimum": -1,
+      "maximum": 9007199254740991
+    },
+    "op": {
+      "default": "update",
+      "type": "string",
+      "enum": [
+        "update",
+        "delete"
+      ]
+    },
+    "patch": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "written",
+            "author-only",
+            "to-reveal",
+            "undecided"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "string"
+    },
+    "rev": {
+      "default": "",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "path",
+    "list",
+    "index",
+    "op",
+    "patch",
+    "rev",
+    "force"
+  ],
+  "additionalProperties": false
+}

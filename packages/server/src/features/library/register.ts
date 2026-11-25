@@ -21,6 +21,7 @@ import {
     type LibrarySlice,
     type MdEditRequest,
     type MdEditResult,
+    type LibraryRow,
 } from '@contracts';
 import {
     assembleLibrarySlice,
@@ -28,8 +29,11 @@ import {
     BoundedLru,
     digest,
     listLibrary,
+    isStoryGraphPath,
+    listStoryGraphRules,
     planMdWrite,
     readLibraryFile,
+    readStoryGraphText,
     type LibraryFileRead,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
@@ -66,9 +70,26 @@ function toRequest(query: Record<string, string>): LibraryRequest {
     };
 }
 
-/** 文库清单（世界观设定／四份规则本体／规则索引／写作标准库·只给索引·筛与分页都在服务端）。 */
+/** 文库清单（世界观设定／四份规则本体／规则索引／写作标准库·只给索引·筛与分页都在服务端）。
+ *  **世界观只列 JSON 那一本**（`实验/storygraph-试点/facts/世界观.json`）：原 md 不再列、不再渲（负责人 2026-11-25：
+ *  两套渲染不共存）。其余三类（规则本体／规则索引／写作标准库）仍是 md，照旧列。 */
 export function librarySlice(ctx: ServerContext, query: Record<string, string>): LibrarySlice {
-    return assembleLibrarySlice({ rows: listLibrary(ctx.registry, ctx.handle), ...toRequest(query) });
+    const scanned = listLibrary(ctx.registry, ctx.handle)
+        .filter((row) => row.kind !== 'worldview')
+        .concat(storyGraphRulesRows(ctx));
+    return assembleLibrarySlice({ rows: scanned, ...toRequest(query) });
+}
+
+/** 规则层的 StoryGraph 档（世界观）→ 文库清单行（`worldview` 一栏）。 */
+function storyGraphRulesRows(ctx: ServerContext): LibraryRow[] {
+    return listStoryGraphRules(ctx.handle).map((one) => ({
+        path: one.path,
+        kind: 'worldview' as const,
+        name: `${one.title}.json`,
+        heads: one.heads,
+        size: one.size,
+        mtimeMs: one.mtimeMs,
+    }));
 }
 
 /** 件指纹（与 `JsonDataStore.stampOf`、`mdIndex.stampOf` 同一把尺：`mtimeMs:size`）。 */
@@ -103,9 +124,40 @@ function readCached(ctx: ServerContext, rel: string): LibraryFileRead {
     return read;
 }
 
-/** 一份 md 的全文（点开才读·三种结果各自折成界面要的东西）。 */
+/** 一份 md 的全文（点开才读·三种结果各自折成界面要的东西）。
+ *  StoryGraph 试点里的世界观档（`实验/storygraph-试点/facts/世界观.json`）也走这一口：
+ *  它跟 md 世界观同一屏，只是载体是 JSON——`doc` 给整份契约形状，`text` 给原始 JSON 文本（原文页签用）。 */
 export function libraryFile(ctx: ServerContext, rel: string): LibraryFileView {
+    if (isStoryGraphPath(rel)) {
+        return storyGraphFile(ctx, rel);
+    }
     return unwrap(readCached(ctx, rel));
+}
+
+/** 试点世界观档的读数（`doc` ＝ JSON 解出来的整份对象）。 */
+function storyGraphFile(ctx: ServerContext, rel: string): LibraryFileView {
+    const text = readStoryGraphText(ctx.handle, rel);
+    if (text === null) {
+        throw new ClientRequestError(404, `文件不存在：${rel}`);
+    }
+    let doc: Record<string, unknown> | null = null;
+    try {
+        const parsed: unknown = JSON.parse(text);
+        doc = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
+    } catch {
+        doc = null;
+    }
+    const lines = text.endsWith('\n') ? text.slice(0, -1).split('\n').length : text.split('\n').length;
+    return {
+        path: rel,
+        kind: 'worldview',
+        text,
+        lines,
+        size: Buffer.byteLength(text, 'utf8'),
+        bom: text.charCodeAt(0) === 0xfeff,
+        doc,
+        rev: digest(text),
+    };
 }
 
 /** 三种结果各自折成界面要的东西（拒读 403／缺件 404 的原话只在这一处）。 */
@@ -126,6 +178,7 @@ function unwrap(read: LibraryFileRead): LibraryFileView {
         lines: read.lines,
         size: read.size,
         bom: read.bom,
+        doc: null,
         rev: read.rev,
     };
 }

@@ -40,7 +40,8 @@
               "assets",
               "foreshadow",
               "prefs",
-              "library"
+              "library",
+              "graph"
             ]
           },
           "ids": {

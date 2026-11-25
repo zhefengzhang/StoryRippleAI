@@ -16,6 +16,7 @@ import { el } from '@ui/common/cells';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
+import { paintFactPanel } from '@ui/library/libraryFactPanel';
 
 /** 旧 `platform_data.py:1115-1116`：规则库那五份根文档的固定序（四份本体在前·规则索引速查表在最后）。 */
 const rulesOrder: readonly string[] = [
@@ -124,8 +125,25 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 heading.style.display = 'none';
             }
             panelBox.append(heading);
-            for (const head of row.heads) {
-                panelBox.append(kvNode(row.path, head.line, head.title));
+            /* JSON 那一本（StoryGraph 契约形状的世界观）就地逐条铺开（每条自带改／删／加）。
+             *  md 与 JSON 不共存（负责人 2026-11-25）：世界观这一栏服务端只列 JSON，
+             *  其余两类（规则本体／规则索引／写作标准库）仍是 md，照旧列标题行。 */
+            if (row.name.endsWith('.json') && ctx !== null) {
+                const context = ctx;
+                panelBox.classList.add('panel-fact');
+                const body = el('div', 'lf-fact-host');
+                panelBox.append(body);
+                void paintFactPanel(body, {
+                    ctx: context,
+                    path: row.path,
+                    onError: (message) => {
+                        body.replaceChildren(el('div', 'empty', message));
+                    },
+                });
+            } else {
+                for (const head of row.heads) {
+                    panelBox.append(kvNode(row.path, head.line, head.title));
+                }
             }
             cols.append(panelBox);
         }
@@ -161,8 +179,13 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 stat.innerHTML = `<span class="pill">条目 <b id="${pillId}">0</b></span>`;
                 const num = stat.querySelector<HTMLElement>(`#${pillId}`);
                 if (num !== null) {
-                    // 旧 `drawLibrary`：world 那枚＝这一份的标题行数·standards 那枚＝份数（`ALL.length`）。
-                    num.textContent = String(panelId === 'world' ? (rows[0]?.heads.length ?? 0) : rows.length);
+                    /* 旧 `drawLibrary`：world 那枚＝这一份的标题行数·standards 那枚＝份数（`ALL.length`）。
+                     * 世界观现在多了一份 JSON（StoryGraph 契约形状那本），两本都在清单里：
+                     * 条目数按 JSON 那一本的 facts 条数算（它是新真相），没有 JSON 才回退到 md 的标题行数。 */
+                    const jsonRow = rows.find((row) => row.name.endsWith('.json'));
+                    num.textContent = String(
+                        panelId === 'world' ? (jsonRow?.heads.length ?? rows[0]?.heads.length ?? 0) : rows.length
+                    );
                 }
             }
         }

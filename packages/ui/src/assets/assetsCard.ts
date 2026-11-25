@@ -1,28 +1,48 @@
-/** 资产卡抽屉＝旧平台 `#acard` 那张 `.sheet`（`tools/platform_page.py:395-401` 的骨架＋`30-assets.js:138-204` 的行为）：
- *  右侧固定栏，`.sh`（标题＋路径＋五个页签＋✕）／`.sb`（正文）／`.sf`（写回与删除＋口径注）。
- *  五个页签照旧：阅读／编辑／账面／引用链／改动史。
- *  写回与删除接真了：保存走 `POST /api/assetfile`（锁＝这张卡的全文指纹·旧基线那件一件一实体）·删除走
- *  `POST /api/fileop`（二次确认＋归档到备份目录下的 删除/＋引用未闭合会拦住）·改动史走 `GET /api/history`。
- *  限制：`.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
-import type { AssetCardView, ProseSlice } from '@contracts';
+/** 资产卡抽屉＝旧平台 `#acard` 那张 `.sheet` 的骨架（`.sh` 标题＋路径＋页签＋✕／`.sb` 正文／`.sf` 删除与口径注）。
+ *  页签＝阅读／账面／改动史：「编辑」与「引用链」已移除（负责人 2026-11-25 定）——
+ *  正文改成按条改之后，整份文本编辑页签不再需要；引用链那一页只在 md 卡上有意义，json 档没这东西。
+ *  写回口径：单条改走 `POST /api/factdoc`（按条、写前备份）·整卡删除走 `POST /api/fileop`（归档＋引用未闭合拦住）·
+ *  改动史走 `GET /api/history`。
+ *  限制：`.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
+import type { AssetCardView, ChapterDoc, FactDoc } from '@contracts';
+import { chapterDocSchema, docTypeOf, factDocSchema } from '@contracts';
+import { renderChapterDoc, renderFactDoc } from '@ui/common/docView';
 import { renderMarkdown } from '@ui/common/markdown';
-import { loadCardHistory, wireAssetCardWrites } from '@ui/assets/assetsCardWrites';
+import { loadCardHistory, cardName, wireAssetCardWrites } from '@ui/assets/assetsCardWrites';
+import { openFactEditNear, openTextEditNear, type FactEditDeps } from '@ui/common/factEdits';
 import type { UiContext } from '@ui/common/panelSlot';
 import { makeResizable } from '@ui/common/sheetResize';
 import { requestApi } from '@ui/common/requestApi';
 
-type SheetTab = 'read' | 'edit' | 'ledger' | 'ref' | 'hist';
+type SheetTab = 'read' | 'ledger' | 'hist';
 
 const tabLabels: readonly (readonly [SheetTab, string])[] = [
     ['read', '阅读'],
-    ['edit', '编辑'],
     ['ledger', '账面'],
-    ['ref', '引用链'],
     ['hist', '改动史'],
 ];
 
 /** 旧 `30-assets.js:186 ledgerOf`：账面行＝「字段名：值」里字段名在受控词里的那些行。 */
 const ledgerKeys = /^(持有|消耗|数量|额度|余量|库存|点数|点数变化|用量|使用次数|价|价格|账面|进出|结存|欠额)$/;
+
+/** 后端给的 `fields` 过契约形状后是哪一种 doc（认不出＝旧 `assetDocSchema` 那批或形状已歪）。 */
+type StructuredDoc = { kind: 'fact'; doc: FactDoc } | { kind: 'chapter'; doc: ChapterDoc };
+
+function structuredDoc(card: AssetCardView): StructuredDoc | null {
+    if (card.carrier !== 'json' || card.fields === null) {
+        return null;
+    }
+    const kind = docTypeOf(card.fields);
+    if (kind === 'fact') {
+        const parsed = factDocSchema.safeParse(card.fields);
+        return parsed.success ? { kind: 'fact', doc: parsed.data } : null;
+    }
+    if (kind === 'chapter') {
+        const parsed = chapterDocSchema.safeParse(card.fields);
+        return parsed.success ? { kind: 'chapter', doc: parsed.data } : null;
+    }
+    return null;
+}
 
 function ledgerRows(text: string): { key: string; value: string }[] {
     const rows: { key: string; value: string }[] = [];
@@ -96,36 +116,29 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     const body = div('sb');
     body.id = 'acbody';
     const foot = div('sf');
-    const save = button('act pri', '保存写回');
-    save.id = 'aiedit';
-    save.style.display = 'none';
     const del = button('act dan', '删除这张卡');
     del.id = 'adel';
     del.style.display = 'none';
     const note = document.createElement('span');
     note.style.marginLeft = 'auto';
     note.append(
-        document.createTextNode('写回 '),
-        Object.assign(document.createElement('code'), { textContent: 'POST /api/assetfile' }),
-        document.createTextNode('·删除走 '),
+        document.createTextNode('删除走 '),
         Object.assign(document.createElement('code'), { textContent: 'POST /api/fileop' }),
-        document.createTextNode('（二次确认＋备份＋事件日志）')
+        document.createTextNode('（二次确认＋备份＋事件日志）·逐条改走 '),
+        Object.assign(document.createElement('code'), { textContent: 'POST /api/factdoc' })
     );
-    foot.append(save, del, note);
+    foot.append(del, note);
     sheet.append(handle, head, body, foot);
 
     let card: AssetCardView | null = null;
     let currentTab: SheetTab = 'read';
 
-    /** 保存与删除两枚钮（写回与 409 处置在 `assets/assetsCardWrites.ts`）。 */
+    /** 删除那枚钮（二次确认与归档在 `assets/assetsCardWrites.ts`）。 */
     wireAssetCardWrites({
         ctx,
         sheet,
-        body,
-        save,
         del,
         card: () => card,
-        reopen: (cardPath, name) => openCard(cardPath, name),
         onChanged,
         close: () => sheet.classList.remove('on'),
     });
@@ -135,37 +148,48 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
         for (const [name, b] of tabButtons) {
             b.classList.toggle('on', name === tab);
         }
-        save.style.display = tab === 'edit' ? 'inline-block' : 'none';
         del.style.display = tab === 'read' && card !== null ? 'inline-block' : 'none';
         body.replaceChildren();
         const text = card === null ? '' : card.text;
         if (tab === 'read') {
             const md = div('md');
             md.style.maxHeight = 'none';
-            if (card !== null && card.carrier === 'json' && card.fields !== null) {
-                md.append(
-                    Object.assign(document.createElement('pre'), { textContent: JSON.stringify(card.fields, null, 2) })
-                );
+            if (card === null) {
+                /* 还在取全文：保住占位话术（否则开卡那一瞬是一片空白——`paintTab` 与取数并行）。 */
+                md.append(div('empty', '读全文中…'));
+                body.append(md);
+                return;
+            }
+            const doc = structuredDoc(card);
+            if (doc !== null) {
+                /* 形状对不上而不报错会让卡面停在「读全文中」那种看起来没加载完的样子：
+                 * 渲染器抛错就在这一层折成一句可见的错（不静默）。 */
+                try {
+                    if (doc.kind === 'fact') {
+                        /* 按条可改：每条右侧的改／删与末尾的加，都走 `POST /api/factdoc`
+                         * （只开给试点目录的事实档；不改得到的档点下去会被端口拒，屏上显性报错）。 */
+                        renderFactDoc(md, doc.doc, {
+                            onFactOp: (index, op) => openFactEdit(md, doc.doc, 'facts', index, op),
+                            onQuestionOp: (index, op) => openFactEdit(md, doc.doc, 'openQuestions', index, op),
+                            onTextField: (field, text) => openTextEdit(md, field, text),
+                            onAdd: (list) => openFactEdit(md, doc.doc, list, -1, 'edit'),
+                        });
+                    } else {
+                        renderChapterDoc(md, doc.doc);
+                    }
+                } catch (error) {
+                    md.replaceChildren(
+                        div('empty', `渲染失败：${error instanceof Error ? error.message : String(error)}`)
+                    );
+                }
+            } else if (card.carrier === 'json' && card.fields !== null) {
+                /* 旧 `assetDocSchema` 那 122 份还没转成 v2 契约形状：不造兼容层（md 退役后它们本来就不上屏），
+                 * 只给一句说明，不再把整份 JSON 摊在屏上。 */
+                md.append(div('empty', '这份档还不是 StoryGraph 契约形状（旧 sections／blocks），暂不渲染。'));
             } else {
                 renderMarkdown(md, text);
             }
             body.append(md);
-            return;
-        }
-        if (tab === 'edit') {
-            const grid = div('editgrid');
-            grid.style.height = '100%';
-            const area = document.createElement('textarea');
-            area.id = 'ac-text';
-            area.value = text;
-            const preview = div('pv md');
-            preview.id = 'ac-pv';
-            renderMarkdown(preview, text);
-            area.addEventListener('input', () => {
-                renderMarkdown(preview, area.value);
-            });
-            grid.append(area, preview);
-            body.append(grid);
             return;
         }
         if (tab === 'ledger') {
@@ -211,22 +235,6 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
             body.append(box);
             return;
         }
-        if (tab === 'ref') {
-            const box = div('');
-            box.style.padding = 'var(--s4)';
-            box.style.fontSize = 'var(--fs2)';
-            box.style.color = 'var(--ink2)';
-            box.style.lineHeight = '2';
-            const name = (card?.path ?? '').split('/').pop()?.replace(/\.md$/, '') ?? '';
-            box.append(
-                document.createTextNode(`卡名：${name}`),
-                document.createElement('br'),
-                document.createTextNode('本章引用：读本章正文中…')
-            );
-            body.append(box);
-            void loadRefs(name, box);
-            return;
-        }
         const box = div('');
         box.id = 'ac-hist';
         box.style.padding = 'var(--s4)';
@@ -238,38 +246,44 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
         void loadCardHistory({ ctx }, box, card === null ? '' : card.path);
     }
 
-    async function loadRefs(name: string, box: HTMLElement): Promise<void> {
-        let slice: ProseSlice;
-        try {
-            slice = await ctx.store.loadAs('prose', { chapter: ctx.chapter.current() });
-        } catch (error) {
-            box.replaceChildren(
-                document.createTextNode(
-                    `卡名：${name}\n本章引用：读不出本章正文（${error instanceof Error ? error.message : String(error)}）`
-                )
-            );
-            return;
-        }
-        const hits = slice.rows.filter((row) => row.text.includes(name)).map((row) => `¶${row.paraId}`);
-        box.replaceChildren(
-            document.createTextNode(`卡名：${name}`),
-            document.createElement('br'),
-            document.createTextNode(
-                `本章引用：${hits.length > 0 ? hits.join(' ') : '（这一章正文没有直接提到这张卡）'}`
-            ),
-            document.createElement('br'),
-            Object.assign(
-                Object.assign(document.createElement('span'), {
-                    textContent: '跨章引用与持有链走 P3 引用图；删除前服务端口会跑引用闭合。',
-                }),
-                { style: 'color:var(--ink3);font-size:var(--fs1)' }
-            )
-        );
-    }
-
     function paintHead(name: string, cardPath: string): void {
         title.textContent = `资产卡 · ${name}`;
         path.textContent = cardPath;
+    }
+
+    /** 三段自由文本（腔调／边界／知情）的整段改。 */
+    function openTextEdit(md: HTMLElement, field: 'voice' | 'limits' | 'knowledge', text: string): void {
+        const labels: Record<'voice' | 'limits' | 'knowledge', string> = {
+            voice: '语言腔调',
+            limits: '边界',
+            knowledge: '知情',
+        };
+        openTextEditNear(md, labels[field], field, text, factDeps(), () => paintTab('read'));
+    }
+
+    /** 按条／按段写都要的那份 deps（写完整取一张新卡）。 */
+    function factDeps(): FactEditDeps {
+        return {
+            ctx,
+            target: () => (card === null ? null : { path: card.path, rev: card.rev }),
+            reload: () => {
+                if (card !== null) {
+                    openCard(card.path, cardName(card.path));
+                }
+            },
+            anchor: () => sheet.querySelector('.sf'),
+        };
+    }
+
+    /** 按条改：改就展开一张就地编辑面，删就直接发（不再问一遍——旁边就是「删」且写前有备份）。 */
+    function openFactEdit(
+        md: HTMLElement,
+        doc: FactDoc,
+        list: 'facts' | 'openQuestions',
+        index: number,
+        op: 'edit' | 'delete'
+    ): void {
+        openFactEditNear(md, doc, list, index, op, factDeps(), () => paintTab('read'));
     }
 
     /** 点开一张卡：先把旧的呈着，取了全文再重画（与旧版同一顺序）。 */

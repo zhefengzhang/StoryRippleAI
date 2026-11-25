@@ -39,6 +39,7 @@ import { sessReqCountsSchema, sessReqFileSchema, sessReqRowViewSchema, sessReqSl
 import { skillRowSchema, skillsSliceSchema } from './skills';
 import { sessionPartitionFileSchema, sessionRowViewSchema, sessionsSliceSchema } from './sessionsFile';
 import { chapterStateFileSchema, stateSliceSchema } from './stateFile';
+import { chapterDocSchema, factDocSchema } from './storyGraph';
 
 /** 名单的一行：分组（决定 `schemas/` 里的目录前缀）＋人类可读名＋形状。 */
 export interface SchemaCatalogRow {
@@ -63,6 +64,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '会话分区', schema: sessionPartitionFileSchema },
     { group: '数据件', name: '会话请求', schema: sessReqFileSchema },
     { group: '数据件', name: '创作事实档', schema: assetDocSchema },
+    { group: '数据件', name: '事实档', schema: factDocSchema },
+    { group: '数据件', name: '章节件', schema: chapterDocSchema },
     { group: '数据件', name: '文库档', schema: libraryDocSchema },
     { group: '投影', name: '会话请求行', schema: sessReqRowViewSchema },
     { group: '投影', name: '会话请求计数', schema: sessReqCountsSchema },

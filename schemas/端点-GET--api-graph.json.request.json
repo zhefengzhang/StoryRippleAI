@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "default": "entity",
+      "type": "string",
+      "enum": [
+        "entity",
+        "chapter",
+        "path",
+        "search",
+        "stats"
+      ]
+    },
+    "q": {
+      "default": "",
+      "type": "string"
+    },
+    "to": {
+      "default": "",
+      "type": "string"
+    },
+    "asOf": {
+      "default": "",
+      "type": "string"
+    },
+    "depth": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2
+    },
+    "includeVisibility": {
+      "default": "written",
+      "type": "string",
+      "enum": [
+        "written",
+        "all"
+      ]
+    }
+  },
+  "required": [
+    "mode",
+    "q",
+    "to",
+    "asOf",
+    "depth",
+    "includeVisibility"
+  ],
+  "additionalProperties": false
+}

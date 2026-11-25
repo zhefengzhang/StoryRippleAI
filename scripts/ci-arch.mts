@@ -168,6 +168,33 @@ function checkNodeImport(pkg: PackageName, rel: string, line: number, file: stri
     }
 }
 
+/** 各包 `dependencies` 里声明过的第三方包（允许清单制·负责人 2026-11-24 改口径：声明过就能引，没声明才报错）。
+ *  以 `package.json` 为唯一真相——依赖面仍是显式的，闸门不再硬编码「只有 zod」。 */
+const declaredDependencyCache = new Map<Scope, readonly string[]>();
+
+function declaredDependenciesOf(pkg: Scope): readonly string[] {
+    const cached = declaredDependencyCache.get(pkg);
+    if (cached !== undefined) {
+        return cached;
+    }
+    const dir = pkg.startsWith('app-') ? `apps/${pkg.slice(4)}` : `packages/${pkg}`;
+    const fileAbs = path.join(repoRoot, dir, 'package.json');
+    const names = existsSync(fileAbs)
+        ? Object.keys(
+              (JSON.parse(readFileSync(fileAbs, 'utf8')) as { dependencies?: Record<string, string> }).dependencies ??
+                  {}
+          )
+        : [];
+    declaredDependencyCache.set(pkg, names);
+    return names;
+}
+
+/** 一个说明符指的是哪个包（`zod`／`graphology/path`／`@scope/pkg/sub` 都折到包名）。 */
+function packageNameOf(spec: string): string {
+    const parts = spec.split('/');
+    return spec.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? spec);
+}
+
 function checkPlainImport(
     pkg: PackageName,
     rel: string,
@@ -190,12 +217,12 @@ function checkPlainImport(
         }
         return;
     }
-    if (pkg !== 'contracts' || spec !== 'zod') {
+    if (!declaredDependenciesOf(pkg).includes(packageNameOf(spec))) {
         findings.push({
             file,
             line,
             level: 'error',
-            message: `第三方 import「${spec}」——运行时依赖有且仅有 zod（裁决 ①）`,
+            message: `第三方 import「${spec}」——${pkg} 的 package.json dependencies 里没有声明这一条（依赖面必须显式）`,
         });
     }
 }

@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": 1,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "docType": {
+      "default": "chapter",
+      "type": "string",
+      "const": "chapter"
+    },
+    "docId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "default": "",
+      "type": "string"
+    },
+    "synopsis": {
+      "default": {
+        "short": "",
+        "full": ""
+      },
+      "type": "object",
+      "properties": {
+        "short": {
+          "default": "",
+          "type": "string"
+        },
+        "full": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "short",
+        "full"
+      ],
+      "additionalProperties": false
+    },
+    "lifecycle": {
+      "default": "draft",
+      "type": "string",
+      "enum": [
+        "draft",
+        "canonical"
+      ]
+    },
+    "graphPolicy": {
+      "default": "include",
+      "type": "string",
+      "enum": [
+        "include",
+        "exclude"
+      ]
+    },
+    "scenes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "time": {
+            "default": "",
+            "type": "string"
+          },
+          "paraIds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "beats": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "default": "",
+                  "type": "string"
+                },
+                "paraIds": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "actors": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "syn": {
+                  "default": "",
+                  "type": "string"
+                },
+                "dialogue": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "speaker": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "to": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "manner": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "line": {
+                        "default": "",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "speaker",
+                      "to",
+                      "manner",
+                      "line"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "paraIds",
+                "actors",
+                "syn",
+                "dialogue"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "time",
+          "paraIds",
+          "beats"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cast": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "default": "",
+            "type": "string"
+          },
+          "kind": {
+            "default": "clue",
+            "type": "string",
+            "enum": [
+              "onscene",
+              "mention",
+              "clue"
+            ]
+          },
+          "presentScenes": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "kind",
+          "presentScenes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "foreshadow": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "default": "",
+            "type": "string"
+          },
+          "status": {
+            "default": "open",
+            "type": "string",
+            "enum": [
+              "open",
+              "advanced",
+              "paid_off",
+              "abandoned"
+            ]
+          },
+          "statusText": {
+            "default": "",
+            "type": "string"
+          },
+          "beats": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "status",
+          "statusText",
+          "beats"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cites": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "default": "",
+            "type": "string"
+          },
+          "beat": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chapter",
+          "line",
+          "beat"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "paras": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "t": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pid",
+          "t"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "docType",
+    "docId",
+    "chapter",
+    "title",
+    "synopsis",
+    "lifecycle",
+    "graphPolicy",
+    "scenes",
+    "cast",
+    "foreshadow",
+    "cites",
+    "paras"
+  ],
+  "additionalProperties": false
+}

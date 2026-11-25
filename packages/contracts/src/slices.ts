@@ -19,6 +19,7 @@ export const sliceKeys = [
     'foreshadow',
     'prefs',
     'library',
+    'graph',
 ] as const;
 export type SliceKey = (typeof sliceKeys)[number];
 
@@ -70,15 +71,15 @@ const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     noteSession: ['sessions', 'notes'],
     books: ['books', 'chapters'],
     prefs: ['prefs'],
-    asset: ['assets'],
+    asset: ['assets', 'graph'],
     /** md 载体（世界观／规则本体／规则索引／写作标准库）接文库切片（生产端点＝`GET /api/library`）。
      *  判 6 摘掉空映射时立的口径是「端点与切片同批加」——这一批就是那一批：watcher 认出这四类被平台外改过，
      *  现在真能刷到屏上（否则就是「写回生效但页面不刷」那种看起来做完了的缺口）。 */
-    worldview: ['library'],
+    worldview: ['library', 'graph'],
     foreshadow: ['foreshadow'],
     rules: ['library'],
     ruleIndex: ['library'],
-    standard: ['library'],
+    standard: ['library', 'graph'],
 };
 
 /** 改这一类数据件该刷哪些切片（服务端 publish 与页面 store 读同一份）。 */

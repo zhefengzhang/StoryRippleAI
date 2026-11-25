@@ -26,9 +26,12 @@
     "dev": "node scripts/build.mts --watch",
     "start": "node dist/server.mjs",
     "init-project": "node scripts/init-project.mts",
-    "audit:data": "node scripts/audit-data-contract.mts"
+    "audit:data": "node scripts/audit-data-contract.mts",
+    "sg": "node tools/storygraph.mjs",
+    "sg:console": "node tools/sg-console.mjs"
   },
   "devDependencies": {
+    "@types/d3-force": "3.0.10",
     "@types/node": "^22.10.2",
     "@typescript-eslint/eslint-plugin": "^8.49.0",
     "@typescript-eslint/parser": "^8.49.0",

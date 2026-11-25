@@ -24,6 +24,7 @@ import { register as registerDelivLog } from '@server/features/delivlog/register
 import { register as registerAsset } from '@server/features/asset/register';
 import { register as registerChapter } from '@server/features/chapter/register';
 import { register as registerFeed } from '@server/features/feed/register';
+import { register as registerGraph } from '@server/features/graph/register';
 import { register as registerHistory } from '@server/features/history/register';
 import { register as registerFlow } from '@server/features/flow/register';
 import { register as registerForeshadow } from '@server/features/foreshadow/register';
@@ -91,6 +92,7 @@ const featureSlots: readonly { name: string; register: (router: Router, ctx: Ser
     { name: 'review', register: registerReview },
     { name: 'skills', register: registerSkills },
     { name: 'feed', register: registerFeed },
+    { name: 'graph', register: registerGraph },
 ];
 
 /** 启动时算出允许源（判 3）：`--host`／`--port` 现算·`0.0.0.0` 这类监听面也给出本机常用回环名。 */
