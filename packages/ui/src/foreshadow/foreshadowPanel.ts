@@ -1,13 +1,15 @@
-/** 伏笔屏＝伏笔账（md 表是本体）的行读与翻标记：一行一条，行尾三个动作悬停才出。
+/** 伏笔屏＝本章伏笔件（`章节创作/{chapter}伏笔.json`）的行读与翻状态：一行一条，行尾三个动作悬停才出。
  *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:108-140`：`#body` 里一个 `.scroll`，每行 `.lrow`
- *  （`data-fid`）＝左块 `.h`（编号 · 受控词 chip）＋`.q`（内容）＋`.c`（当前进度原样），右块 `.acts`
+ *  （`data-fid`）＝左块 `.h`（编号 · chip）＋`.q`（内容）＋`.c`（当前进度原样），右块 `.acts`
  *  （翻状态／改条目／删除·`.act`·删除是 `.act.dan`·opacity 由 `legacy-2.css` 的悬停规则管）。
- *  chip 的文案与配色判据照旧基线：旧基线把「埋设位置」列当状态列（`FORESH_RE` 四段通配），
- *  chip 里显示的就是埋设位置、颜色按该列里的 ☑／◇ 选；写回侧按列位取「当前进度」（`foreshadowTable`），
- *  两边不同源是旧基线读得歪、写不进去的根因，这里只把「读」照旧还原。
- *  口径：翻状态／改条目文本／删一行都只页面同源＋带那一行的指纹（409 走共用冲突提示条「已提醒过·仍要写入」）；
- *        服务端只改那一行、其余字节原样（写前备份），所以这里改一条不会把整份 md 重排。 */
+ *  chip 的文案照旧基线（显示「埋设位置」那一格·空的就显状态），配色改按件里的 `state` 字段
+ *  （旧基线认的是文本里的 ☑／◇ 字符·md 载体退出后那套标记字符不再存在·§5 第 12 条）。
+ *  口径：这一屏认章——跟着壳里的当前章走（章表由壳挂·面板不摆选章控件·十项⑥）；
+ *        翻状态／改条目文本／删一行都只页面同源＋带那一行的指纹（409 走共用冲突提示条「已提醒过·仍要写入」）；
+ *        服务端只改那一条条目、写前备份（落的是 json·不再重排整份 md）；
+ *        取数失败照台面骨架面那道闸记账（失败过就不再自愈重取·否则 `取→失败→事件→取` 会把整页转死）。 */
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
+import { resolveChapter } from '@ui/common/chapterResolve';
 import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { timeoutAfter } from '@ui/common/fetchFailure';
@@ -22,7 +24,7 @@ const stateLabels: Record<ForeshadowState, string> = {
     voided: '✗ 不作为伏笔',
 };
 
-/** 旧基线 `drawForesh` 的轮转序（三态·`✗` 不在轮转里·认不出的从 ☐ 起）。 */
+/** 旧基线 `drawForesh` 的轮转序（三态·`✗` 不在轮转里·件里没有 `state` 的从 `open` 起）。 */
 const flipOrder: readonly ForeshadowState[] = ['open', 'advancing', 'closed'];
 
 function flipNext(state: ForeshadowState): ForeshadowState {
@@ -30,12 +32,12 @@ function flipNext(state: ForeshadowState): ForeshadowState {
     return flipOrder[(index + 1) % flipOrder.length] ?? 'open';
 }
 
-/** chip 配色＝旧基线对「埋设位置」列的判据（☑ 绿／◇ 黄／其余待办红）。 */
-function chipClass(setup: string): string {
-    if (setup.includes('☑')) {
+/** chip 配色按件里的 `state`（已回收绿／推进黄／未回收红·`voided` 也按待办红显）。 */
+function chipClass(state: ForeshadowState): string {
+    if (state === 'closed') {
         return 'chip ok';
     }
-    if (setup.includes('◇')) {
+    if (state === 'advancing') {
         return 'chip p';
     }
     return 'chip todo';
@@ -57,10 +59,13 @@ export function createForeshadowPanel(): PanelModule {
         // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`foresh`）·深链 `?w=foresh` 与旧版一致；切片名不改。
         id: 'foresh',
         title: '伏笔',
-        slices: ['foreshadow'],
+        // 按章取数（契约 `scope: 'chapter'`）：不在壳预取名单里点这一片——预取不带章号＝必抛（认章的屏自己取）。
+        slices: [],
+        // 认章：换章在原地重取（拆屏重挂会空一帧＝看着像闪一下）。
+        chapterLocal: true,
         writes: ['POST /api/foreshadow'],
         keymap: [
-            { keys: 'Space', action: '轮转焦点那一行的标记（☐→◇→☑→☐）' },
+            { keys: 'Space', action: '轮转焦点那一行的状态（未回收→推进→已回收）' },
             { keys: 'E', action: '改焦点那一行的条目文本（Enter 保存·Esc 取消）' },
             { keys: 'D', action: '删焦点那一行（两下才落盘）' },
         ],
@@ -68,6 +73,15 @@ export function createForeshadowPanel(): PanelModule {
         mount(host: HTMLElement, ctx: UiContext): void {
             const scroll = el('div', 'scroll');
             host.append(scroll);
+
+            let chapter: string = ctx.chapter.current();
+            /** 手上这一份读数是哪一章的（换章要对账·失败也记账·见 `load`）。 */
+            let sliceChapter = '';
+            /** 上一次取数失败的原话（空＝没失败过）：失败过就不再自愈重取·要重取点失败条上的「重试」或换章。 */
+            let lastError = '';
+            let loading = false;
+            /** 取数序号：换章后晚到的回件丢掉（不然上一章的行会盖到新章上）。 */
+            let loadSeq = 0;
 
             /** 旧基线 `catch` 那一支：整屏换成 `.empty` 一行报错（没有工具条可挂）。 */
             function showFailure(message: string): void {
@@ -81,6 +95,7 @@ export function createForeshadowPanel(): PanelModule {
             ): Promise<void> {
                 try {
                     const result = await requestApi('POST /api/foreshadow', {
+                        chapter,
                         id: row.id,
                         ...input,
                         rev: row.h,
@@ -88,17 +103,19 @@ export function createForeshadowPanel(): PanelModule {
                     });
                     const what =
                         input.op === 'status'
-                            ? `→ ${stateLabels[input.state]}（写回伏笔账 md）`
+                            ? `→ ${stateLabels[input.state]}（写回本章伏笔件 json）`
                             : input.op === 'text'
                               ? '条目已写回（改前已备份）'
-                              : '已从伏笔账里删掉（改前已备份·事件已登记）';
-                    ctx.notify(`${row.id} ${what}${result.backupRel === '' ? '' : `·备份 ${result.backupRel}`}`);
-                    await refresh();
+                              : '已从本章伏笔件里删掉（改前已备份·事件已登记）';
+                    ctx.notify(
+                        `${chapter} ${row.id} ${what}${result.backupRel === '' ? '' : `·备份 ${result.backupRel}`}`
+                    );
+                    await load(true);
                 } catch (error) {
                     handleWriteFailure(error, {
                         notify: (...args: Parameters<UiContext['notify']>) => ctx.notify(...args),
                         forceRetry: () => void submit(row, input, true),
-                        reload: () => void refresh(),
+                        reload: () => void load(true),
                         anchor: () => scroll,
                     });
                 }
@@ -144,18 +161,19 @@ export function createForeshadowPanel(): PanelModule {
                 const block = el('div', null);
                 const head = el('div', 'h');
                 head.append(document.createTextNode(`${row.id} · `));
-                head.append(el('span', chipClass(row.setup), row.setup));
+                head.append(el('span', chipClass(row.state), row.setup === '' ? stateLabels[row.state] : row.setup));
                 block.append(head, el('div', 'q', row.content), el('div', 'c', row.progress));
                 const acts = el('div', 'acts');
                 const flipBtn = actButton('翻状态', 'act');
-                flipBtn.title = '按 ☐→◇→☑→☐ 轮转这一行的标记（只改「当前进度」行首的标记字符·说明文字不动）';
+                flipBtn.title =
+                    '按 未回收→推进→已回收 轮转这一条的状态（只改件里的 `state` 字段·「当前进度」的说明文字不动）';
                 flipBtn.onclick = () => void submit(row, { op: 'status', state: flipNext(row.state) }, false);
                 const editBtn = actButton('改条目', 'act');
                 editBtn.title = '就地改这一条的内容（Enter／Ctrl+Enter 保存·Esc 取消）';
                 // 旧 `flipSave` 换的是 `onclick`：这一行的开框与保存共用一个把手，赋值才换得掉。
                 editBtn.onclick = () => startEdit(row, card, editBtn);
                 const delBtn = actButton('删除', 'act dan');
-                delBtn.title = '删掉这一行（二次确认·写前备份）';
+                delBtn.title = '删掉这一条（二次确认·写前备份）';
                 delBtn.onclick = () => armDelete(delBtn, row);
                 acts.append(flipBtn, editBtn, delBtn);
                 card.append(block, acts);
@@ -208,7 +226,9 @@ export function createForeshadowPanel(): PanelModule {
                 closeInlineEdit();
                 scroll.replaceChildren();
                 if (slice.rows.length === 0) {
-                    scroll.append(el('div', 'empty', '伏笔账里没有行（件在位但表里没有 `| F-N |` 这样的行）'));
+                    scroll.append(
+                        el('div', 'empty', '这一章的伏笔件里没有条目（`rows` 为空·条目由剧情总监落，状态在这一屏翻）')
+                    );
                     return;
                 }
                 for (const row of slice.rows) {
@@ -216,17 +236,49 @@ export function createForeshadowPanel(): PanelModule {
                 }
             }
 
-            async function refresh(): Promise<void> {
+            /** 取这一章的伏笔件（失败把原话留在屏上·不静默换空屏·同一章不重入·晚到的回件丢掉）。 */
+            async function load(force: boolean): Promise<void> {
+                const want = chapter;
+                if (want === '') {
+                    // 这一本没章：没件可取。也要记账（`sliceChapter`＋`lastError`）·不然订阅那一头的闸
+                    // 认不出「已经试过」·`load→失败→事件→load` 就连成一串死循环（同流程面卡死那条）。
+                    slice = null;
+                    sliceChapter = want;
+                    lastError = '这一本还没有章（先在工作台的章轨上选一章）';
+                    showFailure(lastError);
+                    return;
+                }
+                if (loading && sliceChapter === want) {
+                    return;
+                }
+                loading = true;
+                const seq = ++loadSeq;
                 try {
-                    slice = await Promise.race([
-                        ctx.store.loadAs('foreshadow', { force: true }),
+                    const next = await Promise.race([
+                        ctx.store.loadAs('foreshadow', { chapter: want, force }),
                         timeoutAfter(8000, '取伏笔账超时'),
                     ]);
+                    if (seq !== loadSeq) {
+                        return;
+                    }
+                    slice = next;
+                    sliceChapter = want;
+                    lastError = '';
                     paint();
                 } catch (error) {
+                    if (seq !== loadSeq) {
+                        return;
+                    }
+                    const message = error instanceof Error ? error.message : String(error);
                     slice = null;
-                    showFailure(error instanceof Error ? error.message : String(error));
-                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                    sliceChapter = want;
+                    lastError = message;
+                    showFailure(message);
+                    ctx.notify(message, 'error');
+                } finally {
+                    if (seq === loadSeq) {
+                        loading = false;
+                    }
                 }
             }
 
@@ -238,12 +290,29 @@ export function createForeshadowPanel(): PanelModule {
             document.addEventListener('keydown', onKey);
 
             const unsubscribe = ctx.store.subscribe('foreshadow', () => {
-                void refresh();
+                // 失败过就不再自愈重取（那道闸·见文件头）：这一章已经试过且还红着，就停在失败的原话上。
+                if (lastError !== '' && sliceChapter === chapter) {
+                    return;
+                }
+                void load(true);
             });
-            void refresh();
+            const onChapter = ctx.chapter.onChanged((next) => {
+                chapter = next;
+                void load(true);
+            });
+            void (async () => {
+                try {
+                    chapter = await resolveChapter(ctx.store, 'foreshadow', ctx.chapter);
+                } catch (error) {
+                    ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+                    return;
+                }
+                await load(true);
+            })();
             panel.unmount = () => {
                 closeInlineEdit();
                 unsubscribe();
+                onChapter();
                 document.removeEventListener('keydown', onKey);
             };
         },

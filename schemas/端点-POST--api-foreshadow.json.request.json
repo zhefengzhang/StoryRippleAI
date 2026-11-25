@@ -2,6 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "chapter": {
+      "type": "string",
+      "pattern": "^(?:第\\d+章|序章)$"
+    },
     "id": {
       "type": "string",
       "pattern": "^F-\\d+$"
@@ -38,6 +42,7 @@
     }
   },
   "required": [
+    "chapter",
     "id",
     "op",
     "text",

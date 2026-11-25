@@ -24,6 +24,7 @@ import {
     librarySliceSchema,
 } from './libraryFile';
 import { foreshadowSliceSchema, foreshadowWriteRequestSchema, foreshadowWriteResultSchema } from './foreshadowFile';
+import { chapterRefSchema } from './ids';
 import {
     sessionBindRequestSchema,
     sessionBindResultSchema,
@@ -311,21 +312,21 @@ export const apiSystemRows = [
     },
     {
         key: 'GET /api/foreshadow',
-        scope: 'project',
+        scope: 'chapter',
         route: '/api/foreshadow',
         method: 'GET',
         guard: 'none',
-        req: z.object({}),
+        req: z.object({ chapter: chapterRefSchema }),
         res: foreshadowSliceSchema,
         writes: [],
         slices: ['foreshadow'],
         handler: 'packages/server/src/features/foreshadow/register.ts',
         usecase: 'foreshadowSlice',
-        note: '伏笔账按列位解析（编号｜内容｜埋设位置｜当前进度｜回收指向）＋四态计数',
+        note: '本章伏笔件（`章节创作/{chapter}伏笔.json`）的行投影＋四态计数（计数按 `state` 字段算）·缺件＝404',
     },
     {
         key: 'POST /api/foreshadow',
-        scope: 'project',
+        scope: 'chapter',
         route: '/api/foreshadow',
         method: 'POST',
         guard: 'rev',
@@ -335,7 +336,7 @@ export const apiSystemRows = [
         slices: ['foreshadow'],
         handler: 'packages/server/src/features/foreshadow/register.ts',
         usecase: 'writeForeshadow',
-        note: '翻标记／改条目文本／删一行（只页面同源·行指纹做 409·只动那一行·其余字节原样）',
+        note: '翻状态／改条目文本／删一行（只页面同源·行指纹做 409·只改那一行·其余原样·写前备份）',
     },
     {
         key: 'POST /api/sessions/bind',

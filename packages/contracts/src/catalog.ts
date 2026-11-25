@@ -17,7 +17,7 @@ import {
 import { chapterDesignFileSchema, beatRowViewSchema, beatsSliceSchema } from './design';
 import { changeEventSchema, changeFeedSchema } from './events';
 import { chapterFlowFileSchema, flowSliceSchema, flowStepViewSchema, flowTaskViewSchema } from './flow';
-import { foreshadowRowViewSchema } from './foreshadowFile';
+import { chapterForeshadowFileSchema, foreshadowRowViewSchema } from './foreshadowFile';
 import { libraryCountRowSchema, libraryFileViewSchema, libraryRowSchema, librarySliceSchema } from './libraryFile';
 import { libraryDocSchema } from './libraryJson';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
@@ -57,6 +57,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '第N章状态', schema: chapterStateFileSchema },
     { group: '数据件', name: '第N章批注', schema: chapterNotesFileSchema },
     { group: '数据件', name: '第N章验收', schema: chapterReviewFileSchema },
+    { group: '数据件', name: '第N章伏笔', schema: chapterForeshadowFileSchema },
     { group: '数据件', name: '验收条目', schema: reviewEntrySchema },
     { group: '数据件', name: '书目', schema: booksFileSchema },
     { group: '数据件', name: '偏好', schema: prefsFileSchema },
@@ -113,7 +114,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
 ];
 
 /** 数据件种类 → 读器：登记里 `carrier: json` 的那几类在这里对上自己的 schema；
- *  没进来的种类（伏笔账／资产库里仍是 md 载体的那部分／文库四类里还没转 JSON 的那几份）走 md 载体＝只读文本，不校形状。
+ *  没进来的种类（资产库里仍是 md 载体的那部分／文库四类里还没转 JSON 的那几份）走 md 载体＝只读文本，不校形状。
  *  `asset` 与文库四类（`worldview`／`rules`／`ruleIndex`／`standard`）都是双载体那几格：
  *  `项目.json` 里既有 md 行（读链照旧认它）也有 json 行（已转成 JSON 的那几份过 `assetDocSchema`／`libraryDocSchema`）。 */
 export const dataFileSchemas = {
@@ -124,6 +125,7 @@ export const dataFileSchemas = {
     state: chapterStateFileSchema,
     note: chapterNotesFileSchema,
     review: chapterReviewFileSchema,
+    foreshadow: chapterForeshadowFileSchema,
     books: booksFileSchema,
     prefs: prefsFileSchema,
     sessreq: sessReqFileSchema,

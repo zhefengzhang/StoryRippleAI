@@ -5,10 +5,11 @@
  *        取不出可用片段时退回 `book-<时刻>`；`id`＝`b-<片段>`；已登记过同一本书＝错（旧句「这本书的目录已存在（books/…）」·
  *        盘上已存在由处理器校同一句）；首章子件的形状与 `_guide` 行照旧基线一份不改。
  *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把九步建出来，
- *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）。
+ *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）；
+ *        当前书没有流程件（把一本书清空重写这类状态）就退到 `项目.json` 登记的 `flowTemplate` 模板件·落档八件事同源。
  *        建书目录可由 `dir` 指定（§4 Q(a)·2026-11-26 判）：只认项目根内的相对路径·不许 `..`／绝对路径／盘符；
  *        空＝沿用 `books/<书名>`。`id` 仍按书名生成（目录改名不改 id 规则）。 */
-import type { BooksFile, FlowStep } from '@contracts';
+import type { BooksFile, ChapterFlowFile, FlowStep } from '@contracts';
 import { stepNames } from '@contracts';
 
 export interface BookCreatePlanInput {
@@ -20,6 +21,8 @@ export interface BookCreatePlanInput {
     readonly at: string;
     /** 九步模板＝当前书最近一份流程件的 `steps`（事务带 tid／title／owner·状态重置、证据清空）；空表＝只摆九步、不带事务。 */
     readonly flowTemplate?: readonly FlowStep[] | undefined;
+    /** 落档八件事模板＝同一份模板件里的 `archiveEight`（条数与标题按它种·状态重置、证据清空）；空表＝新章这一格为空。 */
+    readonly flowTemplateEight?: readonly FlowEight[] | undefined;
     /** 建书时指定的**父目录**（系统文件夹窗口选来的那个目录）：书目录建在它下面·以书名命名。
      *  空＝父目录是项目内的 `books`（旧口径 `books/<书名>`）。工作区之内或之外都行（§4 Q(a)·2026-11-26 判）。 */
     readonly dir?: string | undefined;
@@ -45,6 +48,9 @@ export interface BookCreatePlan {
 
 const firstChapter = '第1章';
 
+/** 落档八件事的单条（模板与种子都用它）：取流程件那一格数组的元素类型（`readonly` 只能加在数组上）。 */
+type FlowEight = ChapterFlowFile['archiveEight'][number];
+
 /** 章件开头的 `_guide` 键（旧基线里给创作侧看的写入方提示）：键名不是标识符·用计算键写进去（命名基线只管标识符）。 */
 const guideKey = '_guide';
 
@@ -59,8 +65,14 @@ export function bookSlug(title: string, at: string): string {
     return flat === '' ? `book-${at}` : flat;
 }
 
-/** 首章四件的形状（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）。 */
-function firstChapterSeeds(dir: string, flowTemplate: readonly FlowStep[], at: string): BookSeed[] {
+/** 首章六件的形状（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）：
+ *  剧情／骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）。 */
+function firstChapterSeeds(
+    dir: string,
+    flowTemplate: readonly FlowStep[],
+    flowTemplateEight: readonly FlowEight[],
+    at: string
+): BookSeed[] {
     const base = `${dir}/章节创作`;
     return [
         {
@@ -111,13 +123,33 @@ function firstChapterSeeds(dir: string, flowTemplate: readonly FlowStep[], at: s
                 alerts: [],
             },
         },
-        { relPath: `${base}/${firstChapter}流程.json`, value: flowSeedValue(firstChapter, flowTemplate, at) },
+        {
+            relPath: `${base}/${firstChapter}流程.json`,
+            value: flowSeedValue(firstChapter, flowTemplate, flowTemplateEight, at),
+        },
+        {
+            relPath: `${base}/${firstChapter}伏笔.json`,
+            value: {
+                [guideKey]:
+                    '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
+                schemaVersion: 1,
+                chapter: firstChapter,
+                rows: [],
+                updatedAt: at,
+            },
+        },
     ];
 }
 
 /** 新章的流程件：九步与事务从模板拿（模板在盘上·代码不再写一份），状态一律回 `todo`、证据清空。
+ *  落档八件事同这一份模板拿（同一把尺：只留 id／title、状态重置、证据清空）。
  *  没模板时退到 `stepNames` 那九步不带事务——流程面还是摆得出九列，不至于报「取不到流程件」。 */
-function flowSeedValue(chapter: string, template: readonly FlowStep[], at: string): Record<string, unknown> {
+function flowSeedValue(
+    chapter: string,
+    template: readonly FlowStep[],
+    eight: readonly FlowEight[],
+    at: string
+): Record<string, unknown> {
     const steps: readonly FlowStep[] =
         template.length > 0
             ? template
@@ -142,7 +174,7 @@ function flowSeedValue(chapter: string, template: readonly FlowStep[], at: strin
                 evidence: '',
             })),
         })),
-        archiveEight: [],
+        archiveEight: eight.map((item) => ({ id: item.id, title: item.title, state: 'todo' as const, evidence: '' })),
         updatedAt: at,
     };
 }
@@ -196,7 +228,7 @@ function checkBookDir(raw: string): { dir: string; error: string } {
     return { dir: segments.join('/'), error: '' };
 }
 
-/** 排一次建书：登记追加＋`cur` 指过去＋首章五件（落盘由处理器做）。 */
+/** 排一次建书：登记追加＋`cur` 指过去＋首章六件（落盘由处理器做）。 */
 export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
     const empty: BookCreatePlan = {
         error: '',
@@ -240,6 +272,6 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         slug,
         firstChapter,
         next: { ...input.current, cur: id, books: [...input.current.books, row] },
-        seeds: firstChapterSeeds(dir, input.flowTemplate ?? [], input.at),
+        seeds: firstChapterSeeds(dir, input.flowTemplate ?? [], input.flowTemplateEight ?? [], input.at),
     };
 }

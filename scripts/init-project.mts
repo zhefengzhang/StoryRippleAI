@@ -132,13 +132,13 @@ const dataFileRows: readonly DataFileRow[] = [
     },
     {
         kind: 'foreshadow',
-        dir: '章节大纲',
-        file: '仙管所小说剧情伏笔设计.md',
-        carrier: 'md',
+        dir: '章节创作',
+        file: '{chapter}伏笔.json',
+        carrier: 'json',
         role: '真源',
-        owner: '剧情总监',
+        owner: '剧情总监（落条目）与负责人（页面翻状态）',
         writeApi: 'POST /api/foreshadow',
-        note: '页面翻标记／改条目文本／删一行（只页面同源·带那一行的指纹做 409·只改那一行其余字节原样）',
+        note: '一章一份（§5 第 12 条·不再用跳章 md 表）：翻状态／改条目文本／删一行只页面同源·带那一行的指纹做 409·只改那一条其余原样',
     },
     {
         kind: 'asset',
@@ -234,6 +234,8 @@ function renderProjectFile(rootAbs: string): string {
         }),
         books: '可视化/数据/书目.json',
         events: '可视化/事件',
+        // 建书／新章的九步与落档八件事模板：当前书没有流程件时退到这一份（件不在盘上＝只摆九步）。
+        flowTemplate: '可视化/流程模板.json',
         // 备份与旧基线同一处（`viz_server.BACKUP_DIR`＝`tmp/备份`）：`可视化/` 进版本库，备份进去就成了脏文件。
         backup: 'tmp/备份',
     };
