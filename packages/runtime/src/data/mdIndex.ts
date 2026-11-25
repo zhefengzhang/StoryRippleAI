@@ -5,13 +5,20 @@
  *        单文读取保留 BOM（本书有的 md 带·落盘要原样留着·与旧基线 `read_text`/`write_lf` 同口径）。 */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { isLibraryKind, libraryHeadCapByKind, type LibraryHead, type LibraryKind, type LibraryRow } from '@contracts';
+import {
+    isLibraryKind,
+    isLibraryKindOpen,
+    libraryHeadCapByKind,
+    type LibraryHead,
+    type LibraryKind,
+    type LibraryRow,
+} from '@contracts';
 import { BoundedLru, digest } from '@runtime/core';
 import type { ProjectHandle } from '@runtime/infra';
 import type { DataRegistry } from '@runtime/data/registry';
 
-/** 文库覆盖的种类＝登记里 carrier md 且不是资产／伏笔的那几类（那两类各有自己的屏与切片）。 */
-const scannedKinds: readonly LibraryKind[] = ['worldview', 'rules', 'ruleIndex', 'standard'];
+/** 文库覆盖哪些种类不在这里写（§5 第 11 条：规则库／规则索引／写作标准库整类停用）——
+ *  开关在契约的 `libraryOpenKinds`（扫盘、单文读、md 写回与删除四个口共用一份名单）。 */
 
 /** 超过这个尺寸的件不在清单里抽标题行（一次全扫别把几 MB 读进堆）。 */
 const maxHeadedBytes = 200 * 1024;
@@ -63,7 +70,7 @@ function targetsOf(registry: DataRegistry, handle: ProjectHandle): ScanTarget[] 
         if (entry.carrier !== 'md' || !isLibraryKind(entry.kind)) {
             continue;
         }
-        if (!scannedKinds.includes(entry.kind)) {
+        if (!isLibraryKindOpen(entry.kind)) {
             continue;
         }
         // 归档行不在读链里（5d：md 退役第一段·登记行标 `role: '归档'`·文件留盘不删）。

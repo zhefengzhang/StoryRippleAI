@@ -7,6 +7,7 @@
  *  只删界面——切片与端点保留：建书在顶栏书胶囊的「新建作品」卡片里（`common/newBookCard.ts`），
  *  建章／请落候选这类请求走会话请求队列（`common/sessReqQueue.ts`）；
  *  批注屏已上位到顶栏创作组（负责人 2026-11-26：AI 会话窗口只做对话）；会话屏仍待与旧子页面同批收（旧平台收在右侧常驻栏里）。
+ *  创作事实里的规则库与标准库两屏摘掉（§5 第 11 条·负责人 2026-11-26 定：整类停用·页面不渲染）。
  *  九步流程窗按负责人 m12450 并进工作台第一面（页签序：创作流程｜骨架｜剧情｜正文）·不再单列一屏。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { hideFromNav, place } from '@ui/common/panelSlot';
@@ -32,22 +33,15 @@ export function registerPanels(registry: PanelRegistry): void {
     registry.add(hideFromNav(place(createProsePanel(), 'create', '纸面读正文·划选起批注·逐段判定')));
     registry.add(hideFromNav(place(createBeatsPanel(), 'create', '逐拍规格与台本·按批分组')));
     // 旧平台「创作事实」里是三个入口·共用文库这一份实现（id 照旧写法 world／rules／standards）。
+    // 规则库与标准库两屏不登记（§5 第 11 条·负责人 2026-11-26 定：整类停用·页面不渲染）：
+    // 读链那边的开关在契约 `libraryOpenKinds`（扫盘与单文读／写回都不再进这两类）·深链 `?w=rules`／`?w=standards`
+    // 现在回「没有这个面板」的原话（不静默空屏）。要恢复走「先补数据再放开」：把这两行加回来。
     registry.add(
         place(
             createLibraryPanel({ id: 'world', title: '世界观', kinds: ['worldview'] }),
             'facts',
             '世界观设定·机制公理层'
         )
-    );
-    registry.add(
-        place(
-            createLibraryPanel({ id: 'rules', title: '规则库', kinds: ['rules', 'ruleIndex'] }),
-            'facts',
-            '四份规则本体与规则索引'
-        )
-    );
-    registry.add(
-        place(createLibraryPanel({ id: 'standards', title: '标准库', kinds: ['standard'] }), 'facts', '类型标准条目')
     );
     registry.add(place(createAssetsPanel(), 'facts', '角色·种族·组织·场景·道具五库'));
     registry.add(place(createGraphPanel(), 'facts', '故事图谱：链路查询与实体邻域'));

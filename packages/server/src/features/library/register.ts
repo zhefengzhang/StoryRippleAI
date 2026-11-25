@@ -12,6 +12,8 @@ import path from 'node:path';
 import {
     fileOpRequestSchema,
     isLibraryKind,
+    isLibraryKindOpen,
+    isOpenLibraryKind,
     mdEditRequestSchema,
     slicesOfDataFile,
     type FileOpRequest,
@@ -63,16 +65,17 @@ function toRequest(query: Record<string, string>): LibraryRequest {
     const offsetRaw = Number(query.offset ?? '0');
     const limitRaw = Number(query.limit ?? '200');
     return {
-        ...(isLibraryKind(kindRaw) ? { kind: kindRaw } : {}),
+        ...(isOpenLibraryKind(kindRaw) ? { kind: kindRaw } : {}),
         q: query.q ?? '',
         offset: Number.isInteger(offsetRaw) && offsetRaw > 0 ? offsetRaw : 0,
         limit: Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 200,
     };
 }
 
-/** 文库清单（世界观设定／四份规则本体／规则索引／写作标准库·只给索引·筛与分页都在服务端）。
+/** 文库清单（只给索引·筛与分页都在服务端）。现在只开世界观一类：
  *  **世界观只列 JSON 那一本**（`实验/storygraph-试点/facts/世界观.json`）：原 md 不再列、不再渲（负责人 2026-11-25：
- *  两套渲染不共存）。其余三类（规则本体／规则索引／写作标准库）仍是 md，照旧列。 */
+ *  两套渲染不共存）。规则本体／规则索引／写作标准库整类不进读链（§5 第 11 条·开关在契约 `libraryOpenKinds`）。
+ *  停用类硬送 `kind` 参数＝契约层就回 400（`libraryRequestSchema` 只认开着的那几类）。 */
 export function librarySlice(ctx: ServerContext, query: Record<string, string>): LibrarySlice {
     const scanned = listLibrary(ctx.registry, ctx.handle)
         .filter((row) => row.kind !== 'worldview')
@@ -165,7 +168,7 @@ function unwrap(read: LibraryFileRead): LibraryFileView {
     if (read.kind === 'forbidden') {
         throw new ClientRequestError(
             403,
-            `这一份不在可读范围（只读登记里的 md 载体：世界观设定/、写作标准库/、根目录规则本体）：${read.path}`
+            `这一份不在可读范围（只读登记里开着的 md 载体：世界观设定/·规则库／标准库本期停用·§5 第 11 条）：${read.path}`
         );
     }
     if (read.kind === 'missing') {
@@ -194,7 +197,7 @@ export async function writeMdFile(ctx: ServerContext, request: MdEditRequest): P
     if (read.kind === 'forbidden') {
         throw new ClientRequestError(
             403,
-            `写回白名单外：只允许登记里的 md 载体（世界观设定/·写作标准库/·根目录规则本体）：${read.path}`
+            `写回白名单外：只允许登记里开着的 md 载体（世界观设定/·规则库／标准库本期停用·§5 第 11 条）：${read.path}`
         );
     }
     if (read.kind === 'missing') {
@@ -299,6 +302,9 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
     const kind = ctx.registry.kindOf(abs);
     if (kind === null) {
         throw new ClientRequestError(403, `删除白名单外：这一份不在登记的数据件里：${rel}`);
+    }
+    if (isLibraryKind(kind) && !isLibraryKindOpen(kind)) {
+        throw new ClientRequestError(403, `规则库／标准库本期停用（§5 第 11 条·要恢复走「先补数据再放开」）：${rel}`);
     }
     // 入文即锁先看（旧基线同一顺序）：这一片根本不给删的机会，不看它在不在。
     if (rel.startsWith('资产库/') && `/${rel}`.includes('/已入文/')) {
