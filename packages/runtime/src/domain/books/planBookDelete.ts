@@ -38,9 +38,8 @@ export function planBookDelete(input: BookDeletePlanInput): BookDeletePlan {
     if (hit.dir === '.' || hit.dir === '') {
         return { ...empty, error: '这一本的数据件就在项目根（dir 是 `.`）·不在可删范围' };
     }
-    if (input.current.books.length <= 1) {
-        return { ...empty, error: '书目里只剩这一本·删了就没有书可写（先建一本再接着删）' };
-    }
+    // 只剩一本也可以删：删完就是「没有书」（登记里 `cur` 回空串·`books` 空）——
+    // 建作品入口就在同一枚书胶囊里，负责人 2026-11-26 报的就是「唯一那一行没有删除钮」。
     const left = input.current.books.filter((book) => book.id !== input.id);
     const wasCur = input.current.cur === input.id;
     const nextCur = wasCur ? (left[0]?.id ?? '') : input.current.cur;

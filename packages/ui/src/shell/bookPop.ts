@@ -72,9 +72,10 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         document.removeEventListener('click', onOutside, true);
     }
 
-    /** 这一本可不可删：项目根那一本（`dir` 是 `.`·主书）不在可删范围，登记里只剩一本时也删不掉（服务端同一口径·这里只是不给钮）。 */
-    function deletable(row: BookRowView, total: number): boolean {
-        return total > 1 && row.dir !== '' && row.dir !== '.';
+    /** 这一本可不可删：项目根那一本（`dir` 是 `.`·主书）不在可删范围（服务端同一口径·这里只是不给钮）。
+     *  只剩一本也给删：删完就是「没有书」（负责人 2026-11-26 报的正是「唯一那一行没有删除钮」）。 */
+    function deletable(row: BookRowView): boolean {
+        return row.dir !== '' && row.dir !== '.';
     }
 
     /** 把上一枚已经点过第一下的 🗑 还原（只认一本·不然屏上会同时摆着两个「确认删?」）。 */
@@ -144,7 +145,7 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         box.append(el('div', 'bkpop-h', '书库'));
         const rows = deps.rows();
         for (const row of rows) {
-            box.append(bookRow(row, deletable(row, rows.length)));
+            box.append(bookRow(row, deletable(row)));
         }
         box.append(newGoRow());
         box.addEventListener('click', (event: MouseEvent) => {
