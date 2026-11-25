@@ -1,0 +1,189 @@
+/** 资产事实档的「类型→词条」真源表（负责人 2026-11-27 定：卡面按类型切词条·通用节共用；一份模板兼容全部类型的老口径作废）。
+ *  使用时机：三张结构化格的行形状（`factRelationSchema`／`factLedgerSchema`／`factPathSchema`）在这里定，`factDocSchema` 引过去；
+ *            页面按 `factSectionPlans[type]` 摆节（缺的显示「补这一节」），建书／建卡的预置件按它落节；
+ *            给 AI 的指引（模板件 `_guide` 与各书 `AGENTS.md` 里那段「本库专属」）从同一份生成；
+ *            `audit:data` 按它查「缺该类型的专属节」与「关系对方有没有档」。
+ *  限制：只定形状与清单，不写渲染，也不写读链——四处都引这一份，别处不得再抄一张（两处真相就是从这里长出来的）。
+ *        `kind`（关系形态）用受控词提示但不做 enum：创作侧的词会长，硬 enum 会把老档判死；对账走提示与告警。
+ *        数量一律走字符串（§5 第 7 条：禁浮点·跨语言指纹会分叉）。加字段一律带默认值·不升版。 */
+import { z } from 'zod';
+import type { AssetLib } from './assetFile';
+
+/** 实体种类（图节点的 `type`）。`ruleset`＝世界观这类规则层：有 facts、不建实体节点。
+ *  定在这一份里：下面的词条表按它展开，`storyGraph.ts` 反过来引这里（不成环）。 */
+export const factTypes = ['character', 'race', 'faction', 'location', 'item', 'mechanism', 'ruleset'] as const;
+export type FactType = (typeof factTypes)[number];
+
+/** 一条静态关系＝旧五库每库都有的「人物关系／成员／持有／关联」这一轴。`to` 写对方实体本名（图按它认节点）。 */
+export const factRelationSchema = z.object({
+    to: z.string().min(1),
+    /** 关系形态（上下级／亲属／债务／同盟／隶属／成员／持有／位于…）：自由文本·受控词见 `factSectionPlans[].relationKinds`。 */
+    kind: z.string().default(''),
+    /** 约束与本档视角（谁能命令谁·谁欠谁·怎么确立与变化）——各写自己这一边，不复制对方档的描述。 */
+    note: z.string().default(''),
+});
+export type FactRelation = z.infer<typeof factRelationSchema>;
+
+/** 一行账面＝旧五库道具库／组织库的「消耗账面·经济」这一轴（现在界面那一页签只吃文本·落这张表才算有读口）。 */
+export const factLedgerSchema = z.object({
+    /** 什么东西（钱·符纸·名额·库存·编制）。 */
+    item: z.string().min(1),
+    /** 现有量。 */
+    qty: z.string().default(''),
+    /** 额度／编制／上限。 */
+    quota: z.string().default(''),
+    /** 进出（`+12 / -3` 这样写·不写数字类型）。 */
+    inOut: z.string().default(''),
+    /** 结存（对账用：与正文里出现过的数量比·对不上只报疑点不删）。 */
+    balance: z.string().default(''),
+    /** 这一行算到第几章为止。 */
+    chapter: z.string().default(''),
+    note: z.string().default(''),
+});
+export type FactLedger = z.infer<typeof factLedgerSchema>;
+
+/** 一条动线＝场景库的「动线」这一轴（从哪到哪·走哪条·有什么门槛）。 */
+export const factPathSchema = z.object({
+    from: z.string().default(''),
+    to: z.string().min(1),
+    /** 经由／门／通道（`侧门`／`传送阵`／`两界夹缝`）。 */
+    via: z.string().default(''),
+    note: z.string().default(''),
+});
+export type FactPath = z.infer<typeof factPathSchema>;
+
+/** 一节（`facts` 里一条）的清单项：`key` 是受控节名（带 `§`），`hint` 是给写手与 AI 的一句话，`required` ＝缺了要报。 */
+export interface FactSectionSpec {
+    key: string;
+    hint: string;
+    required?: boolean;
+}
+
+/** 一个类型要用到的结构化格（不是 `facts` 的那些节·是契约里的字段名）。 */
+export type FactFieldKey = 'voice' | 'limits' | 'knowledge' | 'openQuestions' | 'relations' | 'ledger' | 'paths';
+
+/** 一份类型计划：通用节＋该类型专属节＋该类型要用的格＋关系受控词＋所属库（切类型＝换库·三轴由它推出）。 */
+export interface FactTypePlan {
+    /** 这个种类落在五库的哪一库（机制档与世界观不在五库里＝空串）。 */
+    lib: AssetLib | '';
+    /** 该类型的节清单（通用节在前·专属节在后·顺序就是卡面上的顺序）。 */
+    sections: readonly FactSectionSpec[];
+    /** 该类型要显示的结构化格（不列出来的格在卡上不摆·免得摆一堆空框）。 */
+    fields: readonly FactFieldKey[];
+    /** 关系形态的受控词提示（给页面的选择器与给 AI 的指引·不做硬 enum）。 */
+    relationKinds: readonly string[];
+}
+
+/** 五库共用的节（这几节换谁都不变·就是「相同词条继续用」那一半）。 */
+const commonSections: readonly FactSectionSpec[] = [
+    { key: '§定义', hint: '它是什么·一句话', required: true },
+    { key: '§形态与结构', hint: '外观·组成·规模' },
+    { key: '§来历', hint: '从哪来·怎么来的（外部素材改造的要写来源）' },
+    { key: '§机制精要', hint: '机制真相在世界观·这里只写精要与指针' },
+];
+
+/** 种类 → 库（建卡与切类型按这一处推三轴，别在界面或脚本里再拼一份）。 */
+export const factTypeLib: Record<FactType, AssetLib | ''> = {
+    character: '角色库',
+    race: '种族库',
+    faction: '组织库',
+    location: '场景库',
+    item: '道具库',
+    mechanism: '',
+    ruleset: '',
+};
+
+export const factSectionPlans: Record<FactType, FactTypePlan> = {
+    character: {
+        lib: '角色库',
+        sections: [
+            ...commonSections,
+            { key: '§性格', hint: '脾气·情绪·权力感·思想底色', required: true },
+            { key: '§动作习惯', hint: '惯常怎么做（写正文时照这个演）' },
+            {
+                key: '§能力与手段',
+                hint: '她会什么：招式／法术／器物／技能／天赋（族层与组织的口径只写指针）',
+                required: true,
+            },
+            { key: '§人物弧光', hint: '他从哪儿到哪儿（有则记）' },
+            { key: '§历程', hint: '成长·情感·权力·心智的关键节点' },
+        ],
+        fields: ['voice', 'knowledge', 'openQuestions', 'relations'],
+        relationKinds: ['上下级', '亲属', '债务', '同盟', '敌对', '雇佣', '同门', '归属', '持有'],
+    },
+    race: {
+        lib: '种族库',
+        sections: [
+            ...commonSections,
+            { key: '§起源与设定', hint: '这族从哪来·是什么·社会形态（精要·指针世界观）', required: true },
+            { key: '§天生能力', hint: '族层能力：可感表现｜感知规则', required: true },
+            { key: '§凡人通道', hint: '凡人角色每一条「感知」先核此处', required: true },
+            { key: '§功法与传承', hint: '名称与招式·获得与传承·条件与代价·进阶与瓶颈' },
+        ],
+        fields: ['limits', 'knowledge', 'relations'],
+        relationKinds: ['血统', '归属', '敌对', '统治'],
+    },
+    faction: {
+        lib: '组织库',
+        sections: [
+            ...commonSections,
+            { key: '§起源与职能', hint: '从哪来·守什么·为什么存在', required: true },
+            { key: '§结构与职级', hint: '编制·权力结构·部门·称谓', required: true },
+            { key: '§成员能力特点', hint: '被赋予／共有的能力与约束（含正文口径）' },
+            { key: '§流程与规矩', hint: '日常运转·处置分级·纪律' },
+            { key: '§文化', hint: '称谓·代号·仪式·理念' },
+            { key: '§经济', hint: '资源与来源·获取门槛·代价与稀缺·社会面' },
+        ],
+        fields: ['limits', 'knowledge', 'relations', 'ledger'],
+        relationKinds: ['成员', '任职', '隶属', '管辖', '敌对', '合作'],
+    },
+    location: {
+        lib: '场景库',
+        sections: [
+            ...commonSections,
+            { key: '§形态', hint: '这个地方长什么样（含规模与方位）', required: true },
+            { key: '§感官锚点', hint: '看得见的／听得见的／闻得见的（落笔时抓这几样）' },
+            { key: '§规矩', hint: '这里的规矩·作息与时段（写进 `limits`）', required: true },
+            { key: '§变化轨', hint: '空间因角色行为而变：哪一章·谁·把它变成什么样' },
+        ],
+        fields: ['voice', 'limits', 'knowledge', 'paths', 'relations'],
+        relationKinds: ['位于', '归属', '通往', '管辖'],
+    },
+    item: {
+        lib: '道具库',
+        sections: [
+            ...commonSections,
+            { key: '§功能', hint: '这件东西做什么用', required: true },
+            { key: '§使用口径', hint: '怎么用·消耗什么·代价（写进 `limits`）', required: true },
+            { key: '§生命周期轨', hint: '来源·获得·使用·升级·损坏·修复（由正文回写）' },
+            { key: '§账面', hint: '数量·额度·进出·结存（写进 `ledger` 一行一条）', required: true },
+        ],
+        fields: ['voice', 'limits', 'knowledge', 'relations', 'ledger'],
+        relationKinds: ['持有', '归属', '存放', '复制自'],
+    },
+    mechanism: {
+        lib: '',
+        sections: commonSections,
+        fields: ['limits'],
+        relationKinds: ['归属', '依赖'],
+    },
+    ruleset: {
+        lib: '',
+        /** 世界观（规则层）按节号走（`§2`／`§4.1-3`），不用这套受控节名。 */
+        sections: [],
+        fields: [],
+        relationKinds: [],
+    },
+};
+
+/** 这一类的节清单（找不到＝回一份只含通用节的表·调用方不必判空）。 */
+export function sectionsFor(type: FactType): FactTypePlan {
+    return factSectionPlans[type] ?? { lib: '', sections: commonSections, fields: [], relationKinds: [] };
+}
+
+/** 这一类缺了要报的必填节（闸门与「补这一节」都读这一份）。 */
+export function requiredSectionKeys(type: FactType): string[] {
+    return sectionsFor(type)
+        .sections.filter((spec) => spec.required === true)
+        .map((spec) => spec.key);
+}

@@ -13,7 +13,10 @@
         "openQuestions",
         "voice",
         "limits",
-        "knowledge"
+        "knowledge",
+        "relations",
+        "ledger",
+        "paths"
       ]
     },
     "index": {
@@ -49,6 +52,39 @@
           ]
         },
         "text": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "string"
+        },
+        "quota": {
+          "type": "string"
+        },
+        "inOut": {
+          "type": "string"
+        },
+        "balance": {
+          "type": "string"
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "via": {
           "type": "string"
         }
       },

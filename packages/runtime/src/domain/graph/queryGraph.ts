@@ -72,6 +72,7 @@ function withSynopsis(
                 visibility: 'written',
                 cites: cites.slice(0, 1),
                 matchedBy: [`id:${chapterId}`],
+                note: '',
                 score: 100,
             },
             ...head,

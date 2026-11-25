@@ -190,6 +190,10 @@
                 "type": "string"
               }
             },
+            "note": {
+              "default": "",
+              "type": "string"
+            },
             "score": {
               "default": 0,
               "type": "integer",
@@ -203,6 +207,7 @@
             "visibility",
             "cites",
             "matchedBy",
+            "note",
             "score"
           ],
           "additionalProperties": false

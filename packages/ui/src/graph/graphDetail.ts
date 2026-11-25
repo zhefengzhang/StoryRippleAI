@@ -25,6 +25,7 @@ function docFromSlice(slice: GraphSlice, id: string): FactDoc | null {
         value: fact.value,
         visibility: fact.visibility,
         cites: fact.cites,
+        note: fact.note,
     }));
     return {
         schemaVersion: 1,
@@ -40,6 +41,9 @@ function docFromSlice(slice: GraphSlice, id: string): FactDoc | null {
         appears: [],
         acts: [],
         cites: [],
+        relations: [],
+        ledger: [],
+        paths: [],
         facts,
         openQuestions: [],
         voice: '',

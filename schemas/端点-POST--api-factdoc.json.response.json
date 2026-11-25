@@ -16,7 +16,10 @@
         "openQuestions",
         "voice",
         "limits",
-        "knowledge"
+        "knowledge",
+        "relations",
+        "ledger",
+        "paths"
       ]
     },
     "index": {

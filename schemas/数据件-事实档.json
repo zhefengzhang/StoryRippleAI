@@ -236,13 +236,124 @@
               ],
               "additionalProperties": false
             }
+          },
+          "note": {
+            "default": "",
+            "type": "string"
           }
         },
         "required": [
           "key",
           "value",
           "visibility",
-          "cites"
+          "cites",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "relations": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "default": "",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to",
+          "kind",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ledger": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1
+          },
+          "qty": {
+            "default": "",
+            "type": "string"
+          },
+          "quota": {
+            "default": "",
+            "type": "string"
+          },
+          "inOut": {
+            "default": "",
+            "type": "string"
+          },
+          "balance": {
+            "default": "",
+            "type": "string"
+          },
+          "chapter": {
+            "default": "",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "qty",
+          "quota",
+          "inOut",
+          "balance",
+          "chapter",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "paths": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "default": "",
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "via": {
+            "default": "",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "via",
+          "note"
         ],
         "additionalProperties": false
       }
@@ -297,6 +408,9 @@
     "acts",
     "cites",
     "facts",
+    "relations",
+    "ledger",
+    "paths",
     "openQuestions",
     "voice",
     "limits",

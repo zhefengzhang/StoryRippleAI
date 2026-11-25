@@ -57,6 +57,7 @@ export function factsByEntityOf(
                 key: entry.key,
                 value: entry.value,
                 visibility: entry.visibility,
+                note: entry.note,
                 cites: entry.cites,
                 // 命中理由与分由 `graphAssembly.markRelevance` 填；这里只给中性初值。
                 matchedBy: [],

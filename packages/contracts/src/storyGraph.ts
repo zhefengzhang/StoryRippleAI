@@ -8,15 +8,14 @@
  *        本文件只定形状，不写渲染、不写图算法。 */
 import { z } from 'zod';
 import { assetAreas, assetLibs } from './assetFile';
+import { factLedgerSchema, factPathSchema, factRelationSchema, factTypes } from './factSections';
 
 /** 事实档的版本。加字段不升版（新字段一律 `default()`）；删字段／改语义／收紧必填才升版。 */
 export const storyGraphSchemaVersion = 1;
 
 export const storyGraphVersionSchema = z.number().int().positive().default(storyGraphSchemaVersion);
 
-/** 实体种类（图节点的 `type`）。`ruleset`＝世界观这类规则层：有 facts、不建实体节点。 */
-export const factTypes = ['character', 'race', 'faction', 'location', 'item', 'mechanism', 'ruleset'] as const;
-export type FactType = (typeof factTypes)[number];
+/** 实体种类（`factTypes`）与它的名字定在 `factSections.ts`（那张「类型→词条」表按它展开·那边不引这里＝不成环）。 */
 
 /** 一条事实的可见档（渲染层按它上左边框色：written 无色／author-only 琥珀／to-reveal 紫／undecided 蓝）。 */
 export const factVisibilities = ['written', 'author-only', 'to-reveal', 'undecided'] as const;
@@ -59,12 +58,14 @@ export const factActSchema = z.object({
 });
 export type FactAct = z.infer<typeof factActSchema>;
 
-/** 一条硬事实（原 `sections`／`blocks` 里剥壳后的那一句·一条一条）。 */
+/** 一条硬事实（原 `sections`／`blocks` 里剥壳后的那一句·一条一条）。`key` 用受控节名（见 `factSections.ts` 那张表）。 */
 export const factEntrySchema = z.object({
     key: z.string().min(1),
     value: z.string().default(''),
     visibility: factVisibilitySchema.default('written'),
     cites: z.array(storyCiteSchema).default([]),
+    /** 旧事实卡的「备注」列（这一条为什么这样定·待核的东西）。 */
+    note: z.string().default(''),
 });
 export type FactEntry = z.infer<typeof factEntrySchema>;
 
@@ -93,6 +94,13 @@ export const factDocSchema = z.object({
     acts: z.array(factActSchema).default([]),
     cites: z.array(storyCiteSchema).default([]),
     facts: z.array(factEntrySchema).default([]),
+    /** 静态关系（人物关系／成员／持有／位于）：行形状与受控词见 `factSections.ts`。`acts[]` 只装「谁对谁做了什么」。
+     *  加字段不升版：旧档没这一格＝空表。 */
+    relations: z.array(factRelationSchema).default([]),
+    /** 账面（数量·额度·进出·结存）：道具与组织才用。 */
+    ledger: z.array(factLedgerSchema).default([]),
+    /** 动线（场景库）：从哪到哪·经由什么。 */
+    paths: z.array(factPathSchema).default([]),
     /** 「未给／未知保护区」剥壳后的问题句（渲染成斜体问号·不进图）。 */
     openQuestions: z.array(z.string()).default([]),
     voice: z.string().default(''),
@@ -290,6 +298,8 @@ export const graphFactSchema = z.object({
     cites: z.array(storyCiteSchema).default([]),
     /** 命中来源：`id:鬼族`／`alias:恶鬼`／`factKey:序章·诅咒的产物`／`beatTitle:恶鬼现身`／`actor:鬼族`。空＝没命中。 */
     matchedBy: z.array(z.string()).default([]),
+    /** 这一条的备注（事实条目上的 `note` 原样带过来·卡面与图详情同一条尺）。 */
+    note: z.string().default(''),
     score: z.number().int().nonnegative().default(0),
 });
 export type GraphFact = z.infer<typeof graphFactSchema>;
