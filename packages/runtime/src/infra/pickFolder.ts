@@ -4,9 +4,11 @@
  *  限制：窗口必须在跑服务的那个用户会话里弹（所以只能服务端起·页面弹不了）；macOS 这版不做
  *        （负责人 2026-11-26 判：先不做 macOS·非 macOS 一律明确回「不支持」·不静默退成手打路径）；
  *        选中结果只给绝对路径，「是不是项目内」由调用侧判（这一层不认项目）。
- *        Linux 走 zenity／kdialog（有就弹·没有就明确说没有·不装东西）。 */
+ *        Linux 走 zenity／kdialog（有就弹·没有就明确说没有·不装东西）。
+ *  临时落点：选中结果靠临时文件回传（Windows 控制台会把中文路径打乱）·那一格不在就先补出来（`pickTempDir`）·
+ *        补不出来回一句创作侧的原话·不把裸系统话（ENOENT 这类）抛到页面上。 */
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -61,9 +63,27 @@ function runText(cmd: string, args: readonly string[]): Promise<{ code: number; 
     });
 }
 
+/** 弹窗结果的临时落点：`tmpdir()` 指到哪儿就用哪儿·那一格不在就先补出来再开。
+ *  不是多此一举：服务被脚本带起来时常见 `TMP`／`TEMP` 还指着一格已被删掉的目录（真出过：`mkdtemp` 裸抛 ENOENT
+ *  落到页面上变成一句系统话）。补不出来才报错·不抛裸系统话。 */
+function pickTempDir(): string {
+    const base = tmpdir();
+    mkdirSync(base, { recursive: true });
+    return mkdtempSync(path.join(base, 'dsh-pick-'));
+}
+
 /** Windows：PowerShell 弹系统文件夹窗（可新建文件夹）·结果从临时文件读回。 */
 async function pickOnWindows(startAbs: string, title: string, files: boolean): Promise<FolderPickResult> {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dsh-pick-'));
+    let dir = '';
+    try {
+        dir = pickTempDir();
+    } catch {
+        return {
+            picked: false,
+            absPath: '',
+            error: `这台机器的临时目录开不出来（${tmpdir()}）——弹窗要靠它存选中结果；不选目录也能建书（用默认位置）`,
+        };
+    }
     const outFile = path.join(dir, 'picked.txt');
     try {
         const script = windowsScript(startAbs, outFile, title, files);

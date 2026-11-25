@@ -357,7 +357,8 @@ async function pickBookDir(ctx: ServerContext, kind: 'folder' | 'file'): Promise
         pickError: '',
     };
     if (!picked.picked) {
-        return blank;
+        // 取消＝回空结果（不是错）；弹不了＝把原因带回去（界面那一行显出来·不静默）。
+        return picked.error === '' ? blank : { ...blank, pickError: picked.error };
     }
     const abs = path.resolve(picked.absPath);
     const rel = ctx.handle.relOf(abs);
