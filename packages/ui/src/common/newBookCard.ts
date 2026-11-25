@@ -249,6 +249,10 @@ export function openNewBookCard(deps: NewBookDeps): void {
             document.getElementById('nbk-author')?.focus();
             return;
         }
+        if (dirRow.input.value.trim() === '') {
+            err.textContent = '先选这本书建在哪个文件夹（目录必填）';
+            return;
+        }
         const factsProblem = facts.problem();
         if (factsProblem !== '') {
             err.textContent = factsProblem;

@@ -218,6 +218,10 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     if (request.op === 'pick') {
         return await pickBookDir(ctx, request.pickKind);
     }
+    // 目录必填（负责人 2026-11-26 定）：不选目录就不知道这本书存在哪·不再默默往 `books/` 里建。
+    if (request.dir.trim() === '') {
+        throw new ClientRequestError(400, '建书要先选一个目录——这本书要有个存放处（点「选择…」挑一个文件夹）');
+    }
     const at = nowStamp();
     const raw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
     const current: BooksFile = raw === null ? { cur: 'main', books: [] } : raw.value;

@@ -23,6 +23,7 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     const row = el('div', 'nbk-f');
     const label = document.createElement('span');
     label.textContent = '目录 ';
+    label.append(el('b', 'nbk-req', '*'));
     row.append(label);
 
     const input = document.createElement('input');
@@ -31,8 +32,8 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     input.type = 'text';
     input.readOnly = true;
     input.maxLength = 260;
-    input.placeholder = '默认建在 books/书名（可另选）';
-    input.title = '选一个父目录·书目录会建在它下面·以书名命名（可以选到工作区之外）';
+    input.placeholder = '点右边「选择…」挑一个文件夹';
+    input.title = '这本书要有个存放处：选一个文件夹·书目录会以书名命名建在它下面（可以选到工作区之外）';
     row.append(input);
 
     const button = document.createElement('button');
@@ -41,7 +42,7 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     button.id = 'nbk-dirpick';
     button.textContent = '选择…';
     button.title = '打开系统文件夹窗口挑一个父目录（可以当场新建一个）';
-    const dirHint = el('em', 'nbk-count', '可选·不选就建在 books/书名');
+    const dirHint = el('em', 'nbk-count', '必填');
     row.append(button, dirHint);
 
     const pick = async (): Promise<void> => {
