@@ -46,13 +46,24 @@ export function createLineCursor(start = 1): LineCursor {
 }
 
 /** 标题行：`名字`＋类型徽标＋首现章。 */
+/** 实体种类的中文标（界面上不出现受控词原文·负责人 2026-11-26 定：不给用户看实现相关内容、不出现英文）。 */
+const factTypeLabels: Record<string, string> = {
+    character: '角色',
+    race: '种族',
+    faction: '组织',
+    location: '场景',
+    item: '道具',
+    mechanism: '机制',
+    ruleset: '规则层',
+};
+
 function appendTitle(host: HTMLElement, cursor: LineCursor, doc: FactDoc | ChapterDoc): void {
     const isFact = 'type' in doc;
     const title = isFact ? el('h2', '') : el('h2', '');
     title.dataset.line = String(cursor.take());
     title.append(document.createTextNode(isFact ? doc.name : doc.title === '' ? doc.chapter : doc.title));
     if (isFact) {
-        title.append(el('span', 'pill', doc.type));
+        title.append(el('span', 'pill', factTypeLabels[doc.type] ?? doc.type));
         if (doc.firstChapter !== '') {
             title.append(el('span', 'pill', `首现 ${doc.firstChapter}`));
         }

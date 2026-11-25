@@ -127,7 +127,10 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             if (looksLikePath(label)) {
                 heading.style.display = 'none';
             }
-            panelBox.append(heading);
+            // 世界观那一本（结构化档）自己带「名称＋种类」的抬头，这里不再叠一层组标题（信息重复）。
+            if (!row.name.endsWith('.json')) {
+                panelBox.append(heading);
+            }
             /* JSON 那一本（StoryGraph 契约形状的世界观）就地逐条铺开（每条自带改／删／加）。
              *  md 与 JSON 不共存（负责人 2026-11-25）：世界观这一栏服务端只列 JSON，
              *  其余两类（规则本体／规则索引／写作标准库）仍是 md，照旧列标题行。 */
