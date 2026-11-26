@@ -7,9 +7,10 @@
  *        （`@contracts` 的 `factTemplateDoc()`）·建书这一条链与 `scripts/init-project.mts` 共用一份·不再各抄一遍；
  *        进图准入只有 `已入文/`·模板在 `候选` 不被图读；平台侧读链（卡面渲染·按条改走 `POST /api/factdoc`）
  *        与项目侧（AI 复制去改）都认这一份。
- *  限制：路径从登记来（`handle.dataFileOf('prefs')`·§8.5 不写死）；已有件不覆盖。 */
+ *  限制：路径按当前书目录的约定名（偏好档与自述件都不在登记里——书侧件·负责人 2026-11-28 定）；已有件不覆盖。 */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import type { BooksFile } from '@contracts';
 import { factTemplateDoc } from '@contracts';
 import {
     atomicWriteLf,
@@ -19,6 +20,7 @@ import {
     nowStamp,
     renderJson,
 } from '@runtime';
+import { readRegistrySection } from '@server/features/book/registryFile';
 import type { ServerContext } from '@server/context';
 
 /** 五库三区（脚手架目录·与契约 `assetLibs`／`assetAreas` 同名单·脚本侧解析不了别名所以这里再写一次）。 */
@@ -34,14 +36,10 @@ const emptyPrefsFile: Record<string, unknown> = {
     sections: [],
 };
 
-/** 补齐这一本书的偏好档（登记里 `prefs` 那一行标了 `book`＝落当前书目录·只补缺的）·回了没回＝这次落了没有。 */
+/** 补齐这一本书的偏好档（负责人 2026-11-28 定：`章节创作偏好.json` 归书籍项目侧·平台不登记不持有——
+ *  按当前书目录的约定名补一份空的·只补缺的）·回了没回＝这次落了没有。 */
 export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: string): Promise<boolean> {
-    const entry = ctx.handle.entriesOf('prefs')[0];
-    if (entry === undefined) {
-        ctx.logger.warn('登记里没有偏好档那一行，跳过补齐', { kind: 'prefs' });
-        return false;
-    }
-    const abs = ctx.handle.absOfBook(`${bookDir}/${entry.dir}/${entry.file}`);
+    const abs = ctx.handle.absOfBook(`${bookDir}/章节创作偏好.json`);
     if (existsSync(abs)) {
         return false;
     }
@@ -62,11 +60,17 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
         return false;
     }
     const targetAbs = ctx.handle.absOfBook(`${bookDir}/${bookProjectFileName}`);
-    if (!ctx.store.exists('books')) {
-        ctx.logger.warn('书目登记件读不出，跳过补齐这本书的自述件', { dir: bookDir });
+    // 书目段现读现写（并入登记件后·句柄里的快照可能旧：建书那一笔刚写过）。
+    let books: BooksFile;
+    try {
+        books = (await readRegistrySection(ctx)).section;
+    } catch (error) {
+        ctx.logger.warn('登记件的书目段读不出，跳过补齐这本书的自述件', {
+            dir: bookDir,
+            err: error instanceof Error ? error.message : String(error),
+        });
         return false;
     }
-    const books = (await ctx.store.readKind('books')).value;
     // 书目里的 `dir` 存正斜杠形，句柄的 `bookDir()`（外部书）是 `path.resolve` 后的反斜杠形——同一本两侧都要认（Windows 不分大小写）。
     const want = path.resolve(bookDir).toLowerCase();
     const row = books.books.find((book) => {

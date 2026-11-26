@@ -138,6 +138,9 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
         methodByKey.set(row.key, row.method);
     }
     const registeredKinds = new Set<string>(project.dataFiles.map((entry) => entry.kind));
+    // 不要求登记行的种类（负责人 2026-11-28 定）：`books`＝书目段已并入登记件本体（写的就是这一份）·
+    // `prefs`＝偏好档归书籍项目侧（平台不登记不持有·按当前书目录约定名读写）。
+    const unregisteredWriteKinds = new Set<string>(['books', 'prefs']);
     for (const entry of project.dataFiles) {
         const api = entry.writeApi;
         if (api === undefined) {
@@ -156,7 +159,7 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
             continue;
         }
         for (const kind of row.writes) {
-            if (!registeredKinds.has(kind)) {
+            if (!registeredKinds.has(kind) && !unregisteredWriteKinds.has(kind)) {
                 counters.registryIssues += 1;
                 counters.badLines.push(`${row.key}：契约声明要写「${kind}」，但 平台登记.json 没登记这一类`);
             }

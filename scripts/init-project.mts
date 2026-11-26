@@ -118,28 +118,8 @@ const dataFileRows: readonly DataFileRow[] = [
         // 插件上报口（旧 `POST /api/sessions` 全量替清单）要到 P5 插件 TS 化时迁；页面这一侧只写绑定与批注改绑。
         note: '旧 REGISTRY 名＝note-session；页面写绑定＝POST /api/sessions/bind·批注改绑＝POST /api/note/bind（在批注件里）',
     },
-    {
-        kind: 'books',
-        dir: '可视化/数据',
-        file: '书目.json',
-        carrier: 'json',
-        role: '真源',
-        owner: '负责人（页面选书）',
-        writeApi: 'POST /api/book',
-        note: '页面建书（只页面同源·AI 会话不得代建）：在选定的父目录下建 `<书名>/`·落首章六件＋本书世界观＋书级锁点 `AGENTS.md`·并把 `cur` 指过去；创作模式与对标书籍随那一行落（每本书一份）',
-    },
-    {
-        kind: 'prefs',
-        dir: '.',
-        file: '章节创作偏好.json',
-        // 每本书一份（负责人 2026-11-27 定）：这一行按当前书目录解析。
-        book: true,
-        carrier: 'json',
-        role: '真源',
-        owner: '负责人（会话沉淀·页面上改）',
-        writeApi: 'POST /api/prefs',
-        note: '负责人的口味与判定·页面按块写（每块各锁各的·没动的块连字节都不改）；建书时缺了会补一份空的（只补缺的）',
-    },
+    // 书目行退役（负责人 2026-11-28 定：`书目.json` 与登记件功能定义重合·并入本件的 `cur`/`books` 段）；
+    // 偏好行退役（同日定：`章节创作偏好.json` 归书籍项目侧·平台不登记不持有·页面只渲染、数据按当前书目录读）。
     {
         kind: 'foreshadow',
         dir: '章节创作',
@@ -255,7 +235,7 @@ function renderProjectFile(rootAbs: string): string {
         id: name,
         name,
         dataFiles: dataFileRows.map((row) => {
-            const entry: Record<string, string> = {
+            const entry: Record<string, unknown> = {
                 kind: row.kind,
                 dir: row.dir,
                 file: row.file,
@@ -266,6 +246,9 @@ function renderProjectFile(rootAbs: string): string {
             if (row.scope !== undefined) {
                 entry.scope = row.scope;
             }
+            if (row.book === true) {
+                entry.book = true;
+            }
             if (row.writeApi !== undefined) {
                 entry.writeApi = row.writeApi;
             }
@@ -274,7 +257,9 @@ function renderProjectFile(rootAbs: string): string {
             }
             return entry;
         }),
-        books: '可视化/数据/书目.json',
+        // 书目段（负责人 2026-11-28 定：旧 `书目.json` 并入登记件）：新建时从空开始·`cur` 等建书那一笔指过去。
+        cur: '',
+        books: [],
         events: '可视化/事件',
         // 建书／新章的九步与落档八件事模板：当前书没有流程件时退到这一份（件不在盘上＝只摆九步）。
         flowTemplate: '可视化/流程模板.json',

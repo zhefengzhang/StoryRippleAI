@@ -11,6 +11,7 @@ import type { ChapterCreateResult, ChapterListSlice, ChapterRow } from '@contrac
 import { chapterCreateRequestSchema, isDataFileKind, toChapterName, type DataFileKind } from '@contracts';
 import { atomicWriteLf, nowStamp, planChapterCreate, renderJson } from '@runtime';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
+import { readRegistrySection } from '@server/features/book/registryFile';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
@@ -51,8 +52,9 @@ export async function createChapter(ctx: ServerContext, body: Record<string, unk
             `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
         );
     }
-    const booksRaw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
-    const curBook = booksRaw === null ? undefined : booksRaw.value.books.find((row) => row.id === booksRaw.value.cur);
+    // 书目段住在登记件里（旧 `书目.json` 已并入·负责人 2026-11-28 定）：现读现写拿当前书那一行。
+    const section = (await readRegistrySection(ctx)).section;
+    const curBook = section.books.find((row) => row.id === section.cur);
     if (curBook === undefined) {
         // 没有当前书＝章没有家（句柄还指在项目根）：先建书·章要落在书的目录里。
         throw new ClientRequestError(400, '先建一本书再开新章——这一本的书名与目录还没定，章没有落脚处');

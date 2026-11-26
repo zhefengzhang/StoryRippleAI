@@ -28,7 +28,9 @@ export function isSliceKey(raw: unknown): raw is SliceKey {
     return typeof raw === 'string' && (sliceKeys as readonly string[]).includes(raw);
 }
 
-/** 数据件种类＝`平台登记.json` 登记表里 `dataFiles[].kind` 的名单（§8.5）。 */
+/** 数据件种类＝登记表里 `dataFiles[].kind` 的名单（§8.5）。
+ *  `books`/`prefs` 两个种类不再有登记行（负责人 2026-11-28 定）：书目段已并入 `平台登记.json` 本体（`cur`/`books`），
+ *  偏好档归书籍项目侧（按当前书目录约定名读写）——种类留着是给写回口、切片映射与闸门豁免认的逻辑名。 */
 export const dataFileKinds = [
     'skeleton',
     'design',

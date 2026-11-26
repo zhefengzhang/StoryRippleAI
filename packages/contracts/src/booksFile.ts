@@ -1,9 +1,22 @@
-/** 书目索引（`可视化/数据/书目.json`）＝多书期的书与当前书指针。
+/** 书目段（`cur`＋每一本）＝多书期的书与当前书指针。
+ *  落点（负责人 2026-11-28 定）：**并入 `平台登记.json`**（旧件 `可视化/数据/书目.json` 退役归档）——它和登记件都是
+ *  「平台上有哪些书、各在哪、在写哪一本」的平台侧项目记录，两份定义重合，合成一份；`书目.json` 这个名字不再指一份独立件。
  *  使用时机：书库面列书、切书（`POST /api/book`·只页面同源）；句柄按 `cur` 那一本的 `dir` 解析各书章级数据件（P6）。
  *  限制：单书期一条（id＝main·dir＝`.`）；`meta` 字段原样保留；
- *        创作模式与对标书籍每本书一份（负责人 2026-11-26 改口径：不落 `项目.json`·随书目那一行走）。 */
+ *        创作模式与对标书籍每本书一份（负责人 2026-11-26 改口径：不落登记件顶层·随书目那一行走）。
+ *  创作模式与对标书的 schema 定在这一份里（`project.ts` 反过来从这里拿行形状·不成环）。 */
 import { z } from 'zod';
-import { benchmarkBookSchema, creationModeSchema } from './project';
+
+/** 创作模式＝这本书是原创还是二创（对标既有作品再创作）·建书卡片上选（负责人 2026-11-26 定：每本书一份·落书目那一行）。 */
+export const creationModeSchema = z.enum(['original', 'derivative']);
+export type CreationMode = z.infer<typeof creationModeSchema>;
+
+/** 一条对标书籍＝书名＋本机那份书档的路径（用系统文件窗选来·不让人手打）。 */
+export const benchmarkBookSchema = z.object({
+    title: z.string().min(1),
+    path: z.string().default(''),
+});
+export type BenchmarkBook = z.infer<typeof benchmarkBookSchema>;
 
 export const bookMetaSchema = z.looseObject({});
 

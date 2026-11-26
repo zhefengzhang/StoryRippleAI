@@ -8,23 +8,13 @@
  *            `runtime/data` 按 `dataFiles[]` 选读器（双载体按分区各一行），写回白名单按同一张表放行。
  *  限制：`root` 不写进登记件（根由 `--project` 给·写了就是第二真相）；缺这一件＝启动报错并给生成命令，不套内置默认。 */
 import { z } from 'zod';
+import { benchmarkBookSchema, bookRowSchema, creationModeSchema } from './booksFile';
 import { dataFileKinds } from './slices';
 
 export const projectSchemaVersion = 1;
 
 export const dataFileCarrierSchema = z.enum(['json', 'md']);
 export type DataFileCarrier = z.infer<typeof dataFileCarrierSchema>;
-
-/** 创作模式＝这本书是原创还是二创（对标既有作品再创作）·建书卡片上选（负责人 2026-11-26 定：每本书一份·落书目那一行）。 */
-export const creationModeSchema = z.enum(['original', 'derivative']);
-export type CreationMode = z.infer<typeof creationModeSchema>;
-
-/** 一条对标书籍＝书名＋本机那份书档的路径（用系统文件窗选来·不让人手打）。 */
-export const benchmarkBookSchema = z.object({
-    title: z.string().min(1),
-    path: z.string().default(''),
-});
-export type BenchmarkBook = z.infer<typeof benchmarkBookSchema>;
 
 /** `file` 里的 `{chapter}` 是章号占位（`{chapter}正文.json`）·不带占位的就是实文件名。 */
 export const dataFileEntrySchema = z.object({
@@ -60,7 +50,11 @@ export const projectFileSchema = z.object({
     id: z.string().min(1),
     name: z.string().min(1),
     dataFiles: z.array(dataFileEntrySchema).min(1),
-    books: z.string().default('可视化/数据/书目.json'),
+    /** 书目段（负责人 2026-11-28 定：`书目.json` 与登记件功能定义重合·并入这一份·旧件退役归档）：
+     *  `cur`＝在写哪一本·`books`＝每一本（形状同旧书目件·`booksFileSchema`）。
+     *  旧件迁移：启动见 `books` 还是字符串（旧指针）＝读那一份量进来、改写本件、旧件归档（`runtime/infra/projectHandle.ts`）。 */
+    cur: z.string().default(''),
+    books: z.array(bookRowSchema).default([]),
     /** 事件与写回留痕目录（本地诊断件·不进版本库）。 */
     events: z.string().default('可视化/事件'),
     /** 流程模板件＝建书／新章九步与事务的兵底来源（当前书没有流程件时按这一份种）。
@@ -96,14 +90,13 @@ export const bookProjectFileSchema = z.object({
 });
 export type BookProjectFile = z.infer<typeof bookProjectFileSchema>;
 
-/** 切片 `project`＝项目身份＋登记摘要（页面顶栏与自检面读）。 */
+/** 切片 `project`＝项目身份＋登记摘要（页面顶栏与自检面读）。书目不再在这一片里指路（已并入登记件本体·书库面读 `books` 切片）。 */
 export const projectSliceSchema = z.object({
     id: z.string(),
     name: z.string(),
     root: z.string(),
     schemaVersion: z.number().int(),
     dataFiles: z.array(dataFileEntrySchema),
-    books: z.string(),
     events: z.string(),
     flowTemplate: z.string(),
     backup: z.string(),

@@ -110,9 +110,6 @@
         "additionalProperties": false
       }
     },
-    "books": {
-      "type": "string"
-    },
     "events": {
       "type": "string"
     },
@@ -132,7 +129,6 @@
     "root",
     "schemaVersion",
     "dataFiles",
-    "books",
     "events",
     "flowTemplate",
     "backup",

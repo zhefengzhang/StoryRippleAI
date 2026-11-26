@@ -117,7 +117,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
 /** 数据件种类 → 读器：登记里 `carrier: json` 的那几类在这里对上自己的 schema；
  *  没进来的种类（资产库里仍是 md 载体的那部分／文库四类里还没转 JSON 的那几份）走 md 载体＝只读文本，不校形状。
  *  `asset` 与文库四类（`worldview`／`rules`／`ruleIndex`／`standard`）都是双载体那几格：
- *  `项目.json` 里既有 md 行（读链照旧认它）也有 json 行（已转成 JSON 的那几份过 `assetDocSchema`／`libraryDocSchema`）。
+ *  `平台登记.json` 里既有 md 行（读链照旧认它）也有 json 行（已转成 JSON 的那几份过 `assetDocSchema`／`libraryDocSchema`）。
  *  `asset` 认两样形状：旧五库形状（`assetDocSchema`）与新写的 v2 事实档（`factDocSchema`·`docType:'fact'`）——
  *  五库的 json 逐步都转成后者（建书落的模板件就是 v2 形状·按条改走 `POST /api/factdoc`）。 */
 export const dataFileSchemas = {

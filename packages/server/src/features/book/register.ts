@@ -6,7 +6,7 @@
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
  *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
- *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `平台登记.json` 的 `flowTemplate` 模板件）；书目登记件写前先备份；
+ *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `平台登记.json` 的 `flowTemplate` 模板件）；书目段住在登记件里（旧 `书目.json` 并入·2026-11-28）·写登记前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,6 @@ import {
     atomicWriteLf,
     bookRows,
     countDesignChapters,
-    defaultJsonStyle,
     digest,
     nowStamp,
     pickFolderDialog,
@@ -27,6 +26,7 @@ import {
 import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
+import { readRegistrySection, writeRegistrySection } from '@server/features/book/registryFile';
 import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
 import {
     ensureAssetScaffold,
@@ -37,36 +37,25 @@ import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 
-/** 这份登记件的现值指纹（写回锁·判 2）：缺件时按空壳算，与写侧同一把尺。 */
-async function booksRevOf(ctx: ServerContext): Promise<string> {
-    if (!ctx.store.exists('books')) {
-        return digest({ cur: 'main', books: [] });
-    }
-    return digest((await ctx.store.readKindRaw('books')).value);
-}
-
-/** 书目切片：登记里的每一本＋当前书指针＋每本章数（扫盘现算）。 */
+/** 书目切片：登记里的每一本＋当前书指针＋每本章数（扫盘现算）。写回锁（判 2）＝书目段现值指纹·与 `rev` 同一把尺。 */
 export async function booksSlice(ctx: ServerContext): Promise<BooksSlice> {
-    const file = await ctx.store.readKind('books');
+    const read = await readRegistrySection(ctx);
     return {
-        cur: file.value.cur,
-        file: file.relPath,
-        rows: bookRows(ctx.handle, file.value),
-        rev: await booksRevOf(ctx),
+        cur: read.section.cur,
+        file: read.relPath,
+        rows: bookRows(ctx.handle, read.section),
+        rev: digest(read.section),
     };
 }
 
 /** 切书（P6）：`cur` 指过去（锁＝这份登记件的现值指纹·写前备份），句柄换到那一本的目录，扫盘监听重挂。
- *  只有章级行（登记里带 `{chapter}` 的那几行）跟着换·世界观／规则库／标准库／资产／偏好这类项目级的不动（旧基线就这个布局）。 */
+ *  只有章级行（登记里带 `{chapter}` 的那几行）跟着换·世界观／资产／偏好这类书侧件按当前书目录读·规则库／标准库这类平台账不动（旧基线就这个布局）。 */
 async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promise<BookWriteResult> {
     if (request.id === '') {
         throw new ClientRequestError(400, '切书要带书 id');
     }
-    if (!ctx.store.exists('books')) {
-        throw new ClientRequestError(404, '书目登记件读不出（可视化/数据/书目.json）');
-    }
-    const raw = await ctx.store.readKindRaw('books');
-    const current = raw.value;
+    const read = await readRegistrySection(ctx);
+    const current = read.section;
     const forced = guardRev('这份书目登记', request.rev, digest(current), request.force);
     const hit = current.books.find((book) => book.id === request.id);
     if (hit === undefined) {
@@ -84,11 +73,8 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
     let attempts = 0;
     let backupRel = '';
     if (current.cur !== hit.id) {
-        // 在件里原物上换那一个键（不套契约默认值·不重排键序·§8.12）。
-        const written = await atomicWriteLf(raw.absPath, renderJson({ ...current, cur: hit.id }, raw.style), {
-            backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-            relForBackup: raw.relPath,
-        });
+        // 在登记件件里原物上只换 `cur`（不套契约默认值·不重排键序·§8.12）。
+        const written = await writeRegistrySection(ctx, read, { ...current, cur: hit.id });
         attempts = written.attempts;
         backupRel = written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs);
     }
@@ -104,7 +90,7 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
         route: 'POST /api/book',
         ok: true,
         status: 200,
-        relPath: raw.relPath,
+        relPath: read.relPath,
         inputs: {
             op: 'switch',
             id: hit.id,
@@ -140,12 +126,9 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
     if (request.id === '') {
         throw new ClientRequestError(400, '删书要带书 id');
     }
-    if (!ctx.store.exists('books')) {
-        throw new ClientRequestError(404, '书目登记件读不出（可视化/数据/书目.json）');
-    }
-    const raw = await ctx.store.readKindRaw('books');
-    const forced = guardRev('这份书目登记', request.rev, digest(raw.value), request.force);
-    const plan = planBookDelete({ current: raw.value, id: request.id });
+    const read = await readRegistrySection(ctx);
+    const forced = guardRev('这份书目登记', request.rev, digest(read.section), request.force);
+    const plan = planBookDelete({ current: read.section, id: request.id });
     if (plan.error !== '') {
         throw new ClientRequestError(plan.error.startsWith('书目登记里没有这本书') ? 404 : 400, plan.error);
     }
@@ -164,15 +147,12 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
         const movedDir = plan.next.books.find((book) => book.id === plan.curMovedTo)?.dir ?? '.';
         await ensureBookProjectFile(ctx, movedDir);
         ctx.handle.openBook(movedDir);
-    } else if (raw.value.cur === request.id) {
+    } else if (read.section.cur === request.id) {
         // 删的是当前书且书目已空（`cur` 回空串）：句柄回项目根·监听按登记重挂（不然还指着刚归档掉的那本目录）。
         ctx.handle.openBook('.');
     }
     ctx.watcher.start();
-    const written = await atomicWriteLf(raw.absPath, renderJson(plan.next, raw.style), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: raw.relPath,
-    });
+    const written = await writeRegistrySection(ctx, read, plan.next);
     ctx.logger.info('已删书（整本目录已归档）', {
         id: request.id,
         title: plan.title,
@@ -186,7 +166,7 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
         route: 'POST /api/book',
         ok: true,
         status: 200,
-        relPath: raw.relPath,
+        relPath: read.relPath,
         inputs: {
             op: 'delete',
             id: request.id,
@@ -234,8 +214,8 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         throw new ClientRequestError(400, '建书要先选一个目录——这本书要有个存放处（点「选择…」挑一个文件夹）');
     }
     const at = nowStamp();
-    const raw = ctx.store.exists('books') ? await ctx.store.readKindRaw('books') : null;
-    const current: BooksFile = raw === null ? { cur: 'main', books: [] } : raw.value;
+    const read = await readRegistrySection(ctx);
+    const current: BooksFile = read.section;
     // 判 2：建书是往登记里追加·锁＝这份登记件的现值指纹（`GET /api/books` 切片上的 `rev`）。
     const forcedBook = guardRev('这份书目登记', request.rev, digest(current), request.force);
     const flowTpl = await flowTemplateOf(ctx);
@@ -282,12 +262,8 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     // 书级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
     await ensureBookPrefsTemplate(ctx, plan.dir);
     await ensureAssetScaffold(ctx, plan.dir);
-    const regAbs = ctx.handle.dataFileOf('books');
-    const regRel = ctx.handle.relOf(regAbs);
-    const written = await atomicWriteLf(regAbs, renderJson(plan.next, raw === null ? defaultJsonStyle : raw.style), {
-        backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
-        relForBackup: regRel,
-    });
+    const regRel = read.relPath;
+    const written = await writeRegistrySection(ctx, read, plan.next);
     // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋换读这一本的 `项目.json`＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
     // 章级件却还按上一本的目录解析（台面只能报「取不到这一章的流程件」）。
     // 书级自述件（负责人 2026-11-28 定：每本书一份·只摆创作侧要读的）：书目写完才能按那一行合成·补在换读之前（建书就带，不用等启动补）。

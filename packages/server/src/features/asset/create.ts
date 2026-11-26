@@ -87,8 +87,8 @@ export async function createAssetCard(ctx: ServerContext, request: AssetCreateRe
     const name = checkName(request.name);
     const cur = ctx.handle.bookDir();
     if (cur === '' || cur === '.') {
-        const registered = ctx.handle.file.books;
-        const known = registered !== '' && existsSync(ctx.handle.absOf(registered));
+        // 书目段住在登记件里（旧 `书目.json` 已并入·负责人 2026-11-28 定）：这里只问「登记里有没有书」。
+        const known = ctx.handle.file.books.length > 0;
         if (!known) {
             throw new ClientRequestError(400, '先建一本书——资产卡要知道它是哪本书的');
         }
