@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "book": {
+      "default": true,
+      "type": "boolean"
+    },
+    "meta": {
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
+    },
+    "creationMode": {
+      "default": "original",
+      "type": "string",
+      "enum": [
+        "original",
+        "derivative"
+      ]
+    },
+    "benchmarks": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "book",
+    "meta",
+    "creationMode",
+    "benchmarks",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}

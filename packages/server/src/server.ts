@@ -180,8 +180,8 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
     // 补在挂监听之前（登记目录不在位就不挂监听）。
     await ensureBookPrefsTemplate(ctx, ctx.handle.bookDir());
     await ensureAssetScaffold(ctx, ctx.handle.bookDir());
-    // 书级登记件同这一批（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）：
-    // 旧书（如建书时还没有这一族的）启动补一次，补好就把句柄换读到那一本的件（登记索引认现值·自动重编）。
+    // 书级自述件同这一批（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份认身份）：
+    // 旧书（如建书时还没有这一族的）启动补一次，补好就把句柄换读到那一本的件（登记索引仍按宿主那份·不动）。
     if (await ensureBookProjectFile(ctx, ctx.handle.bookDir())) {
         ctx.handle.openBook(ctx.handle.bookDir());
     }

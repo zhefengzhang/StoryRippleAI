@@ -23,7 +23,7 @@ import { libraryDocSchema } from './libraryJson';
 import { chapterNotesFileSchema, noteRowViewSchema, notesSliceSchema } from './notes';
 import type { DataFileKind } from './slices';
 import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
-import { projectFileSchema, projectSliceSchema } from './project';
+import { projectFileSchema, projectSliceSchema, bookProjectFileSchema } from './project';
 import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './prose';
 import {
     chapterReviewFileSchema,
@@ -50,6 +50,7 @@ export interface SchemaCatalogRow {
 
 export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '项目', schema: projectFileSchema },
+    { group: '数据件', name: '书级自述', schema: bookProjectFileSchema },
     { group: '数据件', name: '第N章骨架', schema: chapterSkeletonFileSchema },
     { group: '数据件', name: '第N章剧情', schema: chapterDesignFileSchema },
     { group: '数据件', name: '第N章正文', schema: chapterProseFileSchema },

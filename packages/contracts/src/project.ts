@@ -1,7 +1,7 @@
 /** 项目登记件（`<小说项目根>/项目.json`）＝本项目对平台的自述：身份＋数据件登记（§8.5）。
- *  书级口径（负责人 2026-11-28 定）：每本书另带一份自己的 `项目.json`（`<书目录>/项目.json`·`book: true`）＝
- *  这一本书的自述（身份＋项目描述信息＋数据件登记）；平台按 `书目.json` 的 `cur` 只读目标书籍那一份，
- *  根上那一份是宿主登记＋主书（`dir: '.'`）那一本的。
+ *  书级口径（负责人 2026-11-28 定）：每本书另带一份自己的 `项目.json`（`<书目录>/项目.json`）＝
+ *  这一本书的自述（身份＋项目描述信息·`bookProjectFileSchema`）；平台按 `书目.json` 的 `cur` 只读目标书籍那一份认身份，
+ *  数据件登记仍在根上这一份（平台侧管理·不进书目录·§8.5）；根上那一份是宿主登记＋主书（`dir: '.'`）那一本的。
  *  使用时机：`--project <小说项目根>` → `infra/openProject()` 读这一件并过本文件的 schema → 产出只读句柄；
  *            `runtime/data` 按 `dataFiles[]` 选读器（双载体按分区各一行），写回白名单按同一张表放行。
  *  限制：`root` 不写进登记件（根由 `--project` 给·写了就是第二真相）；缺这一件＝启动报错并给生成命令，不套内置默认。 */
@@ -66,22 +66,33 @@ export const projectFileSchema = z.object({
     flowTemplate: z.string().default('可视化/流程模板.json'),
     /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
     backup: z.string().default('tmp/备份'),
-    /** 书级登记件＝这一份是**某一本书自己**的自述（落在 `<书目录>/项目.json`·负责人 2026-11-28 定：
-     *  每本书一份·平台按 `书目.json` 的 `cur` 只读目标书籍这一份）。
-     *  行内 `book`／`{chapter}` 的解析尺不变：书级行按那一本的目录·不带标记的平台级账按宿主根。
-     *  加字段不升版：根上那份旧件一字不用改（默认 `false`＝宿主／主书登记·今天语义）。 */
-    book: z.boolean().default(false),
-    /** 这一本的项目描述信息（笔名／简介／频道／分类／标签／一句话卖点／lead／封面）＝建书卡片上填的·随书目那一行同源。
-     *  原样保留不解释（与 `bookRowSchema.meta` 同一把尺）。 */
-    meta: z.looseObject({}).default({}),
-    /** 这一本的创作模式（原创／二创）·与书目那一行同源。 */
-    creationMode: creationModeSchema.default('original'),
-    /** 这一本的对标书籍·与书目那一行同源。 */
-    benchmarks: z.array(benchmarkBookSchema).default([]),
-    /** 这一本建起来的时刻（本地分钟精度·与书目那一笔的 `at` 同格式）。 */
-    createdAt: z.string().default(''),
 });
 export type ProjectFile = z.infer<typeof projectFileSchema>;
+
+/** 书级登记件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台按书目 `cur` 只读目标书籍那一份）。
+ *  这一份＝**这一本书对创作侧的自述**：身份＋项目描述信息（建书卡片上填的那一份·原样）。
+ *  口径（负责人 2026-11-28 补定）：平台侧的管理字段不进这一份——数据件登记行（`kind`／`writeApi`／
+ *  载体与归属·`一X一档.json` 这类人读名）、书目／会话请求／会话分区这类跨书账、事件／备份／流程模板指针
+ *  都归平台（宿主根的 `项目.json`）；书目录里只摆创作侧要读的东西。
+ *  与根上那份是**两份不同的件**（两个 schema·不共形状）：根那份是登记（平台读），这一份是自述（创作侧读·平台认身份）。 */
+export const bookProjectFileSchema = z.object({
+    schemaVersion: z.number().int().positive(),
+    /** 这一本的书目 id（`b-…`）＝三处同一把尺：书目那一行、书目录名、这一份。 */
+    id: z.string().min(1),
+    /** 书名。 */
+    name: z.string().min(1),
+    /** 书级件的标记（与宿主登记件认亲用·不载信息）。 */
+    book: z.boolean().default(true),
+    /** 项目描述信息（笔名／一句话卖点／简介／频道／分类／标签／lead／封面配色）＝建书卡片上填的·原样保留不解释。 */
+    meta: z.looseObject({}).default({}),
+    /** 创作模式（原创／二创）。 */
+    creationMode: creationModeSchema.default('original'),
+    /** 对标书籍（书名＋本机那份书档）。 */
+    benchmarks: z.array(benchmarkBookSchema).default([]),
+    /** 建起来的时刻（本地分钟精度·与书目那一笔的 `at` 同格式）。 */
+    createdAt: z.string().default(''),
+});
+export type BookProjectFile = z.infer<typeof bookProjectFileSchema>;
 
 /** 切片 `project`＝项目身份＋登记摘要（页面顶栏与自检面读）。 */
 export const projectSliceSchema = z.object({

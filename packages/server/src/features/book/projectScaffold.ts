@@ -8,10 +8,17 @@
  *        进图准入只有 `已入文/`·模板在 `候选` 不被图读；平台侧读链（卡面渲染·按条改走 `POST /api/factdoc`）
  *        与项目侧（AI 复制去改）都认这一份。
  *  限制：路径从登记来（`handle.dataFileOf('prefs')`·§8.5 不写死）；已有件不覆盖。 */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { factTemplateDoc } from '@contracts';
-import { atomicWriteLf, buildBookProjectFile, nowStamp, projectFileName, renderJson } from '@runtime';
+import {
+    atomicWriteLf,
+    bookProjectPlatformKeys,
+    buildBookProjectFile,
+    nowStamp,
+    projectFileName,
+    renderJson,
+} from '@runtime';
 import type { ServerContext } from '@server/context';
 
 /** 五库三区（脚手架目录·与契约 `assetLibs`／`assetAreas` 同名单·脚本侧解析不了别名所以这里再写一次）。 */
@@ -44,20 +51,19 @@ export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: strin
     return true;
 }
 
-/** 补齐这一本书的书级登记件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）。
- *  缺时从宿主登记件（`handle.hostFile`）克隆数据件行、身份与项目描述信息从书目那一行合成；已有＝不动。
- *  主书（`dir` 是 `.`／空串）不补：根上那一份就是它的登记件（往根上写会盖掉宿主那份·那是事故）。
- *  使用时机：建书（书目写完、句柄换读之前）、切书、删书回退、启动给当前书补——四处同一把尺（只补缺的）。 */
+/** 补齐这一本书的书级自述件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）。
+ *  缺时从书目那一行合成（只摆创作侧要读的：身份＋项目描述＋建书时刻）；已有＝不动。
+ *  迁移（负责人 2026-11-28 补定：平台侧管理字段不进书目录）：旧写法落的那一份里还克隆着登记行
+ *  （`dataFiles`／`books`／`events`／`flowTemplate`／`backup`）＝瘦身重写（身份与描述照它自己那份留）。
+ *  主书（`dir` 是 `.`／空串）不补：根上那一份就是它的登记（往根上写会盖掉宿主那份·那是事故）。
+ *  使用时机：建书（书目写完、句柄换读之前）、切书、删书回退、启动给当前书补——四处同一把尺。 */
 export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string): Promise<boolean> {
     if (bookDir === '' || bookDir === '.') {
         return false;
     }
     const targetAbs = ctx.handle.absOfBook(`${bookDir}/${projectFileName}`);
-    if (existsSync(targetAbs)) {
-        return false;
-    }
     if (!ctx.store.exists('books')) {
-        ctx.logger.warn('书目登记件读不出，跳过补齐这本书的登记件', { dir: bookDir });
+        ctx.logger.warn('书目登记件读不出，跳过补齐这本书的自述件', { dir: bookDir });
         return false;
     }
     const books = (await ctx.store.readKind('books')).value;
@@ -71,12 +77,37 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
         }
     });
     if (row === undefined) {
-        ctx.logger.warn('书目登记里没有这一本，跳过补齐它的登记件', { dir: bookDir });
+        ctx.logger.warn('书目登记里没有这一本，跳过补齐它的自述件', { dir: bookDir });
         return false;
     }
-    const value = buildBookProjectFile(ctx.handle.hostFile, row, nowStamp());
+    if (existsSync(targetAbs)) {
+        let raw: Record<string, unknown> | null = null;
+        try {
+            raw = JSON.parse(readFileSync(targetAbs, 'utf8')) as Record<string, unknown>;
+        } catch {
+            // 读不出／不是对象：不合契约的件在 `openBook` 那一头会显性报错，这一处不替它猜。
+            return false;
+        }
+        if (!bookProjectPlatformKeys.some((key) => key in raw)) {
+            return false;
+        }
+        // 旧写法那一份：平台侧键全剔，身份与描述照它自己那份留（没落的才从书目那一行补）。
+        const at = typeof raw.createdAt === 'string' && raw.createdAt !== '' ? raw.createdAt : nowStamp();
+        const slim = buildBookProjectFile(row, at);
+        for (const key of ['id', 'name', 'meta', 'creationMode', 'benchmarks']) {
+            if (key in raw) {
+                slim[key] = raw[key];
+            }
+        }
+        await atomicWriteLf(targetAbs, renderJson(slim, { indent: 2, trailingNewline: true, eol: '\n' }));
+        ctx.logger.info('这本书的自述件瘦了身（平台侧管理字段已删·登记只住宿主根的 项目.json）', {
+            path: ctx.handle.relOf(targetAbs),
+        });
+        return true;
+    }
+    const value = buildBookProjectFile(row, nowStamp());
     await atomicWriteLf(targetAbs, renderJson(value, { indent: 2, trailingNewline: true, eol: '\n' }));
-    ctx.logger.info('补齐了这本书的书级登记件（只补缺的）', { path: ctx.handle.relOf(targetAbs) });
+    ctx.logger.info('补齐了这本书的书级自述件（只补缺的）', { path: ctx.handle.relOf(targetAbs) });
     return true;
 }
 

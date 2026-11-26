@@ -125,50 +125,6 @@
     "backup": {
       "default": "tmp/备份",
       "type": "string"
-    },
-    "book": {
-      "default": false,
-      "type": "boolean"
-    },
-    "meta": {
-      "default": {},
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {}
-    },
-    "creationMode": {
-      "default": "original",
-      "type": "string",
-      "enum": [
-        "original",
-        "derivative"
-      ]
-    },
-    "benchmarks": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "path": {
-            "default": "",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "path"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "createdAt": {
-      "default": "",
-      "type": "string"
     }
   },
   "required": [
@@ -179,12 +135,7 @@
     "books",
     "events",
     "flowTemplate",
-    "backup",
-    "book",
-    "meta",
-    "creationMode",
-    "benchmarks",
-    "createdAt"
+    "backup"
   ],
   "additionalProperties": false
 }

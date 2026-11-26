@@ -4,7 +4,7 @@
  *  多书（P6）：目录不预先钉死，每次按当前书现算（`handle.dataDirAbs`）；切书后只要重挂监听（`watcher.stop(); start()`）。 */
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { isChapterName, type ChapterName, type DataFileEntry, type DataFileKind, type ProjectFile } from '@contracts';
+import { isChapterName, type ChapterName, type DataFileEntry, type DataFileKind } from '@contracts';
 import type { ProjectHandle } from '@runtime/infra';
 
 /** 登记索引：路径 ↔ kind 双向可查，写回白名单与 watcher 都读它。 */
@@ -69,30 +69,20 @@ function matchesCarrier(base: string, carrier: string): boolean {
 }
 
 /** 由项目句柄的登记生成索引（登记为空＝空索引·不猜路径）。
- *  编译结果按登记件现值缓存：切书换读那一本的 `项目.json`（`handle.openBook`）才重编一次，
- *  只指目录不换件（同形登记）＝照旧用缓存；目录仍每次现算（`handle.dataDirAbs`）。 */
+ *  数据件登记只住在宿主根那一份（平台侧管理·书级 `项目.json` 只是自述），所以编译结果一份到底；
+ *  目录仍每次现算（`handle.dataDirAbs`）·切书只重挂监听。 */
 export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
-    let sourceFile: ProjectFile | null = null;
-    let compiled: CompiledEntry[] = [];
-    const current = (): CompiledEntry[] => {
-        if (sourceFile !== handle.file) {
-            sourceFile = handle.file;
-            compiled = sourceFile.dataFiles.map((entry) => compile(entry));
-        }
-        return compiled;
-    };
+    const compiled: CompiledEntry[] = handle.file.dataFiles.map((entry) => compile(entry));
     /** 这一行落在哪个目录（按当前书现算）：切书之后登记索引不用重建·监听重挂就行。 */
     const dirOf = (item: CompiledEntry): string => handle.dataDirAbs(item.entry);
 
     return {
-        get entries(): readonly DataFileEntry[] {
-            return handle.file.dataFiles;
-        },
+        entries: handle.file.dataFiles,
         kindOf: (absPath: string): DataFileKind | null => {
             const abs = path.resolve(absPath);
             const base = path.basename(abs);
             const parent = path.dirname(abs);
-            for (const item of current()) {
+            for (const item of compiled) {
                 if (parent !== dirOf(item)) {
                     continue;
                 }
@@ -101,7 +91,7 @@ export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
                 }
             }
             // 具名写法没命中再看 `tree`：登记说子树时，这一棵里的同载体档都算这一类（资产库 1,636 份就在三层下）。
-            for (const item of current()) {
+            for (const item of compiled) {
                 const itemDir = dirOf(item);
                 if (item.scope !== 'tree' || !insideDir(abs, itemDir) || !matchesCarrier(base, item.entry.carrier)) {
                     continue;
@@ -112,7 +102,7 @@ export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
         },
         watchedDirs: (): readonly WatchedDir[] => {
             const out: WatchedDir[] = [];
-            for (const item of current()) {
+            for (const item of compiled) {
                 const dirAbs = dirOf(item);
                 const found = out.find((dir) => dir.dirAbs === dirAbs);
                 if (found === undefined) {
@@ -127,7 +117,7 @@ export function buildDataRegistry(handle: ProjectHandle): DataRegistry {
             const found: ChapterName[] = [];
             // 去重用 Set（D-26）：「查在不在」不能拿数组扫·章数×六种件×目录项会退成 O(n²)。
             const seen = new Set<string>();
-            for (const item of current()) {
+            for (const item of compiled) {
                 const dirAbs = dirOf(item);
                 if (item.entry.kind !== kind || item.pattern === null || !existsSync(dirAbs)) {
                     continue;
