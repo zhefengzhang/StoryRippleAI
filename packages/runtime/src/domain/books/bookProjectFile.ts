@@ -7,8 +7,9 @@
  *        书目／会话请求／会话分区这类跨书账、事件／备份／流程模板指针都住在宿主根的 `平台登记.json` 里（平台侧）。
  *  限制：纯函数不碰盘（落盘由调用侧走 `atomicWriteLf`）；`root`／宿主根不写进件里（§8.5·句柄本来就同时握着两头）。 */
 import type { BookRow } from '@contracts';
+import { normalizeCreationMode } from '@contracts';
 
-/** 合成这一本书的自述件（`createdAt`＝建书那一刻·与书目那一笔的 `at` 同格式）。 */
+/** 合成这一本书的自述件（`createdAt`＝建书那一刻·与书目那一笔的 `at` 同格式；创作模式按中文落·负责人 2026-11-28 定）。 */
 export function buildBookProjectFile(row: BookRow, at: string): Record<string, unknown> {
     return {
         schemaVersion: 1,
@@ -16,7 +17,7 @@ export function buildBookProjectFile(row: BookRow, at: string): Record<string, u
         name: row.title,
         book: true,
         meta: structuredClone(row.meta ?? {}),
-        creationMode: row.creationMode,
+        creationMode: normalizeCreationMode(row.creationMode),
         benchmarks: structuredClone(row.benchmarks ?? []),
         createdAt: at,
     };

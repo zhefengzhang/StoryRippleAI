@@ -1,16 +1,20 @@
-/** 建书卡片上多出来的两行＝**创作模式**（原创／二创）与**对标书籍**（书名＋本机那份书档）。
+/** 建书卡片上多出来的两行＝**创作模式**（原创／二创／穿越／重生·中文值·负责人 2026-11-28 定：新增穿越与重生·值直接存中文）与**对标书籍**（书名＋本机那份书档）。
  *  使用时机：`common/newBookCard.ts` 把这两行拼进右栏；建书那笔把选中的值带给服务端，
  *            服务端随书目里新建的那一行落 `creationMode`／`benchmarks`（负责人 2026-11-26 定：每本书一份）。
  *  口径：路径不让人手打——点「选文件…」走 `POST /api/book` 的 `op:'pick'`（带 `pickKind: 'file'`·
  *        窗口在服务端弹·页面没有系统权限）；选了文件就把档名（去后缀）填进对标书名（可以改），路径留着；
  *        取消＝当没选（不是失败）。
- *  限制：选了「二创」却没给对标书籍＝这里拦一句（不让立出一条没有对标对象的二创）；
+ *  限制：选了「二创」却没给对标书籍＝这里拦一句（穿越／重生不强制对标）；
  *        这一行只显示与回填，不判路径在不在盘上（服务端那条建书链判）。 */
 import { el } from '@ui/common/cells';
 import { requestApi } from '@ui/common/requestApi';
+import type { CreationMode } from '@contracts';
+
+/** 卡片上摆的四档（中文值·与契约 `creationModeSchema` 同名单）。 */
+const modeOptions: readonly CreationMode[] = ['原创', '二创', '穿越', '重生'];
 
 export interface BookFacts {
-    creationMode: 'original' | 'derivative';
+    creationMode: CreationMode;
     benchmarks: { title: string; path: string }[];
 }
 
@@ -34,7 +38,7 @@ function baseOf(picked: string): string {
 export function createBookFactsRow(deps: {
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
 }): BookFactsRow {
-    let mode: 'original' | 'derivative' = 'original';
+    let mode: CreationMode = '原创';
     let pickedPath = '';
 
     const modeRow = el('div', 'nbk-f');
@@ -68,15 +72,16 @@ export function createBookFactsRow(deps: {
 
     function paintMode(): void {
         // 必填标记与提示文字跟着创作模式走（负责人 2026-11-26 报：选二创时这一格没变成必填、屏上也没说出来）。
-        bookReq.hidden = mode !== 'derivative';
-        input.placeholder = mode === 'derivative' ? '二创必填：对标的那本书叫什么' : '对标的那本书叫什么（原创可不填）';
+        // 穿越／重生不强制对标（只有二创要指着另一本书写）。
+        bookReq.hidden = mode !== '二创';
+        input.placeholder = mode === '二创' ? '二创必填：对标的那本书叫什么' : '对标的那本书叫什么（这一档可不填）';
         if (pickedPath === '') {
-            where.textContent = mode === 'derivative' ? '二创必填：填书名或选本机那份书档' : '原创可不填';
+            where.textContent = mode === '二创' ? '二创必填：填书名或选本机那份书档' : '这一档可不填';
         }
         seg.replaceChildren(
-            ...(['original', 'derivative'] as const).map((key) => {
+            ...modeOptions.map((key) => {
                 const on = mode === key;
-                const b = el('button', `nbk-sb${on ? ' on' : ''}`, key === 'original' ? '原创' : '二创');
+                const b = el('button', `nbk-sb${on ? ' on' : ''}`, key);
                 b.setAttribute('type', 'button');
                 b.dataset.nbmode = key;
                 b.setAttribute('aria-pressed', String(on));
@@ -94,7 +99,8 @@ export function createBookFactsRow(deps: {
         if (hit === null) {
             return;
         }
-        mode = hit.dataset.nbmode === 'derivative' ? 'derivative' : 'original';
+        const picked = hit.dataset.nbmode as CreationMode;
+        mode = modeOptions.includes(picked) ? picked : '原创';
         paintMode();
     });
 
@@ -139,7 +145,7 @@ export function createBookFactsRow(deps: {
     }
 
     function problem(): string {
-        if (mode === 'derivative' && value().benchmarks.length === 0) {
+        if (mode === '二创' && value().benchmarks.length === 0) {
             return '选了「二创」得说对标哪本书——填个书名，或挑本机那份书档';
         }
         return '';

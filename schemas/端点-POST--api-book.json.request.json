@@ -47,11 +47,24 @@
       ]
     },
     "creationMode": {
-      "default": "original",
-      "type": "string",
-      "enum": [
-        "original",
-        "derivative"
+      "default": "原创",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "原创",
+            "二创",
+            "穿越",
+            "重生"
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "original",
+            "derivative"
+          ]
+        }
       ]
     },
     "benchmarks": {

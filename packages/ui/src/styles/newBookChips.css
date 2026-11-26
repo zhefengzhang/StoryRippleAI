@@ -1,0 +1,23 @@
+/* 建书卡片里「＋ 自定义」钮与就地输入框（`ui/common/newBookChips.ts`·负责人 2026-11-28 定：分类与标签支持自定义添加）。
+   颜色只吃 `tokens.css` 已声明的令牌；chip 一族沿用 `legacy-2.css:349-353` 的旧排法。 */
+.nbk-chip.nbk-add {
+    border-style: dashed;
+    opacity: 0.72;
+}
+.nbk-chip.nbk-add:hover {
+    opacity: 1;
+}
+.nbk-chips .nbk-addin {
+    width: 104px;
+    padding: 3px 10px;
+    border: 1px solid var(--line2);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink2);
+    font: inherit;
+    font-size: 12px;
+}
+.nbk-chips .nbk-addin:focus {
+    outline: none;
+    border-color: var(--accent);
+}

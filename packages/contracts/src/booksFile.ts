@@ -7,11 +7,35 @@
  *  创作模式与对标书的 schema 定在这一份里（`project.ts` 反过来从这里拿行形状·不成环）。 */
 import { z } from 'zod';
 
-/** 创作模式＝这本书是原创还是二创（对标既有作品再创作）·建书卡片上选（负责人 2026-11-26 定：每本书一份·落书目那一行）。 */
-export const creationModeSchema = z.enum(['original', 'derivative']);
+/** 创作模式＝这本书怎么创作（负责人 2026-11-28 定：值直接用中文字符串存（书目行与书级 `项目.json` 同一把尺）·并新增穿越／重生两档）。
+ *  旧英文值（`original`/`derivative`）只作输入兼容：启动迁移把书目段改写中文，书级自述件在补齐处顺手改写；
+ *  二创必填对标书·穿越/重生不强制（建书卡片那一行的判法）。 */
+export const creationModeSchema = z.enum(['原创', '二创', '穿越', '重生']);
 export type CreationMode = z.infer<typeof creationModeSchema>;
 
-/** 一条对标书籍＝书名＋本机那份书档的路径（用系统文件窗选来·不让人手打）。 */
+/** 输入层写法类型（中文真源＋旧英文兼容）。 */
+export type CreationModeInput = z.infer<typeof creationModeInputSchema>;
+
+/** 旧英文写法（只读兼容）。 */
+export const creationModeLegacySchema = z.enum(['original', 'derivative']);
+
+/** 输入层写法：中文（真源）或旧英文（迁移前留下的件）都收。 */
+export const creationModeInputSchema = z.union([creationModeSchema, creationModeLegacySchema]);
+
+/** 旧英文值 → 中文（认不出的退「原创」）：启动迁移与读侧显示都用这一处。 */
+export function normalizeCreationMode(raw: unknown): CreationMode {
+    if (raw === '原创' || raw === '二创' || raw === '穿越' || raw === '重生') {
+        return raw;
+    }
+    if (raw === 'derivative') {
+        return '二创';
+    }
+    return '原创';
+}
+
+/** 一条对标书籍＝书名＋那份书档的路径（建书卡片上选·不让人手打）。
+ *  落进书目那一行与书级 `项目.json` 时，`path` 是**相对书目录**的路径（`对标书/<文件>`·负责人 2026-11-28 定：对标书随书走·
+ *  建书时把选来的文件复制进 `<书目录>/对标书/`）；旧书里可能还存着本机源路径（读侧不猜·要迁移另单）。 */
 export const benchmarkBookSchema = z.object({
     title: z.string().min(1),
     path: z.string().default(''),
@@ -25,8 +49,8 @@ export const bookRowSchema = z.looseObject({
     title: z.string().default(''),
     dir: z.string().default('.'),
     meta: bookMetaSchema.nullable().default({}),
-    /** 这一本的创作模式（原创／二创）·建书卡片上选（负责人 2026-11-26 定：每本书一份）。 */
-    creationMode: creationModeSchema.default('original'),
+    /** 这一本的创作模式（原创／二创／穿越／重生·中文存·负责人 2026-11-28 定）·建书卡片上选。 */
+    creationMode: creationModeInputSchema.default('原创'),
     /** 这一本的对标书籍（书名＋本机那份书档）·同样随建书那一笔落在书目里。 */
     benchmarks: z.array(benchmarkBookSchema).default([]),
 });
@@ -77,8 +101,8 @@ export const bookWriteRequestSchema = z.object({
     dir: z.string().default(''),
     /** `op: 'pick'` 那笔：要弹**文件夹**窗还是**文件**窗（选对标书档用后者·负责人 2026-11-26 定）。 */
     pickKind: z.enum(['folder', 'file']).default('folder'),
-    /** 建书卡片上选的创作模式（原创／二创）·随这一笔落进书目里新建的那一行（负责人 2026-11-26 定：每本书一份）。 */
-    creationMode: creationModeSchema.default('original'),
+    /** 建书卡片上选的创作模式（原创／二创／穿越／重生·中文存·负责人 2026-11-28 定）·随这一笔落进书目里新建的那一行。 */
+    creationMode: creationModeInputSchema.default('原创'),
     /** 建书卡片上选的对标书籍（书名＋本机文件路径）·同样落进那一行。 */
     benchmarks: z.array(benchmarkBookSchema).default([]),
 });

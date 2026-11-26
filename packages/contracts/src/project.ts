@@ -8,7 +8,7 @@
  *            `runtime/data` 按 `dataFiles[]` 选读器（双载体按分区各一行），写回白名单按同一张表放行。
  *  限制：`root` 不写进登记件（根由 `--project` 给·写了就是第二真相）；缺这一件＝启动报错并给生成命令，不套内置默认。 */
 import { z } from 'zod';
-import { benchmarkBookSchema, bookRowSchema, creationModeSchema } from './booksFile';
+import { benchmarkBookSchema, bookRowSchema, creationModeInputSchema } from './booksFile';
 import { dataFileKinds } from './slices';
 
 export const projectSchemaVersion = 1;
@@ -81,8 +81,8 @@ export const bookProjectFileSchema = z.object({
     book: z.boolean().default(true),
     /** 项目描述信息（笔名／一句话卖点／简介／频道／分类／标签／lead／封面配色）＝建书卡片上填的·原样保留不解释。 */
     meta: z.looseObject({}).default({}),
-    /** 创作模式（原创／二创）。 */
-    creationMode: creationModeSchema.default('original'),
+    /** 创作模式（原创／二创／穿越／重生·**中文字符串存**·负责人 2026-11-28 定；旧英文写法只作读侧兼容·补齐处顺手改写）。 */
+    creationMode: creationModeInputSchema.default('原创'),
     /** 对标书籍（书名＋本机那份书档）。 */
     benchmarks: z.array(benchmarkBookSchema).default([]),
     /** 建起来的时刻（本地分钟精度·与书目那一笔的 `at` 同格式）。 */

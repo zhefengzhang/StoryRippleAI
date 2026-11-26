@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BooksFile } from '@contracts';
-import { factTemplateDoc } from '@contracts';
+import { factTemplateDoc, normalizeCreationMode } from '@contracts';
 import {
     atomicWriteLf,
     bookProjectFileName,
@@ -92,10 +92,12 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
             // 读不出／不是对象：不合契约的件在 `openBook` 那一头会显性报错，这一处不替它猜。
             return false;
         }
-        if (!bookProjectPlatformKeys.some((key) => key in raw)) {
+        const modeRaw = raw.creationMode;
+        const legacyMode = modeRaw === 'original' || modeRaw === 'derivative';
+        if (!bookProjectPlatformKeys.some((key) => key in raw) && !legacyMode) {
             return false;
         }
-        // 旧写法那一份：平台侧键全剔，身份与描述照它自己那份留（没落的才从书目那一行补）。
+        // 旧写法那一份：平台侧键全剔（旧模式的英文写法也顺手改中文），身份与描述照它自己那份留（没落的才从书目那一行补）。
         const at = typeof raw.createdAt === 'string' && raw.createdAt !== '' ? raw.createdAt : nowStamp();
         const slim = buildBookProjectFile(row, at);
         for (const key of ['id', 'name', 'meta', 'creationMode', 'benchmarks']) {
@@ -103,8 +105,9 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
                 slim[key] = raw[key];
             }
         }
+        slim.creationMode = normalizeCreationMode(slim.creationMode);
         await atomicWriteLf(targetAbs, renderJson(slim, { indent: 2, trailingNewline: true, eol: '\n' }));
-        ctx.logger.info('这本书的自述件瘦了身（平台侧管理字段已删·登记只住宿主根的 平台登记.json）', {
+        ctx.logger.info('这本书的自述件重写过（平台侧管理字段已删·创作模式改中文·登记只住宿主根的 平台登记.json）', {
             path: ctx.handle.relOf(targetAbs),
         });
         return true;

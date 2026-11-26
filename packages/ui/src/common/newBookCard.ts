@@ -11,11 +11,11 @@ import {
     nbCounters,
     nbFields,
     nbGenre,
-    nbTags,
     nbDefaultCover,
     nbGrad,
     nbInk,
 } from '@ui/common/newBookForm';
+import { createBookChips } from '@ui/common/newBookChips';
 import { createDirRow } from '@ui/common/newBookDirRow';
 import { createBookFactsRow } from '@ui/common/newBookFactsRow';
 import { customSwatchEl, fieldRow } from '@ui/common/newBookRows';
@@ -112,10 +112,17 @@ export function openNewBookCard(deps: NewBookDeps): void {
     readerRow.append(seg);
     right.append(readerRow);
 
-    const genreChips = el('div', 'nbk-chips');
-    genreChips.id = 'nbk-ge';
+    // 分类与标签两族（含自定义添加·`common/newBookChips.ts`）。
+    const tagCount = el('em', 'nbk-count', '已选 0 / 5');
+    tagCount.id = 'nbk-tn';
+    const chips = createBookChips({
+        state,
+        tagCount,
+        notify: (message, level) => deps.notify(message, level),
+        onChanged: () => paint(),
+    });
     const genreRow = fieldRow('分类', false);
-    genreRow.append(genreChips);
+    genreRow.append(chips.genreChips);
     right.append(genreRow);
 
     // 创作模式（原创／二创）与对标书籍（书名＋本机那份书档）：选中的值随建书那笔送出，服务端落进书目那一行（每本书一份）。
@@ -125,12 +132,8 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const tagRow = el('div', 'nbk-f');
     const tagLabel = document.createElement('span');
     tagLabel.textContent = '作品标签';
-    const tagCount = el('em', 'nbk-count', '已选 0 / 5');
-    tagCount.id = 'nbk-tn';
     tagLabel.append(tagCount);
-    const tagChips = el('div', 'nbk-chips');
-    tagChips.id = 'nbk-tg';
-    tagRow.append(tagLabel, tagChips);
+    tagRow.append(tagLabel, chips.tagChips);
     right.append(tagRow);
 
     right.append(inputRow(3));
@@ -166,7 +169,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         return node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement ? node.value : '';
     };
 
-    /** 旧 `paintNB()`（`:2722`）：频道段选／分类／标签整块重画（不 toggle 单个钮·避免残留）＋封面配色与书名三段。 */
+    /** 旧 `paintNB()`（`:2722`）：频道段选重画＋分类／标签两族（chip 由 `newBookChips` 自画）＋封面配色与书名三段。 */
     function paint(): void {
         seg.replaceChildren(
             ...channels.map((name) => {
@@ -178,23 +181,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
                 return b;
             })
         );
-        genreChips.replaceChildren(
-            ...(nbGenre[state.channel] ?? []).map((name) => {
-                const b = el('button', `nbk-chip${state.genre === name ? ' on' : ''}`, name);
-                b.setAttribute('type', 'button');
-                b.dataset.nbge = name;
-                return b;
-            })
-        );
-        tagChips.replaceChildren(
-            ...(nbTags[state.channel] ?? []).map((name) => {
-                const b = el('button', `nbk-chip${state.tags.includes(name) ? ' on' : ''}`, name);
-                b.setAttribute('type', 'button');
-                b.dataset.nbtg = name;
-                return b;
-            })
-        );
-        tagCount.textContent = `已选 ${state.tags.length} / 5`;
+        chips.paint();
         if (state.cover < 0) {
             cov.style.background = nbGrad(state.custom);
             cov.style.setProperty('--cov-ink', nbInk(state.custom));
@@ -318,27 +305,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
             paint();
             return;
         }
-        const ge = target.closest<HTMLElement>('[data-nbge]');
-        if (ge !== null) {
-            state.genre = ge.dataset.nbge ?? state.genre;
-            paint();
-            return;
-        }
-        const tg = target.closest<HTMLElement>('[data-nbtg]');
-        if (tg !== null) {
-            const tag = tg.dataset.nbtg ?? '';
-            const at = state.tags.indexOf(tag);
-            if (at >= 0) {
-                state.tags.splice(at, 1);
-            } else if (state.tags.length >= 5) {
-                deps.notify('标签最多选 5 个', 'warn');
-                return;
-            } else {
-                state.tags.push(tag);
-            }
-            paint();
-            return;
-        }
+        // 分类与标签的选中／自定义添加在 `newBookChips` 里自接（不再走这一层委托）。
         const sw = target.closest<HTMLElement>('[data-nbsw]');
         if (sw !== null) {
             state.cover = Number(sw.dataset.nbsw) || 0;

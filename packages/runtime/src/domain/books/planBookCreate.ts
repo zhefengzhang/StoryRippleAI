@@ -9,8 +9,8 @@
  *        当前书没有流程件（把一本书清空重写这类状态）就退到 `平台登记.json` 登记的 `flowTemplate` 模板件·落档八件事同源。
  *        建书目录可由 `dir` 指定（§4 Q(a)·2026-11-26 判）：只认项目根内的相对路径·不许 `..`／绝对路径／盘符；
  *        空＝沿用 `books/<书名>`。`id` 仍按书名生成（目录改名不改 id 规则）。 */
-import type { BenchmarkBook, BooksFile, ChapterFlowFile, CreationMode, FlowStep } from '@contracts';
-import { stepNames } from '@contracts';
+import type { BenchmarkBook, BooksFile, ChapterFlowFile, CreationModeInput, FlowStep } from '@contracts';
+import { normalizeCreationMode, stepNames } from '@contracts';
 
 export interface BookCreatePlanInput {
     /** 书目登记件里原物（`readKindRaw`）。 */
@@ -26,8 +26,8 @@ export interface BookCreatePlanInput {
     /** 建书时指定的**父目录**（系统文件夹窗口选来的那个目录）：书目录建在它下面·以书名命名。
      *  空＝父目录是项目内的 `books`（旧口径 `books/<书名>`）。工作区之内或之外都行（§4 Q(a)·2026-11-26 判）。 */
     readonly dir?: string | undefined;
-    /** 创作模式（原创／二创）·卡片上选的·随书目那一行落（负责人 2026-11-26 定：每本书一份）。 */
-    readonly creationMode?: CreationMode | undefined;
+    /** 创作模式（原创／二创／穿越／重生·中文存·负责人 2026-11-28 定）·卡片上选的·随书目那一行落（每本书一份·旧英文写法进来当场归一成中文）。 */
+    readonly creationMode?: CreationModeInput | undefined;
     /** 对标书籍（书名＋本机那份书档）·同样随那一行落。 */
     readonly benchmarks?: readonly BenchmarkBook[] | undefined;
 }
@@ -306,7 +306,7 @@ export function planBookCreate(input: BookCreatePlanInput): BookCreatePlan {
         title,
         dir,
         meta: input.meta ?? {},
-        creationMode: input.creationMode ?? ('original' as const),
+        creationMode: normalizeCreationMode(input.creationMode ?? '原创'),
         benchmarks: [...(input.benchmarks ?? [])],
     };
     return {

@@ -101,6 +101,19 @@ function migrateRegistryFile(projectFileAbs: string, rootAbs: string): string[] 
             notes.push('登记里 `books`/`prefs` 两行已退役');
         }
     }
+    if (Array.isArray(raw.books)) {
+        // 创作模式改写中文（负责人 2026-11-28 定：`original`/`derivative` → `原创`/`二创`）。
+        let legacyMode = 0;
+        for (const book of raw.books as Record<string, unknown>[]) {
+            if (book.creationMode === 'original' || book.creationMode === 'derivative') {
+                book.creationMode = book.creationMode === 'original' ? '原创' : '二创';
+                legacyMode += 1;
+            }
+        }
+        if (legacyMode > 0) {
+            notes.push(`书目段的 ${legacyMode} 行创作模式改写成中文字符串`);
+        }
+    }
     if (typeof raw.books === 'string') {
         const pointerRel = raw.books;
         const pointerAbs = path.join(rootAbs, pointerRel);
