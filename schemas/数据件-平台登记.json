@@ -179,11 +179,20 @@
                 "path": {
                   "default": "",
                   "type": "string"
+                },
+                "role": {
+                  "default": "对标",
+                  "type": "string",
+                  "enum": [
+                    "对标",
+                    "辅助"
+                  ]
                 }
               },
               "required": [
                 "title",
-                "path"
+                "path",
+                "role"
               ],
               "additionalProperties": false
             }

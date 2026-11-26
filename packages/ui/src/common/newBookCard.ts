@@ -127,7 +127,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
 
     // 创作模式（原创／二创）与对标书籍（书名＋本机那份书档）：选中的值随建书那笔送出，服务端落进书目那一行（每本书一份）。
     const facts = createBookFactsRow({ notify: (m, l) => deps.notify(m, l) });
-    right.append(facts.modeRow, facts.bookRow);
+    right.append(facts.modeRow, facts.bookRow, facts.auxRow);
 
     const tagRow = el('div', 'nbk-f');
     const tagLabel = document.createElement('span');

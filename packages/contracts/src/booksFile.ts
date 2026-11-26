@@ -33,12 +33,14 @@ export function normalizeCreationMode(raw: unknown): CreationMode {
     return '原创';
 }
 
-/** 一条对标书籍＝书名＋那份书档的路径（建书卡片上选·不让人手打）。
- *  落进书目那一行与书级 `项目.json` 时，`path` 是**相对书目录**的路径（`对标书/<文件>`·负责人 2026-11-28 定：对标书随书走·
- *  建书时把选来的文件复制进 `<书目录>/对标书/`）；旧书里可能还存着本机源路径（读侧不猜·要迁移另单）。 */
+/** 一条随书参考书（负责人 2026-11-28 定：不只一本对标——还可选多本其他书当写作辅助材料）。
+ *  `role`：`对标`＝二创指着的那本原著（二创必填那一条）；`辅助`＝写作辅助材料（可多本·不强制）。
+ *  建书时选来的文件都复制进 `<书目录>/对标书/`，行里记**相对书目录**的路径（不再存本机源路径·创作侧在书目录里直接读得到）；
+ *  旧行没 `role`＝按对标读（读侧 `role ?? '对标'`）。 */
 export const benchmarkBookSchema = z.object({
     title: z.string().min(1),
     path: z.string().default(''),
+    role: z.enum(['对标', '辅助']).default('对标'),
 });
 export type BenchmarkBook = z.infer<typeof benchmarkBookSchema>;
 
