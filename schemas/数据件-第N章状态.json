@@ -61,27 +61,35 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "item": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "default": "",
+                "type": "string"
+              },
+              "where": {
+                "default": "",
+                "type": "string"
+              }
+            },
+            "required": [
+              "item",
+              "status",
+              "where"
+            ],
+            "additionalProperties": {}
+          },
+          {
             "type": "string",
             "minLength": 1
-          },
-          "status": {
-            "default": "",
-            "type": "string"
-          },
-          "where": {
-            "default": "",
-            "type": "string"
           }
-        },
-        "required": [
-          "item",
-          "status",
-          "where"
-        ],
-        "additionalProperties": {}
+        ]
       }
     },
     "review": {

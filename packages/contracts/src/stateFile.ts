@@ -22,12 +22,17 @@ export const stateAlertSchema = z.looseObject({
 });
 export type StateAlert = z.infer<typeof stateAlertSchema>;
 
-/** 未闭合事项（旧件写法：`{item,status,where}`·状态带 ☑／☐ 标记）。 */
+/** 未闭合事项（旧件写法：`{item,status,where}`·状态带 ☑／☐ 标记）。
+ *  创作侧写入方也常就写一条裸字符串（真机：超能力风云录2 第1章状态件·负责人 2026-11-28 报的 400）：
+ *  读侧归一——字符串行收成 `{item:那一行,status:'',where:''}`（加法不升版·盘不原地改·写回照旧在原物上动）。 */
 export const stateOpenItemSchema = z.looseObject({
     item: z.string().min(1),
     status: z.string().default(''),
     where: z.string().default(''),
 });
+export type StateOpenItem = z.infer<typeof stateOpenItemSchema>;
+
+const stateOpenItemInputSchema = z.union([stateOpenItemSchema, z.string().min(1)]);
 
 /** 审查与验收／已知短板：旧件里就是一段话一条（字符串行）。 */
 export const stateLineSchema = z.string();
@@ -40,7 +45,7 @@ export const chapterStateFileSchema = z.looseObject({
     chapter: z.string().min(1),
     statusLine: z.string().default(''),
     token: stateTokenSchema.default({ window: '', updatedAt: '' }),
-    openItems: z.array(stateOpenItemSchema).default([]),
+    openItems: z.array(stateOpenItemInputSchema).default([]),
     review: z.array(stateLineSchema).default([]),
     weakSpots: z.array(stateLineSchema).default([]),
     mechCheck: z.looseObject({}).default({}),
