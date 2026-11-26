@@ -25,6 +25,7 @@ import {
 } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
+import { copyBenchmarksIntoBook } from '@server/features/book/benchmarkCopy';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
 import { readRegistrySection, writeRegistrySection } from '@server/features/book/registryFile';
 import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
@@ -257,13 +258,25 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
     }
+    // 对标书档随书走（负责人 2026-11-28 定）：选来的文件复制进 `<书目录>/对标书/`，
+    // 登记那一行与书级自述件里写的都是相对书目录的路径（不再存本机源路径·创作侧在书目录里直接读得到）。
+    const copiedBenchmarks = copyBenchmarksIntoBook(ctx, plan.dir, request.benchmarks);
+    const nextRegistry: BooksFile =
+        copiedBenchmarks.length === 0
+            ? plan.next
+            : {
+                  ...plan.next,
+                  books: plan.next.books.map((row) =>
+                      row.id === plan.id ? { ...row, benchmarks: copiedBenchmarks } : row
+                  ),
+              };
     // 书级记忆锚点（AGENTS.md）：模板在平台仓里（`features/book/agentsTemplate.ts`）·每本书根目录落一份。
     await writeBookAgentsMd(ctx, plan.dir, request.title.trim());
     // 书级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
     await ensureBookPrefsTemplate(ctx, plan.dir);
     await ensureAssetScaffold(ctx, plan.dir);
     const regRel = read.relPath;
-    const written = await writeRegistrySection(ctx, read, plan.next);
+    const written = await writeRegistrySection(ctx, read, nextRegistry);
     // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋换读这一本的 `项目.json`＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
     // 章级件却还按上一本的目录解析（台面只能报「取不到这一章的流程件」）。
     // 书级自述件（负责人 2026-11-28 定：每本书一份·只摆创作侧要读的）：书目写完才能按那一行合成·补在换读之前（建书就带，不用等启动补）。
