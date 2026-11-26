@@ -20,7 +20,11 @@ import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerDesign } from '@server/features/design/register';
 import { register as registerBook } from '@server/features/book/register';
-import { ensureAssetScaffold, ensureBookPrefsTemplate } from '@server/features/book/projectScaffold';
+import {
+    ensureAssetScaffold,
+    ensureBookPrefsTemplate,
+    ensureBookProjectFile,
+} from '@server/features/book/projectScaffold';
 import { register as registerDelivLog } from '@server/features/delivlog/register';
 import { register as registerAsset } from '@server/features/asset/register';
 import { register as registerChapter } from '@server/features/chapter/register';
@@ -176,6 +180,11 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
     // 补在挂监听之前（登记目录不在位就不挂监听）。
     await ensureBookPrefsTemplate(ctx, ctx.handle.bookDir());
     await ensureAssetScaffold(ctx, ctx.handle.bookDir());
+    // 书级登记件同这一批（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）：
+    // 旧书（如建书时还没有这一族的）启动补一次，补好就把句柄换读到那一本的件（登记索引认现值·自动重编）。
+    if (await ensureBookProjectFile(ctx, ctx.handle.bookDir())) {
+        ctx.handle.openBook(ctx.handle.bookDir());
+    }
 
     const sockets = new Set<Socket>();
     const server = createServer((req, res) => {

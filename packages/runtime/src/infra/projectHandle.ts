@@ -23,14 +23,20 @@ export class ProjectHandleError extends Error {
 }
 
 /** 一个小说项目的句柄：根目录＋登记件＋按登记取路径（其余地方不再拼路径）。
- *  多书（P6）：`书目.json` 的 `cur` 指到哪一本，那本书自己的数据件就从那一本的目录里读——两类行跟着换：
- *  `file` 带 `{chapter}` 占位的章级行，与标了 `book: true` 的书级行（资产库·负责人 2026-11-27 定每本书一份）；
- *  项目级的行（书目、会话分区、会话队列这类平台内部账）不跟着换。路径只在这一处按当前书拼，别处不得自己拼。 */
+ *  多书（P6）：`书目.json` 的 `cur` 指到哪一本，那一本就换读**它自己的登记件**（`<书目录>/项目.json`·
+ *  负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）；认不到那一本的书级件就退回宿主登记
+ *  （server 侧 `ensureBookProjectFile` 会补）。
+ *  两类行跟着书走：`file` 带 `{chapter}` 占位的章级行，与标了 `book: true` 的书级行（资产库·负责人 2026-11-27 定每本书一份）；
+ *  平台级的行（书目、会话分区、会话队列这类跨书账）按宿主根解析，不跟着换。路径只在这一处按当前书拼，别处不得自己拼。 */
 export interface ProjectHandle {
+    /** 当前生效登记件的身份（书级件换读后就是那一本的 id／书名）。 */
     readonly id: string;
     readonly name: string;
     readonly rootAbs: string;
+    /** 当前生效的登记件：宿主根那一份，或切书后**目标书籍那一份**（活取·`openBook` 换）。 */
     readonly file: ProjectFile;
+    /** 宿主根那一份登记件（＝主书那一本的·不随切书换）：合成书级件时从它克隆 dataFiles。 */
+    readonly hostFile: ProjectFile;
     /** 项目内相对路径 → 绝对路径（越出项目根且不在当前书目录里＝抛错）。 */
     absOf(rel: string): string;
     /** 书目录 → 绝对路径：项目内相对路径或项目外的绝对路径都行（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
@@ -49,8 +55,14 @@ export interface ProjectHandle {
     bookDir(): string;
     /** 当前书目录的绝对路径（书建在库外时就是那个绝对目录）：书级单件（如 `世界观.json`）按这一处解析。 */
     bookDirAbs(): string;
-    /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。 */
+    /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。
+     *  只指目录不换登记件——切书要连那一本的 `项目.json` 一起换读走 `openBook`。 */
     useBook(dir: string): void;
+    /** 切书＋换读那一本的登记件（负责人 2026-11-28 定：平台只读目标书籍的 `项目.json`）：
+     *  `<书目录>/项目.json` 在位＝过契约换上（id／name／dataFiles 都是那一本的）·回了有没有换上；
+     *  不在位＝只指目录（沿用宿主登记·回 false·下一句 `ensureBookProjectFile` 会补）。
+     *  在位但不合契约＝抛错（不静默沿用宿主那一份·那是第二真相）。 */
+    openBook(dir: string): boolean;
 }
 
 function toPosix(rel: string): string {
@@ -78,16 +90,20 @@ export function openProject(rootArg: string): ProjectHandle {
         const issues = parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；');
         throw new ProjectHandleError(`${projectFileName} 不合契约（${projectFileName} schema）：${issues}`);
     }
-    const file = parsed.data;
-    const byKind = new Map<DataFileKind, DataFileEntry[]>();
-    for (const entry of file.dataFiles) {
-        const list = byKind.get(entry.kind);
-        if (list) {
-            list.push(entry);
-        } else {
-            byKind.set(entry.kind, [entry]);
+    let activeFile: ProjectFile = parsed.data;
+    const indexByKind = (f: ProjectFile): Map<DataFileKind, DataFileEntry[]> => {
+        const byKind = new Map<DataFileKind, DataFileEntry[]>();
+        for (const entry of f.dataFiles) {
+            const list = byKind.get(entry.kind);
+            if (list) {
+                list.push(entry);
+            } else {
+                byKind.set(entry.kind, [entry]);
+            }
         }
-    }
+        return byKind;
+    };
+    let byKind = indexByKind(activeFile);
 
     const absOfBook = (rel: string): string => {
         const clean = rel.trim();
@@ -145,11 +161,70 @@ export function openProject(rootArg: string): ProjectHandle {
         return abs;
     };
 
+    const useBook = (dir: string): void => {
+        const clean = dir.trim();
+        if (clean === '') {
+            throw new ProjectHandleError('书目录是空串（书目登记里这一本的 dir 没写）');
+        }
+        // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本是负责人自己选的·放行。
+        if (isAbsDir(clean)) {
+            bookAbsRoot = path.resolve(clean);
+            bookRel = bookAbsRoot;
+            return;
+        }
+        const abs = absOfBook(clean);
+        bookRel = clean.replace(/\/+$/, '');
+        bookAbsRoot = abs;
+    };
+
+    /** 切书＋换读那一本的 `项目.json`（书级登记·见接口上 `openBook` 那段口径）。 */
+    const openBook = (dir: string): boolean => {
+        useBook(dir);
+        if (bookRel === '' || bookRel === '.') {
+            // 主书（`dir: '.'`）＝根上那一份就是它的登记件：换回宿主那一份（切书后再回根不能留着上一本的）。
+            activeFile = parsed.data;
+            byKind = indexByKind(activeFile);
+            return false;
+        }
+        const bookProjectAbs = path.join(bookAbsRoot, projectFileName);
+        if (!existsSync(bookProjectAbs)) {
+            // 那一本还没带自己的登记件（旧书）：换回宿主那一份顶着，server 侧 `ensureBookProjectFile` 补好后再换读。
+            activeFile = parsed.data;
+            byKind = indexByKind(activeFile);
+            return false;
+        }
+        let raw: unknown;
+        try {
+            raw = JSON.parse(readFileSync(bookProjectAbs, 'utf8'));
+        } catch (error) {
+            throw new ProjectHandleError(
+                `${projectFileName} 读不出（${bookProjectAbs}）：${error instanceof Error ? error.message : String(error)}`
+            );
+        }
+        const parsedBook = projectFileSchema.safeParse(raw);
+        if (!parsedBook.success) {
+            const issues = parsedBook.error.issues
+                .map((issue) => issue.path.join('.') + '：' + issue.message)
+                .join('；');
+            throw new ProjectHandleError(`书级 ${projectFileName} 不合契约（${bookProjectAbs}）：${issues}`);
+        }
+        activeFile = parsedBook.data;
+        byKind = indexByKind(activeFile);
+        return true;
+    };
+
     return {
-        id: file.id,
-        name: file.name,
+        get id(): string {
+            return activeFile.id;
+        },
+        get name(): string {
+            return activeFile.name;
+        },
         rootAbs,
-        file,
+        get file(): ProjectFile {
+            return activeFile;
+        },
+        hostFile: parsed.data,
         absOf,
         absOfBook,
         relOf: (absPath: string): string => {
@@ -174,25 +249,12 @@ export function openProject(rootArg: string): ProjectHandle {
         bookFileOf,
         bookDir: (): string => bookRel,
         bookDirAbs: (): string => bookAbsRoot,
-        useBook: (dir: string): void => {
-            const clean = dir.trim();
-            if (clean === '') {
-                throw new ProjectHandleError('书目录是空串（书目登记里这一本的 dir 没写）');
-            }
-            // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本是负责人自己选的·放行。
-            if (isAbsDir(clean)) {
-                bookAbsRoot = path.resolve(clean);
-                bookRel = bookAbsRoot;
-                return;
-            }
-            const abs = absOfBook(clean);
-            bookRel = clean.replace(/\/+$/, '');
-            bookAbsRoot = abs;
-        },
+        useBook,
+        openBook,
     };
 }
 
-/** 按 `书目.json` 的 `cur` 把句柄指到当前书（P6 启动侧的入口）。
+/** 按 `书目.json` 的 `cur` 把句柄指到当前书，并换读那一本自己的 `项目.json`（书级登记·P6 启动侧的入口）。
  *  没有这一份登记件、认不出 `cur` 那一本、或那一本没登记目录＝留在项目根回空串（单书期口径·不拦启动）。 */
 export function applyCurrentBook(handle: ProjectHandle): string {
     let abs: string;
@@ -219,7 +281,7 @@ export function applyCurrentBook(handle: ProjectHandle): string {
         return '';
     }
     try {
-        handle.useBook(dir);
+        handle.openBook(dir);
     } catch {
         return '';
     }

@@ -1,6 +1,7 @@
 /** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。建书那一笔：首章六件＋本书世界观落进书目录，
  *  再带一份书级记忆锚点（`AGENTS.md`·模板归平台仓），创作模式与对标书籍随书目那一行走（每本书一份）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  建书还带一份书级登记件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台按书目 `cur` 只读目标书籍那一份）。
  *  限制：建书、切书与删书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
@@ -27,7 +28,11 @@ import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
 import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
-import { ensureAssetScaffold, ensureBookPrefsTemplate } from '@server/features/book/projectScaffold';
+import {
+    ensureAssetScaffold,
+    ensureBookPrefsTemplate,
+    ensureBookProjectFile,
+} from '@server/features/book/projectScaffold';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
@@ -87,8 +92,10 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
         attempts = written.attempts;
         backupRel = written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs);
     }
-    ctx.handle.useBook(hit.dir);
-    // 登记索引按当前书现算目录，所以切完只重挂监听（不重建索引）。
+    // 书级登记件（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）：缺的先补，再换读那一本的 `项目.json`。
+    // 登记索引认的是登记件现值·换件后自动重编；监听仍只重挂（目录按当前书现算）。
+    await ensureBookProjectFile(ctx, hit.dir);
+    ctx.handle.openBook(hit.dir);
     ctx.watcher.stop();
     ctx.watcher.start();
     ctx.logger.info('已切书', { id: hit.id, title: hit.title, dir: hit.dir, root: ctx.handle.rootAbs });
@@ -153,11 +160,13 @@ async function deleteBook(ctx: ServerContext, request: BookWriteRequest): Promis
     ctx.watcher.stop();
     const archived = archiveBookDir(ctx, plan.dir, bookAbs);
     if (plan.curMovedTo !== '') {
-        // 删的是当前书：句柄先指到新 `cur` 那一本，监听才挂得对（登记索引按当前书现算）。
-        ctx.handle.useBook(plan.next.books.find((book) => book.id === plan.curMovedTo)?.dir ?? '.');
+        // 删的是当前书：句柄先指到新 `cur` 那一本（连它的书级登记件一起换读），监听才挂得对。
+        const movedDir = plan.next.books.find((book) => book.id === plan.curMovedTo)?.dir ?? '.';
+        await ensureBookProjectFile(ctx, movedDir);
+        ctx.handle.openBook(movedDir);
     } else if (raw.value.cur === request.id) {
         // 删的是当前书且书目已空（`cur` 回空串）：句柄回项目根·监听按登记重挂（不然还指着刚归档掉的那本目录）。
-        ctx.handle.useBook('.');
+        ctx.handle.openBook('.');
     }
     ctx.watcher.start();
     const written = await atomicWriteLf(raw.absPath, renderJson(plan.next, raw.style), {
@@ -279,9 +288,11 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         backupDirAbs: ctx.handle.absOf(ctx.handle.file.backup),
         relForBackup: regRel,
     });
-    // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
+    // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋换读这一本的 `项目.json`＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
     // 章级件却还按上一本的目录解析（台面只能报「取不到这一章的流程件」）。
-    ctx.handle.useBook(plan.dir);
+    // 书级登记件（负责人 2026-11-28 定：每本书一份）：书目写完才能按那一行合成·补在换读之前（建书就带，不用等启动补）。
+    await ensureBookProjectFile(ctx, plan.dir);
+    ctx.handle.openBook(plan.dir);
     ctx.watcher.stop();
     ctx.watcher.start();
     const title = request.title.trim();

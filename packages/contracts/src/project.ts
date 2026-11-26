@@ -1,4 +1,7 @@
 /** 项目登记件（`<小说项目根>/项目.json`）＝本项目对平台的自述：身份＋数据件登记（§8.5）。
+ *  书级口径（负责人 2026-11-28 定）：每本书另带一份自己的 `项目.json`（`<书目录>/项目.json`·`book: true`）＝
+ *  这一本书的自述（身份＋项目描述信息＋数据件登记）；平台按 `书目.json` 的 `cur` 只读目标书籍那一份，
+ *  根上那一份是宿主登记＋主书（`dir: '.'`）那一本的。
  *  使用时机：`--project <小说项目根>` → `infra/openProject()` 读这一件并过本文件的 schema → 产出只读句柄；
  *            `runtime/data` 按 `dataFiles[]` 选读器（双载体按分区各一行），写回白名单按同一张表放行。
  *  限制：`root` 不写进登记件（根由 `--project` 给·写了就是第二真相）；缺这一件＝启动报错并给生成命令，不套内置默认。 */
@@ -63,6 +66,20 @@ export const projectFileSchema = z.object({
     flowTemplate: z.string().default('可视化/流程模板.json'),
     /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
     backup: z.string().default('tmp/备份'),
+    /** 书级登记件＝这一份是**某一本书自己**的自述（落在 `<书目录>/项目.json`·负责人 2026-11-28 定：
+     *  每本书一份·平台按 `书目.json` 的 `cur` 只读目标书籍这一份）。
+     *  行内 `book`／`{chapter}` 的解析尺不变：书级行按那一本的目录·不带标记的平台级账按宿主根。
+     *  加字段不升版：根上那份旧件一字不用改（默认 `false`＝宿主／主书登记·今天语义）。 */
+    book: z.boolean().default(false),
+    /** 这一本的项目描述信息（笔名／简介／频道／分类／标签／一句话卖点／lead／封面）＝建书卡片上填的·随书目那一行同源。
+     *  原样保留不解释（与 `bookRowSchema.meta` 同一把尺）。 */
+    meta: z.looseObject({}).default({}),
+    /** 这一本的创作模式（原创／二创）·与书目那一行同源。 */
+    creationMode: creationModeSchema.default('original'),
+    /** 这一本的对标书籍·与书目那一行同源。 */
+    benchmarks: z.array(benchmarkBookSchema).default([]),
+    /** 这一本建起来的时刻（本地分钟精度·与书目那一笔的 `at` 同格式）。 */
+    createdAt: z.string().default(''),
 });
 export type ProjectFile = z.infer<typeof projectFileSchema>;
 

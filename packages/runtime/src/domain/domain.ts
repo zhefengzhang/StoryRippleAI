@@ -28,6 +28,7 @@ export * from './prose/projectProseRow';
 export * from './overview/assembleChapterStatusSlice';
 export * from './books/planBookCreate';
 export * from './books/planBookDelete';
+export * from './books/bookProjectFile';
 export * from './prefs/assemblePrefsSlice';
 export * from './prefs/planPrefsWrite';
 export * from './foreshadow/assembleForeshadowSlice';

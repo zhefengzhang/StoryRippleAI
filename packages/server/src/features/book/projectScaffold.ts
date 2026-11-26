@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { factTemplateDoc } from '@contracts';
-import { atomicWriteLf, renderJson } from '@runtime';
+import { atomicWriteLf, buildBookProjectFile, nowStamp, projectFileName, renderJson } from '@runtime';
 import type { ServerContext } from '@server/context';
 
 /** 五库三区（脚手架目录·与契约 `assetLibs`／`assetAreas` 同名单·脚本侧解析不了别名所以这里再写一次）。 */
@@ -41,6 +41,42 @@ export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: strin
     mkdirSync(path.dirname(abs), { recursive: true });
     await atomicWriteLf(abs, renderJson(emptyPrefsFile, { indent: 2, trailingNewline: true, eol: '\n' }));
     ctx.logger.info('补齐了这本书的偏好档（只补缺的）', { path: ctx.handle.relOf(abs) });
+    return true;
+}
+
+/** 补齐这一本书的书级登记件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）。
+ *  缺时从宿主登记件（`handle.hostFile`）克隆数据件行、身份与项目描述信息从书目那一行合成；已有＝不动。
+ *  主书（`dir` 是 `.`／空串）不补：根上那一份就是它的登记件（往根上写会盖掉宿主那份·那是事故）。
+ *  使用时机：建书（书目写完、句柄换读之前）、切书、删书回退、启动给当前书补——四处同一把尺（只补缺的）。 */
+export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string): Promise<boolean> {
+    if (bookDir === '' || bookDir === '.') {
+        return false;
+    }
+    const targetAbs = ctx.handle.absOfBook(`${bookDir}/${projectFileName}`);
+    if (existsSync(targetAbs)) {
+        return false;
+    }
+    if (!ctx.store.exists('books')) {
+        ctx.logger.warn('书目登记件读不出，跳过补齐这本书的登记件', { dir: bookDir });
+        return false;
+    }
+    const books = (await ctx.store.readKind('books')).value;
+    // 书目里的 `dir` 存正斜杠形，句柄的 `bookDir()`（外部书）是 `path.resolve` 后的反斜杠形——同一本两侧都要认（Windows 不分大小写）。
+    const want = path.resolve(bookDir).toLowerCase();
+    const row = books.books.find((book) => {
+        try {
+            return path.resolve(book.dir).toLowerCase() === want;
+        } catch {
+            return false;
+        }
+    });
+    if (row === undefined) {
+        ctx.logger.warn('书目登记里没有这一本，跳过补齐它的登记件', { dir: bookDir });
+        return false;
+    }
+    const value = buildBookProjectFile(ctx.handle.hostFile, row, nowStamp());
+    await atomicWriteLf(targetAbs, renderJson(value, { indent: 2, trailingNewline: true, eol: '\n' }));
+    ctx.logger.info('补齐了这本书的书级登记件（只补缺的）', { path: ctx.handle.relOf(targetAbs) });
     return true;
 }
 
