@@ -1,4 +1,5 @@
-/** 生成小说项目根的 `项目.json`（§8.5）＝平台对该项目的唯一登记，顺手落两份**空模板件**（偏好与本章伏笔账）。
+/** 生成小说项目根的 `平台登记.json`（§8.5）＝平台对该项目的唯一登记（旧名 `项目.json` 自动改名一次·
+ *  负责人 2026-11-28 补定：`项目.json` 只指每本书自己的自述件·平台侧那份再叫 `项目.json` 会和书籍项目侧歧义），顺手落两份**空模板件**（偏好与本章伏笔账）。
  *  使用时机：`node scripts/init-project.mts --project <小说项目根> [--force]`；缺登记件时服务端报错也指向这一条命令。
  *  限制：登记行照旧仓真源落（`tools/platform_data.py` 的 REGISTRY 与 `可视化/数据登记.md`）——种类名走本仓 camelCase，
  *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；登记件已存在＝不动（除非 `--force`）；
@@ -283,7 +284,7 @@ function renderProjectFile(rootAbs: string): string {
     return `${JSON.stringify(body, null, 2)}\n`;
 }
 
-/** 写登记件（已存在且不 `--force`＝不动）·回「这次写没写」。写也要原子（D-31）：半截的 `项目.json`
+/** 写登记件（已存在且不 `--force`＝不动）·回「这次写没写」。写也要原子（D-31）：半截的 `平台登记.json`
  *  会让下一次启动读不动登记（写坏的只能手删）。这里不拉 `runtime` 的 `atomicWriteLf`：脚本跑在仓外，
  *  解析不了 `@runtime`／`@contracts` 工作区别名，所以同一口径在脚本里写一份最小版（同名临时件＋rename）。 */
 async function writeRegistryFile(target: string, rootAbs: string, force: boolean): Promise<boolean> {
@@ -331,7 +332,15 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         return;
     }
-    const target = path.join(rootAbs, '项目.json');
+    const target = path.join(rootAbs, '平台登记.json');
+    if (!existsSync(target)) {
+        // 旧名迁移：根上只有旧名 `项目.json`＝改名一次（内容同一份登记·不重写不套默认），与启动壳同一口径。
+        const legacy = path.join(rootAbs, '项目.json');
+        if (existsSync(legacy)) {
+            await rename(legacy, target);
+            console.log('旧名 项目.json 已改名为 平台登记.json（平台侧登记与书级自述分清·内容同一份）');
+        }
+    }
     const wrote = await writeRegistryFile(target, rootAbs, process.argv.includes('--force'));
     if (wrote) {
         console.log(`已生成：${target}`);

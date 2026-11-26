@@ -26,7 +26,7 @@ function flagValue(name: string): string | null {
 function usage(): string {
     return [
         '用法：node apps/platform/src/main.ts --project <小说项目根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>] [--frame-ancestors <能让谁嵌>]',
-        '  <小说项目根> 里必须有 `项目.json`（缺＝先跑 `node scripts/init-project.mts --project <根>` 生成）。',
+        '  <小说项目根> 里必须有 `平台登记.json`（缺＝先跑 `node scripts/init-project.mts --project <根>` 生成；旧名 `项目.json` 会自动改名——那名字现在只指每本书自己的自述件）。',
     ].join('\n');
 }
 

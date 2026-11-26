@@ -49,7 +49,7 @@ export interface SchemaCatalogRow {
 }
 
 export const schemaCatalog: readonly SchemaCatalogRow[] = [
-    { group: '数据件', name: '项目', schema: projectFileSchema },
+    { group: '数据件', name: '平台登记', schema: projectFileSchema },
     { group: '数据件', name: '书级自述', schema: bookProjectFileSchema },
     { group: '数据件', name: '第N章骨架', schema: chapterSkeletonFileSchema },
     { group: '数据件', name: '第N章剧情', schema: chapterDesignFileSchema },

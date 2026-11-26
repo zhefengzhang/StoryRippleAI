@@ -28,7 +28,7 @@ export function isSliceKey(raw: unknown): raw is SliceKey {
     return typeof raw === 'string' && (sliceKeys as readonly string[]).includes(raw);
 }
 
-/** 数据件种类＝`项目.json` 登记表里 `dataFiles[].kind` 的名单（§8.5）。 */
+/** 数据件种类＝`平台登记.json` 登记表里 `dataFiles[].kind` 的名单（§8.5）。 */
 export const dataFileKinds = [
     'skeleton',
     'design',
@@ -50,7 +50,7 @@ export const dataFileKinds = [
 ] as const;
 export type DataFileKind = (typeof dataFileKinds)[number];
 
-/** 数据件种类守卫（`项目.json` 与写回入参先过这一关）。 */
+/** 数据件种类守卫（`平台登记.json` 与写回入参先过这一关）。 */
 export function isDataFileKind(raw: unknown): raw is DataFileKind {
     return typeof raw === 'string' && (dataFileKinds as readonly string[]).includes(raw);
 }

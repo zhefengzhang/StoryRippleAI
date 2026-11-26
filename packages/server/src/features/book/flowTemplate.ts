@@ -1,7 +1,7 @@
 /** 建书／新章的流程模板取数（从 `features/book/register.ts` 拆出来：那一件拆前已过 400 行软上限）。
  *  使用时机：`writeBook` 排首章六件之前、`createChapter` 排新章六件之前都调 `flowTemplateOf(ctx)`，
  *        拿九步与落档八件事的模板喂给 `planBookCreate`／`planChapterCreate`。
- *  口径（负责人 2026-11-26 定）：**通用模板件（`项目.json` 登记的 `flowTemplate`）就是流程真源**——
+ *  口径（负责人 2026-11-26 定）：**通用模板件（`平台登记.json` 登记的 `flowTemplate`）就是流程真源**——
  *        九步与落档八件事都从它种（状态重置、证据清空由 `planBookCreate` 那一侧做），不拿某一章的流程件当源头：
  *        那样流程会随章漂移，而页面上又没有「加事务」的入口（`POST /api/flowstep` 只认已有的 tid）。
  *        模板件不在位才退到当前书最近一份流程件兑底（章清单按章号降序·第一份）；两份都读不到＝空表·只摆九步。

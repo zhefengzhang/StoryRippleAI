@@ -13,10 +13,10 @@ import path from 'node:path';
 import { factTemplateDoc } from '@contracts';
 import {
     atomicWriteLf,
+    bookProjectFileName,
     bookProjectPlatformKeys,
     buildBookProjectFile,
     nowStamp,
-    projectFileName,
     renderJson,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
@@ -61,7 +61,7 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
     if (bookDir === '' || bookDir === '.') {
         return false;
     }
-    const targetAbs = ctx.handle.absOfBook(`${bookDir}/${projectFileName}`);
+    const targetAbs = ctx.handle.absOfBook(`${bookDir}/${bookProjectFileName}`);
     if (!ctx.store.exists('books')) {
         ctx.logger.warn('书目登记件读不出，跳过补齐这本书的自述件', { dir: bookDir });
         return false;
@@ -100,7 +100,7 @@ export async function ensureBookProjectFile(ctx: ServerContext, bookDir: string)
             }
         }
         await atomicWriteLf(targetAbs, renderJson(slim, { indent: 2, trailingNewline: true, eol: '\n' }));
-        ctx.logger.info('这本书的自述件瘦了身（平台侧管理字段已删·登记只住宿主根的 项目.json）', {
+        ctx.logger.info('这本书的自述件瘦了身（平台侧管理字段已删·登记只住宿主根的 平台登记.json）', {
             path: ctx.handle.relOf(targetAbs),
         });
         return true;

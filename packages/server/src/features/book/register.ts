@@ -6,7 +6,7 @@
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
  *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
- *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `项目.json` 的 `flowTemplate` 模板件）；书目登记件写前先备份；
+ *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `平台登记.json` 的 `flowTemplate` 模板件）；书目登记件写前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';

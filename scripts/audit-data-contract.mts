@@ -158,7 +158,7 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
         for (const kind of row.writes) {
             if (!registeredKinds.has(kind)) {
                 counters.registryIssues += 1;
-                counters.badLines.push(`${row.key}：契约声明要写「${kind}」，但 项目.json 没登记这一类`);
+                counters.badLines.push(`${row.key}：契约声明要写「${kind}」，但 平台登记.json 没登记这一类`);
             }
         }
     }
@@ -212,7 +212,7 @@ function findFloatTokens(text: string): string[] {
  *  契约 `assetRefSchema.path` 与 `assetIndexRowSchema.path` 同一把尺（`资产库/<库>/<区>/<档>.md` 这种），可试点那 9 份里
  *  混出过四种写法（全路径／裸文件名／`../` 相对上级／省略库层的半截），裸名还撞出过歧义（`虚面.md` 道具库与组织库各一份）。
  *  这一道是给「批量转 JSON」那一步兜底的：一百多份靠人转必写歪，写歪的引用在索引与关系图上就是断边。
- *  合法顶层前缀从 `项目.json` 的登记里推（登记改了闸门跟着走·不在这里另写死一份清单）。 */
+ *  合法顶层前缀从 `平台登记.json` 的登记里推（登记改了闸门跟着走·不在这里另写死一份清单）。 */
 function refPathTopDirs(project: ProjectFileLike): Set<string> {
     const tops = new Set<string>();
     for (const entry of project.dataFiles) {
@@ -236,7 +236,7 @@ function refPathViolations(value: string, tops: ReadonlySet<string>): string[] {
     if (!value.includes('/')) {
         reasons.push('裸文件名（必须从项目根算）');
     } else if (!tops.has(value.split('/')[0] ?? '')) {
-        reasons.push('不是从项目根算（顶层不在 项目.json 登记里）');
+        reasons.push('不是从项目根算（顶层不在 平台登记.json 登记里）');
     }
     if (!/\.(md|json)$/.test(value)) {
         reasons.push('不带 .md/.json 扩展名');
@@ -291,9 +291,9 @@ async function main(): Promise<void> {
         process.exitCode = 2;
         return;
     }
-    const projectFileAbs = path.join(projectRoot, '项目.json');
+    const projectFileAbs = path.join(projectRoot, '平台登记.json');
     if (!existsSync(projectFileAbs)) {
-        console.error(`项目根没有 项目.json：${projectRoot}`);
+        console.error(`项目根没有 平台登记.json：${projectRoot}`);
         process.exitCode = 2;
         return;
     }

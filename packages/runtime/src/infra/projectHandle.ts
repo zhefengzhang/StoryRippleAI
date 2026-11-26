@@ -1,8 +1,8 @@
 /** 项目句柄：`--project <小说项目根>` 在这一处解析，其余地方一律走句柄（§8.5·消 H10 的「ROOT 写死＋拼路径」）。
  *  使用时机：启动壳解析命令行 → `openProject()` → 句柄注入服务端与用例；写回白名单按同一张登记表放行。
- *  限制：缺 `项目.json` 或形状不合契约＝启动即抛错并给生成命令，不静默套内置默认（那是第二真相）；
+ *  限制：缺 `平台登记.json`（宿主根的平台侧登记·旧名 `项目.json` 自动改名一次）或形状不合契约＝启动即抛错并给生成命令，不静默套内置默认（那是第二真相）；
  *        任何越出项目根的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。 */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import {
     bookProjectFileSchema,
@@ -14,7 +14,12 @@ import {
     type ProjectFile,
 } from '@contracts';
 
-export const projectFileName = '项目.json';
+export const projectFileName = '平台登记.json';
+/** 书级自述件的名字（每本书目录根那一份·`bookProjectFileSchema`）。
+ *  两份不共名分（负责人 2026-11-28 补定）：`项目.json` 只指**书**的自述；
+ *  平台侧那份登记叫 `平台登记.json`（住宿主根·创作侧不读），再叫 `项目.json` 会和书籍项目侧歧义。
+ *  旧名迁移：宿主根只有 `项目.json`（旧写法）没有 `平台登记.json`＝启动时改名一次（内容同一份·不重写）。 */
+export const bookProjectFileName = '项目.json';
 
 /** 项目句柄类错误：缺登记件、形状不合契约、路径越界（消息里给生成命令）。 */
 export class ProjectHandleError extends Error {
@@ -78,10 +83,27 @@ function sameOrInside(candidate: string, base: string): boolean {
     return normalizedCandidate === normalizedBase || normalizedCandidate.startsWith(normalizedBase + path.sep);
 }
 
-/** 读 `项目.json` 并过契约；缺件或不合契约＝抛错（不内置默认·那是第二真相）。 */
+/** 读 `平台登记.json` 并过契约；缺件或不合契约＝抛错（不内置默认·那是第二真相）。
+ *  旧名迁移（负责人 2026-11-28 补定：平台侧那份不再叫 `项目.json`·与书级自述分清）：
+ *  根上只有旧名 `项目.json`＝改名一次（内容同一份登记·不重写不套默认），日志走 stdout（启动壳本来就往那儿报）。 */
 export function openProject(rootArg: string): ProjectHandle {
     const rootAbs = path.resolve(rootArg);
     const projectFileAbs = path.join(rootAbs, projectFileName);
+    if (!existsSync(projectFileAbs)) {
+        const legacyAbs = path.join(rootAbs, bookProjectFileName);
+        if (existsSync(legacyAbs)) {
+            try {
+                renameSync(legacyAbs, projectFileAbs);
+                console.log(
+                    `[启动] 宿主根的旧名 ${bookProjectFileName} 已改名为 ${projectFileName}（平台侧登记与书级自述分清·内容同一份）`
+                );
+            } catch (error) {
+                throw new ProjectHandleError(
+                    `旧名 ${bookProjectFileName} 改名 ${projectFileName} 失败：${error instanceof Error ? error.message : String(error)}`
+                );
+            }
+        }
+    }
     if (!existsSync(projectFileAbs)) {
         throw new ProjectHandleError(
             `项目根没有 ${projectFileName}：${rootAbs}\n生成它：node scripts/init-project.mts --project ${rootArg}`
@@ -185,7 +207,7 @@ export function openProject(rootArg: string): ProjectHandle {
             // 主书（`dir: '.'`）：根上那一份就是它的登记·不另摆自述（回根不能留着上一本的）。
             return false;
         }
-        const bookProjectAbs = path.join(bookAbsRoot, projectFileName);
+        const bookProjectAbs = path.join(bookAbsRoot, bookProjectFileName);
         if (!existsSync(bookProjectAbs)) {
             // 那一本还没带自己的自述（旧书）：身份回宿主那一对顶着，server 侧 `ensureBookProjectFile` 补好后再换读。
             return false;
@@ -195,7 +217,7 @@ export function openProject(rootArg: string): ProjectHandle {
             raw = JSON.parse(readFileSync(bookProjectAbs, 'utf8'));
         } catch (error) {
             throw new ProjectHandleError(
-                `${projectFileName} 读不出（${bookProjectAbs}）：${error instanceof Error ? error.message : String(error)}`
+                `${bookProjectFileName} 读不出（${bookProjectAbs}）：${error instanceof Error ? error.message : String(error)}`
             );
         }
         const parsedBook = bookProjectFileSchema.safeParse(raw);
@@ -203,7 +225,7 @@ export function openProject(rootArg: string): ProjectHandle {
             const issues = parsedBook.error.issues
                 .map((issue) => issue.path.join('.') + '：' + issue.message)
                 .join('；');
-            throw new ProjectHandleError(`书级 ${projectFileName} 不合契约（${bookProjectAbs}）：${issues}`);
+            throw new ProjectHandleError(`书级 ${bookProjectFileName} 不合契约（${bookProjectAbs}）：${issues}`);
         }
         bookFile = parsedBook.data;
         return true;

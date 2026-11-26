@@ -29,14 +29,14 @@ const heartbeatMs = 45_000;
 /** 心跳补起的上限（防着端口被人一直抢着时反复抢）·到数就只报不试。 */
 const maxHeartbeatSpawn = 40;
 
-/** 这本书的项目根（数据件只读那一仓）：认 `项目.json`（新平台的句柄唯一根来源·缺它就是没这一本书）。 */
+/** 这本书的项目根（数据件只读那一仓）：认 `平台登记.json`（新平台的句柄唯一根来源·缺它就是没这一本书；旧名 `项目.json` 也认·启动侧会自动改名）。 */
 function projectDir(): string {
     const candidates = [process.env.DSH_PLOTFLOW_DIR, 'D:/Work/Git/小说创作'].filter(
         (item): item is string => typeof item === 'string' && item !== ''
     );
     for (const dir of candidates) {
         try {
-            if (fs.existsSync(path.join(dir, '项目.json'))) {
+            if (fs.existsSync(path.join(dir, '平台登记.json')) || fs.existsSync(path.join(dir, '项目.json'))) {
                 return dir;
             }
         } catch {
@@ -156,7 +156,7 @@ function startService(ctx: CordisContext): void {
     }
     const dir = projectDir();
     if (dir === '') {
-        warn('找不到这本书的项目（`项目.json` 不在候选目录里），没自动起服务；用 DSH_PLOTFLOW_DIR 指定项目目录');
+        warn('找不到这本书的项目（`平台登记.json` 不在候选目录里），没自动起服务；用 DSH_PLOTFLOW_DIR 指定项目目录');
         return;
     }
     const platform = platformDir();

@@ -101,8 +101,8 @@ async function main(): Promise<void> {
     }
     const projectRoot = path.resolve(projectArg);
     // 认登记件再写：这一句挡住「把 `.schemas/` 镜像到某个不是小说项目的目录」
-    if (!existsSync(path.join(projectRoot, '项目.json'))) {
-        console.error(`项目根没有 项目.json：${projectRoot}`);
+    if (!existsSync(path.join(projectRoot, '平台登记.json'))) {
+        console.error(`项目根没有 平台登记.json：${projectRoot}`);
         process.exitCode = 2;
         return;
     }

@@ -1,6 +1,6 @@
 /** 项目功能域＝项目身份与数据件登记摘要（页面顶栏与自检面读·登记只此一份·§8.5）。
  *  插槽＝`register(router, ctx)`。
- *  限制：这里只投影 `项目.json` 的读数，不改登记（登记由 `scripts/init-project.mts` 生成、由负责人维护）。 */
+ *  限制：这里只投影 `平台登记.json` 的读数，不改登记（登记由 `scripts/init-project.mts` 生成、由负责人维护）。 */
 import type { ProjectSlice } from '@contracts';
 import type { ServerContext } from '@server/context';
 import type { Router } from '@server/http/router';
