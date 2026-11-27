@@ -7,6 +7,7 @@
  *  - 锁与其余写回口同一套（判 2）：带 `rev`，不符且无 `force`＝409 走共用冲突条（`conflictBar`）；写成由端口落 `事件/写回.jsonl` 留痕。
  *  限制：节名查重在界面这一侧先拦一句（同名的两节会让「点开这一节」找不着北）；表格块的行不在这里加（形状太多变·走编辑页签）。 */
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
+import { normalizePrefsFile } from '@contracts';
 import { el } from '@ui/common/cells';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { startInlineEdit } from '@ui/common/inlineEdit';
@@ -43,12 +44,13 @@ export function toBlock(raw: unknown): PrefBlockView {
     return { kind, text: scalarText(fields['text']), head: asTextArray(fields['head']), rows, items, h: '' };
 }
 
-/** 编辑框里的一份 JSON → 节表（缺 `sections` 就报错·旧 `prefsTab('edit')` 同一句）。 */
+/** 编辑框里的一份 JSON → 节表（缺 `sections` 就报错·旧 `prefsTab('edit')` 同一句）。
+ *  简写形的节（`{topic, preference}`）先按契约那一把尺折成规范形（`normalizePrefsFile`）·预览与写回看到的才与卡片墙一致。 */
 export function toSections(raw: unknown): PrefSectionView[] {
     if (raw === null || typeof raw !== 'object') {
         throw new Error('缺 sections 数组');
     }
-    const fields = raw as Record<string, unknown>;
+    const fields = normalizePrefsFile(raw) as Record<string, unknown>;
     if (!Array.isArray(fields['sections'])) {
         throw new Error('缺 sections 数组');
     }
@@ -65,7 +67,8 @@ export function toSections(raw: unknown): PrefSectionView[] {
     return out;
 }
 
-/** 件里原物的节表（读不出＝null·调用侧显性报，不静默）。 */
+/** 件里原物的节表（读不出＝null·调用侧显性报·不静默）。简写形的节先折成规范形（与读侧同一处口径）·
+ *  否则「在这一节加一条」按节名找时会在简写形那一节上找不着。 */
 function sectionsOf(raw: string): unknown[] | null {
     let parsed: unknown;
     try {
@@ -73,7 +76,7 @@ function sectionsOf(raw: string): unknown[] | null {
     } catch {
         return null;
     }
-    const sections = (parsed as { sections?: unknown } | null)?.sections;
+    const sections = (normalizePrefsFile(parsed) as { sections?: unknown } | null)?.sections;
     return Array.isArray(sections) ? sections : null;
 }
 

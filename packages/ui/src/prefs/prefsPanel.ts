@@ -10,6 +10,7 @@
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
 import { mkDialog } from '@ui/common/mkDialog';
 import { timeoutAfter } from '@ui/common/fetchFailure';
+import { renderInline } from '@ui/common/markdown';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
@@ -29,17 +30,39 @@ function sectionCount(blocks: readonly PrefBlockView[]): number {
     return blocks.reduce((sum, block) => sum + blockCount(block), 0);
 }
 
-/** 卡面预览行（旧 `prefsPreview`：表格取首列、列表取项·文字块不进预览）。 */
+/** 一段卡面预览文字：去掉块首那些排版记号（`>` 引用、`- ` 列表、`#` 标题），把换行折成空格。
+ *  卡面只到行内那一层（`renderInline` 认 `**粗**`），块首的记号留着只会让卡面读成“源码”。 */
+function previewText(raw: string): string {
+    return raw
+        .split('\n')
+        .map((line) => line.replace(/^\s*(?:>\s*|[-*+]\s+|#{1,4}\s*)/, '').trim())
+        .filter((line) => line !== '')
+        .join(' ');
+}
+
+/** 卡面预览行（表格取整行、列表取项、文字块取那一段正文——一条文字就是一个「条」，不进预览会让整张卡空着）。
+ *  行数与行高都由 CSS 截（`.pfrow` 的 line-clamp），这里只决定取哪几行。 */
 function previewRows(blocks: readonly PrefBlockView[], max: number): string[] {
     const out: string[] = [];
     for (const block of blocks) {
         if (block.kind === 'table') {
             for (const row of block.rows) {
-                out.push(row[0] ?? '');
+                const line = previewText(row.filter((cell) => cell.trim() !== '').join('　'));
+                if (line !== '') {
+                    out.push(line);
+                }
             }
         } else if (block.kind === 'list') {
             for (const item of block.items) {
-                out.push(item);
+                const line = previewText(item);
+                if (line !== '') {
+                    out.push(line);
+                }
+            }
+        } else {
+            const line = previewText(block.text);
+            if (line !== '') {
+                out.push(line);
             }
         }
         if (out.length >= max) {
@@ -60,6 +83,16 @@ function cardNode(section: PrefSectionView, index: number, onOpen: () => void): 
     card.className = 'panel pcard';
     card.dataset.sec = String(index);
     card.title = '点开看全文';
+    // 可点就得能键盘到（卡面不是一个原生钮，得自己把语义补上）。
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `${name}（${n} 条）·点开看全文`);
+    card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onOpen();
+        }
+    });
     const pch = document.createElement('div');
     pch.className = 'pch';
     pch.append(
@@ -69,9 +102,11 @@ function cardNode(section: PrefSectionView, index: number, onOpen: () => void): 
     );
     const pcb = document.createElement('div');
     pcb.className = 'pcb';
-    const prev = previewRows(section.blocks, 4);
+    const prev = previewRows(section.blocks, 3);
     for (const line of prev) {
-        pcb.append(Object.assign(document.createElement('div'), { className: 'pfrow', textContent: line }));
+        const row = Object.assign(document.createElement('div'), { className: 'pfrow' });
+        renderInline(row, line);
+        pcb.append(row);
     }
     if (n > prev.length) {
         pcb.append(Object.assign(document.createElement('div'), { className: 'pfmore', textContent: `… 共 ${n} 条` }));

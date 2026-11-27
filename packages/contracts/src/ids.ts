@@ -35,7 +35,7 @@ export const beatIdSchema = z.string().regex(beatIdRe);
 export const batchIdSchema = z.string().regex(batchIdRe);
 export const contentHashSchema = z.string().regex(hashRe);
 
-/** ¶ 的展示序数：可随删段漂移，只用于显示与排序，绝不当身份用（§7.4）。 */
+/** 段的展示序数：可随删段漂移，只用于显示与排序，绝不当身份用（§7.4）。 */
 export const paraIndexSchema = z.number().int().positive();
 export type ParaIndex = number;
 
@@ -67,7 +67,7 @@ export function toChapterRef(raw: unknown): ChapterName | null {
     return null;
 }
 
-/** ¶ 稳定身份出口（`p23`）：这是唯一的 pid 写法，别处不得 `as` 造。 */
+/** 段稳定身份出口（`p23`）：这是唯一的 pid 写法，别处不得 `as` 造。 */
 export function toParaId(raw: unknown): ParaId | null {
     const parsed = paraIdSchema.safeParse(raw);
     return parsed.success ? (parsed.data as ParaId) : null;

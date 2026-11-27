@@ -18,7 +18,7 @@ export function statusChipClass(status: NoteStatus): string {
     return statusChipRows.find((row) => row.status === status)?.className ?? 'cell-note';
 }
 
-/** 这一条落在哪儿（旧基线里段落批注可以不带 `target`·只带 pid／¶ 序数）。 */
+/** 这一条落在哪儿（旧基线里段落批注可以不带 `target`·只带 pid／段序数）。 */
 export function targetKind(row: NoteRowView): string {
     return row.target ?? 'para';
 }
@@ -38,7 +38,7 @@ function targetLabel(row: NoteRowView): string {
         const path = row.path ?? '';
         return `资产 ${path.split('/').pop() ?? '?'}`;
     }
-    return row.pid !== undefined ? `¶ ${row.pid}` : `¶${row.paraId ?? '?'}`;
+    return row.pid !== undefined ? `段 ${row.pid}` : `第${row.paraId ?? '?'}段`;
 }
 
 /** 已收口（☑ 验收／✗ 驳回）——收口与退回的钮按这一判定换。 */
@@ -265,6 +265,6 @@ export const targetFilters: readonly (readonly [string, string])[] = [
     ['beat', '拍'],
     ['scene', '批'],
     ['chapter', '整章'],
-    ['para', '¶段落'],
+    ['para', '段'],
     ['asset', '资产档'],
 ];

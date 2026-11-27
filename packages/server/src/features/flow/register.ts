@@ -31,7 +31,10 @@ export async function flowSlice(ctx: ServerContext, chapterRaw: string): Promise
     const slice = assembleFlowSlice({ chapter, flow: read.view });
     // 锁的取样基准＝件里原物（与写回侧同一份·判 2／D-32）：视图套过契约默认值，
     // 件里缺可选字段时两份指纹不同，页面带来的 `rev` 会永远 409。
-    const rawTasks = new Map(read.raw.steps.flatMap((step) => step.tasks).map((task) => [task.tid, task] as const));
+    // 原物可能整格缺（老件没写 `steps`／某步没写 `tasks`）：缺格按空表算，否则一次读切片就 500。
+    const rawTasks = new Map(
+        (read.raw.steps ?? []).flatMap((step) => step.tasks ?? []).map((task) => [task.tid, task] as const)
+    );
     return {
         ...slice,
         steps: slice.steps.map((step) => ({
@@ -52,7 +55,7 @@ export async function writeFlowStep(ctx: ServerContext, request: FlowWriteReques
     // 实体级乐观锁：页面带来的 `rev` 与现值不符＝409（没带＝不校·兼容只读调用方）。
     let forced = false;
     if (current !== null && request.rev !== '') {
-        const hit = current.steps.flatMap((step) => step.tasks).find((task) => task.tid === request.tid);
+        const hit = (current.steps ?? []).flatMap((step) => step.tasks ?? []).find((task) => task.tid === request.tid);
         const now = hit === undefined ? '' : flowTaskHash(hit);
         if (now !== '' && request.rev !== now) {
             if (!request.force) {

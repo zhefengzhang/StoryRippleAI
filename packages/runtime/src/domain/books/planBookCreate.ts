@@ -55,8 +55,12 @@ const firstChapter = '第1章';
 /** 落档八件事的单条（模板与种子都用它）：取流程件那一格数组的元素类型（`readonly` 只能加在数组上）。 */
 type FlowEight = ChapterFlowFile['archiveEight'][number];
 
-/** 章件开头的 `_guide` 键（旧基线里给创作侧看的写入方提示）：键名不是标识符·用计算键写进去（命名基线只管标识符）。 */
+/** 章件开头的 `_guide` 键（旧基线里给创作侧看的写入方提示）：键名不是标识符·用计算键写进去（命名基线只管标识符）。
+ *  正文那一件不带这一行（负责人 2026-11-28 定：正文只存文字本体，写入形状见 `reference/章件格式.md` 与契约）。 */
 const guideKey = '_guide';
+
+/** 正文件不带 `_guide`：正文只存文字本体（负责人 2026-11-28 定）。写入形状（`pid`／`t`／`h` 三格、`stats` 两格）
+ *  写在契约与 `reference/章件格式.md` 里——件里不再自背一段说明书，也不再提台词／心理标记那几格（已退）。 */
 
 /** 书目里书的目录名：非法字符换 `-`、截 40 字（旧基线 `re.sub(...).strip('-')[:40]` 同口径）。 */
 export function bookSlug(title: string, at: string): string {
@@ -106,12 +110,11 @@ function chapterSeeds(
         {
             relPath: `${base}/${chapter}正文.json`,
             value: {
-                [guideKey]: '本章正文件：paras 按文档顺序（pid／t／h）；写入方＝作家会话。',
                 schemaVersion: 1,
                 chapter,
                 title: '',
                 paras: [],
-                stats: { chars: 0, paras: 0, dlg: 0, inner: 0 },
+                stats: { chars: 0, paras: 0 },
             },
         },
         {

@@ -125,7 +125,10 @@ async function backupExisting(absPath: string, options: AtomicWriteOptions): Pro
         return null;
     }
     // 与旧基线 `backup(rel)` 同名同形：项目内相对路径折成文件名＋`-<本地时刻>.bak`（旧件原字节拷过去·不改内容）。
-    const flat = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/]/g, '_');
+    // 折名时连 Windows 不合法字符一起换掉：书建在项目根之外时 `relOf` 回的是**绝对路径**，
+    // 直接当文件名会得到 `D:_Work_...`——Windows 把冒号后面那一段当成备用数据流（ADS），
+    // 结果备份变成一个 0 字节的 `D` 文件、真正的内容藏在它的隐藏流里（判 8 那条「谁写谁留痕」就断了）。
+    const flat = (options.relForBackup ?? path.basename(absPath)).replace(/[\\/:*?"<>|]/g, '_');
     await mkdir(options.backupDirAbs, { recursive: true });
     const backupAbs = await backupTarget(options.backupDirAbs, flat);
     await copyFile(absPath, backupAbs);

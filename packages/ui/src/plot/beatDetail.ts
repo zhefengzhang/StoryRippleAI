@@ -278,7 +278,7 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
             el(
                 'div',
                 'bd-sub',
-                `批 ${next.row.batchName || next.row.batchId} · 场景 ${next.row.sceneLabel || next.row.sceneName} · ¶锚 ${next.row.paraIds.length} · 台本 ${next.row.dialogueCount} 句`
+                `批 ${next.row.batchName || next.row.batchId} · 场景 ${next.row.sceneLabel || next.row.sceneName} · 段锚 ${next.row.paraIds.length} · 台本 ${next.row.dialogueCount} 句`
             ),
             renderFieldsForm(next.row)
         );

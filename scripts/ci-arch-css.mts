@@ -35,6 +35,10 @@ const deadInNewForm: readonly { token: string; why: string }[] = [
         token: '--cw',
         why: '旧横排卡带的卡宽（旧 `10-plot.js:58 plotGeom()` 按视口算 220—320px 写根元素·`--cw`／`pitch`／`vis` 三项一体）。新剧情面是竖列全宽卡的 `.bitem`，没有「一屏看几张」这件事，按视口算卡宽无从落地；`.card` 在新界面里也没有产出者（旧 `#track .card[data-bid]` 那一套已被 `.bitem` 取代）。',
     },
+    {
+        token: '--spk',
+        why: '旧正文面台词标记的说话人配色（`.mk.dlg`／`.mk.inner` 的下划线色·旧 `20-prose.js:190` 按 `cast[].color` 上色）。负责人 2026-11-28 定：正文面不画台词／心理下划线，正文件也不再存 `dlg` 标记——那两条规则在新界面里没有产出者，配色也就无数据可撑。',
+    },
 ];
 
 /** 逐字节移植件的名字前缀（旧样式原样搬·不在这里追自家写错的变量名）：

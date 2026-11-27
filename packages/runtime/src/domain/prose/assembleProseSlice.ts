@@ -1,7 +1,7 @@
 /** 正文切片组装器＝把「正文件 × 剧情件拍锚 × 验收切面」拼成一片（纯函数·不读盘·§六）。
  *  使用时机：服务端 `features/prose` 按登记取好三份数据件后调这一处；页面只认切片的行形状。
  *  限制：段指纹一律现算（`digest(para.t)`），件里写的 `h` 只作对照——两者不符＝`hashDrift`，
- *        验收条目锁的指纹与现算不符＝作废（`reviewVoidState`）；引文归属扫描归 P3（本期 `dialogues` 只给空数组）。
+ *        验收条目锁的指纹与现算不符＝作废（`reviewVoidState`）；
  *        行形状一次写全，循环里不增删属性（§十七 6）。 */
 import {
     toBatchId,
@@ -101,16 +101,19 @@ export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
             beatArchived: anchor?.beatArchived ?? false,
             openNoteCount: noteCounts.open,
             closedNoteCount: noteCounts.closed,
-            dialogues: [],
         });
         if (row === null) {
             continue;
         }
-        chars += para.t.length;
+        chars += Array.from(para.t).length;
         rows.push(row);
     }
+    // 件里的 `stats` 是创作侧写的读数（件里原物可能缺格）：缺的格按现算补，别把整片读数拖成 NaN。
     const declared = sources.prose.stats;
-    const stats = declared ?? { chars, paras: rows.length, dlg: 0, inner: 0 };
+    const stats = {
+        chars: declared?.chars ?? chars,
+        paras: declared?.paras ?? rows.length,
+    };
     return {
         chapter: sources.chapter,
         title: sources.prose.title,

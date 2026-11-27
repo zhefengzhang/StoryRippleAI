@@ -108,7 +108,7 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
             const name = (row.path ?? '').split('/').pop() ?? '';
             return `资产 ${name === '' ? '?' : name}`;
         }
-        return row.pid !== undefined ? `¶ ${row.pid}` : `¶${row.paraId ?? '?'}`;
+        return row.pid !== undefined ? `段 ${row.pid}` : `第${row.paraId ?? '?'}段`;
     }
 
     /** 从标签串认这条是什么，再按需去批注切片里查正文（取不到／没查到＝只给标签串·不弹错误）。 */

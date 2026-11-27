@@ -29,8 +29,8 @@ interface DataFileEntryLike {
 interface ProjectFileLike {
     id: string;
     dataFiles: DataFileEntryLike[];
-    /** 书目登记件（项目根内的相对路径）·书级行要扫每一本的目录。 */
-    books?: string;
+    /** 书目段：旧写法是项目根内的相对路径（指向曾经的 `书目.json`）；现已并入本件，写成书目行数组。 */
+    books?: string | readonly { dir?: string }[];
 }
 
 /** 不符聚合：`种类｜路径` → 条数、样本文件与首条消息。 */

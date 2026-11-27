@@ -2,6 +2,8 @@
  *  使用时机：服务端读到流程件现值后调这里，再由写回管道落盘（原子写 LF＋写前备份＋留痕）。
  *  限制：状态只允许 `done/partial/todo/na/unknown`；`evidence` 不带＝不动（与旧基线一致）；
  *        改到哪条事务就在哪条上写 `updatedAt`，同时把件级 `updatedAt` 一起写（旧口径两件都写）；
+ *        入参是**件里原物**（`readKindRaw`·没套契约默认值）：`steps` 与每步的 `tasks` 都可能整个没有，
+ *        缺格按空表算（否则一次写回就 500，而不是「没有这条事务」）；
  *        找不到件／找不到事务＝回错误文本（由服务端折成 400·界面直接呈·禁静默）。 */
 import type { ChapterFlowFile, FlowState, FlowTask } from '@contracts';
 
@@ -31,9 +33,10 @@ export function planFlowWrite(input: FlowWriteInput): FlowWritePlan {
     if (!flowStateValues.includes(input.state)) {
         return { ok: false, reason: `state 非法：${input.state}` };
     }
+    const steps = input.current.steps ?? [];
     const file: ChapterFlowFile = {
         ...input.current,
-        steps: input.current.steps.map((step) => ({ ...step, tasks: step.tasks.map((task) => ({ ...task })) })),
+        steps: steps.map((step) => ({ ...step, tasks: (step.tasks ?? []).map((task) => ({ ...task })) })),
     };
     let hit: FlowTask | undefined;
     for (const step of file.steps) {

@@ -3,7 +3,8 @@
  *  限制：这里只出「要落盘的整件」不写盘；空 `sid`＝解绑（只改 `bound`·不动会话清单）；
  *        清单里没有的 `sid` **明确拒**（§4 L：旧口径是「补一条」，补出来的幽灵条目没人上报过、
  *        下一次 `replace` 又会被摘掉，绑上去就成个指不到人的幽灵绑定）——要绑先刷新会话清单。
- *        旧基线（`viz_server.py:1131`）那一笔补条目在这里不再照搬。 */
+ *        旧基线（`viz_server.py:1131`）那一笔补条目在这里不再照搬。
+ *  入参是**件里原物**（`readKindRaw`）：会话清单那一格老件里可能没有（空分区件），缺格按空表算。 */
 import type { SessionPartitionFile, SessionRow } from '@contracts';
 
 /** 会话 id 与标题的落盘上限（旧基线截 120）。 */
@@ -33,7 +34,7 @@ export function planSessionBind(input: SessionBindPlanInput): SessionBindPlan {
         return { error: `sid 太长（上限 ${fieldMax} 字）`, next: input.current, bound: '', title: '' };
     }
     const sid = wanted.slice(0, fieldMax);
-    const sessions = input.current.sessions.map((row) => ({ ...row }));
+    const sessions = (input.current.sessions ?? []).map((row) => ({ ...row }));
     if (sid === '') {
         return { error: '', next: { ...input.current, sessions, bound: '' }, bound: '', title: '' };
     }

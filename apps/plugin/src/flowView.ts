@@ -3,13 +3,15 @@
  *  `flow:sessions:sync`（页面点「刷新会话清单」→现在扫一遍宿主目录再上报）／`flow:api:done`（这一批多的代发回执）。
  *  `flow:add`／`flow:status` 两条已撤（负责人 2026-11-24 判：创作平台内的批注不再转发到 DSH 会话内的批注管理面板——
  *  页面那一侧不再发，这一侧也不再据此把平台批注塞进批注栏）。
+ *  这一屏也不用宿主输入条：挂上就让座（`./composerVeil`），卸下（切回会话、换会话、热重载）就复原。
  *  限制：只认这一页那一源（源不符就报警不处理）；`postMessage` 的 targetOrigin 未知时不投递；
  *        卸载时注销 `message` 监听与补发定时器（§四）。 */
 import { takeApiReply, postToPage } from './bridge';
+import { veilViewMount } from './composerVeil';
 import { deliverAsk, replayReplies } from './delivery';
 import { currentSessionId, hostSessionRecord, rememberSession, storedBase } from './host';
 import { activeRows } from './pending';
-import { h, useCallback, useEffect, useRef, useState } from './react';
+import { h, useCallback, useEffect, useLayoutEffect, useRef, useState } from './react';
 import {
     askBlock,
     buildSrc,
@@ -39,6 +41,7 @@ export function FlowView(props: ViewProps): unknown {
     const [base, setBase] = useState(stored);
     const [draftBase, setDraftBase] = useState(stored);
     const [ready, setReady] = useState(false);
+    const [stalled, setStalled] = useState(false);
     const [toast, setToast] = useState<Toast | null>(null);
     const [count, setCount] = useState((): number => activeRows(sessionId).length);
     const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -64,6 +67,10 @@ export function FlowView(props: ViewProps): unknown {
             }
         };
     }, []);
+
+    // 这一屏不要宿主输入条：挂上就让座，卸下（切回会话、换会话、热重载）就复原。
+    // `<prop>` 拿不到时退到宿主清单／DOM 上的当前会话（与 `rememberSession` 同一口径），不然遮挡无从起算。
+    useLayoutEffect(() => veilViewMount(sessionId || currentSessionId()), [sessionId]);
 
     useEffect(() => {
         const refresh = (): void => setCount(activeRows(sessionId).length);
@@ -197,12 +204,14 @@ export function FlowView(props: ViewProps): unknown {
 
     useEffect(() => {
         setReady(false);
+        setStalled(false);
         readyRef.current = false;
         if (typeof window === 'undefined') {
             return undefined;
         }
         const timer = setTimeout(() => {
             if (!readyRef.current) {
+                setStalled(true);
                 note(
                     '页面没响应：地址要指到新平台的屏（如 /desk）。现在这个＝' + src + '。新窗口打开它看得到那一屏吗？',
                     true
@@ -214,43 +223,47 @@ export function FlowView(props: ViewProps): unknown {
 
     return h(
         'div',
-        { className: 'ncv' },
-        h(
-            'div',
-            { className: 'ncv-bar' },
-            h('span', { className: 'ncv-dot' + (ready ? ' on' : ''), title: ready ? '页面已连上' : '页面未响应' }),
-            h('input', {
-                value: draftBase,
-                title: '本书平台页地址（要指到 /desk 这类屏）',
-                onChange: (event: { target: HTMLInputElement }) => setDraftBase(event.target.value),
-            }),
-            h(
-                'button',
-                {
-                    type: 'button',
-                    className: 'ncv-btn',
-                    onClick: () => {
-                        const next = normalizeBase(draftBase) || defaultBase;
-                        setBase(next);
-                        lsSet(lsKeys.base, next);
-                        setDraftBase(next);
-                        setReady(false);
-                        note('已重连');
-                    },
-                },
-                '重连'
-            ),
-            h(
-                'a',
-                { className: 'ncv-btn', href: normalizeBase(base), target: '_blank', rel: 'noreferrer' },
-                '新窗口打开'
-            ),
-            h(
-                'span',
-                { className: 'ncv-hint', title: ready ? '页面已连上 ' + base : '页面未响应' },
-                ready ? '已连上 ' + pageOrigin : '未连上'
-            )
-        ),
+        { className: 'ncv', 'data-nc-view': '' },
+        // 连接栏平时不显示（连上了就没什么要调的）：只在页面没响应时才摆出来，
+        // 那一行是改地址与「重连」的唯一入口，页面白了的时候必须有地方点。
+        stalled
+            ? h(
+                  'div',
+                  { className: 'ncv-bar' },
+                  h('span', {
+                      className: 'ncv-dot' + (ready ? ' on' : ''),
+                      title: ready ? '页面已连上' : '页面未响应',
+                  }),
+                  h('input', {
+                      value: draftBase,
+                      title: '本书平台页地址（要指到 /desk 这类屏）',
+                      onChange: (event: { target: HTMLInputElement }) => setDraftBase(event.target.value),
+                  }),
+                  h(
+                      'button',
+                      {
+                          type: 'button',
+                          className: 'ncv-btn',
+                          onClick: () => {
+                              const next = normalizeBase(draftBase) || defaultBase;
+                              setBase(next);
+                              lsSet(lsKeys.base, next);
+                              setDraftBase(next);
+                              setReady(false);
+                              setStalled(false);
+                              note('已重连');
+                          },
+                      },
+                      '重连'
+                  ),
+                  h(
+                      'a',
+                      { className: 'ncv-btn', href: normalizeBase(base), target: '_blank', rel: 'noreferrer' },
+                      '新窗口打开'
+                  ),
+                  h('span', { className: 'ncv-hint', title: base }, pageOrigin)
+              )
+            : null,
         h(
             'div',
             { className: 'ncv-body' },
@@ -261,7 +274,7 @@ export function FlowView(props: ViewProps): unknown {
             ? h(
                   'div',
                   { className: 'ncv-foot' },
-                  h('span', {}, h('b', {}, '这批 ' + count + ' 条'), '·在输入框按 Enter 随消息发出')
+                  h('span', {}, h('b', {}, '这批 ' + count + ' 条'), '·切回会话标签后随消息发出')
               )
             : null
     );

@@ -142,7 +142,7 @@ export function parseFlowMessage(data: unknown, allowedOrigin: string, eventOrig
             kind: 'ask',
             sid: textOf(body['sid']).trim(),
             askId: textOf(body['askId']).trim().slice(0, 40),
-            refs: Array.isArray(rawRefs) ? rawRefs.filter(refLike).slice(0, 8).map(toRef) : [],
+            refs: Array.isArray(rawRefs) ? rawRefs.filter(refLike).map(toRef) : [],
             text: textOf(body['text']).trim(),
         };
     }
@@ -276,7 +276,7 @@ export function flowNoteLoc(note: {
         return '资产卡';
     }
     if (target === 'para') {
-        return '¶' + (note.paraId === undefined || note.paraId === null ? '?' : note.paraId);
+        return '段 ' + (note.paraId === undefined || note.paraId === null ? '?' : note.paraId);
     }
     return '整章';
 }

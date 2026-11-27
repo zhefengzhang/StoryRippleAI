@@ -5,7 +5,8 @@
  *        归档名单整份替换（上限 4000·旧基线同尺）；`scope` 说这一笔动到哪一圈：`all`＝整份清单、`ws`＝只换那一区的会话
  *        （其余区的行照旧留）、`wsOnly`＝只登记区名单（会话一行不动）；`replace` ＝本次上报是这一圈的完整清单（不在清单里的摘掉，
  *        绑定跟着会话走（不在清单里＝回到未绑定）；上报里的会话按 `sid` 合并填 `title`／`cwd`／`updatedAt`／`running`，
- *        每条都刷 `lastSeen`；归档名单里的 `sid` 不收（旧基线同口径）。 */
+ *        每条都刷 `lastSeen`；归档名单里的 `sid` 不收（旧基线同口径）。
+ *  入参是**件里原物**（`readKindRaw`）：`sessions`／`workspaces` 这类格子老件里可能整个没有，缺格按空表算。 */
 import type {
     ArchivedSession,
     SessionPartitionFile,
@@ -101,7 +102,7 @@ export function planSessionReport(input: SessionReportPlanInput): SessionReportP
     if (input.sessions.length === 0 && input.archived.length === 0 && input.workspaces.length === 0) {
         return { error: '会话上报空着（sessions／archived／workspaces 至少有一样）', next: input.current, touched: 0 };
     }
-    const sessions: SessionRow[] = input.current.sessions.map((row) => ({ ...row }));
+    const sessions: SessionRow[] = (input.current.sessions ?? []).map((row) => ({ ...row }));
     const archived = normalizeArchived(input.archived);
     const archivedIds = new Set(archived.map((row) => row.sid));
     for (const row of sessions) {

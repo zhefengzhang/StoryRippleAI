@@ -195,7 +195,7 @@ const prosePanel: PanelModule = {
                 rowNode.dataset.pid = row.paraId;
                 const meta = el('div', 'prose-meta');
                 meta.append(
-                    el('span', 'prose-no', `¶${row.paraIndex} · ${row.paraId} · ${row.text.length} 字`),
+                    el('span', 'prose-no', `第${row.paraIndex}段 · ${row.paraId} · ${row.text.length} 字`),
                     hashCell(row),
                     reviewStateCell({ ...row, lockedHash: row.reviewLockedHash }),
                     noteCountCell(row.openNoteCount, row.closedNoteCount),
@@ -211,7 +211,7 @@ const prosePanel: PanelModule = {
                 let armed = false;
                 const delBtn = el('button', 'act-btn act-reject', '删段');
                 delBtn.setAttribute('type', 'button');
-                delBtn.title = '从件里移除这一段（两下才落盘·写前备份·¶ 序数不补位·`pid` 才是稳定身份）';
+                delBtn.title = '从件里移除这一段（两下才落盘·写前备份·段序数不补位·`pid` 才是稳定身份）';
                 delBtn.addEventListener('click', () => {
                     if (!armed) {
                         armed = true;
@@ -270,7 +270,7 @@ const prosePanel: PanelModule = {
                     .then((result) => {
                         box.remove();
                         ctx.notify(
-                            `¶${row.paraIndex} 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
+                            `第${row.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
                                 result.reviewCleared ? '·这一段的验收判定已自动撑销' : ''
                             }`
                         );
@@ -291,7 +291,7 @@ const prosePanel: PanelModule = {
             area.focus();
         }
 
-        /** 删这一段（数组移除·¶ 序数不补位·写前备份）。 */
+        /** 删这一段（数组移除·段序数不补位·写前备份）。 */
         function removePara(row: ProseRowView, force: boolean): void {
             void requestApi('POST /api/para', {
                 chapter,
@@ -302,7 +302,7 @@ const prosePanel: PanelModule = {
             })
                 .then((result) => {
                     ctx.notify(
-                        `¶${row.paraIndex} 已删（¶ 序数不补位·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+                        `第${row.paraIndex}段 已删（段序数不补位·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
                     );
                     return loadProse();
                 })

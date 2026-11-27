@@ -265,10 +265,9 @@ export function createEmbed(deps: EmbedDeps): Embed {
             if (!embedded || destroyed) {
                 return false;
             }
-            // 引用只带得出 `path` 的（插件那侧同样只认带 path 的·上限 8 条·两边一个尺）。
+            // 引用只带得出 `path` 的（插件那侧同样只认带 path 的·条数不设上限·两边一个尺）。
             const refs = item.refs
                 .filter((row) => row.path !== '')
-                .slice(0, 8)
                 .map((row) => ({ path: row.path, words: row.words || 0, kind: row.kind }));
             post({ type: 'flow:ask', askId: item.askId, sid: item.sid, refs, text: item.text });
             return true;

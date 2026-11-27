@@ -19,7 +19,7 @@ export interface ChapterChoice {
 export type PanelGroup = 'create' | 'facts' | 'affairs';
 
 /** 一笔要交给会话的处理请求（`ctx.askSession` 的入参）：`text` ＝发出去的那句话·
- *  `refs` ＝要带走的引用（只有能指到数据件的才带·上限 8 条·与插件 `parseFlowMessage` 一个尺）。 */
+ *  `refs` ＝要带走的引用（只有能指到数据件的才带·条数不设上限·与插件 `parseFlowMessage` 一个尺）。 */
 export interface AskDraft {
     text: string;
     refs?: { path: string; kind: string; label: string }[];

@@ -89,7 +89,7 @@ export const checkRowViewSchema = z.object({
     kind: z.enum(['para', 'beat']),
     /** 段＝`pid`·拍＝拍号（写回 `POST /api/review` 的 `ident` 就是它）。 */
     ident: z.string(),
-    /** 人读定位：段＝`¶3 p3`·拍＝`1.2 标题`。 */
+    /** 人读定位：段＝`第3段 p3`·拍＝`1.2 标题`。 */
     label: z.string(),
     /** 位置坐标：段行给所属拍号（无锚＝空串）·拍行给批名。 */
     at: z.string(),

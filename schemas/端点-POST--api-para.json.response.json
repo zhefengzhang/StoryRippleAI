@@ -30,48 +30,21 @@
               "type": "string"
             },
             "h": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{12}$"
-            },
-            "dlg": {
-              "default": [],
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "q": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "sp": {
-                    "default": "",
-                    "type": "string"
-                  },
-                  "k": {
-                    "default": "unknown",
-                    "type": "string",
-                    "enum": [
-                      "spoken",
-                      "inner",
-                      "term",
-                      "unknown"
-                    ]
-                  }
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{12}$"
                 },
-                "required": [
-                  "q",
-                  "sp",
-                  "k"
-                ],
-                "additionalProperties": {}
-              }
+                {
+                  "type": "string",
+                  "const": ""
+                }
+              ]
             }
           },
           "required": [
             "pid",
-            "t",
-            "dlg"
+            "t"
           ],
           "additionalProperties": {}
         },
@@ -94,25 +67,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
-        },
-        "dlg": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "inner": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
         }
       },
       "required": [
         "chars",
-        "paras",
-        "dlg",
-        "inner"
+        "paras"
       ],
       "additionalProperties": {}
     },

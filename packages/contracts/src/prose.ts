@@ -1,6 +1,8 @@
-/** 正文件（`章节创作/第N章正文.json`）的形状与正文面投影行（§7.4：`pid` 是稳定身份，¶ 序数只作显示）。
+/** 正文件（`章节创作/第N章正文.json`）的形状与正文面投影行（§7.4：`pid` 是稳定身份，段序数只作显示）。
  *  使用时机：投影器按 pid 联验收／批注／拍归属，产出正文面一行；写回口按 pid 定位改字并重算指纹。
- *  限制：`h` 是段内容指纹（sha1 前 12 位·与旧 Python 基线同一算法）；缺 h 时读侧现算，不落盘。 */
+ *  限制：`h` 是段内容指纹（sha1 前 12 位·与旧 Python 基线同一算法）；缺 h 时读侧现算，不落盘。
+ *        正文只存文字本体：台词／心理的归属不进这一件（负责人 2026-11-28 定：正文面不画引号下划线，
+ *        段里那格 `dlg` 与章级的 `dlg`／`inner` 计数一并退出契约——旧件里留着也不读、不报错）。 */
 import { z } from 'zod';
 import {
     batchIdSchema,
@@ -12,27 +14,21 @@ import {
 } from './ids';
 import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
 
-/** 段里的一条引号标记（旧口径真源形状：`q`＝引号序号、`sp`＝归属、`k`＝台词/心理/未判）。 */
-export const paraDialogueMarkSchema = z.looseObject({
-    q: z.number().int().nonnegative(),
-    sp: z.string().default(''),
-    k: z.enum(['spoken', 'inner', 'term', 'unknown']).default('unknown'),
-});
-export type ParaDialogueMark = z.infer<typeof paraDialogueMarkSchema>;
+/** 件里那一格的段指纹：12 位十六进制，**空串也收**——创作侧的做法档（`reference/章件格式.md`）就是让人把新段写成
+ *  `{"pid":"p92","t":"…","h":""}`、由重算补齐；空串的含义是「这一段还没算过指纹」，读侧一律现算（`projectProseRow`），
+ *  不因这一格把整章正文面拖成 500。这里不做 transform 成 `undefined`（§8.3：形状 schema 不内嵌 transform）。 */
+export const paraStoredHashSchema = z.union([contentHashSchema, z.literal('')]);
 
 export const paraSchema = z.looseObject({
     pid: paraIdSchema,
     t: z.string(),
-    h: contentHashSchema.optional(),
-    dlg: z.array(paraDialogueMarkSchema).default([]),
+    h: paraStoredHashSchema.optional(),
 });
 export type ParaRow = z.infer<typeof paraSchema>;
 
 export const proseStatsSchema = z.looseObject({
     chars: z.number().int().nonnegative().default(0),
     paras: z.number().int().nonnegative().default(0),
-    dlg: z.number().int().nonnegative().default(0),
-    inner: z.number().int().nonnegative().default(0),
 });
 export type ProseStats = z.infer<typeof proseStatsSchema>;
 
@@ -46,15 +42,6 @@ export const chapterProseFileSchema = z.looseObject({
     updatedAt: z.string().optional(),
 });
 export type ChapterProseFile = z.infer<typeof chapterProseFileSchema>;
-
-/** 段里扫出来的一句台词（引文归属由服务端扫引号＋角色名得出）。 */ export const dialogueScanSchema = z.object({
-    id: z.string().min(1),
-    paraIndex: paraIndexSchema,
-    speaker: z.string().default(''),
-    kind: z.enum(['spoken', 'inner', 'unknown']),
-    text: z.string().default(''),
-});
-export type DialogueScan = z.infer<typeof dialogueScanSchema>;
 
 /** 正文面一行＝投影结果（切片 `prose` 的元素·形状一次写全）。 */
 export const proseRowViewSchema = z.object({
@@ -79,7 +66,6 @@ export const proseRowViewSchema = z.object({
     hashDrift: z.boolean(),
     openNoteCount: z.number().int().nonnegative(),
     closedNoteCount: z.number().int().nonnegative(),
-    dialogues: z.array(dialogueScanSchema),
 });
 export type ProseRowView = z.infer<typeof proseRowViewSchema>;
 
@@ -105,7 +91,7 @@ export const proseWriteRequestSchema = z.object({
 });
 export type ProseWriteRequest = z.infer<typeof proseWriteRequestSchema>;
 
-/** 写回结果：回改后的那一段（删段＝null）、重算后的章级统计，以及是否顺手撑销了这一段的验收判定。 */
+/** 写回结果：回改后的那一段（删段＝null）、重算后的章级统计，以及是否顺手撤销了这一段的验收判定。 */
 export const proseWriteResultSchema = z.object({
     ok: z.literal(true),
     chapter: chapterNameSchema,
@@ -113,11 +99,11 @@ export const proseWriteResultSchema = z.object({
     deleted: z.boolean(),
     para: paraSchema.nullable(),
     stats: proseStatsSchema,
-    /** 改字后这一段的验收判定自动撑销（实体变了·旧判定不再作数）。 */
+    /** 改字后这一段的验收判定自动撤销（实体变了·旧判定不再作数）。 */
     reviewCleared: z.boolean(),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
-    /** 撑销验收判定时那张验收件的备份（没动验收件＝空串）。 */
+    /** 撤销验收判定时那张验收件的备份（没动验收件＝空串）。 */
     reviewBackupRel: z.string().default(''),
     forced: z.boolean().default(false),
 });

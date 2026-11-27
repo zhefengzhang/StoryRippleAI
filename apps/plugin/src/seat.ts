@@ -6,6 +6,7 @@
  *        热重载后旧实例留下的座位钮与 `data-nc-replaced` 标记都要收干净（`seatUndo`）；
  *        卸载时停掉键盘监听与定时器（§四）。 */
 import { composerCard, composerSid, svgIcon } from './dom';
+import { veilCovers } from './composerVeil';
 import { sendRows, submitWithContext } from './delivery';
 import { currentSessionId, inputForSession, rememberSession, snap } from './host';
 import { activeRows } from './pending';
@@ -241,6 +242,11 @@ export function seatDomPass(): void {
     const card = composerCard();
     const native = card === null ? null : findSendButtonInCard(card);
     const sid = card === null ? currentSessionId() : composerSid(card);
+    // 平台视图占着会话区时座位是空的（`./composerVeil`）：那颗钮寄在卡片里，跟着一起没了，不再往空位上插东西。
+    if (sid !== '' && veilCovers(sid)) {
+        seatUndo();
+        return;
+    }
     const rows = sid === '' ? [] : activeRows(sid);
     const input = sid === '' ? null : inputForSession(sid);
     const draft = draftOf(input);

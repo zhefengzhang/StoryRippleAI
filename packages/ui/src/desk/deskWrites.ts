@@ -154,7 +154,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             state: next,
             rev: row.hash,
         };
-        void writeReview(body, `¶${row.paraIndex}`);
+        void writeReview(body, `第${row.paraIndex}段`);
     }
 
     /** 落点那一行里开批注表单（同一条表单实例·换落点只挪位置）。 */

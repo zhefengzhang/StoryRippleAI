@@ -64,18 +64,28 @@ export function assetRowIssues(raw: unknown, rel: string, requiredSections?: (ty
 }
 
 /** 书级行（契约 `dataFileEntrySchema.book`）落在每一本书目录下：项目根（`dir` 是 `.` 的旧布局）＋书目登记的每一本；
- *  书目读不到＝只扫项目根（不静默当成没书）。 */
-export function bookRootsOf(projectRoot: string, project: { books?: string }): string[] {
-    const abs = path.join(projectRoot, project.books ?? '可视化/数据/书目.json');
+ *  书目读不到＝只扫项目根（不静默当成没书）。
+ *  `project.books` 两种写法都收（负责人 2026-11-28 定：书目并入 `平台登记.json`）：字符串＝旧件相对路径（读那一份的 `books[].dir`）；
+ *  数组＝已经并进本件的书目行（直接取 `dir`）。 */
+export function bookRootsOf(projectRoot: string, project: { books?: string | readonly { dir?: string }[] }): string[] {
     const toAbs = (dir: string): string =>
         /^[A-Za-z]:[\\/]/.test(dir) ? path.resolve(dir) : path.resolve(projectRoot, dir);
+    const fromRows = (rows: readonly { dir?: string }[]): string[] =>
+        rows
+            .map((row) => (row.dir ?? '').trim())
+            .filter((dir) => dir !== '' && dir !== '.')
+            .map(toAbs);
+    const books = project.books;
+    if (typeof books !== 'string') {
+        return [projectRoot, ...new Set(fromRows(books ?? []))];
+    }
+    const abs = path.join(projectRoot, books === '' ? '可视化/数据/书目.json' : books);
     if (!existsSync(abs)) {
         return [projectRoot];
     }
     try {
         const file = JSON.parse(readFileSync(abs, 'utf8')) as { books?: { dir?: string }[] };
-        const dirs = (file.books ?? []).map((row) => (row.dir ?? '').trim());
-        return [projectRoot, ...new Set(dirs.filter((dir) => dir !== '' && dir !== '.').map(toAbs))];
+        return [projectRoot, ...new Set(fromRows(file.books ?? []))];
     } catch {
         return [projectRoot];
     }

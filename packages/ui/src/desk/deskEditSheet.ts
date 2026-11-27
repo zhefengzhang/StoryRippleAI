@@ -23,6 +23,8 @@ export interface DeskEditSheet {
     readonly element: HTMLElement;
     open(index: number): void;
     close(): void;
+    /** 抽屉开着没有（手上有没落的字时台面不重画——重画会把抽屉里的字带走）。 */
+    isOpen(): boolean;
     destroy(): void;
 }
 
@@ -134,7 +136,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
         index = at;
         row = target;
         original = target.text;
-        title.textContent = `改稿 ¶${target.paraIndex}`;
+        title.textContent = `改稿 第${target.paraIndex}段`;
         path.textContent = `章节创作/${deps.chapter()}正文.json · 第 ${at + 1}/${rows.length} 段`;
         paintCtx();
         const selection = String(window.getSelection() ?? '').trim();
@@ -147,6 +149,11 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
 
     function close(): void {
         sheet.classList.remove('on');
+    }
+
+    /** 抽屉开着＝手上有没落的字（`open()` 加 `on`·`close()` 摘掉）。 */
+    function isOpen(): boolean {
+        return sheet.classList.contains('on');
     }
 
     /** 旧 `saveEdit()`：清空不写（要删整段走段旁 ✕）·带这一段的指纹做 `rev`·写成后台面重取。 */
@@ -171,7 +178,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
             .then((result) => {
                 close();
                 ctx.notify(
-                    `¶${target.paraIndex} 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
+                    `第${target.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
                         result.reviewCleared ? '·这一段的验收判定已自动撤销' : ''
                     }`
                 );
@@ -214,6 +221,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
         element: sheet,
         open,
         close,
+        isOpen,
         destroy(): void {
             document.removeEventListener('keydown', onKey);
             sheet.remove();

@@ -17,6 +17,8 @@ import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
+import { createDeskLive } from '@ui/desk/deskLive';
+import { inlineEditOpen } from '@ui/common/inlineEdit';
 import { createBeatLanding } from '@ui/desk/deskLocate';
 import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
 import { createFaceSel, flashRow } from '@ui/desk/deskSelect';
@@ -47,6 +49,8 @@ export function createDeskPanel(): PanelModule {
     let editSheet: ReturnType<typeof createDeskEditSheet> | null = null;
     let offChapter: (() => void) | null = null;
     let offStatus: (() => void) | null = null;
+    /** 「盘上被别人改过就自己重画」那一层（`desk/deskLive.ts`）。 */
+    let live: ReturnType<typeof createDeskLive> | null = null;
 
     let bar: DeskBar | null = null;
     let mode: FaceMode = 'beat';
@@ -513,6 +517,17 @@ export function createDeskPanel(): PanelModule {
                 void reload(true, true);
             });
             offStatus = context.store.subscribe('chapterstatus', () => void syncNoteCount());
+            // 盘上被别人改过（会话侧直写／编辑器保存／另一个标页写回）：这一屏自己重取重画（负责人 2026-11-28 报的
+            // 「正文页开着、外部改了正文.json，得手动刷新才看得到」）。压成一笔：一次落盘会带好几条切片事件。
+            // 手上有没落的字（改稿抽屉开着）就先让住，收笔后自己补刷一次（见 `deskLive` 的限制）。
+            live?.dispose();
+            live = createDeskLive({
+                subscribe: (slice, listener) => context.store.subscribe(slice, listener),
+                slices: ['prose', 'beats', 'notes', 'check', 'chapters', 'chapterstatus'],
+                busy: () => editSheet?.isOpen() === true || inlineEditOpen(),
+                refresh: () => void reload(true),
+                notice: (message) => context.notify(message, 'warn'),
+            });
             // 深链直接落在某一拍（`?beat=`）：到 `reload` 尾取到 `beats` 才落。
             landing.set(urlParam('beat'));
             void reload(true);
@@ -530,6 +545,8 @@ export function createDeskPanel(): PanelModule {
             return true;
         },
         unmount: () => {
+            live?.dispose();
+            live = null;
             keys?.detach();
             editSheet?.destroy();
             editSheet = null;

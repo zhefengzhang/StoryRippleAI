@@ -8,7 +8,7 @@ import { beatIdSchema, chapterNameSchema, contentHashSchema, paraIdSchema } from
 export const noteStatusSchema = z.enum(['☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回']);
 export type NoteStatus = z.infer<typeof noteStatusSchema>;
 
-/** 落点类别：`para` 类不带 target 而带 pid／¶ 序数（早期插件写的只带序数）。 */
+/** 落点类别：`para` 类不带 target 而带 pid／段序数（早期插件写的只带序数）。 */
 export const noteTargetSchema = z.enum(['beat', 'scene', 'chapter', 'asset', 'para']);
 export type NoteTarget = z.infer<typeof noteTargetSchema>;
 
@@ -43,7 +43,7 @@ export const noteSchema = z.looseObject({
     field: z.string().optional(),
     /** 段落稳定身份（新口径优先用它定位）。 */
     pid: paraIdSchema.optional(),
-    /** ¶ 序数（早期插件写法·只作兜底匹配）。 */
+    /** 段序数（早期插件写法·只作兜底匹配）。 */
     paraId: z.number().int().optional(),
     /** 段落当时内容指纹（旧基线新建段类批注时存下·用来判引文是不是旧快照）。 */
     anchorH: z.string().optional(),
@@ -111,7 +111,7 @@ export const noteEditWriteRequestSchema = z.object({
 export type NoteEditWriteRequest = z.infer<typeof noteEditWriteRequestSchema>;
 
 /** 新建批注请求（只页面同源·旧基线 `_post_api_notes` 同口径：`by` 固定＝负责人，AI 会话的处理结果在会话里说）。
- *  跨字段条件（拍类要 `beatId`、段类要 `pid` 或 ¶ 序数、`field`/`did` 只对拍类有效）在 `runtime/domain` 里校——
+ *  跨字段条件（拍类要 `beatId`、段类要 `pid` 或段序数、`field`/`did` 只对拍类有效）在 `runtime/domain` 里校——
  *  形状 schema 不内嵌 custom，否则 `z.toJSONSchema()` 报不可表示类型（§8.3）。 */
 export const noteCreateRequestSchema = z.object({
     chapter: chapterNameSchema,

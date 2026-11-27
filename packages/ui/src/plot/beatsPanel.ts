@@ -41,7 +41,7 @@ function renderRows(
         el('th', null, '标题'),
         el('th', null, '张力'),
         el('th', null, '台本'),
-        el('th', null, '¶锚'),
+        el('th', null, '段锚'),
         el('th', null, '这一拍判定'),
         el('th', null, '改字面与台词'),
         el('th', null, '批注'),

@@ -140,7 +140,9 @@ export function libraryFile(ctx: ServerContext, rel: string): LibraryFileView {
     return unwrap(readCached(ctx, rel));
 }
 
-/** 试点世界观档的读数（`doc` ＝ JSON 解出来的整份对象）。 */
+/** 试点世界观档的读数（`doc` ＝ JSON 解出来的整份对象）。
+ *  限制：件坏了解不出 JSON ＝ **显性报错**（不能静默回 `doc: null` 让屏上说「还不是结构化档」）：
+ *        真机 2026-11-28 报的是「世界观页面没内容」，根因就是这一份多了一个尾逗号、整屏只剩「条目 0」。 */
 function storyGraphFile(ctx: ServerContext, rel: string): LibraryFileView {
     const text = readStoryGraphText(ctx.handle, rel);
     if (text === null) {
@@ -150,8 +152,9 @@ function storyGraphFile(ctx: ServerContext, rel: string): LibraryFileView {
     try {
         const parsed: unknown = JSON.parse(text);
         doc = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
-    } catch {
-        doc = null;
+    } catch (error) {
+        const why = error instanceof Error ? error.message : String(error);
+        throw new ClientRequestError(500, `这一份 JSON 解析不了（文件坏了，不是没内容）：${rel}｜${why}`);
     }
     const lines = text.endsWith('\n') ? text.slice(0, -1).split('\n').length : text.split('\n').length;
     return {

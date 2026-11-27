@@ -86,12 +86,17 @@ function backToRawShape(next: PrefBlock, rawOld: unknown): unknown {
     return out;
 }
 
-/** 节一级同理（`title`/`blocks`·原节里没有的键不往件里写）。 */
+/** 节一级同理（`title`/`blocks`·原节里没有的键不往件里写）。
+ *  例外：规范形的这两个键永远留——原节是简写形（`{topic, preference}`·没有 `blocks` 那一层）时
+ *  只按原键集折会把这一节空掉（`title`/`blocks` 都被当成「原件里没有」），落一份没内容的节＝事故；
+ *  留着它们＝简写形的节第一次写回就升级成规范形（内容不丢·折走的 `topic`/`preference` 不再留双份）。 */
 function sectionToRawShape(section: PrefSection, rawSection: unknown): unknown {
     if (rawSection === null || typeof rawSection !== 'object') {
         return section;
     }
     const keep = new Set(Object.keys(rawSection));
+    keep.add('title');
+    keep.add('blocks');
     const source: Record<string, unknown> = { ...section };
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(source)) {
@@ -129,6 +134,10 @@ export function planPrefsWrite(input: PrefsWritePlanInput): PrefsWritePlan {
         }
         const rawBlocks = rawBlocksOf(input.rawFile, sectionAt);
         const blocks: unknown[] = [];
+        // `blockRevs` 是按「节序×块序」展平的那一列（全件共用一个游标）·块本身仍按本节的下标取
+        // （拿游标去取 `incoming.blocks` 会从第二节开始错位：第一节长 1 块时第二节就取到自己的第 2 块，
+        //   取不到则退回旧块——改了字也当成没改）。
+        const flatBase = cursor;
         let conflictHash = '';
         let conflictAt = 0;
         for (let blockAt = 0; blockAt < oldSection.blocks.length; blockAt += 1) {
@@ -136,7 +145,7 @@ export function planPrefsWrite(input: PrefsWritePlanInput): PrefsWritePlan {
             if (oldBlock === undefined) {
                 continue;
             }
-            const newBlock = incoming.blocks[cursor] ?? oldBlock;
+            const newBlock = incoming.blocks[blockAt] ?? oldBlock;
             // 块指纹按件里原物算（与读侧 `blockView` 调 `prefBlockHash(rawBlock ?? block)` 完全同一处口径）
             const rawOld = rawBlocks?.[blockAt];
             const oldHash = prefBlockHash(rawOld ?? oldBlock);
@@ -147,7 +156,7 @@ export function planPrefsWrite(input: PrefsWritePlanInput): PrefsWritePlan {
                 blocks.push(rawOld ?? oldBlock);
                 continue;
             }
-            const given = input.blockRevs[cursor - 1] ?? '';
+            const given = input.blockRevs[flatBase + blockAt] ?? '';
             if (given !== '' && given !== oldHash) {
                 conflictHash = oldHash;
                 conflictAt = blockAt + 1;

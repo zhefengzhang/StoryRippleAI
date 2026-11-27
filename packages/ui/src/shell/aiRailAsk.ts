@@ -16,8 +16,8 @@ import type { FlowAskItem, FlowAskRef, FlowEvent } from '@ui/shell/embed';
 /** 到点没回执就把它说出来（旧 `askSend()` 那条 12 秒同尺）。 */
 const noAckMs = 12000;
 
-/** 一笔最多带走的引用条数（插件 `parseFlowMessage` 同样截 8·两边一个尺）。 */
-const refMax = 8;
+/* 一笔带走的引用条数不设上限（负责人 2026-11-28 定：预期是不限制——想引多少条批注就带走多少条）：
+ *  只按「能不能折成数据件路径」剔，不按条数截；插件那一侧同样不截。 */
 
 /** 折好的一条引用：`path` 交给插件·`label` 与 `kind` 给对话区显示与重发。 */
 interface Folded {
@@ -172,10 +172,6 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
         if (lost.length > 0) {
             deps.chat.pushSys(`这几条引用认不出是哪一章的数据件·没带走：${lost.join('、')}`);
         }
-        if (folded.length > refMax) {
-            deps.chat.pushSys(`引用 ${folded.length} 条·只带走前 ${refMax} 条（插件那一侧也收 ${refMax} 条）`);
-            folded.length = refMax;
-        }
         return folded;
     }
 
@@ -233,9 +229,11 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
             return { ok: false, askId: '', sid: '', reason: why, gated: true };
         }
         const sid = deps.boundSid();
-        const folded: Folded[] = (draft.refs ?? [])
-            .slice(0, refMax)
-            .map((ref) => ({ path: ref.path, label: ref.label, kind: ref.kind }));
+        const folded: Folded[] = (draft.refs ?? []).map((ref) => ({
+            path: ref.path,
+            label: ref.label,
+            kind: ref.kind,
+        }));
         const askId = dispatch(sid, text, folded);
         if (askId !== '') {
             return { ok: true, askId, sid, reason: '', gated: false };

@@ -210,6 +210,8 @@ export interface SlotEntry {
     label?: () => string;
     registrant?: string;
     inject?: (sessionId: string) => Record<string, unknown>;
+    /** 链槽（`conversation.composer` 这类）的选中函数：拿 owner props 判要不要接管，返回 null 就是让位。 */
+    select?: (owner: { sessionId?: unknown }) => unknown;
     component?: (props: Record<string, unknown>) => unknown;
     options?: { key?: string; id?: string; name?: string };
 }
@@ -217,6 +219,8 @@ export interface SlotEntry {
 /** 现场读数挂的宿主全局名（旧件同名·在宿主目录开控制台能看到·名字是宿主的·不归本仓命名基线管）。 */
 export interface DiagnosticsWindow extends Window {
     __novelCreatorClient?: unknown;
+    /** 输入条遮挡的活读数（函数·现调现算）。 */
+    __novelCreatorVeil?: () => unknown;
     __novelCreatorFold?: () => unknown;
     __novelCreatorBadges?: () => unknown;
     __novelCreatorSeat?: unknown;

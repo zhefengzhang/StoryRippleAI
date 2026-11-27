@@ -9,6 +9,8 @@
  *        切片上的 `raw`＝件里原物的文本（按件自己的 JSON 样式重排）·编辑页签改的就是这一份，不是界面投影。 */
 import { existsSync } from 'node:fs';
 import {
+    normalizePrefsFile,
+    normalizePrefsSections,
     prefsFileSchema,
     prefsWriteRequestSchema,
     slicesOfDataFile,
@@ -50,7 +52,9 @@ async function readPrefsRaw(ctx: ServerContext): Promise<{
 /** 偏好切片：节与块分形投影＋每块指纹＋件指纹（都按件里原物现算）。 */
 export async function prefsSlice(ctx: ServerContext): Promise<PrefsSlice> {
     const raw = await readPrefsRaw(ctx);
-    const parsed = prefsFileSchema.safeParse(raw.value);
+    // 简写形的节（`{topic, preference}`·创作会话落笔那一形）先折成规范形再过契约：件里原物 `raw.value` 不动·
+    // `rev` 与每块 `h` 仍按盘上那一份现算（写回侧同一把尺·见契约 `normalizePrefsFile` 的「这是视图不是落盘」）。
+    const parsed = prefsFileSchema.safeParse(normalizePrefsFile(raw.value));
     if (!parsed.success) {
         throw new ClientRequestError(
             500,
@@ -68,7 +72,7 @@ export async function prefsSlice(ctx: ServerContext): Promise<PrefsSlice> {
 /** 按块写回偏好：只动真变了的那几块（旧那套整文件重写不搬）。 */
 export async function writePrefsBlocks(ctx: ServerContext, request: PrefsWriteRequest): Promise<PrefsWriteResult> {
     const raw = await readPrefsRaw(ctx);
-    const parsed = prefsFileSchema.safeParse(raw.value);
+    const parsed = prefsFileSchema.safeParse(normalizePrefsFile(raw.value));
     if (!parsed.success) {
         throw new ClientRequestError(500, '章节创作偏好.json 读不出结构·先修件再写');
     }
@@ -141,7 +145,8 @@ export async function writePrefsBlocks(ctx: ServerContext, request: PrefsWriteRe
 }
 
 function prefsWriteHandler(ctx: ServerContext, body: Record<string, unknown>): Promise<PrefsWriteResult> {
-    const parsed = prefsWriteRequestSchema.safeParse(body);
+    // 入参里的节也折一次（编辑页签交回的可能就是件里那份简写形）·与读侧同一个口径。
+    const parsed = prefsWriteRequestSchema.safeParse({ ...body, sections: normalizePrefsSections(body.sections) });
     if (!parsed.success) {
         throw new ClientRequestError(
             400,

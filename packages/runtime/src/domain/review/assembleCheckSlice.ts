@@ -71,7 +71,7 @@ export function assembleCheckSlice(sources: CheckSliceSources): CheckSlice {
         rows.push({
             kind: 'para',
             ident: row.paraId,
-            label: `¶${row.paraIndex} ${row.paraId}`,
+            label: `第${row.paraIndex}段 ${row.paraId}`,
             at: row.beatId ?? '',
             excerpt: excerptOf(row.text, 90),
             ownState: row.ownState,

@@ -7,6 +7,7 @@
  *  并且插件不再直发平台接口——要读要写都 `postMessage` 给同源页面代发（`./bridge`·判 3 的同源守卫不吃跨站请求）。
  *  四个槽的注册与卸载都在这一件里（卸载必须把监听、定时器、MutationObserver、代发等待全拆干净·§四）。 */
 import { dropWaiters } from './bridge';
+import { veilReset, veilSelfCheck, veilState } from './composerVeil';
 import { chatStart, chatStop } from './watchers';
 import { domFoldClose, foldDomPass, foldStats } from './fold';
 import { FlowView } from './flowView';
@@ -107,6 +108,11 @@ function stopTimers(): void {
     }
     seatKeyStop();
     try {
+        veilReset();
+    } catch {
+        /* 已收 */
+    }
+    try {
         rowPanelClose();
     } catch {
         /* 已收 */
@@ -154,6 +160,8 @@ function mark(state: string, extra?: Record<string, unknown>): void {
         }
         const holder = diagnostics();
         holder.__novelCreatorClient = { state, at: Date.now(), reg: { ...reg }, ...(extra ?? {}) };
+        // 活读数：座位遮挡只有「现在是否挡着」有意义，快照挂了就读不到当下的值。
+        holder.__novelCreatorVeil = () => veilState();
         holder.__novelCreatorFold = () => ({ seamOff: true, domLast: foldStats.last, domTotal: foldStats.total });
     } catch {
         /* 读数挂不上就算了 */
@@ -190,6 +198,11 @@ function mount(ctx: HostContext): (() => void) | null {
                     seatDomPass();
                 } catch {
                     /* 发送位失败下一拍再试 */
+                }
+                try {
+                    veilSelfCheck();
+                } catch {
+                    /* 自愈失败下一拍再试 */
                 }
             }, 1500);
         }

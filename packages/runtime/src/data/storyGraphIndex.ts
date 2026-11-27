@@ -276,7 +276,8 @@ export function listStoryGraphIndex(handle: ProjectHandle): AssetIndexRow[] {
     return rows;
 }
 
-/** 一份试点档是不是规则层（`type: 'ruleset'`）：只有它归“世界观”屏，不进资产卡。 */
+/** 一份试点档是不是规则层（`type: 'ruleset'`）：只有它归“世界观”屏，不进资产卡。
+ *  限制：解析不了（件坏了）也回 `false`——这里只回答「是不是规则层」，坏件由它自己那一屏显性报错。 */
 function isRulesDoc(abs: string): boolean {
     try {
         const raw: unknown = JSON.parse(readFileSync(abs, 'utf8'));
@@ -287,7 +288,9 @@ function isRulesDoc(abs: string): boolean {
 }
 
 /** 世界观那一屏的清单＝**当前书目录**下的 `世界观.json`（负责人 2026-11-26 定：一本书一份·不读试点）。
- *  这一份不在位＝回空表（屏上显「世界观还没有条目」·不是报错）。 */
+ *  这一份不在位＝回空表（屏上显「世界观还没有条目」·不是报错）。
+ *  **件在盘上但 JSON 坏了也照样列出来**（真机 2026-11-28：第44 行一个尾逗号→ `type` 读不到→ 这一行被当成「不是世界观档」
+ *  滤掉→ 屏上只剩「条目 0」，人得自己去猜文件坏了）。现在这一行进清单，屏上逐条渲染那一层会把解析错原话抬上来。 */
 export function listStoryGraphRules(
     handle: ProjectHandle
 ): { path: string; title: string; heads: { line: number; title: string }[]; size: number; mtimeMs: number }[] {
@@ -298,7 +301,7 @@ export function listStoryGraphRules(
     } catch {
         return [];
     }
-    if (!stat.isFile() || !isRulesDoc(abs)) {
+    if (!stat.isFile()) {
         return [];
     }
     return [

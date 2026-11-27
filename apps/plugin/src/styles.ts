@@ -33,6 +33,8 @@ const cssRows: readonly string[] = [
     '.ncv-btn{background:var(--dsw-alias-bg-layer-1,#1c2732);border:1px solid var(--dsw-alias-border-l1,#33465a);color:inherit;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px;text-decoration:none}',
     '.ncv-btn:hover{background:var(--dsw-alias-interactive-bg-hover-solid,#24303c)}',
     '.ncv-hint{color:var(--dsw-alias-label-secondary,#8a94a6);font-size:12px;margin-left:auto}',
+    /* 连接栏：平时完全不占位（鼠标贴到视图上沿才滑出来）；连不上时钉住。
+       为什么不是一直显示：「已连上 127.0.0.1:8766」这类读数归排查用，不该常驻占一行。 */
     '.ncv-body{flex:1;min-height:380px;position:relative}',
     '.ncv-body iframe{width:100%;height:100%;border:0;background:var(--dsw-alias-bg-base,#0d1116)}',
     '.ncv-toast{position:absolute;right:14px;bottom:14px;background:var(--dsw-alias-bg-layer-1,#12241c);border:1px solid var(--dsw-alias-border-l1,#2f7d5b);color:var(--dsw-alias-label-primary,#8fd6a8);padding:7px 11px;border-radius:10px;font-size:12px;max-width:70%;box-shadow:0 8px 28px rgba(0,0,0,.18)}',

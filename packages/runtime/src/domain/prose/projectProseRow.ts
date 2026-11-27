@@ -7,7 +7,6 @@ import {
     type BatchId,
     type BeatId,
     type ContentHash,
-    type DialogueScan,
     type ParaRow,
     type ProseRowView,
     type ReviewEntry,
@@ -17,7 +16,7 @@ import { resolveParaReviewState } from '@runtime/domain/review/resolveReviewStat
 
 /** 投影一行正文所需的全部切面入参（调用方按登记取好·投影器不读盘）。 */
 export interface ProseRowContext {
-    /** ¶ 显示序数（文档顺序·可随删段漂移）。 */
+    /** 段显示序数（文档顺序·可随删段漂移）。 */
     paraIndex: number;
     beatId: BeatId | null;
     batchId: BatchId | null;
@@ -30,7 +29,6 @@ export interface ProseRowContext {
     beatArchived: boolean;
     openNoteCount: number;
     closedNoteCount: number;
-    dialogues: DialogueScan[];
 }
 
 /** 返回 null＝这一段的 `pid` 不合身份口径，不进视图（记日志由调用方负责）。 */
@@ -69,6 +67,5 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         hashDrift: storedHash !== null && storedHash !== currentHash,
         openNoteCount: context.openNoteCount,
         closedNoteCount: context.closedNoteCount,
-        dialogues: context.dialogues,
     };
 }

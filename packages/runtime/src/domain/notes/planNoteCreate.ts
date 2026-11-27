@@ -2,7 +2,7 @@
  *  使用时机：`POST /api/note`、`POST /api/note/delete` 的处理器按这份计划写盘。
  *  限制：`id`＝本章现有最大值＋1（旧口径·不复用删掉的号）；新建条目初始状态＝`☐ 待处理`、`by` 固定＝负责人
  *        （AI 会话的处理结果在会话里说·不冒充负责人）；段类批注要能在本章正文件里指到段——
- *        按 `pid` 找，找不到再按 ¶ 序数兜底，并把当时的段指纹记进 `anchorH`（引文是否过期据此判）；
+ *        按 `pid` 找，找不到再按段序数兜底，并把当时的段指纹记进 `anchorH`（引文是否过期据此判）；
  *        跨字段条件在这里校（形状 schema 不内嵌 custom·§8.3）；删除只从件里摘掉这一条，写前备份由调用侧做。 */
 import type { NoteCreateRequest, NoteRow, ParaRow } from '@contracts';
 
@@ -115,7 +115,7 @@ export function planNoteCreate(input: NoteCreateInput): NoteWriteOutcome {
         } else {
             return {
                 ...keep(input.current),
-                error: `¶${request.paraId ?? ''} 超出段数（${input.paras.length}）或没给落点`,
+                error: `第${request.paraId ?? ''}段 超出段数（${input.paras.length}）或没给落点`,
             };
         }
         if (hit === null) {

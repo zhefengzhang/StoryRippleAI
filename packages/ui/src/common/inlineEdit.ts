@@ -40,6 +40,11 @@ export function closeInlineEdit(): void {
     open?.quit();
 }
 
+/** 屏上是不是开着就地框（台面靠它判「手上有没落的字，先别重画」）。 */
+export function inlineEditOpen(): boolean {
+    return open !== null;
+}
+
 export function startInlineEdit(input: InlineEditInput): InlineEditHandle {
     open?.quit();
     const original = input.original;

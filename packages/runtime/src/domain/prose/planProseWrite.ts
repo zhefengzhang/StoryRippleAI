@@ -1,9 +1,10 @@
 /** 正文段写回＝排一次「按 pid 改字／删段」的落盘计划（旧基线 `tools/viz_server.py:1449 _post_api_para` 同口径）。
  *  使用时机：`POST /api/para` 的处理器（用例名 `writeProsePara`）。
  *  限制：纯函数（不碰盘、不碰 http）·`rev` 比的是**这一段自己的内容指纹**（`digest(t)`·与旧基线同算法）·
- *        改字后重算 `h` 与章级 `stats`（`recountProseStats`＝旧 `_recount` 同口径：字数按码点计·
- *        台词标记总数·心理标记数）·`del` ＝数组移除该段（¶ 序数不补位·`pid` 才是稳定身份）·
- *        件级 `updatedAt` 顺手刷·其余段落原样带过（键集合不变）；
+ *        改字后重算 `h` 与章级 `stats`（`recountProseStats`＝字数按码点计·段数按数组长度）；
+ *        统计按**件里原物**算：老件里的段与 `stats` 都可能缺格（契约默认值只活在读侧视图那一侧），缺格按空／0 算，
+ *        不因此把整笔写回打成 500·
+ *        `del` ＝数组移除该段（段序数不补位·`pid` 才是稳定身份）·件级 `updatedAt` 顺手刷·其余段落原样带过（键集合不变）；
  *        「这一段有没有显式验收判定」在处理器那侧查（它才读得到验收件）。 */
 import type { ChapterProseFile, ContentHash, ParaRow, ProseStats } from '@contracts';
 import { digest } from '@runtime/core';
@@ -33,26 +34,30 @@ export interface ProseWritePlan {
     readonly stats: ProseStats;
 }
 
-/** 章级统计现算（旧基线 `viz_server.py:172 _recount` 同口径）。字数按 Unicode 码点计，与 Python `len(str)` 同尺。 */
+/** 章级统计现算（旧基线 `viz_server.py:172 _recount` 只留字数与段数两格）。字数按 Unicode 码点计，与 Python `len(str)` 同尺。
+ *  口径：入参是**件里原物**（`readKindRaw`），没套过契约默认值——段与 `stats` 都可能缺格，一律按空／0 兜底。 */
 export function recountProseStats(rows: readonly ParaRow[]): ProseStats {
     let chars = 0;
-    let dlg = 0;
-    let inner = 0;
     for (const para of rows) {
-        chars += Array.from(para.t).length;
-        for (const mark of para.dlg) {
-            dlg += 1;
-            if (mark.k === 'inner') {
-                inner += 1;
-            }
+        chars += Array.from(para.t ?? '').length;
+    }
+    return { chars, paras: rows.length };
+}
+
+/** 件里那一段去掉已退契约的旧格（目前只有 `dlg`）：重建而不是 `delete`（D-12·删属性会把对象打成字典模式）。 */
+function withoutLegacyMarks(para: ParaRow): ParaRow {
+    const kept: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(para)) {
+        if (key !== 'dlg') {
+            kept[key] = value;
         }
     }
-    return { chars, paras: rows.length, dlg, inner };
+    return kept as ParaRow;
 }
 
 /** 排一次正文段写回：只动这一段（或移除它）＋件级 `stats`/`updatedAt`，其余段落原样带过。 */
 export function planProseWrite(input: ProseWritePlanInput): ProseWritePlan {
-    const rows = input.current.paras;
+    const rows = input.current.paras ?? [];
     const target = rows.find((para) => para.pid === input.pid);
     if (target === undefined) {
         return {
@@ -90,7 +95,9 @@ export function planProseWrite(input: ProseWritePlanInput): ProseWritePlan {
             stats: recountProseStats(rows),
         };
     }
-    const next: ParaRow = { ...target, t: text, h: digest(text) };
+    // 改过的那一段顺手把旧件里的 `dlg`（已退出契约的台词标记）拿掉：这一件不再存它，写回就不该把它接着带下去。
+    // 只动被点名的这一段：其余段原样留着，改哪个段才在哪段上收口。
+    const next: ParaRow = { ...withoutLegacyMarks(target), t: text, h: digest(text) };
     const paras = [...rows.slice(0, index), next, ...rows.slice(index + 1)];
     const stats = recountProseStats(paras);
     return {

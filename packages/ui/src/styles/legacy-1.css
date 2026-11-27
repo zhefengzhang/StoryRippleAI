@@ -341,7 +341,7 @@ body[data-mode="prose"] #d-curve,body[data-mode="prose"] .dcurve{display:none}
 .pv-gut{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:3px}
 .pv-no{font-family:var(--mono);font-size:12px;color:var(--ink3)}
 /* 段落审批态：只显示状态，不在这里点（改态走右侧 ✓／✗） */
-/* 段落审批态（负责人 2026-11-18）：不包围框、不占位——只当一行小字注在 ¶ 号后面，
+/* 段落审批态（负责人 2026-11-18）：不包围框、不占位——只当一行小字注在段号后面，
    靠颜色分态（待验收=琥珀·处理中=蓝·已验收=绿·驳回=红）；写成胶囊会把左栏撑宽、和正文抢眼 */
 .pv-st{border:0;background:none;color:var(--warn);font-size:11px;padding:0;border-radius:0;white-space:nowrap;display:inline-block;line-height:1.5;letter-spacing:.03em}
 .pv-st.ok{color:var(--ok)}
