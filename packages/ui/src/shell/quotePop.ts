@@ -53,17 +53,12 @@ const gapPx = 6; // 浮层与芯片之间的缝
 const editRowsMin = 4;
 const editRowsMax = 10;
 
-/** 正文那一格空着时说什么（三种情况三种说法·不替负责人编内容）。 */
+/** 正文那一格空着时说什么（三种情况三种说法·不替负责人编内容；「没有可改的」就是这一句的意思，
+ *  底下那一行不再重复一遍、只说固定与收起）。 */
 function emptyWord(kind: QuoteNoteDetail['kind']): string {
-    if (kind === 'pos') return '（这一条是位置引用·没有批注正文）';
-    if (kind === 'none') return '（没查到这一条·只给标签串）';
+    if (kind === 'pos') return '（这一条是位置引用·没有批注正文可改）';
+    if (kind === 'none') return '（没查到这一条·只给标签串·改不了）';
     return '（这条批注没有正文）';
-}
-
-/** 这一条为什么没有「修改」钮（只说事实·不让人猜）。 */
-function noEditWord(kind: QuoteNoteDetail['kind']): string {
-    if (kind === 'pos') return '这一条是位置引用·没有可改的批注正文';
-    return '没查到这一条批注·改不了（引用还挂在会话框里）';
 }
 
 export function createQuotePop(deps: QuotePopDeps): QuotePop {
@@ -140,8 +135,9 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
     function headRow(got: QuoteNoteDetail): HTMLElement {
         const head = el('div', 'aq-h');
         head.append(el('b', null, got.id === '' ? got.label : `#${got.id}`));
+        // 位置引用（`第1章·拍1.1`）的标签串本身已经带着章与拍，再说一遍就是两串同义文字挤一行。
         const where = [got.chapter, got.where].filter((part) => part !== '').join(' · ');
-        if (where !== '') head.append(el('span', null, where));
+        if (where !== '' && got.id !== '') head.append(el('span', null, where));
         if (got.status !== '') head.append(el('em', null, got.status));
         return head;
     }
@@ -197,10 +193,9 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
             acts.append(
                 button('修改', 'act-btn', '就地改这条批注的正文（只由负责人改·写回前自动备份）', () => startEdit(got))
             );
-            acts.append(el('span', 'aq-t', pinnedShown ? '已固定 · 再点序号收起' : '点序号可固定'));
-        } else {
-            acts.append(el('span', 'aq-t', noEditWord(got.kind)));
         }
+        // 没有「修改」那两种（位置引用／没查到），原因已经写在正文那一格了，这一行不重复一遍。
+        acts.append(el('span', 'aq-t', pinnedShown ? '已固定 · 再点序号收起' : '点序号可固定'));
         return acts;
     }
 
