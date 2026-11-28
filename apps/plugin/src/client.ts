@@ -1,25 +1,20 @@
-/** dsh-novel-creator — 浏览器半（第四版·TS/ESM）。
- *  分工定死（负责人 2026-11-12 定）：审批只发生在**页面里**（新平台的屏与右栏）；这一份插件负责会话侧：
+/** dsh-novel-creator — 浏览器半（TS/ESM）。
+ *  分工定死（负责人 2026-11-12 定·会话侧剥到独立插件后重读一遍）：审批只发生在**页面里**（新平台的屏与右栏）；
+ *  这一份插件只剩两件事：
  *    ① 会话区标签「小说创作平台」（`conversation.view`·内嵌新平台那一屏·`./flowView`）；
- *    ② 输入框上方待带入 dock（`conversation.input.dock`）＋输入条工具位入口钮（`conversation.input.left`）＋批注栏面板（`./rail`）；
- *    ③ 会话里划选批注与落点叠加层（`./chat`＋`./marks`）、已发消息里的协议块折叠（`./fold`）、发送位与 Enter（`./seat`）。
- *  这一批改的两件事：模块格式走 ESM（宿主已定）；页面地址指到新平台（8766 的 `/<屏>`），
- *  并且插件不再直发平台接口——要读要写都 `postMessage` 给同源页面代发（`./bridge`·判 3 的同源守卫不吃跨站请求）。
- *  四个槽的注册与卸载都在这一件里（卸载必须把监听、定时器、MutationObserver、代发等待全拆干净·§四）。 */
+ *    ② 页面点名投递：页面把一条处理请求投给绑定的那条会话（`./delivery`·要读要写都 `postMessage` 给同源页面代发·`./bridge`）。
+ *  会话里划选批注、待带入 dock、批注栏、落点叠加层、协议块折叠与发送位——**已全部剥到独立插件 `dsh-session-comment`**，
+ *  这一份不再挂、也不再注册 `conversation.input.dock` 与 `conversation.input.left`。
+ *  限制：两条槽的注册与卸载都在这一件里（卸载必须把监听、定时器与代发等待全拆干净·§四）。 */
 import { dropWaiters } from './bridge';
 import { veilReset, veilSelfCheck, veilState } from './composerVeil';
-import { chatStart, chatStop } from './watchers';
-import { domFoldClose, foldDomPass, foldStats } from './fold';
 import { FlowView } from './flowView';
 import { installNoticeTarget, uninstallNoticeTarget } from './host';
-import { PendingBar, RailHandle } from './rail';
 import { registerSlots } from './slots';
-import { patchComposer, seatDomPass, seatKeyStop, seatKeyWatch, seatUndo } from './seat';
 import { ensureStyles } from './styles';
 import { setReact } from './react';
 import type { ReactShim } from './types';
 import { reg, setHostContext, lastSrc } from './state';
-import { rowPanelClose } from './rowPanel';
 import type { HostContext, SlotsService } from './types';
 import { diagnostics } from './types';
 
@@ -67,63 +62,18 @@ function bootLoader(): void {
     });
 }
 
-/** 热重载会重新执行本模块：上一个实例留下的浮层／座位钮没人能关了，挂载时先扫干净。 */
-function sweepOrphans(): void {
-    if (typeof document === 'undefined' || !document.body) {
-        return;
-    }
-    try {
-        const stray = document.querySelectorAll(
-            '[data-nc-row-panel], [data-nc-dom-panel], #nc-bar, #nc-edit, #nc-hl, #nc-marks, #nc-badges, .nc-mark-tip, [data-nc-seat-btn], [data-novel-creator-rail], .ncr-edge'
-        );
-        for (const node of stray) {
-            try {
-                node.remove();
-            } catch {
-                /* 已经不在页上 */
-            }
-        }
-        const hidden = document.querySelectorAll('[data-nc-replaced]');
-        for (const node of hidden) {
-            try {
-                node.removeAttribute('data-nc-replaced');
-            } catch {
-                /* 已经不在页上 */
-            }
-        }
-    } catch {
-        /* 扫不到就算了 */
-    }
-}
-
-/** 卸下时把这一实例的定时器与监听全停掉（不然热重载后旧实例还会继续插座位钮）。 */
+/** 卸下时把这一实例的定时器与监听全停掉（不然热重载后旧实例还会继续盯着嵌页）。 */
 function stopTimers(): void {
-    if (foldTimer !== null) {
+    if (veilTimer !== null) {
         try {
-            clearInterval(foldTimer);
+            clearInterval(veilTimer);
         } catch {
             /* 已停 */
         }
-        foldTimer = null;
+        veilTimer = null;
     }
-    seatKeyStop();
     try {
         veilReset();
-    } catch {
-        /* 已收 */
-    }
-    try {
-        rowPanelClose();
-    } catch {
-        /* 已收 */
-    }
-    try {
-        domFoldClose();
-    } catch {
-        /* 已收 */
-    }
-    try {
-        seatUndo();
     } catch {
         /* 已收 */
     }
@@ -131,7 +81,7 @@ function stopTimers(): void {
     uninstallNoticeTarget();
 }
 
-let foldTimer: ReturnType<typeof setInterval> | null = null;
+let veilTimer: ReturnType<typeof setInterval> | null = null;
 
 function slotsOf(ctx: HostContext): SlotsService | null {
     if (typeof ctx.get !== 'function') {
@@ -162,7 +112,6 @@ function mark(state: string, extra?: Record<string, unknown>): void {
         holder.__novelCreatorClient = { state, at: Date.now(), reg: { ...reg }, ...(extra ?? {}) };
         // 活读数：座位遮挡只有「现在是否挡着」有意义，快照挂了就读不到当下的值。
         holder.__novelCreatorVeil = () => veilState();
-        holder.__novelCreatorFold = () => ({ seamOff: true, domLast: foldStats.last, domTotal: foldStats.total });
     } catch {
         /* 读数挂不上就算了 */
     }
@@ -174,31 +123,15 @@ function mount(ctx: HostContext): (() => void) | null {
         directSlots && typeof directSlots.inject === 'function' && typeof directSlots.register === 'function'
             ? directSlots
             : slotsOf(ctx);
-    try {
-        chatStart();
-    } catch {
-        /* 划选面起不来不影响标签与 dock */
-    }
     if (slots === null) {
         return null;
     }
     try {
-        const offSlots = registerSlots(ctx, slots, { view: FlowView, dock: PendingBar, handle: RailHandle });
-        const offBar = patchComposer(slots);
-        // seam 归 dsh-sidenote 用；本插件不再往 `conversation.user.text.node` 里注册（重复注册抛错会拆掉别人的条目），
-        // 折叠由 `foldDomPass` 这一层做（两种协议块都认）。
-        if (typeof setInterval === 'function' && foldTimer === null) {
-            foldTimer = setInterval(() => {
-                try {
-                    foldDomPass();
-                } catch {
-                    /* 折叠失败下一拍再试 */
-                }
-                try {
-                    seatDomPass();
-                } catch {
-                    /* 发送位失败下一拍再试 */
-                }
+        const offSlots = registerSlots(ctx, slots, { view: FlowView });
+        // seam 归 dsh-sidenote 用；本插件不往 `conversation.user.text.node` 里注册（重复注册抛错会拆掉别人的条目）。
+        // 让座（`./composerVeil`）的自愈靠这一拍：嵌页挂上就把宿主输入条收掉，掉了（切标签／换会话）就复原。
+        if (typeof setInterval === 'function' && veilTimer === null) {
+            veilTimer = setInterval(() => {
                 try {
                     veilSelfCheck();
                 } catch {
@@ -206,32 +139,10 @@ function mount(ctx: HostContext): (() => void) | null {
                 }
             }, 1500);
         }
-        try {
-            seatKeyWatch();
-        } catch {
-            /* 挂不上回车兜底就不挂 */
-        }
-        try {
-            seatDomPass();
-            if (typeof setTimeout === 'function') {
-                for (const delay of [0, 400, 1200, 3000, 6000]) {
-                    setTimeout(() => {
-                        try {
-                            seatDomPass();
-                        } catch {
-                            /* 发送位失败就算了 */
-                        }
-                    }, delay);
-                }
-            }
-        } catch {
-            /* 发送位起不来不拦注册 */
-        }
-        const offs = [offSlots, offBar].filter((off): off is () => void => typeof off === 'function');
+        const offs = [offSlots].filter((off): off is () => void => typeof off === 'function');
         if (offs.length === 0) {
             return null;
         }
-        reg.bar = typeof offBar === 'function';
         return () => {
             for (const off of offs) {
                 try {
@@ -239,11 +150,6 @@ function mount(ctx: HostContext): (() => void) | null {
                 } catch {
                     /* 注销失败不带走其余的 */
                 }
-            }
-            try {
-                chatStop();
-            } catch {
-                /* 已拆 */
             }
             try {
                 stopTimers();
@@ -265,11 +171,10 @@ function mountView(ctx: HostContext): void {
     setHostContext(ctx);
     ensureStyles();
     installNoticeTarget();
-    sweepOrphans();
     const dispose = mount(ctx);
     if (typeof dispose === 'function') {
         try {
-            ctx.effect?.(() => dispose(), 'dsh-novel-creator: view + dock');
+            ctx.effect?.(() => dispose(), 'dsh-novel-creator: view');
         } catch {
             /* 没有 effect 面就靠插件卸载 */
         }
@@ -287,15 +192,10 @@ function mountView(ctx: HostContext): void {
             if (typeof done === 'function') {
                 return;
             }
-            try {
-                foldDomPass();
-            } catch {
-                /* 折叠失败就算了 */
-            }
             done = mount(ctx);
             if (typeof done === 'function') {
                 try {
-                    ctx.effect?.(() => done?.(), 'dsh-novel-creator: view + dock (late)');
+                    ctx.effect?.(() => done?.(), 'dsh-novel-creator: view (late)');
                 } catch {
                     /* 没有 effect 面就靠插件卸载 */
                 }

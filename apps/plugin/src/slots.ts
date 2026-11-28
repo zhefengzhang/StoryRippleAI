@@ -1,19 +1,18 @@
-/** 会话侧三条槽注册（`conversation.view`／`conversation.input.dock`／`conversation.input.left`）＋台账现场读数。
+/** 会话侧一条槽注册（`conversation.view`＝嵌页那一屏）＋台账现场读数。
  *  为什么单独一件：「注册上」与「渲染侧看得见」不是一回事——条目进得了台账，渲染侧那份 viewTabs 快照也可能没刷到，
  *  标签条里就是看不见（2026-11-23 那次「没有入口」正是这个）。所以这里除了注册还带一手补挂。
- *  限制：注册用的 slots 面在工厂被调的那一刻现取（`ctx.slots` 按当前作用域解析；插件必须在 `inject` 里声明 `'slots'`，
+ *  限制：输入框上方 dock 与输入条工具位入口钮两条槽已随会话侧批注剥到独立插件·这里不再注册；
+ *  注册用的 slots 面在工厂被调的那一刻现取（`ctx.slots` 按当前作用域解析；插件必须在 `inject` 里声明 `'slots'`，
  *  否则只剩 mount 时 `ctx.get('slots')` 那一份，落进哪条台账就说不定了）；注入钩子挂在 mount 时那一份上；
  *  补挂＝拆掉钩子再挂一次（台账真变一次，订阅才会重画），那几拍不随这一行被拆而取消。 */
 import { reg } from './state';
-import { dockId, handleId, viewId } from './protocol';
+import { viewId } from './protocol';
 import { diagnostics } from './types';
 import type { HostContext, SlotEntry, SlotsService } from './types';
 
-/** 三个槽的界面体（组件本体在别的件里·这里只管挂）。 */
+/** 这一条槽的界面体（组件本体在 `./flowView`·这里只管挂）。 */
 export interface SlotBodies {
     view: (props: never) => unknown;
-    dock: (props: never) => unknown;
-    handle: (props: never) => unknown;
 }
 
 /** 补挂的三拍：1.2 s／3.2 s／7 s。发出去就不收回——宿主把这一行拆掉重挂时，靠的还是这几拍。 */
@@ -32,9 +31,9 @@ export function registerSlots(ctx: HostContext, mountSlots: SlotsService, bodies
         }
     };
 
-    const tally: Record<string, number> = { viewFactory: 0, dockFactory: 0, handleFactory: 0, hookPass: 0 };
+    const tally: Record<string, number> = { viewFactory: 0, hookPass: 0 };
     const regError: Record<string, string> = {};
-    const bump = (key: 'viewFactory' | 'dockFactory' | 'handleFactory'): void => {
+    const bump = (key: 'viewFactory'): void => {
         tally[key] = (tally[key] ?? 0) + 1;
     };
     const publish = (): void => {
@@ -45,8 +44,6 @@ export function registerSlots(ctx: HostContext, mountSlots: SlotsService, bodies
             hasCtxInject: typeof ctx.inject === 'function',
             entriesNow: {
                 view: entryIds('conversation.view'),
-                dock: entryIds('conversation.input.dock'),
-                handle: entryIds('conversation.input.left'),
             },
         });
         try {
@@ -99,26 +96,8 @@ export function registerSlots(ctx: HostContext, mountSlots: SlotsService, bodies
                 bodies.view
             );
         });
-        const offDock = mountSlots.inject('conversation.input.dock', () => {
-            bump('dockFactory');
-            return tryRegister(
-                'conversation.input.dock',
-                { name: 'conversation.input.dock', id: dockId, order: 12, registrant: 'dsh-novel-creator' },
-                bodies.dock
-            );
-        });
-        const offHandle = mountSlots.inject('conversation.input.left', () => {
-            bump('handleFactory');
-            return tryRegister(
-                'conversation.input.left',
-                { name: 'conversation.input.left', id: handleId, order: 20, label: () => '批注' },
-                bodies.handle
-            );
-        });
         reg.view = typeof offView === 'function';
-        reg.dock = typeof offDock === 'function';
-        reg.handle = typeof offHandle === 'function';
-        for (const off of [offView, offDock, offHandle]) {
+        for (const off of [offView]) {
             if (typeof off === 'function') {
                 currentOffs.push(off);
             }

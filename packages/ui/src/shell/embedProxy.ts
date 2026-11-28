@@ -1,4 +1,4 @@
-/** 插件的「要写的东西」由页面代发＝一张 op 表（`POST /api/delivlog`·notes／sessions 系列·旧插件里那些直发）。
+/** 插件的「要写的东西」由页面代发＝一张 op 表（notes／sessions 系列·旧插件里那些直发）。
  *  为什么代发：插件跑在 DSH 宿主页里，往平台发请求属跨站——判 3 的同源守卫会直接拒（`Origin` 不在启动时算出的名单里）。
  *  使用时机：`shell/embed.ts` 收到 `flow:api` 时调这里；页面用自己的 `requestApi`（同源·带页面现取的实体指纹·判 2）。
  *  限制：只认这一张表里的键（插件不得手写 URL 与字段名）；入参从 `unknown` 里一行行取，取不到就报错（不静默补默认值）；
@@ -12,7 +12,9 @@ import { requestApi } from '@ui/common/requestApi';
 /** 批注状态只有这五态（契约枚举·插件送的词不在表里就报错，不猜）。 */
 const noteStatuses: readonly NoteStatus[] = ['☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回'];
 
-/** 这一处认得的代发键（插件送别的＝报错·不在页面里悄悄吞掉）。 */
+/** 这一处认得的代发键（插件送别的＝报错·不在页面里悄悄吞掉）。
+ *  一期保留 notes 系列：会话侧批注已剥到独立插件·这几键暂无调用方（嵌页页面自己走 `requestApi`·不经这一处），
+ *  等页面改成经代理再收。投递现场日志的代理键已删（插件侧不再报这一笔·服务端那一口与页面自己那一笔保留）。 */
 export const proxyKeys: readonly string[] = [
     'notes.all',
     'POST /api/note/status',
@@ -20,7 +22,6 @@ export const proxyKeys: readonly string[] = [
     'POST /api/note/delete',
     'POST /api/note/bind',
     'POST /api/sessions',
-    'POST /api/delivlog',
 ];
 
 function asText(value: unknown, field: string): string {
@@ -198,19 +199,6 @@ export async function runProxyCall(ctx: UiContext, key: string, input: Record<st
             replace: asFlag(input['replace']),
             ws: asTextOr(input['ws']),
             rev: sessions.rev,
-        });
-    }
-    if (key === 'POST /api/delivlog') {
-        return requestApi('POST /api/delivlog', {
-            kind: asTextOr(input['kind']),
-            askId: asTextOr(input['askId']),
-            sid: asTextOr(input['sid']),
-            via: asTextOr(input['via']),
-            reason: asTextOr(input['reason']),
-            note: asTextOr(input['note']),
-            ...(typeof input['ok'] === 'boolean' ? { ok: input['ok'] } : {}),
-            ...(typeof input['words'] === 'number' ? { words: input['words'] } : {}),
-            ...(typeof input['got'] === 'number' ? { got: input['got'] } : {}),
         });
     }
     throw new Error(`代发不认识这个键：${key}（认得的：${proxyKeys.join('、')}）`);

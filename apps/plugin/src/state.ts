@@ -1,16 +1,15 @@
-/** 插件的运行时单例＝一份共享状态（嵌页句柄、宿主上下文、清单监听、批注栏开合、最近一次失败）。
+/** 插件的运行时单例＝一份共享状态（嵌页句柄、宿主上下文、清单监听、最近一次失败）。
  *  为什么单独一份：旧 `client.js` 是一个大闭包、模块级 `let` 只有一份；拆成多份件后这些状态必须还是只有一份真相。
- *  限制：这里只存状态与开合，不放行为（行为在各件里·卸载由 `client.ts` 一处收）；
- *        重画用的 `bump()` 走「钩子表」而不是直接 import 那两件（`seat`／`marks`）——避免件与件绕回环。 */
+ *  限制：这里只存状态·不放行为（行为在各件里·卸载由 `client.ts` 一处收）；
+ *        重画用的 `bump()` 走「钩子表」·避免件与件绕回环。 */
 import type { ComposerInput, HostContext } from './types';
 
-/** 本机存的键（页面地址、按会话的待带入清单、批注栏开合与分区视图）。 */
+/** 本机存的键。`base`＝嵌页地址；`pending`／`prefix` 是会话侧批注那一摊留下的旧键——
+ *  本插件不再读写，只当历史数据留在浏览器里（独立插件首次读到会迁一次·旧键不删）。 */
 export const lsKeys = {
     base: 'dsh-novel-creator:base',
     pending: 'dsh-novel-creator:pending:v1',
     prefix: 'dsh-novel-creator:prefix:v1',
-    railOpen: 'dsh-novel-creator:rail:open',
-    railScope: 'dsh-novel-creator:rail:scope',
 } as const;
 
 export function lsGet(key: string): string | null {
@@ -110,44 +109,8 @@ export function seenSessionId(): string {
     return seenSid;
 }
 
-/** 批注栏开合：输入条工具位上的入口钮与面板本体是两个槽里的组件·靠这一对函数同步。 */
-let railOpen = true;
-try {
-    railOpen = lsGet(lsKeys.railOpen) !== '0';
-} catch {
-    /* 读不到就按开着 */
-}
-
-let railWanted = false;
-
-export function railIsOpen(): boolean {
-    return railOpen;
-}
-
-export function railWantedNow(): boolean {
-    return railWanted;
-}
-
-/** 这一轮用户明确点过入口＝没批注也要开面板（带引导文案）·不点就不占位。 */
-export function setRailWanted(on: boolean): void {
-    railWanted = on;
-}
-
-export function setRailOpen(on: boolean): void {
-    const next = on === true;
-    if (!next) {
-        railWanted = false;
-    }
-    if (next === railOpen) {
-        return;
-    }
-    railOpen = next;
-    lsSet(lsKeys.railOpen, railOpen ? '1' : '0');
-    bump();
-}
-
-/** 四个槽各挂上没有（现场读数用·`window.__novelCreatorClient` 里带出去）。 */
-export const reg = { view: false, dock: false, bar: false, ctx: false, handle: false };
+/** 这一条槽挂上没有（现场读数用·`window.__novelCreatorClient` 里带出去）。 */
+export const reg = { view: false };
 
 /** 最近一次失败：落宿主 notice＋批注栏那行红字，不再静默。 */
 export const lastFail = { text: '', at: 0 };

@@ -12,10 +12,12 @@
 #
 # 宿主半（src/index.ts）：探 8766 的 `/api/health` → 没人应答就在书目录里拉起 `node dist/server.mjs --project <书目录> --port 8766`；
 #                        dsh 退出时收掉自己拉起的子进程；意外退出按 60 秒一次、最多补两次。
-# 客户端半（src/client.ts）：注册会话区标签「小说创作平台」（conversation.view·内嵌 8766 的屏）
-#                        ＋输入框上方待带入 dock（conversation.input.dock）＋输入条工具位入口钮（conversation.input.left）＋批注栏面板。
-#                        页面地址存在浏览器 localStorage（键 dsh-novel-creator:base）·面板顶部可改。
-#                        要读要写的东西不直发平台：`postMessage` 给同源页面代发（页面侧 packages/ui/src/shell/embed.ts）。
+# 客户端半（src/client.ts）：只注册会话区标签「小说创作平台」（conversation.view·内嵌 8766 的屏）。
+#                        页面点名投递（flow:ask → 投给绑定的那条会话·回 flow:ask:sent/fail）与会话分区上报（POST /api/sessions）在 src/delivery.ts＋src/sessions.ts。
+#                        页面地址存在浏览器 localStorage（键 dsh-novel-creator:base）·那一屏右上角「重连」可改。
+#                        要读要写的东西不直发平台：`postMessage` 给同源页面代发（页面侧 packages/ui/src/shell/embed.ts＋embedProxy.ts）。
+#                        会话里划选批注、待带入 dock、批注栏、落点叠加层、协议块折叠与发送位——已剥到独立插件
+#                        `dsh-session-comment`（另两条槽 conversation.input.dock／conversation.input.left 归它）。
 - insert:
     - id: novel-creator
       name: 'dsh-novel-creator'

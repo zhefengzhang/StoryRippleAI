@@ -62,61 +62,6 @@ export type SessionSlotProps = {
     sessionId?: string;
 };
 
-/** 一条待带入／批注行（落 localStorage·按会话一份）。`state`＝active／processing／accepted／parked。 */
-export interface PendingRow {
-    number: number;
-    at?: number;
-    origin?: string;
-    state?: string;
-    sessionId?: string;
-    noteKey?: string;
-    noteId?: number;
-    ch?: string;
-    side?: string;
-    pageStatus?: string;
-    target?: string;
-    beatId?: string;
-    sceneId?: string;
-    assetPath?: string;
-    paraId?: number | string;
-    field?: string;
-    did?: string;
-    quote?: string;
-    note?: string;
-    loc?: string;
-    sid?: string;
-    stit?: string;
-    sentAt?: number;
-    acceptedAt?: number | undefined;
-    acceptedFrom?: string | undefined;
-    parkReason?: string;
-    anchorText?: string;
-    anchorKey?: string;
-    occurrence?: number;
-}
-
-/** 页面批注档里的一条（`notes.all` 代发的回体·字段名照旧 `/api/notes/all`）。 */
-export interface PageNote {
-    id?: number;
-    _ch?: string;
-    ch?: string;
-    _side?: string;
-    side?: string;
-    status?: string;
-    sid?: string;
-    stit?: string;
-    quote?: string;
-    comment?: string;
-    target?: string;
-    beatId?: string;
-    sceneId?: string;
-    assetPath?: string;
-    paraId?: number | string | null;
-    field?: string;
-    did?: string;
-    loc?: string;
-}
-
 /** 宿主目录里的一条会话（只读·上报与点名投递都用它）。 */
 export interface SessionRecord {
     id?: string;
