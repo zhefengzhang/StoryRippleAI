@@ -1,42 +1,43 @@
-/** 会话引用芯片的详情浮层（§4 O 的浮层本体 ＋ §4 O2 就地改批注正文）。
- *  口径照旧平台 `tools/web/99b-layer.js:236-300`（`qPop`／`qShow`／`qPlace`／`qHideSoon`）：悬停出、点序号固定
- *  （再点收）、优先压在芯片上方（芯片贴在输入框上沿，往下摆会盖住输入框与发送钮）、左右夹在视口里、
- *  离开延迟 140 ms 再收且指针已进到浮层就不收（防漏掉一次 mouseenter）。与旧口径一处不同（负责人 2026-11-26 定）：
- *  点别处不收「已固定」那张，只有再点序号才收。
- *  O2 新增（负责人 2026-11-29 定）：查到批注正文的那一条给「修改」钮——正文那一格换成输入框 ＋「保存」／「取消」，
- *  写回走 `POST /api/note/edit`（读与写都在 `shell/quoteNote.ts`·与批注屏 `notes/notesPanel.ts` 那道就地改同一把尺）。
- *  使用时机：`shell/quoteChip.ts` 管芯片与「看哪一条」「摆在哪一枚芯片旁」，这一份管浮层里演什么、怎么改、怎么收。
- *  限制：编辑态不因悬停移出／换条／芯片重画而收，`Esc` 只退回只读、不关浮层；那条引用被去掉或栏收起＝硬收，
- *        手上有没落的字要说一句（不谎称已保存）；正文不得清空在浮层里先讲（服务端同一口径）。
- *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（一个字节不动），编辑态那几条在自家 `quoteChip.css`。 */
+/** 会话引用芯片的详情浮层（§4 O 的浮层本体 ＋ §4 O2 就地改这条批注的正文、删这条批注）。
+ *  口径照旧平台 `tools/web/99b-layer.js:236-300`（`qPop`／`qShow`／`qPlace`／`qHideSoon`）：悬停出、点序号固定（再点收）、
+ *  优先压在芯片上方（往下摆会盖住输入框与发送钮）、左右夹视口、离开延迟 140 ms 再收且指针已进浮层就不收。
+ *  与旧口径一处不同（负责人 2026-11-26 定）：点别处不收「已固定」那张，只有再点序号才收。
+ *  O2（负责人 2026-11-29 定）：查到批注正文的那一条给「修改」（正文那一格换成输入框＋「保存」／「取消」·
+ *  `POST /api/note/edit`）与「删除」（两下确认·`POST /api/note/delete`·删成顺手摘掉这条会话引用）。
+ *  分工：这一份管浮层本体——显示什么、摆在哪一枚芯片旁、什么时候收；底下那一行的钮与输入框在 `quotePopRow.ts`，
+ *  「读一条批注／写回／删除」在 `quoteNote.ts`（与批注屏 `notes/notesPanel.ts` 那两道同一把尺·判 2）。
+ *  限制：编辑态不因悬停移出／换条／芯片重画而收；`Esc` 先退编辑态、再撤「确认删?」、最后才关浮层；那条引用被去掉或
+ *        栏收起＝硬收，手上有没落的字要说一句（不谎称已保存）；正文不得清空在浮层里先讲（服务端同一口径）。
+ *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（不动一个字节），编辑态与确认态在自家 `quoteChip.css`。 */
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/common/cells';
-import { writeNoteComment, noteDetailOf, type QuoteNoteDetail } from '@ui/shell/quoteNote';
+import { deleteQuoteNote, emptyWord, noteDetailOf, writeNoteComment, type QuoteNoteDetail } from '@ui/shell/quoteNote';
+import { createQuotePopRow } from '@ui/shell/quotePopRow';
 
 export interface QuotePopDeps {
     ctx: UiContext;
-    /** 这一条的芯片还在不在（重画／去掉引用之后，浮层不该继续摆在空气上）。 */
+    /** 这一条的芯片还在不在（引用摘掉之后，浮层不该继续摆在空气上）。 */
     hasChip(label: string): boolean;
-    /** 指针是不是还停在某一枚芯片上（芯片与浮层之间有个小缝，别为这一道缝收浮层）。 */
+    /** 指针还停在某一枚芯片上吗（芯片与浮层之间有个小缝·别为这道缝收浮层）。 */
     overChip(): boolean;
-    /** 进编辑态：调用侧据此把这一条固定，再把浮层摆回它自己的芯片旁。 */
+    /** 进编辑态＝调用侧固定这一条并摆回它自己的芯片旁；浮层收掉＝调用侧退回高亮。 */
     onEditStart(label: string): void;
-    /** 浮层收掉了：调用侧据此退回芯片的高亮与固定状态。 */
     onHidden(): void;
+    /** 这条批注被删掉了＝调用侧把会话框里那条引用摘掉（不摘就是发出去指到一条不存在的批注）。 */
+    dropCitation(label: string): void;
 }
 
 export interface QuotePop {
-    /** 查这一条的详情并显示（`pinNow`＝这一条是点固定的）。查期间换了一条或芯片被换掉就不出。 */
+    /** 查这一条的详情并显示（`pinNow`＝这一条是点固定的）。 */
     show(label: string, pinNow: boolean): void;
     /** 把浮层摆到这一枚芯片旁。 */
     place(chip: HTMLElement): void;
-    /** 收浮层；编辑态不让收（正在写的字不能被悬停换走），回「收没收成」。 */
+    /** 收浮层（编辑态不让收），回「收没收成」。 */
     hide(): boolean;
-    /** 硬收：连编辑态一起收（那条引用被去掉、栏收起、右栏卸载）。手上有没落的字就说一句。 */
+    /** 硬收：连编辑态一起收（那条引用被去掉、栏收起、右栏卸载）。 */
     close(): void;
     /** 延迟收（指针离开芯片或浮层）。编辑态不收。 */
     hideSoon(): void;
-    /** 浮层现在是不是收着的。 */
     hidden(): boolean;
     /** 正在改的那一条标签（空串＝没在改）。 */
     editing(): string;
@@ -49,40 +50,45 @@ export interface QuotePop {
 const hideDelayMs = 140;
 const edgePx = 8; // 浮层夹在视口里留的边距
 const gapPx = 6; // 浮层与芯片之间的缝
-/** 编辑框的行数上下限：浮层不是整屏，太高会把芯片挤出视口。 */
-const editRowsMin = 4;
-const editRowsMax = 10;
-
-/** 正文那一格空着时说什么（三种情况三种说法·不替负责人编内容；「没有可改的」就是这一句的意思，
- *  底下那一行不再重复一遍、只说固定与收起）。 */
-function emptyWord(kind: QuoteNoteDetail['kind']): string {
-    if (kind === 'pos') return '（这一条是位置引用·没有批注正文可改）';
-    if (kind === 'none') return '（没查到这一条·只给标签串·改不了）';
-    return '（这条批注没有正文）';
-}
 
 export function createQuotePop(deps: QuotePopDeps): QuotePop {
     const { ctx } = deps;
     /** 浮层只有一份，挂在 `document.body` 上（`position:fixed`·不属于右栏）。 */
     let node: HTMLElement | null = null;
-    /** 浮层现在显示的那一条。 */
     let shown = '';
     /** 显示出来的这一条是不是「点序号固定」来的（决定提示行那句说法）。 */
     let pinnedShown = false;
-    /** 屏上现在这一份详情（编辑框初值、写回的章号与指纹都从它取）。 */
+    /** 屏上现在这一份详情（编辑框初值、写回与删除要带的章号／指纹都从它取）。 */
     let detail: QuoteNoteDetail | null = null;
-    /** 浮层现在摆在哪一枚芯片旁（重画与改了宽度之后要按它重新摆）。 */
+    /** 浮层摆在哪一枚芯片旁（重画与改了宽度之后按它重新摆）。 */
     let anchor: HTMLElement | null = null;
-    /** 详情要异步查：期间又悬停／点了别条或已收起，这一份就丢掉，不往浮层上乱盖。 */
+    /** 详情异步查：期间又换条或已收起，这一份就丢掉，不往浮层上乱盖。 */
     let token = 0;
     let hideTimer = 0;
     /** 正在改的那一条标签（空串＝没在改）。 */
     let editing = '';
-    let area: HTMLTextAreaElement | null = null;
-    /** 写回在路上了：两道钮都按下不重复发（重发＝同一笔写两遍）。 */
-    let saving = false;
-    /** 浮层里就地要说的一句话（正文清空／写回失败·不只让屏底状态条一闪而过）。 */
+    /** 写回／删除在路上：同一笔不重复发（重发＝写两遍）。 */
+    let busy = false;
+    /** 「删除」第一下只把钮换成「确认删?」（与其余屏那两下同一口径·换一条／Esc 就撤）。 */
+    let armedDelete = false;
+    /** 浮层里就地要说的一句（正文清空／写回失败·不只让屏底状态条一闪而过）。 */
     let message = '';
+
+    const row = createQuotePopRow({
+        onEdit: () => {
+            const got = detail;
+            if (got !== null) startEdit(got);
+        },
+        onSave: () => void save(false),
+        onQuit: () => quitEdit(),
+        onDelete: () => askDelete(),
+    });
+
+    /** 框里现在写的字（没开编辑框＝null）。 */
+    function drafted(): string | null {
+        const box = row.currentArea();
+        return box === null ? null : box.value;
+    }
 
     function ensure(): HTMLElement {
         if (node !== null && node.isConnected) return node;
@@ -93,42 +99,35 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         fresh.addEventListener('mouseleave', () => {
             if (!pinnedShown) hideSoon(); // 固定着的那张（含正在改的这一条）不因鼠标移出而收
         });
-        // 浮层内按 Esc：在改的那一条退回只读，没在改就收掉这一张（不靠焦点落在哪枚芯片上）。
+        // 浮层内按 Esc：退回只读 → 撤「确认删?」 → 收这一张，一级一级退（不靠焦点落在哪枚芯片上）。
         fresh.addEventListener('keydown', (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
             event.preventDefault();
             event.stopPropagation();
             if (editing !== '') quitEdit();
-            else close();
+            else if (armedDelete) {
+                armedDelete = false;
+                paint();
+            } else close();
         });
         document.body.append(fresh);
         node = fresh;
         return fresh;
     }
 
-    /** 按标签串现取一条（`force`＝重取这一片）。查期间被换走／芯片没了就不落浮层。 */
-    async function fetchShow(label: string, force: boolean): Promise<void> {
+    /** 现取这一条并落浮层：`force`＝重取这一片（写成／删过必须来一次），`keepEdit`＝按盘上现值重开编辑框。 */
+    async function loadInto(label: string, pinNow: boolean, force: boolean, keepEdit: boolean): Promise<void> {
         const mine = ++token;
         const got = await noteDetailOf(label, ctx, force);
-        if (mine !== token || shown !== label || editing !== '') return;
+        if (mine !== token || shown !== label || (editing !== '' && editing !== label)) return;
         if (!deps.hasChip(label)) {
             close();
             return;
         }
         detail = got;
-        paint();
-    }
-
-    /** 写回之后／冲突条上「先重取」走这一条：按盘上现值重画（`keepEdit`＝重开编辑框·框里换成现值）。 */
-    async function refetch(label: string, keepEdit: boolean): Promise<void> {
-        if (label === '') return;
-        const mine = ++token;
-        const got = await noteDetailOf(label, ctx, true);
-        if (mine !== token || shown !== label) return;
-        detail = got;
         if (keepEdit && got.kind === 'note') editing = label;
         else if (editing === label) editing = '';
-        area = null;
+        if (pinNow) pinnedShown = true;
         paint();
     }
 
@@ -142,63 +141,6 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         return head;
     }
 
-    function button(label: string, cls: string, title: string, onClick: () => void): HTMLButtonElement {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = cls;
-        btn.textContent = label;
-        btn.title = title;
-        btn.addEventListener('click', onClick);
-        return btn;
-    }
-
-    /** 编辑态的输入框：初值每次从当前详情重取，不复用上一框的残留（§8「状态不泄漏」同一条）。 */
-    function editArea(got: QuoteNoteDetail): HTMLTextAreaElement {
-        if (area !== null && area.isConnected) return area;
-        const box = document.createElement('textarea');
-        box.className = 'inl aq-e';
-        box.value = got.comment;
-        box.rows = Math.max(editRowsMin, Math.min(editRowsMax, got.comment.split('\n').length + 1));
-        box.title = '就地改这条批注的正文：Ctrl+Enter 保存、Esc 退回·写回前自动备份（正文不得清空·要移除走删除）';
-        box.addEventListener('keydown', (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                quitEdit();
-                return;
-            }
-            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                void save(false);
-            }
-        });
-        area = box;
-        return box;
-    }
-
-    /** 底下那一行：只读态＝「修改」＋固定提示；编辑态＝「保存」／「取消」＋键位说法。 */
-    function footRow(got: QuoteNoteDetail): HTMLElement {
-        const acts = el('div', 'aq-acts');
-        if (editing !== '') {
-            acts.append(
-                button('保存', 'act-btn act-pri', '写回这条批注的正文（写前自动备份·正文不得清空）', () => {
-                    void save(false);
-                }),
-                button('取消', 'act-btn act-clear', '丢掉框里没保存的字，退回看正文', () => quitEdit())
-            );
-            acts.append(el('span', 'aq-t', 'Ctrl+Enter 保存 · Esc 退回'));
-            return acts;
-        }
-        if (got.kind === 'note') {
-            acts.append(
-                button('修改', 'act-btn', '就地改这条批注的正文（只由负责人改·写回前自动备份）', () => startEdit(got))
-            );
-        }
-        // 没有「修改」那两种（位置引用／没查到），原因已经写在正文那一格了，这一行不重复一遍。
-        acts.append(el('span', 'aq-t', pinnedShown ? '已固定 · 再点序号收起' : '点序号可固定'));
-        return acts;
-    }
-
     /** 四段照旧口径：`.aq-h`／`.aq-q`（引文）／`.aq-c`（批注正文·编辑态换成输入框）／底下那一行动作与提示。 */
     function paint(): void {
         const got = detail;
@@ -209,32 +151,42 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         host.append(headRow(got));
         if (got.quote !== '') host.append(el('div', 'aq-q', got.quote));
         host.append(
-            editing === '' ? el('div', 'aq-c', got.comment === '' ? emptyWord(got.kind) : got.comment) : editArea(got)
+            editing === ''
+                ? el('div', 'aq-c', got.comment === '' ? emptyWord(got.kind) : got.comment)
+                : row.area(got.comment)
         );
-        host.append(footRow(got));
+        host.append(row.row({ kind: got.kind, editing: editing !== '', armedDelete, pinned: pinnedShown }));
         if (message !== '') host.append(el('div', 'aq-msg', message));
         host.hidden = false;
         position();
-        const box = area;
+        // 重画换掉了钮与框这个节点：焦点要么还在浮层里、要么已经落到页底（那就是重画把它弄丢了）——
+        // 这两种都给接回去，不让人刚按的那一下因为节点换了而接不上 Esc／Tab。
+        const inside =
+            node !== null && (node.contains(document.activeElement) || document.activeElement === document.body);
+        const box = row.currentArea();
         if (editing !== '' && box !== null) {
             box.focus();
             box.setSelectionRange(box.value.length, box.value.length);
+        } else if (armedDelete && inside) {
+            node?.querySelector<HTMLButtonElement>('.aq-acts .act-armed')?.focus();
         }
     }
 
     function startEdit(got: QuoteNoteDetail): void {
         editing = got.label;
-        pinnedShown = true; // 顺手固定（调用侧同步芯片高亮）：保存完浮层缩回去也不该被「移出」收掉
+        pinnedShown = true; // 顺手固定：保存完浮层缩回去也不该被「移出」收掉（调用侧同步芯片高亮）
+        armedDelete = false;
         message = '';
-        deps.onEditStart(got.label); // 顺手固定这一条：正在写的字不该被悬停换走
+        deps.onEditStart(got.label); // 正在写的字不该被悬停换走
         paint();
     }
 
     /** 退回只读（框里没保存的字丢掉·不谎称已保存）。 */
     function quitEdit(): void {
-        const typed = area !== null && detail !== null && area.value.trim() !== detail.comment.trim();
+        const wrote = drafted();
+        const typed = wrote !== null && detail !== null && wrote.trim() !== detail.comment.trim();
         editing = '';
-        area = null;
+        armedDelete = false;
         message = typed ? '框里改的字没保存（已退回看原正文）' : '';
         paint();
     }
@@ -242,8 +194,8 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
     /** 写这一笔正文（`force`＝409 之后「已提醒过·仍要写入」）。 */
     async function save(force: boolean): Promise<void> {
         const got = detail;
-        const box = area;
-        if (got === null || box === null || got.kind !== 'note' || saving) return;
+        const box = row.currentArea();
+        if (got === null || box === null || got.kind !== 'note' || busy) return;
         const text = box.value.trim();
         if (text === '') {
             message = '批注正文不得清空——要移除走删除（这条还是原样）';
@@ -255,7 +207,7 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
             quitEdit(); // 一个字没改＝不发请求（旧平台同一口径）
             return;
         }
-        saving = true;
+        busy = true;
         message = '';
         const btn = node?.querySelector<HTMLButtonElement>('.aq-acts .act-pri') ?? null;
         if (btn !== null) {
@@ -267,15 +219,44 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
             detail: got,
             text,
             force,
-            onDone: () => refetch(got.label, false),
-            onReload: () => void refetch(got.label, true),
+            onDone: () => loadInto(got.label, false, true, false),
+            onReload: () => void loadInto(got.label, false, true, true),
             onFail: (line) => {
                 message = line;
                 paint();
             },
             anchor: () => ensure(),
         });
-        saving = false;
+        busy = false;
+    }
+
+    /** 删这一条：第一下只把钮换成「确认删?」＋提示改口，第二下才发请求（与批注屏／删书那两下同一口径）。 */
+    function askDelete(): void {
+        const got = detail;
+        if (got === null || got.kind !== 'note' || busy) return;
+        if (!armedDelete) {
+            armedDelete = true;
+            message = '';
+            paint();
+            return;
+        }
+        busy = true;
+        armedDelete = false;
+        void deleteQuoteNote({
+            ctx,
+            detail: got,
+            force: false,
+            // 删成＝这条引用也没意义了：摘掉芯片（芯片一没，浮层跟着收·不谎称还看着这一条）。
+            onDone: () => deps.dropCitation(got.label),
+            onReload: () => void loadInto(got.label, false, true, false),
+            onFail: (line) => {
+                message = line;
+                paint();
+            },
+            anchor: () => ensure(),
+        }).finally(() => {
+            busy = false;
+        });
     }
 
     function position(): void {
@@ -308,15 +289,16 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
     }
 
     function close(): void {
-        const typed = editing !== '' && area !== null && detail !== null && area.value.trim() !== detail.comment.trim();
+        const wrote = drafted();
+        const typed = editing !== '' && wrote !== null && detail !== null && wrote.trim() !== detail.comment.trim();
         token += 1;
         editing = '';
-        area = null;
         detail = null;
         shown = '';
         pinnedShown = false;
+        armedDelete = false;
         message = '';
-        saving = false;
+        busy = false;
         window.clearTimeout(hideTimer);
         hideTimer = 0;
         if (node !== null) node.hidden = true;
@@ -328,7 +310,7 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         if (editing !== '') return;
         window.clearTimeout(hideTimer);
         hideTimer = window.setTimeout(() => {
-            // 芯片与浮层之间有个小缝：指针若已进到浮层（或还在芯片上）就别收，防漏掉一次 mouseenter
+            // 芯片与浮层之间有个小缝：指针已进到浮层（或还在芯片上）就别收，防漏掉一次 mouseenter
             if (node !== null && node.matches(':hover')) return;
             if (deps.overChip()) return;
             hide();
@@ -340,9 +322,10 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         shown = label;
         pinnedShown = pinNow;
         message = '';
+        armedDelete = false;
         window.clearTimeout(hideTimer);
         hideTimer = 0;
-        void fetchShow(label, false);
+        void loadInto(label, pinNow, false, false);
     }
 
     return {
@@ -368,10 +351,9 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
             window.clearTimeout(hideTimer);
             hideTimer = 0;
             editing = '';
-            area = null;
-            detail = null;
             shown = '';
             anchor = null;
+            armedDelete = false;
             if (node !== null) {
                 node.remove();
                 node = null;

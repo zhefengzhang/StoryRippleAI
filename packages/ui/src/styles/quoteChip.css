@@ -31,6 +31,13 @@
     padding: 3px 9px;
 }
 
+/* 「删除」第二下的确认态：朱印描边＋淡朱底（与删书、其余屏那道「确认删?」同一档）。 */
+.aq-acts .act-armed {
+    border-color: var(--seal);
+    background: var(--seal-soft);
+    color: var(--seal);
+}
+
 /* 提示那句贴右：还是 `.aq-t`（逐字节件·10px 灰字），不另造第二套小字。 */
 .aq-acts .aq-t {
     flex: 1 1 auto;

@@ -63,6 +63,10 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
             pinned = '';
             markOn('');
         },
+        // 这条批注在浮层里被摘掉了：会话框里那条引用跟着摘（不摘就是发出去指到一条不存在的批注）。
+        dropCitation(label: string): void {
+            drop(label);
+        },
     });
 
     /** 把浮层摆回它现在这一条的芯片旁（滚动／改窗口大小／栏开合都走这一条）。 */
