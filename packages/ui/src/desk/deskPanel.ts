@@ -393,6 +393,7 @@ export function createDeskPanel(): PanelModule {
             'POST /api/sessreq',
             'POST /api/flowstep',
             'POST /api/para',
+            'POST /api/prose/export',
             'POST /api/design/beat',
             'POST /api/design/dialogue',
         ],

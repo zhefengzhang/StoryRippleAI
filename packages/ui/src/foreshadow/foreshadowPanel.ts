@@ -83,9 +83,32 @@ export function createForeshadowPanel(): PanelModule {
             /** 取数序号：换章后晚到的回件丢掉（不然上一章的行会盖到新章上）。 */
             let loadSeq = 0;
 
-            /** 旧基线 `catch` 那一支：整屏换成 `.empty` 一行报错（没有工具条可挂）。 */
-            function showFailure(message: string): void {
-                scroll.replaceChildren(el('div', 'empty', message));
+            /** 旧基线 `catch` 那一支：整屏换成 `.empty` 一行报错（没有工具条可挂）。带钮＝缺件这类能就地补的。 */
+            function showFailure(message: string, action?: { label: string; tip: string; run: () => void }): void {
+                const box = el('div', 'empty');
+                box.append(document.createTextNode(message));
+                if (action !== undefined) {
+                    const button = actButton(action.label, 'act pri');
+                    button.title = action.tip;
+                    button.onclick = action.run;
+                    box.append(document.createTextNode('　'), button);
+                }
+                scroll.replaceChildren(box);
+            }
+
+            /** 缺件时给这一章立一份空账（与建书·建章种的同一把尺）：落完就重取·屏上直接进「账是空的」。 */
+            async function seedLedger(): Promise<void> {
+                const want = chapter;
+                try {
+                    await requestApi('POST /api/foreshadow', { chapter: want, op: 'seed', rev: '', force: false });
+                    ctx.notify(`${want} 的伏笔账已立起来（空的·条目由剧情总监落）`, 'info');
+                    await load(true);
+                } catch (error) {
+                    ctx.notify(
+                        `这一章的伏笔账没立起来：${error instanceof Error ? error.message : String(error)}`,
+                        'warn'
+                    );
+                }
             }
 
             async function submit(
@@ -271,8 +294,12 @@ export function createForeshadowPanel(): PanelModule {
                     // 缺件单独说人话（服务端仍回 404·不改写回协议）：这一章还没开过账，不是读链坏了。
                     // 屏上只给中文状态，不把登记名与盘上路径顶到负责人面前。
                     if (message.includes('数据件不存在')) {
-                        showFailure(`${want} 还没有伏笔账（建新书会自动起一份·已有的章先把这一章的账立起来）`);
-                        ctx.notify(`${want} 还没有伏笔账`, 'warn');
+                        showFailure(`${want} 还没有伏笔账（建新书会自动起一份·已有的章在这一屏上立起来）`, {
+                            label: '给这一章立个空账',
+                            tip: '落一份空的伏笔件（与建书·建章种的同一把尺）·落完就能在这一屏翻状态',
+                            run: () => void seedLedger(),
+                        });
+                        ctx.notify(`${want} 还没有伏笔账·要落条目让创作会话写·要空账按失败条上那个钮`, 'warn');
                     } else {
                         showFailure(message);
                         ctx.notify(message, 'error');

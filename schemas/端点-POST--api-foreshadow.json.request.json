@@ -16,7 +16,8 @@
       "enum": [
         "status",
         "text",
-        "delete"
+        "delete",
+        "seed"
       ]
     },
     "state": {
@@ -43,7 +44,6 @@
   },
   "required": [
     "chapter",
-    "id",
     "op",
     "text",
     "rev",

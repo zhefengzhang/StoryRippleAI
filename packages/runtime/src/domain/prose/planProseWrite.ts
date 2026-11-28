@@ -48,7 +48,8 @@ export function recountProseStats(rows: readonly ParaRow[]): ProseStats {
 function withoutLegacyMarks(para: ParaRow): ParaRow {
     const kept: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(para)) {
-        if (key !== 'dlg') {
+        // 两张已退出契约的旧格：`dlg`（台词标记）与 `h`（段指纹）——旧件里还留着也不该被接着写下去。
+        if (key !== 'dlg' && key !== 'h') {
             kept[key] = value;
         }
     }
@@ -95,9 +96,10 @@ export function planProseWrite(input: ProseWritePlanInput): ProseWritePlan {
             stats: recountProseStats(rows),
         };
     }
-    // 改过的那一段顺手把旧件里的 `dlg`（已退出契约的台词标记）拿掉：这一件不再存它，写回就不该把它接着带下去。
+    // 改过的那一段顺手把旧件里的 `dlg`（已退出契约的台词标记）与 `h`（已退出契约的段指纹）拿掉：
+    // 这一件不再存它们，写回就不该接着带下去。
     // 只动被点名的这一段：其余段原样留着，改哪个段才在哪段上收口。
-    const next: ParaRow = { ...withoutLegacyMarks(target), t: text, h: digest(text) };
+    const next: ParaRow = { ...withoutLegacyMarks(target), t: text };
     const paras = [...rows.slice(0, index), next, ...rows.slice(index + 1)];
     const stats = recountProseStats(paras);
     return {

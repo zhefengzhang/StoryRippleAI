@@ -21,20 +21,10 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
-/** 一行的「指纹」读数：现算与件里 `h` 是否同一把尺（漂移＝数据件自带的指纹过时）。 */
+/** 一行的「指纹」读数：段指纹一律现算（正文件不再存 `h`）；这一格只摆现算值，写回守卫的 `rev` 就是它。 */
 function hashCell(row: ProseRowView): HTMLElement {
-    if (row.storedHash === null) {
-        const node = el('span', 'cell-note', '无 h · ' + row.hash);
-        node.title = `件里没有写 h，指纹现算：${row.hash}`;
-        return node;
-    }
-    if (row.hashDrift) {
-        const node = el('span', 'cell-warn', `漂移 ${row.storedHash}`);
-        node.title = `件里 h=${row.storedHash}，现算=${row.hash}——内容已改而指纹未重算`;
-        return node;
-    }
-    const node = el('span', 'cell-ok', `指纹同 ${row.hash}`);
-    node.title = `现算与件里 h 一致：${row.hash}`;
+    const node = el('span', 'cell-note', `指纹 ${row.hash}`);
+    node.title = `这一段的内容指纹（现算）：${row.hash}——改字就变，写回守卫拿它比`;
     return node;
 }
 
@@ -170,17 +160,15 @@ const prosePanel: PanelModule = {
                 );
                 return;
             }
-            let drift = 0;
             let voided = 0;
             let passed = 0;
             let openNotes = 0;
             for (const row of slice.rows) {
-                drift += row.hashDrift ? 1 : 0;
                 voided += row.reviewVoidState !== null ? 1 : 0;
                 passed += row.reviewState === 'ok' ? 1 : 0;
                 openNotes += row.openNoteCount;
             }
-            summary.textContent = `${slice.chapter} ${slice.title} · 段 ${slice.rows.length} · 指纹漂移 ${drift} · 判定作废 ${voided} · 通过 ${passed} · 未收口批注 ${openNotes}`;
+            summary.textContent = `${slice.chapter} ${slice.title} · 段 ${slice.rows.length} · 判定作废 ${voided} · 通过 ${passed} · 未收口批注 ${openNotes}`;
             if (paraNum !== null) {
                 paraNum.textContent = String(slice.rows.length);
             }

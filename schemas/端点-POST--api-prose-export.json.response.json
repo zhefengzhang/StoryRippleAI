@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "const": true
+    },
+    "picked": {
+      "default": "",
+      "type": "string"
+    },
+    "pickError": {
+      "default": "",
+      "type": "string"
+    },
+    "written": {
+      "default": "",
+      "type": "string"
+    },
+    "chapter": {
+      "default": "",
+      "type": "string"
+    },
+    "fileName": {
+      "default": "",
+      "type": "string"
+    },
+    "paras": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "chars": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "ok",
+    "picked",
+    "pickError",
+    "written",
+    "chapter",
+    "fileName",
+    "paras",
+    "chars"
+  ],
+  "additionalProperties": false
+}

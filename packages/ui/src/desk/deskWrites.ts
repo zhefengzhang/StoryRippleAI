@@ -1,6 +1,6 @@
-/** 台面两面的写回＝验收判定（翻这一拍／那一段）与批注（就地落一条）。
+/** 台面三面的写回＝验收判定（翻这一拍／那一段）、批注（就地落一条）与正文导出（挑目录写 txt）。
  *  使用时机：`deskPanel` 挂载时建一份，点击与键位都调它；卸载时 `dispose()`（表单跟着收掉·§硬约束 7）。
- *  口径：每条写回都带条目锁（`rev`＝这一拍／这一段的实体指纹·§5 判 2）·409 走共用冲突提示条；
+ *  口径：正文写回都带条目锁（`rev`＝这一拍／这一段的实体指纹·§5 判 2）·409 走共用冲突提示条；
  *        写成后叫台面重取（不自己改本地那份行数据·免得屏与件各说一套）；
  *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）；
  *        划词起批注走就地浮框（`desk/deskSelNote.ts`·旧 `selTarget()` 那一层）·与表单不混用。 */
@@ -21,6 +21,8 @@ export interface DeskWritesDeps {
     list(): HTMLElement | null;
     /** 写成之后台面重取（读数与生效态都跟着回屏）。 */
     reload(): void;
+    /** 当前章号（导出时用）。 */
+    chapter(): string;
 }
 
 /** 台词行上那四枚 `.dpen` 改的字段（旧 `editDialogue` 的 `btn.dataset.dv`·与契约白名单同名单）。 */
@@ -55,6 +57,41 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         chapter: () => deps.chapter(),
         reload: () => deps.reload(),
     });
+
+    /** 正文面「导出」：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成 UTF-8 的 txt。
+     *  分两笔走（选目录／写文件）：两笔都只页面同源；导出的格式由服务端拼文本，这里只报结果。 */
+    async function exportProse(): Promise<void> {
+        const ctx = deps.ctx();
+        if (ctx === null) {
+            return;
+        }
+        try {
+            const prose = await ctx.store.loadAs('prose', { chapter: deps.chapter() }).catch(() => null);
+            const rev = prose?.rev ?? '';
+            const pick = await requestApi('POST /api/prose/export', {
+                op: 'pick',
+                chapter: deps.chapter(),
+                rev,
+            });
+            if (pick.pickError !== '') {
+                ctx.notify(pick.pickError, 'warn');
+                return;
+            }
+            if (pick.picked === '') {
+                return; // 用户在系统窗口里点了取消＝这一笔什么都不做（不是失败）。
+            }
+            const out = await requestApi('POST /api/prose/export', {
+                op: 'export',
+                chapter: deps.chapter(),
+                dir: pick.picked,
+                rev,
+                force: false,
+            });
+            ctx.notify(`已导出 ${out.fileName} 到 ${out.written}（${out.paras} 段·UTF-8）`, 'info');
+        } catch (error) {
+            ctx.notify(error instanceof Error ? error.message : String(error), 'error');
+        }
+    }
 
     async function writeReview(body: ApiRequestInputOf<'POST /api/review'>, label: string): Promise<void> {
         const ctx = deps.ctx();
@@ -277,6 +314,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
     }
 
     return {
+        exportProse,
         flipBeat,
         flipPara,
         noteOnBeat,

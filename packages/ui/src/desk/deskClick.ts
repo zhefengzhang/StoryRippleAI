@@ -86,6 +86,11 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             return;
         }
+        const exportBtn = target.closest('[data-pexport]');
+        if (exportBtn !== null) {
+            void deps.writes.exportProse();
+            return;
+        }
         const ai = target.closest<HTMLElement>('[data-ai]');
         if (ai !== null) {
             ctx.cite(`${ctx.chapter.current()}·拍${ai.dataset['ai'] ?? ''}`);

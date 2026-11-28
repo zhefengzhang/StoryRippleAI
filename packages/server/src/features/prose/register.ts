@@ -7,7 +7,7 @@
  *        （旧基线 `viz_server.py:1449 _post_api_para` 同口径：AI 会话不得代写）、
  *        改写读的是件里原物并按件里原有排版落盘（`readKindRaw`＋`renderJson(value, style)`），
  *        改字后顺手撤销这一段的显式验收判定（实体变了·旧判定不再作数·撤销那张件也先备份）。 */
-import type { ChapterProseFile, ProseSlice, ProseWriteRequest, ProseWriteResult } from '@contracts';
+import type { ChapterProseFile, ProseExportRequest, ProseSlice, ProseWriteRequest, ProseWriteResult } from '@contracts';
 import { proseWriteRequestSchema, slicesOfDataFile, toChapterRef } from '@contracts';
 import {
     assembleProseSlice,
@@ -19,6 +19,7 @@ import {
     renderJson,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
+import { exportProseTxt } from '@server/features/prose/exportProse';
 import { ClientRequestError } from '@server/http/errors';
 import type { Router } from '@server/http/router';
 
@@ -160,4 +161,5 @@ function paraHandler(ctx: ServerContext, body: Record<string, unknown>): Promise
 export function register(router: Router, ctx: ServerContext): void {
     router.get('GET /api/prose', (query) => proseSlice(ctx, query.chapter ?? ''));
     router.post('POST /api/para', (body) => paraHandler(ctx, body));
+    router.post('POST /api/prose/export', (body) => exportProseTxt(ctx, body as ProseExportRequest));
 }

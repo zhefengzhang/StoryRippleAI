@@ -23,6 +23,7 @@ export * from './sessions/assembleSessionsSlice';
 export * from './sessions/planSessionBind';
 export * from './sessions/planSessionReport';
 export * from './prose/assembleProseSlice';
+export * from './prose/exportProseTxt';
 export * from './prose/planProseWrite';
 export * from './prose/projectProseRow';
 export * from './overview/assembleChapterStatusSlice';

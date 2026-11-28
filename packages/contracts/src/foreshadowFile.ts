@@ -60,11 +60,13 @@ export const foreshadowSliceSchema = z.object({
 });
 export type ForeshadowSlice = z.infer<typeof foreshadowSliceSchema>;
 
-/** 伏笔写回：翻状态、改条目文本、删一行（判 1：`rev` 与 `force` 都在·不符无 force＝409 带 `{now}`）。 */
+/** 伏笔写回：翻状态、改条目文本、删一行，或给缺件的章立一份空账（判 1：`rev` 与 `force` 都在·不符无 force＝409 带 `{now}`）。
+ *  `op: 'seed'` 不指条目（`id` 不带）·只在这一章的伏笔件不在盘上时落一份空账（与建书·建章种的同一把尺）。 */
 export const foreshadowWriteRequestSchema = z.object({
     chapter: chapterNameSchema,
-    id: foreshadowIdSchema,
-    op: z.enum(['status', 'text', 'delete']).default('status'),
+    /** 要动哪一条（`F-N`）·`op: 'seed'` 不带这一格。 */
+    id: foreshadowIdSchema.optional(),
+    op: z.enum(['status', 'text', 'delete', 'seed']).default('status'),
     state: foreshadowStateSchema.optional(),
     text: z.string().default(''),
     rev: z.string().default(''),

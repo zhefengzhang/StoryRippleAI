@@ -27,18 +27,6 @@
           },
           "t": {
             "type": "string"
-          },
-          "h": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[0-9a-f]{12}$"
-              },
-              {
-                "type": "string",
-                "const": ""
-              }
-            ]
           }
         },
         "required": [

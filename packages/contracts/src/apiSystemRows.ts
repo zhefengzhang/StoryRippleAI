@@ -336,7 +336,7 @@ export const apiSystemRows = [
         slices: ['foreshadow'],
         handler: 'packages/server/src/features/foreshadow/register.ts',
         usecase: 'writeForeshadow',
-        note: '翻状态／改条目文本／删一行（只页面同源·行指纹做 409·只改那一行·其余原样·写前备份）',
+        note: '翻状态／改条目文本／删一行／缺件时立一份空账（`op: "seed"`·不指条目）（只页面同源·行指纹做 409·只改那一行·其余原样·写前备份）',
     },
     {
         key: 'POST /api/sessions/bind',

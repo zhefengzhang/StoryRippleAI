@@ -1,6 +1,7 @@
 /** 正文件（`章节创作/第N章正文.json`）的形状与正文面投影行（§7.4：`pid` 是稳定身份，段序数只作显示）。
  *  使用时机：投影器按 pid 联验收／批注／拍归属，产出正文面一行；写回口按 pid 定位改字并重算指纹。
- *  限制：`h` 是段内容指纹（sha1 前 12 位·与旧 Python 基线同一算法）；缺 h 时读侧现算，不落盘。
+ *  限制：正文只存文字本体，段就是 `pid`＋`t` 两格——段内容指纹不进件（负责人 2026-11-28 定：没有必要在字段里记 hash），
+ *        指纹一律读侧现算（写回守卫的 `rev` 也用现算值）；旧件里留下的 `h` 不读、不报错、不再写回。
  *        正文只存文字本体：台词／心理的归属不进这一件（负责人 2026-11-28 定：正文面不画引号下划线，
  *        段里那格 `dlg` 与章级的 `dlg`／`inner` 计数一并退出契约——旧件里留着也不读、不报错）。 */
 import { z } from 'zod';
@@ -14,15 +15,9 @@ import {
 } from './ids';
 import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
 
-/** 件里那一格的段指纹：12 位十六进制，**空串也收**——创作侧的做法档（`reference/章件格式.md`）就是让人把新段写成
- *  `{"pid":"p92","t":"…","h":""}`、由重算补齐；空串的含义是「这一段还没算过指纹」，读侧一律现算（`projectProseRow`），
- *  不因这一格把整章正文面拖成 500。这里不做 transform 成 `undefined`（§8.3：形状 schema 不内嵌 transform）。 */
-export const paraStoredHashSchema = z.union([contentHashSchema, z.literal('')]);
-
 export const paraSchema = z.looseObject({
     pid: paraIdSchema,
     t: z.string(),
-    h: paraStoredHashSchema.optional(),
 });
 export type ParaRow = z.infer<typeof paraSchema>;
 
@@ -60,10 +55,6 @@ export const proseRowViewSchema = z.object({
     reviewLockedHash: contentHashSchema.nullable(),
     /** 这一段自己的显式判定（没有＝null·界面的轮转钮按它走：无→通过→退回→撤销）。 */
     ownState: reviewStateSchema.nullable(),
-    /** 件里写的 `h`（没有＝null）·只作对照。 */
-    storedHash: contentHashSchema.nullable(),
-    /** 件里 `h` 与现算指纹不符＝数据件自带的指纹过时（界面要说「件里指纹与内容不符」）。 */
-    hashDrift: z.boolean(),
     openNoteCount: z.number().int().nonnegative(),
     closedNoteCount: z.number().int().nonnegative(),
 });
@@ -109,3 +100,31 @@ export const proseWriteResultSchema = z.object({
 });
 export type ProseWriteResult = z.infer<typeof proseWriteResultSchema>;
 export type ProseSlice = z.infer<typeof proseSliceSchema>;
+
+/** 正文导出请求：按章把正文件里的段文字导成传统小说软件读得了的 txt。
+ *  `op:'pick'` ＝只弹系统文件夹窗（用户在窗口里选保存位置）·`op:'export'` ＝按返回的绝对路径写文件；
+ *  `dir` ＝导出目录（绝对路径）·`name` ＝文件名（空＝按章名取·后缀一律 .txt）。 */
+export const proseExportRequestSchema = z.object({
+    op: z.enum(['pick', 'export']),
+    chapter: chapterNameSchema.default(''),
+    dir: z.string().default(''),
+    name: z.string().default(''),
+    /** 写回协议统一字段（判 2）：这里不锁章件（导出不改数据件），但按章的 `rev` 必带；`force` 对导出无意义。 */
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type ProseExportRequest = z.infer<typeof proseExportRequestSchema>;
+
+/** 正文导出结果：`picked`＝用户在文件夹窗里选中的绝对路径（取消＝空串）·`written`＝真正落盘的 txt 绝对路径；
+ *  `pickError` 非空＝这一台机器弹不了系统文件夹窗（文案说清原因·界面要显性报出来）。 */
+export const proseExportResultSchema = z.object({
+    ok: z.literal(true),
+    picked: z.string().default(''),
+    pickError: z.string().default(''),
+    written: z.string().default(''),
+    chapter: z.string().default(''),
+    fileName: z.string().default(''),
+    paras: z.number().int().nonnegative().default(0),
+    chars: z.number().int().nonnegative().default(0),
+});
+export type ProseExportResult = z.infer<typeof proseExportResultSchema>;

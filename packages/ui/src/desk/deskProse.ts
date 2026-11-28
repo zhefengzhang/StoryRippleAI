@@ -2,7 +2,8 @@
  *  使用时机：台面 `.dtbar` 选到「正文」时把行拼进 `#d-list`。
  *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算（§十七 3）；
  *        段上那一枚动作按「生效态＋是不是自己判的」给（归档与批注派生的「已验收」不能靠再点一下撤销）；
- *        「重算」钮旧版走 `POST /api/studio/prose`（重算段指纹与章级统计）·新平台未迁→摆 disabled 并写明原因，不留假钮。 */
+ *        正文条上那枚「导出」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成一个连续段落的 UTF-8 txt；
+ *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 
 /** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
@@ -90,7 +91,7 @@ export function paraTextHtml(row: ProseRowView): string {
 function layerStripHtml(slice: ProseSlice, done: number, stale: number): string {
     const tip =
         `正文真源＝章节创作/${slice.chapter}正文.json（段 ${slice.stats.paras} · 字 ${slice.stats.chars}）` +
-        '\n重算只重算每段的内容指纹与章级统计，不改正文一个字';
+        '\n导出＝把这一章正文存成 UTF-8 的 txt（一行一段·段间不空行）·先在系统窗口里挑保存文件夹';
     return (
         '<div class="pv-layer" title="' +
         tip.replace(/"/g, '&quot;') +
@@ -107,7 +108,7 @@ function layerStripHtml(slice: ProseSlice, done: number, stale: number): string 
         slice.rows.length +
         '</span>' +
         (stale ? `<span class="pv-layer-v stale">${stale} 段已改动需复核</span>` : '') +
-        '<button class="act" data-pscan="1" type="button" disabled title="这一版还没接旧的重算口（POST /api/studio/prose·重算段指纹与章级统计）·要用的请先在台账 §6.3 那条上点头">重算</button></div>'
+        '<button class="act" data-pexport="1" type="button" title="把这一章正文导出成 txt：先选保存文件夹·UTF-8·一行一段·段间不空行">导出</button></div>'
     );
 }
 

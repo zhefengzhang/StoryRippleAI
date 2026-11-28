@@ -5,6 +5,7 @@
  *        布局与绘制不在本文件（`graphCanvas.ts`），详情不在本文件（`graphDetail.ts`·复用 A 段渲染器）；
  *        `unmount()` 必须注销章订阅与 `ResizeObserver`（不注销＝切屏再回来重复监听）。 */
 import type { GraphSlice, SliceKey } from '@contracts';
+import { chaptersOnDisk } from '@ui/common/chapterResolve';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createGraphCanvas, type GraphView } from '@ui/graph/graphCanvas';
 import { paintDetail } from '@ui/graph/graphDetail';
@@ -12,8 +13,19 @@ import { paintDetail } from '@ui/graph/graphDetail';
 /** 局部档的节点上限（超了显示「+N」）。 */
 const localCap = 30;
 
-/** 试点的章是序章／第1章／第12章：当前章还没进图时回退到序章（节点为空＝回退，界面会把这件说出来）。 */
+/** 回退档的试点章（试点＝序章／第1章／第12章）：当前章取不到节点就用它重取一次，界面把「回退」说出来。
+ *  只在这一屏内用：这一章可能整本里就没有（没落笔），写进壳的当前章会带着其余认章的屏去取它的章件。 */
 const pilotChapter = '序章';
+
+/** 章名 ↔ 滑块位置：`序章` ＝ 0（滑块最左），`第N章` ＝ N（滑块上限 19·写死的旧口径不动）。 */
+function chapterToSlider(chapter: string): string {
+    return chapter === pilotChapter ? '0' : String(Number(chapter.slice(1, -1)) || 0);
+}
+
+/** 滑块位置 → 章名（与 `chapterToSlider` 是反）·`序章` ＝ 0。 */
+function sliderToChapter(index: number): string {
+    return index === 0 ? pilotChapter : `第${index}章`;
+}
 
 const panel: PanelModule = {
     id: 'graph',
@@ -37,6 +49,13 @@ const panel: PanelModule = {
         let pathTo = deep.get('t') ?? '';
         /** 「这一章还没数据，图给的是序章」——写在读数胶囊里（不弹提示条：切一次屏弹一次就是噪音）。 */
         let fellBackToPilot = false;
+        /** 这一屏在看哪一章（＝取图用的那一章）：回退与「看还没落笔的章」都只落在这一屏，不写回壳
+         *  （写回会带着其余认章的屏去取不存在的那一章的章件）。 */
+        let viewChapter: string = ctx.chapter.current();
+        /** 这一眼看的章在盘上没有章件（滑块拖到没落笔的章）——读数里说出来。 */
+        let notWritten = false;
+        /** 盘上有章件的章名（空＝还没取到）·滑块与回退都按它对平。 */
+        let onDisk: readonly string[] = [];
         let slice: GraphSlice | null = null;
         let loading = false;
 
@@ -89,7 +108,7 @@ const panel: PanelModule = {
         slider.append(
             Object.assign(document.createElement('span'), {
                 className: 'gv-chapter',
-                textContent: ctx.chapter.current(),
+                textContent: viewChapter,
             })
         );
 
@@ -154,7 +173,7 @@ const panel: PanelModule = {
             info.textContent =
                 view === 'global'
                     ? `${Object.keys(full.stats.byType).length} 群 · ${full.stats.nodeCount} 节点`
-                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · 回退到${pilotChapter}` : ''}`;
+                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · 回退到${pilotChapter}` : notWritten ? ` · ${viewChapter} 还没落笔` : ''}`;
             routeBox.hidden = route === null;
             if (route !== null) {
                 const head = full.routes[0]!;
@@ -172,25 +191,39 @@ const panel: PanelModule = {
         const info = document.createElement('span');
         info.className = 'pill';
 
+        /** 把章滑块的读数与位置摆成这一屏在看的那一章。 */
+        function syncSlider(): void {
+            const label = slider.firstElementChild;
+            if (label !== null) {
+                label.textContent = viewChapter;
+            }
+            chapterSlider.value = chapterToSlider(viewChapter);
+        }
+
         /** 取一份图切片（`params` 全部走契约那一行的 query·面板不写 URL）。
-         *  当前章还没进图时回退到序章：否则进屏就是空画布，看着像没做成。 */
+         *  当前章取不到节点时回退到试点章：否则进屏就是空画布，看着像没做成。
+         *  回退只改这一屏在看的那一章（`viewChapter`）·不写回壳的当前章：试点章（以及滑块拖到的
+         *  没落笔的章）可能整本里就没有章件，写回壳会带着其余认章的屏去取不存在的那一章的件
+         *  （伏笔屏就报「还没有伏笔账」·看着像读链坏了）。 */
         async function load(force: boolean): Promise<void> {
             if (loading) {
                 return;
             }
             loading = true;
             try {
-                const tried = await fetchSlice(force, ctx.chapter.current());
+                onDisk = [...(await chaptersOnDisk(ctx.store))];
+                const want = ctx.chapter.current();
+                notWritten = !onDisk.includes(want);
+                const tried = await fetchSlice(force, want);
                 if (tried.nodes.length === 0) {
-                    /* 当前章还没进图：把章轨拉到序章（不静默停在空画布上）。
-                     * `chapter.set()` 会同步叫到 `onChanged`（那里清选中），所以选中值先存下来再放回。 */
-                    const keep = selected;
-                    ctx.chapter.set(pilotChapter);
                     fellBackToPilot = true;
+                    viewChapter = pilotChapter;
+                    syncSlider();
                     slice = await fetchSlice(force, pilotChapter);
-                    selected = keep;
                 } else {
                     fellBackToPilot = false;
+                    viewChapter = want;
+                    syncSlider();
                     slice = tried;
                 }
                 selected = slice.nodes.some((node) => node.id === selected) ? selected : null;
@@ -299,11 +332,19 @@ const panel: PanelModule = {
         chapterSlider.className = 'gv-range';
         chapterSlider.min = '0';
         chapterSlider.max = '19';
-        chapterSlider.value = '0';
+        chapterSlider.value = chapterToSlider(viewChapter);
         chapterSlider.addEventListener('change', () => {
-            const index = Number(chapterSlider.value);
-            const label = index === 0 ? '序章' : `第${index}章`;
-            ctx.chapter.set(label);
+            const label = sliderToChapter(Number(chapterSlider.value));
+            /* 那一章在盘上才把壳的当前章挪过去（章轨·章表跟着走）；没落笔的章只给这一屏看，
+             *  否则其余认章的屏会照着一个没有章件的章号去取数。 */
+            if (onDisk.includes(label)) {
+                ctx.chapter.set(label);
+            } else {
+                viewChapter = label;
+                notWritten = true;
+                syncSlider();
+                void load(true);
+            }
         });
         slider.append(chapterSlider);
 
@@ -313,8 +354,7 @@ const panel: PanelModule = {
         }
 
         const offChapter = ctx.chapter.onChanged((chapter) => {
-            slider.firstElementChild!.textContent = chapter;
-            chapterSlider.value = chapter === '序章' ? '0' : String(Number(/^第(\d+)章$/.exec(chapter)?.[1] ?? '0'));
+            viewChapter = chapter;
             selected = null;
             focus = null;
             void load(true);

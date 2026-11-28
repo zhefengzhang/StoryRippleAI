@@ -28,7 +28,13 @@ import {
     noteStatusWriteRequestSchema,
     noteWriteResultSchema,
 } from './notes';
-import { proseSliceSchema, proseWriteRequestSchema, proseWriteResultSchema } from './prose';
+import {
+    proseExportRequestSchema,
+    proseExportResultSchema,
+    proseSliceSchema,
+    proseWriteRequestSchema,
+    proseWriteResultSchema,
+} from './prose';
 import { reviewWriteRequestSchema, reviewWriteResultSchema, checkSliceSchema } from './review';
 import { skeletonChoiceWriteRequestSchema, skeletonChoiceWriteResultSchema, skeletonSliceSchema } from './skeletonFile';
 import { stateSliceSchema } from './stateFile';
@@ -90,6 +96,20 @@ export const apiChapterRows = [
         handler: 'packages/server/src/features/prose/register.ts',
         usecase: 'writeProsePara',
         note: '正文段写回（只页面同源·按 `pid` 定位·改后重算段指纹与章级统计·并自动撑销这一段的验收判定）',
+    },
+    {
+        key: 'POST /api/prose/export',
+        scope: 'chapter',
+        route: '/api/prose/export',
+        method: 'POST',
+        guard: 'pageOrigin',
+        req: proseExportRequestSchema,
+        res: proseExportResultSchema,
+        writes: [],
+        slices: [],
+        handler: 'packages/server/src/features/prose/exportProse.ts',
+        usecase: 'exportProseTxt',
+        note: '正文导出 txt（只页面同源·`pick` 弹系统文件夹窗让用户选保存处·`export` 按选定目录写 UTF-8 无 BOM 的连续正文·段间不空行·不改数据件）',
     },
     {
         key: 'GET /api/beats',
