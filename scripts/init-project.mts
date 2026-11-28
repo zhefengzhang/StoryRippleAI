@@ -155,9 +155,6 @@ function flagValue(name: string): string | null {
     return inline === undefined ? null : inline.slice(name.length + 1);
 }
 
-/** 件开头的 `_guide` 键名（键名不是标识符·走计算键·命名闸门只管标识符·与 `planBookCreate` 里首章六件同一写法）。 */
-const guideKey = '_guide';
-
 /** 建初始工程时要落的空模板件（只补缺的）：不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
  *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`／`factDocSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
  *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章六件）：
@@ -181,8 +178,6 @@ function templateFiles(
         {
             rel: '章节创作/第1章伏笔.json',
             value: {
-                [guideKey]:
-                    '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
                 schemaVersion: 1,
                 chapter: '第1章',
                 rows: [],
@@ -192,8 +187,6 @@ function templateFiles(
         {
             rel: '世界观.json',
             value: {
-                [guideKey]:
-                    '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
                 schemaVersion: 1,
                 docType: 'fact',
                 id: '世界观',

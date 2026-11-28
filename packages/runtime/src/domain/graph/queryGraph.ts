@@ -81,15 +81,17 @@ function withSynopsis(
     };
 }
 
-/** 剧情拍与台词（截至 `asOf`）：这是「剧情发展」在图里的载体——梗概在节点上、拍在 `beats` 里、台词在 `dialogues` 里。
- *  给了 `onlyChapter` 就只收那一章（章模式），否则收截至 `asOf` 的全部（实体邻域：写手要看得懂前情）。
- *  旧剧情件的 `tension` 不建图，所以这里不带。 */
+/** 剧情拍与台词：这是「剧情发展」在图里的载体（梗概在节点上、拍在 `beats` 里、台词在 `dialogues` 里）。
+ *  `onlyChapter` 给了就只收那一章（章模式）；否则收 `fromChapter`（含，空串＝不卡）到 `asOf`（含）这一段
+ *  ——章窗与“截至”共用这一道，不然窗口里只有章节节点、拍还是老样子。 */
 function collectPlot(
     chapters: readonly ChapterDoc[],
     asOf: string,
-    onlyChapter = ''
+    onlyChapter = '',
+    fromChapter = ''
 ): { beats: GraphSlice['beats']; dialogues: GraphSlice['dialogues'] } {
     const limit = chapterOrderOf(asOf);
+    const floor = fromChapter === '' ? -1 : chapterOrderOf(fromChapter);
     const beats: GraphSlice['beats'] = [];
     const dialogues: GraphSlice['dialogues'] = [];
     for (const doc of chapters) {
@@ -100,6 +102,10 @@ function collectPlot(
             continue;
         }
         if (limit !== Number.POSITIVE_INFINITY && chapterOrderOf(doc.chapter) > limit) {
+            continue;
+        }
+        /* 下界只在给了窗口起点时生效（`-1` 也当不卡：认不出的章名不该把整段拍删光）。 */
+        if (floor >= 0 && chapterOrderOf(doc.chapter) < floor) {
             continue;
         }
         for (const scene of doc.scenes) {
@@ -132,14 +138,35 @@ function collectPlot(
     return { beats, dialogues };
 }
 
-/** 装配收尾：先标相关性（词表命中与分，按模式判台词），再把说不清理由的挡下并记进 `notes`／`stats.omittedBy`。 */
-function finalize(slice: GraphSlice, seed: string, termsFor: (id: string) => GraphTerm[], mode: GraphMode): GraphSlice {
+/** 章窗覆盖的那几章（`fromChapter` 空／认不出＝空集，表示“不是章窗查询”）。 */
+function windowChapters(fromChapter: string, toChapter: string): ReadonlySet<string> {
+    const out = new Set<string>();
+    const lower = fromChapter === '' ? -1 : chapterOrderOf(fromChapter);
+    const upper = chapterOrderOf(toChapter);
+    if (lower < 0 || upper < 0) {
+        return out;
+    }
+    for (let at = lower; at <= upper; at += 1) {
+        out.add(at === 0 ? '序章' : `第${at}章`);
+    }
+    return out;
+}
+
+/** 装配收尾：先标相关性（词表命中与分，按模式判台词），再把说不清理由的挡下并记进 `notes`／`stats.omittedBy`。
+ *  `windowChapters`＝章窗覆盖的那几章（空集＝不是章窗查询）：窗口里的拍以“落在这一段”为理由留下。 */
+function finalize(
+    slice: GraphSlice,
+    seed: string,
+    termsFor: (id: string) => GraphTerm[],
+    mode: GraphMode,
+    windowChapters: ReadonlySet<string> = new Set<string>()
+): GraphSlice {
     const degrees = new Map<string, number>();
     for (const edge of slice.edges) {
         degrees.set(edge.from, (degrees.get(edge.from) ?? 0) + (edge.from === edge.to ? 0 : 1));
         degrees.set(edge.to, (degrees.get(edge.to) ?? 0) + (edge.from === edge.to ? 0 : 1));
     }
-    return assembleExplained(markRelevance(slice, seed, termsFor, degrees, mode), mode);
+    return assembleExplained(markRelevance(slice, seed, termsFor, degrees, mode, windowChapters), mode);
 }
 
 /** 一次查询折成切片。 */
@@ -147,15 +174,31 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
     const scoped = visibleFactDocs(input.facts, request.includeVisibility);
     const index = buildGraph({ facts: scoped, chapters: input.chapters, characters: input.characters ?? [] });
     const termsFor = (id: string): GraphTerm[] => (id === '' ? [] : index.termsFor(id));
-    const sliced = request.asOf === '' ? index : index.asOf(request.asOf);
+    /* 章窗优先：给了 `fromChapter` 就切那一段（“这一章和它前面几章”），
+     * 否则就是与以前一样的“截至 asOf”（空串＝全书）。 */
+    const sliced =
+        request.fromChapter !== '' && request.asOf !== ''
+            ? index.window(request.fromChapter, request.asOf)
+            : request.asOf === ''
+              ? index
+              : index.asOf(request.asOf);
     const byId = new Map(sliced.nodes.map((node) => [node.id, node]));
-    const worldview = worldviewOf(scoped);
+    /* 世界观指针按**未筛前**的事实层算：规则层默认是 `author-only`（作者侧口径），
+     * 跟事实一起被 `written` 筛掉的话，写手会话连“该去哪个文件读硬约束”都拿不到——而那真正就是指针存在的理由。 */
+    const worldview = worldviewOf(input.facts);
     /* 章名认不出（`chapterOrderOf` 折 -1）时切片会退成「只留无章位的」：那不是空图，是拿错了章名，
      *  不报出来就会被读成「这一章啥都没有」。 */
     const asOfUnparsed = request.asOf !== '' && chapterOrderOf(request.asOf) === -1;
+    const fromUnparsed = request.fromChapter !== '' && chapterOrderOf(request.fromChapter) === -1;
     const notes: string[] = [];
     if (asOfUnparsed) {
         notes.push(`章名「${request.asOf}」认不出（只认 序章／第N章）：时间切片与防剧透都没生效`);
+    }
+    if (fromUnparsed) {
+        notes.push(`章窗起点「${request.fromChapter}」认不出：只卡住了上界，前面几章的内容也一起给了`);
+    }
+    if (request.fromChapter !== '' && request.asOf !== '' && !asOfUnparsed && !fromUnparsed) {
+        notes.push(`这一片只看「${request.fromChapter}」到「${request.asOf}」这一段`);
     }
     const empty = {
         ok: true,
@@ -186,7 +229,7 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
         const nodes = index.search(request.q).filter((node) => byId.has(node.id));
         const ids = new Set(nodes.map((node) => node.id));
         if (nodes.length === 0) {
-            notes.push(`没搜到「${request.q}」（认实体 id、名字、别名，也认它身上的 fact key 与提到过它的拍 title）`);
+            notes.push(`没搜到「${request.q}」——换个写法试试（名字、别名、章名、伏笔编号都认）`);
         }
         return finalize(
             {
@@ -248,11 +291,13 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
         if (request.mode === 'chapter') {
             notes.push(
                 known.length === 0
-                    ? '这份项目还没有转成 JSON 的章（试点仅序章）'
-                    : `这一章还没转成 JSON；图里目前只有：${known.join('、')}`
+                    ? '这本书还没有落过剧情件的章——先写 <章>剧情.json，图里就有这一章了'
+                    : `图里还没有「${request.q}」：它要么还没写剧情件，要么章名写法对不上。图里现在有：${known.join('、')}`
             );
         } else {
-            notes.push(`「${request.q}」不在图里（认实体 id、名字、别名，也认它身上的 fact key 与提到过它的拍 title）`);
+            notes.push(
+                `「${request.q}」不在图里——要么这个名字没建过档，要么写法对不上（名字、别名、章名、伏笔编号都认）`
+            );
         }
         return finalize(
             {
@@ -281,7 +326,8 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
         const grouped = factsByEntityOf(scoped, request.includeVisibility, seed, cast, request.asOf);
         const chapterDoc = input.chapters.find((doc) => doc.chapter === seed);
         const withPlot = withSynopsis(grouped, seed, chapterDoc?.synopsis.full ?? '', chapterDoc?.cites ?? []);
-        const plot = collectPlot(input.chapters, seed, seed);
+        /* 章窗模式下 `onlyChapter` 传空串：要的是整段（这几章各自的拍都要），不是只有这一章。 */
+        const plot = collectPlot(input.chapters, seed, request.fromChapter === '' ? seed : '', request.fromChapter);
         return finalize(
             {
                 ...empty,
@@ -299,10 +345,10 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
             },
             seed,
             termsFor,
-            request.mode
+            request.mode,
+            windowChapters(request.fromChapter, request.asOf)
         );
     }
-
     const near = sliced.neighbors(seed, request.depth);
     const ids = new Set(near.nodes.map((node) => node.id));
     if (near.truncated) {
@@ -322,7 +368,7 @@ export function queryGraph(input: GraphInputs, request: GraphRequest): GraphSlic
             /* 邻域里所有实体的事实，按实体分组、种子排第一：问「仙族」时先看到仙族自己的 6 条，
              * 再看邻域里的人族／圣族——扁平的 26 条读起来分不清是谁的。 */
             factsByEntity: factsByEntityOf(scoped, request.includeVisibility, seed, ids, request.asOf),
-            ...collectPlot(input.chapters, request.asOf),
+            ...collectPlot(input.chapters, request.asOf, '', request.fromChapter),
             hubs: near.hubs,
             truncated: near.truncated,
             stats: statsOf(sliced, near.nodes.length, near.omitted),

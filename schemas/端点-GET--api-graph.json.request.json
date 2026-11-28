@@ -25,6 +25,10 @@
       "default": "",
       "type": "string"
     },
+    "fromChapter": {
+      "default": "",
+      "type": "string"
+    },
     "depth": {
       "default": 1,
       "type": "integer",
@@ -45,6 +49,7 @@
     "q",
     "to",
     "asOf",
+    "fromChapter",
     "depth",
     "includeVisibility"
   ],

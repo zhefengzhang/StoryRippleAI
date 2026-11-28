@@ -38,15 +38,12 @@ function checkName(raw: string): string {
     return name;
 }
 
-/** 件开头的 `_guide` 键名（键名不是标识符·走计算键·命名闸门只管标识符·与 `planBookCreate` 同一写法）。 */
-const guideKey = '_guide';
-
-/** 排一份新档：三轴（种类／库／区）由选择推出，节按真源表预置（值是空的·可见档标「还没定」）。 */
+/** 排一份新档：三轴（种类／库／区）由选择推出，节按真源表预置（值是空的·可见档标「还没定」）。
+ *  不写 `_guide`（负责人 2026-11-29 定：件的写作要求全在书的 `创作产物契约.md`）。 */
 function presetDoc(request: AssetCreateRequest, name: string): Record<string, unknown> {
     const type = typeOfLib(request.lib);
     const plan = sectionsFor(type);
     return {
-        [guideKey]: `这张卡是${plan.lib ?? ''}里的一个实体：一格一条事实·节名已按这一类预置好（空着的就等填）。关系写的对方要在本书资产库里已有档。`,
         schemaVersion: 1,
         docType: 'fact',
         id: name,

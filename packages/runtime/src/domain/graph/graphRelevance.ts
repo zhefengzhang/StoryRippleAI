@@ -47,7 +47,8 @@ export function markRelevance(
     seed: string,
     termsFor: (id: string) => GraphTerm[],
     degrees: Map<string, number>,
-    mode: GraphMode
+    mode: GraphMode,
+    windowChapters: ReadonlySet<string> = new Set<string>()
 ): GraphSlice {
     const needle = seed.trim().toLowerCase();
     const seedTerms = seed === '' ? [] : termsFor(seed);
@@ -137,6 +138,11 @@ export function markRelevance(
         if (beat.chapter === seed) {
             hits.push(`id:${beat.chapter}`);
         }
+        /* 章窗模式：“它落在我要看的那几章里”就是它的理由（与章模式 `id:<章>` 同构）。
+         * 不给这个理由，窗口里的拍会被装载门槛当成“说不清为什么是它”全挡掉，只剩章节节点。 */
+        if (windowChapters.has(beat.chapter)) {
+            hits.push(`id:${beat.chapter}`);
+        }
         for (const actor of beat.actors) {
             if (actor === seed) {
                 hits.push(`actor:${actor}`);
@@ -172,10 +178,21 @@ export function markRelevance(
         if (synHit) {
             hits.push('syn:拍概含词');
         }
+        /* 伏笔种子：它（章件 `foreshadow[].beats`）落在哪几拍就在哪几拍上命中。
+         * 词表里那几个 `beatTitle:` 词条装的是拍号（`1.1`），而拍号不是拍名，不能拿标题去撞。 */
+        if (seedTerms.some((one) => one.kind === 'beatTitle' && one.term === beat.id)) {
+            hits.push(`beatTitle:${beat.title === '' ? beat.id : beat.title}`);
+        }
         const own = beat.chapter === seed;
-        /* “这一拍真牵到了种子”的几种来源：出场者就是种子、出场者的名字撞上种子、或拍文字里出现了种子的名字。 */
+        /* “这一拍真牵到了种子”的几种来源：出场者就是种子、出场者的名字撞上种子、拍文字里出现了种子的名字、
+         * 或者种子是伏笔而这一拍就是它落的那一拍。 */
         const fromSeed = hits.some(
-            (one) => one.startsWith('actor:') || one.startsWith('name:') || one.startsWith('alias:')
+            (one) =>
+                one.startsWith('actor:') ||
+                one.startsWith('name:') ||
+                one.startsWith('alias:') ||
+                (one.startsWith('beatTitle:') &&
+                    seedTerms.some((term) => term.kind === 'beatTitle' && term.term === beat.id))
         );
         const score = (own ? 60 : 0) + (fromSeed ? 45 : 0) + (titleHit ? 25 : 0) + (synHit ? 10 : 0);
         return { ...beat, matchedBy: [...new Set(hits)].slice(0, 4), score };
@@ -186,6 +203,10 @@ export function markRelevance(
         /* 章模式：这一章的台词不用再找理由（`id:` 与节点／事实同一个记法）；
          * 其他模式（含搜到章节点）：认不出命中就是无关，交给装配层挤掉。 */
         if (mode === 'chapter' && one.chapter === seed) {
+            hits.push(`id:${one.chapter}`);
+        }
+        /* 章窗：这几章里的台词不用再找理由（与上面拍同一条口径）。 */
+        if (windowChapters.has(one.chapter)) {
             hits.push(`id:${one.chapter}`);
         }
         if (one.speaker === seed) {

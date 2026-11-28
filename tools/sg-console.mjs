@@ -77,8 +77,14 @@ async function loadEngine() {
 }
 
 function readInputs(engine, projectRoot) {
-    /* 读链不在这里：与 `GET /api/graph`、CLI 同一份 `loadStoryGraphInputs`（三处读口只这一份）。 */
-    return engine.loadStoryGraphInputs(projectRoot);
+    /* 读链不在这里：与 `GET /api/graph`、CLI 同一份 `loadStoryGraphInputs`（三处读口只这一份）。
+     * 项目根与**当前书目录**分开算：登记件的 `cur` 指到哪一本，五库已入文就在那一本目录下（章件由剧情／正文／伏笔现拼，不落盘）。 */
+    if (!existsSync(path.join(projectRoot, '平台登记.json'))) {
+        return engine.loadStoryGraphInputs(projectRoot, projectRoot);
+    }
+    const handle = engine.openProject(projectRoot);
+    engine.applyCurrentBook(handle);
+    return engine.loadStoryGraphInputs(handle.rootAbs, handle.bookDirAbs());
 }
 
 /** 一份查询参数 → 等价 CLI 命令（页面上照抄就能在终端跑同一条）。 */
@@ -132,28 +138,33 @@ function runQuery(p, engine) {
  *  在返回 HTML 时就渲进 `window.__BOOT__`（首屏即出，不必先等一次 fetch；贴个链接就能重现某个读数）。 */
 const presets = [
     { label: '基线 stats', params: { command: 'stats' } },
+    { label: '第1章章面（本书）', params: { command: 'query', chapter: '第1章', asOf: '第1章' } },
+    { label: '韩铮@第1章', params: { command: 'query', entity: '韩铮', asOf: '第1章' } },
+    { label: '韩铮 2 跳邻域', params: { command: 'query', entity: '韩铮', depth: '2', asOf: '第1章' } },
+    { label: '沈砚@第1章', params: { command: 'query', entity: '沈砚', asOf: '第1章' } },
+    { label: '陈玉霞@第1章', params: { command: 'query', entity: '陈玉霞', asOf: '第1章' } },
+    { label: '异能管理局@第1章', params: { command: 'query', entity: '异能管理局', asOf: '第1章' } },
+    { label: '解放碑商圈@第1章', params: { command: 'query', entity: '解放碑商圈', asOf: '第1章' } },
+    { label: '链：韩铮→异能管理局', params: { command: 'path', from: '韩铮', to: '异能管理局', asOf: '第1章' } },
+    { label: '链：沈砚→韩铮', params: { command: 'path', from: '沈砚', to: '韩铮', asOf: '第1章' } },
+    { label: '别名 铮娃', params: { command: 'search', q: '铮娃' } },
+    { label: '别名 沈队', params: { command: 'search', q: '沈队' } },
+    { label: '别名 步行街', params: { command: 'search', q: '步行街' } },
+    {
+        label: '韩铮 --all（作者侧事实）',
+        params: { command: 'query', entity: '韩铮', asOf: '第1章', visibility: 'all' },
+    },
     { label: '序章章面', params: { command: 'query', chapter: '序章', asOf: '序章' } },
-    { label: '第1章章面', params: { command: 'query', chapter: '第1章', asOf: '第1章' } },
     { label: '第12章章面', params: { command: 'query', chapter: '第12章', asOf: '第12章' } },
     { label: '鬼族@序章（防剧透）', params: { command: 'query', entity: '鬼族', asOf: '序章' } },
-    { label: '鬼族@第6章', params: { command: 'query', entity: '鬼族', asOf: '第6章' } },
     { label: '鬼族 全书', params: { command: 'query', entity: '鬼族' } },
     { label: '魔族@序章（伪装态被切）', params: { command: 'query', entity: '魔族', asOf: '序章' } },
-    { label: '魔族（全书）', params: { command: 'query', entity: '魔族' } },
-    { label: '妖族@第12章前情', params: { command: 'query', entity: '妖族', asOf: '第12章' } },
-    {
-        label: '人族 2 跳邻域',
-        params: { command: 'query', entity: '人族', depth: '2' },
-    },
+    { label: '人族 2 跳邻域', params: { command: 'query', entity: '人族', depth: '2' } },
     { label: '链：鬼族→魔族', params: { command: 'path', from: '鬼族', to: '魔族' } },
-    { label: '链：鬼族→妖族', params: { command: 'path', from: '鬼族', to: '妖族' } },
     { label: '别名 恶鬼', params: { command: 'search', q: '恶鬼' } },
-    { label: '别名 狐妖', params: { command: 'search', q: '狐妖' } },
     { label: '虚面（词表命中第12章拍名）', params: { command: 'search', q: '虚面' } },
-    { label: '没建档的 韩铮', params: { command: 'query', entity: '韩铮' } },
     { label: '没转 JSON 的 第7章', params: { command: 'query', chapter: '第7章' } },
     { label: '章名认不出', params: { command: 'query', chapter: '序章', asOf: '第12章·下' } },
-    { label: '鬼族 --all', params: { command: 'query', entity: '鬼族', visibility: 'all' } },
 ];
 
 const PAGE = `<!doctype html>

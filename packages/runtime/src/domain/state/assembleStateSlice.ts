@@ -2,6 +2,7 @@
  *  使用时机：`GET /api/state` 的投影；状态面按块显示断点令牌、未闭合事项、审查与验收、机械核对、告警。
  *  限制：`mechCheck` 形状不定 → 摊成「名字＋值」的行，界面不再猜形状（§十七 3）；
  *        `authorFixed`/`lessons` 新旧混写（字符串行或条目对象）→ 归一成字符串行，界面只吃一种形状；
+ *        `review`/`weakSpots` 同理（创作侧常写成条目对象）→ 走同一份 `mixedLine` 拼成一行。
  *        `openItems` 也允许裸字符串行（创作侧写入方常这么写·真机 2026-11-28）→ 投影层收成 `{item,status:'',where:''}` 条目，界面只吃条目。 */
 import type { ChapterStateFile, ChapterName, MechCheckRow, StateOpenItem, StateSlice } from '@contracts';
 import { digest } from '@runtime/core';
@@ -47,8 +48,8 @@ export function assembleStateSlice(sources: StateSliceSources): StateSlice {
         statusLine: sources.state.statusLine,
         token: sources.state.token,
         openItems: sources.state.openItems.map(openItem),
-        review: sources.state.review,
-        weakSpots: sources.state.weakSpots,
+        review: sources.state.review.map(mixedLine),
+        weakSpots: sources.state.weakSpots.map(mixedLine),
         mechCheck: mechCheckRows(sources.state.mechCheck),
         authorFixed: sources.state.authorFixed.map(mixedLine),
         lessons: sources.state.lessons.map(mixedLine),

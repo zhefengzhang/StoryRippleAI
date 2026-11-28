@@ -1,13 +1,10 @@
-/** StoryGraph 图引擎＝纯函数建图与查询（无 I/O·无 DOM·§六：这一层只放规则）。
- *  使用时机：`GET /api/graph` 与 `tools/storygraph.mjs` 打的是同一份实现——CLI 只是薄壳。
- *  限制：**只从事实层建节点**（`type === 'ruleset'` 的规则层不建实体·§契约 graphRules）；
- *        邻域展开的预算与算法在 `graphCore`／`graphTraverse`（每跳每父 20、硬上限 400、枢纽只标记不展开）；
- *        `asOf` 是时间切片与防剧透的同一个入口：不带就把全书都给出去，所以调用侧必须传；
- *        它切边（按边的章位）也切事实（按 `cites` 里最早的章位），无章位的条目不参与切片；
- *        本文件只 `import type`（没有运行期依赖），这样裸 node 也能直接跑它作 CLI 的芯。 */
+/** StoryGraph 图引擎＝纯函数建图与查询（无 I/O·无 DOM）。
+ *  `GET /api/graph` 与 `tools/storygraph.mjs` 打的是同一份实现；规则层（`ruleset`）不建实体。
+ *  `asOf` 是时间切片与防剧透的同一个入口（切边按章位、切事实按 `cites` 最早章位）。 */
 import type { ChapterDoc, FactDoc, GraphEdge, GraphNode, LegacyEntityDoc } from '@contracts';
 import { appearsWarning, chapterTextOf } from './graphAudit';
 import { chapterOrderOf, edgeKey } from './graphCore';
+import { shadowNodesOf, chapterTermsOf } from './graphForeshadowNodes';
 import { staticEdgesOf } from './graphStaticEdges';
 import type { Adjacency, GraphNeighborhood, GraphPath } from './graphTraverse';
 import { adjacencyOf, degreesOf, expandNeighborhood } from './graphTraverse';
@@ -17,7 +14,7 @@ export type { GraphNeighborhood, GraphPath } from './graphTraverse';
 export interface GraphInput {
     facts: readonly FactDoc[];
     chapters: readonly ChapterDoc[];
-    /** 旧形状的角色档（只出节点身份·出场边从章件 `cast[]` 反推）。缺省＝没有这一批。 */
+    /** 旧形状的角色档（只有身份·出场边由章件 `cast[]` 反推）。缺省＝没有这一批。 */
     characters?: readonly LegacyEntityDoc[];
 }
 
@@ -35,6 +32,8 @@ export interface GraphIndex {
     warnings: string[];
     /** 时间切片：只留 `chapter <= asOf` 的边（`''` ＝全书）。 */
     asOf(chapter: string): GraphIndex;
+    /** 章窗：只看 `fromChapter`（含）到 `toChapter`（含）这一段；`fromChapter` 空串＝只卡上界。 */
+    window(fromChapter: string, toChapter: string): GraphIndex;
     neighbors(id: string, depth: number): GraphNeighborhood;
     shortestPath(from: string, to: string, maxHops: number): GraphPath;
     search(q: string): GraphNode[];
@@ -53,9 +52,7 @@ interface GraphParts {
     terms: Map<string, GraphTerm[]>;
 }
 
-/** 一份档＋它参与的拍 → 词表：`search` 与相关性都按这份词表判命中（词表激活）。
- *  词表只收 `key`／`title`／`actor` 这类短标识，不收 facts 正文与台词原文——
- *  那两样要能检索是另一件事（term-card 只给坐标），别在这里把整段塞进索引。 */
+/** 一份档＋它参与的拍 → 词表：`search` 与相关性都按它判命中。只收短标识，不收正文与台词原文。 */
 function termsOf(doc: FactDoc, beats: { title: string; syn: string; actors: string[] }[]): GraphTerm[] {
     const out: GraphTerm[] = [
         { term: doc.id, kind: 'id' },
@@ -68,8 +65,6 @@ function termsOf(doc: FactDoc, beats: { title: string; syn: string; actors: stri
         out.push({ term: fact.key, kind: 'factKey' });
     }
     for (const beat of beats) {
-        /* 只有这一拍真牵到这个实体（出场者／拍名／拍概里提到它）才把拍名挂进它的词表——
-         * 否则每张拍的标题会挂到每个实体身上（实测：搜「虚面」会命中祷告）。 */
         const involved =
             beat.actors.includes(doc.id) ||
             (beat.title !== '' && (beat.title.includes(doc.id) || doc.aliases.some((a) => beat.title.includes(a)))) ||
@@ -93,9 +88,8 @@ function termsOf(doc: FactDoc, beats: { title: string; syn: string; actors: stri
     });
 }
 
-/** 建图：事实档的实体 → 节点；`appears`／`acts`／章节件的 `cast`（`casts` 边）与 `foreshadow`（边）→ 边；
- *  章节件的 `synopsis.short` → 章节点一行。剧情拍与台词另走切片载荷（`beats`／`dialogues`）；
- *  正文段（`paras`）与张力（`tension`）不进图。 */
+/** 建图：实体档 → 节点；`appears`／`acts`／`cast`／`foreshadow` → 边；章件 `synopsis.short` → 章节点一行。
+ *  伏笔也建节点（`F-N`·带章位）；拍与台词另走切片载荷，正文段与张力不进图。 */
 function partsOf(input: GraphInput): GraphParts {
     const nodes: GraphNode[] = [];
     const aliases = new Map<string, string[]>();
@@ -114,14 +108,15 @@ function partsOf(input: GraphInput): GraphParts {
         if (doc.type === 'ruleset') {
             continue;
         }
-        /* `ruleset` 已在上面排掉：留下的都是图里的节点种类（`docType` 不会把它排成实体）。
-         * 实体点没有梗概（`synopsis` 只有章节点用）——给空串，不把字段省掉。 */
+        /* 实体点：没有梗概也没有台账态（那两样只有章与伏笔节点用）。 */
         nodes.push({
             id: doc.id,
             type: doc.type,
             name: doc.name,
             firstChapter: doc.firstChapter,
             synopsis: '',
+            state: '',
+            sourcePath: doc.sourcePath,
             matchedBy: [],
             score: 0,
         });
@@ -129,9 +124,7 @@ function partsOf(input: GraphInput): GraphParts {
         aliases.set(doc.id, doc.aliases);
         terms.set(doc.id, termsOf(doc, allBeats));
     }
-    /* 旧形状的角色档：只出节点身份（`legacyShape: true` 标一下·它没有 facts／appears）。
-     *  同一 id 若 `pilotRoot/facts` 已经有了就以事实档那份为准（上面先建·这里跳过）：别出两个同名节点。
-     *  出场边不在这里写：章件 `cast[]` 那一段照 `known` 反推，角色一进 `known` 就成形。 */
+    /* 旧形状的角色档：只出节点身份（标 `legacyShape`）；出场边由章件 `cast[]` 反推；同 id 以事实档为准。 */
     for (const doc of input.characters ?? []) {
         if (known.has(doc.id)) {
             continue;
@@ -142,6 +135,8 @@ function partsOf(input: GraphInput): GraphParts {
             name: doc.name,
             firstChapter: doc.firstChapter,
             synopsis: '',
+            state: '',
+            sourcePath: doc.sourcePath,
             matchedBy: [],
             score: 0,
             legacyShape: true,
@@ -167,38 +162,22 @@ function partsOf(input: GraphInput): GraphParts {
             name: doc.title === '' ? doc.chapter : doc.title,
             firstChapter: doc.chapter,
             synopsis: doc.synopsis.short,
+            state: '',
+            sourcePath: doc.sourcePath,
             matchedBy: [],
             score: 0,
         });
         chapterIds.add(doc.chapter);
         known.add(doc.chapter);
-        /* 章节点的词表：它自己的章名＋片名（`title`）＋各拍的 title＋cast 表里的名字。
-         *  这样按一个拍名去搜（如「恶鬼现身」）能命中它所在的章。 */
-        const chapterTerms: GraphTerm[] = [
-            { term: doc.chapter, kind: 'id' },
-            { term: doc.title, kind: 'name' },
-        ];
-        for (const scene of doc.scenes) {
-            for (const beat of scene.beats) {
-                if (beat.title !== '') {
-                    chapterTerms.push({ term: beat.title, kind: 'beatTitle' });
-                }
-            }
+        /* 伏笔节点（`foreshadow`）：一条一个，id＝`F-N`；带章位（`asOf` 与章节点同一刀）；形状见 `graphForeshadowNodes`。 */
+        for (const made of shadowNodesOf(doc, known)) {
+            nodes.push(made.node);
+            known.add(made.node.id);
+            aliases.set(made.node.id, []);
+            terms.set(made.node.id, [...made.terms]);
         }
-        for (const one of doc.cast) {
-            chapterTerms.push({ term: one.name, kind: 'actor' });
-        }
-        const seenTerm = new Set<string>();
-        terms.set(
-            doc.chapter,
-            chapterTerms.filter((one) => {
-                if (one.term === '' || seenTerm.has(one.term)) {
-                    return false;
-                }
-                seenTerm.add(one.term);
-                return true;
-            })
-        );
+        /* 章节点的词表：章名、片名、拍名、cast 名、本章伏笔内容（见 `chapterTermsOf`）。 */
+        terms.set(doc.chapter, chapterTermsOf(doc));
     }
     const edges: GraphEdge[] = [];
     const warnings: string[] = [];
@@ -211,6 +190,7 @@ function partsOf(input: GraphInput): GraphParts {
         seen.add(key);
         edges.push(edge);
     };
+    /* 视图与切片都靠一张节点表：先实体、再章、再伏笔，最后过一遍 staticEdgesOf。 */
     for (const doc of input.facts) {
         if (doc.type === 'ruleset') {
             continue;
@@ -253,10 +233,9 @@ function partsOf(input: GraphInput): GraphParts {
             });
         }
     }
-    /* 静态关系与动线（`relations[]`／`paths[]`）：折成不带章位的边——规则在 `graphStaticEdges.ts`（这一件顶在行数软上限上）。 */
+    /* 静态关系与动线：折成不带章位的边——规则在 `graphStaticEdges.ts`。 */
     staticEdgesOf(input.facts, known, add);
-    /* 章件 cast 表→`casts` 边（实体—章）：只连已有事实档的实体（与 `acts` 同一口径：
-     * 认不出的名字不造影子节点，那些名字留在 `beats[].actors` 里供人读）。 */
+    /* 章件 cast 表→`casts` 边：只连已有事实档的实体（不造影子节点）；伏笔边两端都已是节点。 */
     for (const doc of input.chapters) {
         if (doc.graphPolicy === 'exclude') {
             continue;
@@ -294,33 +273,55 @@ function partsOf(input: GraphInput): GraphParts {
     return { nodes, edges, warnings, aliases, terms };
 }
 
-/** 从一份节点/边表造索引（`asOf` 用它自己那一份再切）。 */
+/** 从一份节点/边表造索引（`asOf`／`window` 再切）。 */
 function indexOf(parts: GraphParts): GraphIndex {
     const adjacency: Adjacency = adjacencyOf(parts.edges);
     const degrees = degreesOf(parts.edges);
     const byId = new Map(parts.nodes.map((node) => [node.id, node]));
 
+    /** 切的一刀：`from`（起点，含）与 `to`（截至，含）；`null`＝不卡那一头。认不出的章名不折成 −1（会删光整图）。 */
+    const sliceBy = (from: number | null, to: number | null): GraphIndex => {
+        const keep = (name: string): boolean => {
+            const at = chapterOrderOf(name);
+            if (at < 0) {
+                return true;
+            }
+            return (to === null || at <= to) && (from === null || at >= from);
+        };
+        const kept = parts.edges.filter((edge) => edge.chapter === '' || keep(edge.chapter));
+        const keptNodes = parts.nodes.filter((node) =>
+            node.type === 'chapter' || node.type === 'foreshadow' ? keep(node.firstChapter) : true
+        );
+        return indexOf({
+            nodes: keptNodes,
+            edges: kept,
+            warnings: parts.warnings,
+            aliases: parts.aliases,
+            terms: parts.terms,
+        });
+    };
+
     const self: GraphIndex = {
         nodes: parts.nodes,
         edges: parts.edges,
         warnings: parts.warnings,
+        /** 截至某一章（含）；章名认不出＝不切，把整张图还给调用方。 */
         asOf: (chapter) => {
             const limit = chapterOrderOf(chapter);
-            if (limit === Number.POSITIVE_INFINITY) {
+            if (limit === Number.POSITIVE_INFINITY || limit < 0) {
                 return self;
             }
-            // 静态关系与动线边不带章位（`chapter: ''`）：它们是设定不是事件，时间切片不动它们。
-            const kept = parts.edges.filter((edge) => edge.chapter === '' || chapterOrderOf(edge.chapter) <= limit);
-            const keptNodes = parts.nodes.filter((node) =>
-                node.type === 'chapter' ? chapterOrderOf(node.id) <= limit : true
-            );
-            return indexOf({
-                nodes: keptNodes,
-                edges: kept,
-                warnings: parts.warnings,
-                aliases: parts.aliases,
-                terms: parts.terms,
-            });
+            return sliceBy(null, limit);
+        },
+        /** 章窗：只看「从某章（含）到某章（含）」这一段。`fromChapter` 空串＝只卡上界（与 `asOf` 一致）。
+         *  这是“这一章和它前面几章”那个问法的落处：上一章的伏笔与人物状态不丢，更早的也不涌进来。 */
+        window: (fromChapter, toChapter) => {
+            const upper = chapterOrderOf(toChapter);
+            if (upper < 0) {
+                return self;
+            }
+            const lower = fromChapter === '' ? -1 : chapterOrderOf(fromChapter);
+            return sliceBy(lower < 0 ? null : lower, upper);
         },
         neighbors: (id, depth) => {
             const hops = Math.max(1, Math.min(2, Math.trunc(depth)));
@@ -371,8 +372,7 @@ function indexOf(parts: GraphParts): GraphIndex {
             edges.reverse();
             return { found: true, path, edges };
         },
-        /* 词表激活的检索面：节点 id／name／别名，加上它身上的 fact key 与提到过它的拍 title。
-         *  只认短标识，不扫 facts 正文与台词原文（那是 term-card 的坐标活·见 `docs/storygraph-focus-plan.md` S2）。 */
+        /* 检索面：节点 id／name／别名，加它身上的 fact key 与提到过它的拍 title；不扫正文与台词原文。 */
         search: (q) => {
             const needle = q.trim().toLowerCase();
             if (needle === '') {

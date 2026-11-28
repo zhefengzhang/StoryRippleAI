@@ -96,14 +96,32 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        ]
       }
     },
     "weakSpots": {
       "default": [],
       "type": "array",
       "items": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        ]
       }
     },
     "mechCheck": {

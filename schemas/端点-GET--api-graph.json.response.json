@@ -26,7 +26,8 @@
               "location",
               "item",
               "mechanism",
-              "chapter"
+              "chapter",
+              "foreshadow"
             ]
           },
           "name": {
@@ -37,6 +38,14 @@
             "type": "string"
           },
           "synopsis": {
+            "default": "",
+            "type": "string"
+          },
+          "state": {
+            "default": "",
+            "type": "string"
+          },
+          "sourcePath": {
             "default": "",
             "type": "string"
           },
@@ -63,6 +72,8 @@
           "name",
           "firstChapter",
           "synopsis",
+          "state",
+          "sourcePath",
           "matchedBy",
           "score"
         ],

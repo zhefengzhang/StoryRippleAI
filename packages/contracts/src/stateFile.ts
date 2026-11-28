@@ -34,8 +34,9 @@ export type StateOpenItem = z.infer<typeof stateOpenItemSchema>;
 
 const stateOpenItemInputSchema = z.union([stateOpenItemSchema, z.string().min(1)]);
 
-/** 审查与验收／已知短板：旧件里就是一段话一条（字符串行）。 */
-export const stateLineSchema = z.string();
+/** 审查与验收／已知短板：旧件里就是一段话一条（字符串行）。
+ *  创作侧也常写成条目对象（真机：与 `openItems` 那次 400 同源）——读侧收两种，对象在投影层拼成一行文本。加法不升版。 */
+export const stateLineSchema = z.union([z.string(), z.looseObject({})]);
 
 /** 作者侧定值与本章经验：新旧写法混用（字符串行或条目对象）。 */
 export const stateMixedLineSchema = z.union([z.string(), z.looseObject({})]);

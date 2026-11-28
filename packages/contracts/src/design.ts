@@ -43,7 +43,9 @@ export const sceneSchema = z.looseObject({
     label: z.string().default(''),
     name: z.string().default(''),
     time: z.string().default(''),
-    location: z.string().default(''),
+    /** 场景地点收 `null`（旧件与旧契约一直写 `null`·与骨架件 `batches[].location` 同一口径）：投影成空串。
+     *  早先只收 `z.string()`，一份带 `null` 的旧件会把整个剧情件拒掉（连带正文、章况几屏）。加法不升版。 */
+    location: z.string().nullable().default(''),
     paraIds: z.array(z.string()).default([]),
     beats: z.array(beatSchema).default([]),
 });

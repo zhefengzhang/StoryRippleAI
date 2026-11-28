@@ -144,6 +144,49 @@
     padding: var(--s3) var(--s4);
 }
 
+/* 伏笔台账（详情面板里那一屏）：不是事实档，按行摆键值与拍清单。 */
+.gv-foreshadow {
+    padding: var(--s3) var(--s4);
+}
+
+.gv-foreshadow h2 {
+    margin: 0 0 var(--s2);
+    font-family: var(--serif);
+    font-size: var(--fs3);
+    color: var(--ink);
+}
+
+.gv-foreshadow h3 {
+    margin: var(--s3) 0 var(--s1);
+    font-size: var(--fs2);
+    color: var(--ink2);
+}
+
+.gv-fsrow {
+    display: flex;
+    gap: var(--s2);
+    align-items: baseline;
+    padding: 3px 0;
+    font-size: var(--fs2);
+    color: var(--ink2);
+    line-height: 1.7;
+}
+
+.gv-fsrow b {
+    flex: 0 0 auto;
+    min-width: 4em;
+    color: var(--ink3);
+    font-weight: 600;
+}
+
+.gv-foreshadow ul {
+    margin: 0;
+    padding-left: 1.2em;
+    font-size: var(--fs2);
+    color: var(--ink2);
+    line-height: 1.7;
+}
+
 /* 章滑块：底部常驻（拖一下＝`asOf` 重取）。 */
 .gv-slider {
     display: flex;

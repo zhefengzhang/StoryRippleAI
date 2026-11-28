@@ -47,7 +47,10 @@
           },
           "location": {
             "default": "",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "paraIds": {
             "default": [],

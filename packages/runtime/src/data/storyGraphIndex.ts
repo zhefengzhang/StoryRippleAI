@@ -1,14 +1,14 @@
-/** 序章试点（StoryGraph v2 契约）的只读扫描器＝资产屏与 `/api/asset` 认得的第二个「档根」。
- *  使用时机：`GET /api/assets`（清单里并进这 9 份）与 `GET /api/asset`（点开取全文并按契约校形状）。
- *  限制：**不进 `平台登记.json` 的 `dataFiles`**——登记是数据件的真源，`npm run audit:data` 按登记逐份对平；
- *        把试点目录写成一行登记，`audit:data` 的份数就会从 369 涨上去，试点边界也混进正式数据面。
- *        所以这里是一个写死前缀的只读扫描器：只读、只列、不写、不参与写回白名单。
- *        试点结束后把这一份删掉、换成正经的登记行即可（路径只在 `pilotRoots` 一处）。 */
+/** StoryGraph 的档根扫描器＝资产屏与 `/api/asset` 认得的第二个「档根」：宿主根上的试点目录，
+ *  与**当前书目录**下的五库 `已入文`（v2 事实档）。
+ *  事件层（剧情／正文／伏笔）不在档根里：它由 `graphChapterDocs.ts` 直读真源、内存里拼，不落任何件。
+ *  使用时机：`GET /api/assets`（清单里并进试点那 9 份）与 `GET /api/asset`（点开取全文并按契约校形状）。
+ *  限制：**不进 `平台登记.json` 的 `dataFiles`**——登记是数据件的真源，`npm run audit:data` 按登记逐份对平。 */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { assetDocSchema, chapterDocSchema, docTypeOf, factDocSchema } from '@contracts';
 import type { AssetArea, AssetDoc, AssetIndexRow, AssetLib, ChapterDoc, FactDoc, LegacyEntityDoc } from '@contracts';
 import type { ProjectHandle } from '@runtime/infra';
+import { loadChapterDocsFromBook } from './graphChapterDocs';
 
 /** 试点根（相对项目根·`实验/storygraph-试点/`）。 */
 const pilotRoot = '实验/storygraph-试点';
@@ -78,8 +78,8 @@ export function isStoryGraphPath(rel: string): boolean {
 }
 
 /** 这一族档落在哪（卡面读·按条改·文库单文读共用这一口）：`资产库/` 开头的按**当前书目录**解析
- *  （负责人 2026-11-27 定：资产库每本书一份·路径是书目录内的相对写法），其余（试点目录、库外书的世界观绝对写法）
- *  按项目句柄解析。越界＝抛错，调用方折 403。 */
+ *  （负责人 2026-11-27 定：资产库每本书一份），其余（试点目录、库外书的世界观绝对写法）按项目句柄解析。
+ *  越界＝抛错，调用方折 403。 */
 export function absOfGraphDocPath(handle: ProjectHandle, rel: string): string {
     const posix = rel
         .split('\\')
@@ -150,12 +150,7 @@ function firstChapterOf(doc: AssetDoc): string {
 export function listStoryGraphCharacters(bookAbs: string): LegacyEntityDoc[] {
     const out: LegacyEntityDoc[] = [];
     for (const abs of filesOfTree(path.join(bookAbs, characterRootRel))) {
-        let raw: unknown;
-        try {
-            raw = JSON.parse(readFileSync(abs, 'utf8'));
-        } catch {
-            continue;
-        }
+        const raw = jsonOf(abs);
         const parsed = assetDocSchema.safeParse(raw);
         if (!parsed.success) {
             continue;
@@ -188,52 +183,98 @@ export function assetIdsOfBook(bookAbs: string): Set<string> {
     return out;
 }
 
-/** 一次图查询要的三份输入：事实层（试点＋当前书五库已入文的 v2 档）＋事件层＋旧形状角色档。三处读口（`GET /api/graph`／CLI／测试台）
- *  都走这一份，别在壳里补第二份。形状不对的跳过：图不该因为一份歪档整片不出来。
- *  五库已入文里同一个 `id` 只认第一份（试点里已有的不重复收：同实体两份就是图上一对撞节点）。
- *  `rootAbs`＝项目根（试点那两棵在根上）·`bookAbs`＝当前书目录（五库在书目录下·不填＝按项目根·单书期口径）。 */
+/** 一份 json 档的解析结果（读不出＝null·不是对象也算 null）。 */
+function jsonOf(abs: string): unknown {
+    try {
+        const raw: unknown = JSON.parse(readFileSync(abs, 'utf8'));
+        return typeof raw === 'object' && raw !== null ? raw : null;
+    } catch {
+        return null;
+    }
+}
+
+/** 一棵目录里的章件与事实档（递归·形状不对的跳过：图不该因为一份歪档整片不出来）。
+ *  `relOf` 把绝对路径换成“写在档里的位置”（书目录内相对写法）：节点用它定点取全文。 */
+function docsOf(
+    dirAbs: string,
+    tree: boolean,
+    relOf: (abs: string) => string
+): { facts: FactDoc[]; chapters: ChapterDoc[] } {
+    const facts: FactDoc[] = [];
+    const chapters: ChapterDoc[] = [];
+    for (const abs of tree ? filesOfTree(dirAbs) : filesOf(dirAbs)) {
+        const raw = jsonOf(abs);
+        const kind = docTypeOf(raw);
+        if (kind === 'chapter') {
+            const parsed = chapterDocSchema.safeParse(raw);
+            if (parsed.success) {
+                chapters.push({
+                    ...parsed.data,
+                    sourcePath: parsed.data.sourcePath === '' ? relOf(abs) : parsed.data.sourcePath,
+                });
+            }
+            continue;
+        }
+        const parsed = factDocSchema.safeParse(raw);
+        if (parsed.success) {
+            facts.push({
+                ...parsed.data,
+                sourcePath: parsed.data.sourcePath === '' ? relOf(abs) : parsed.data.sourcePath,
+            });
+        }
+    }
+    return { facts, chapters };
+}
+
+/** 一次图查询要的三份输入：事实层（试点＋当前书五库已入文）＋事件层＋旧形状角色档。三处读口共用这一份。
+ *  事件层**不落盘**：直接读当前书的 `章节创作/<章>剧情/正文/伏笔.json` 在内存里拼（见 `graphChapterDocs.ts`）——
+ *  负责人 2026-11-29 定：创作侧契约与字段是稳定的，不另存中间产物，也不在书目录里建任何图专用文件夹。
+ *  同一个 `id`／章名只认第一份（先试点、再当前书；同实体两份就是图上一对撞节点）。
+ *  `rootAbs`＝项目根（试点那两棵在根上）·`bookAbs`＝当前书目录（五库已入文与章件真源都在书目录下）。 */
 export function loadStoryGraphInputs(rootAbs: string, bookAbs: string = rootAbs): StoryGraphInputs {
     const facts: FactDoc[] = [];
     const chapters: ChapterDoc[] = [];
+    const take = (part: StoryGraphInputs): void => {
+        for (const doc of part.facts) {
+            if (!facts.some((one) => one.id === doc.id)) {
+                facts.push(doc);
+            }
+        }
+        for (const doc of part.chapters) {
+            if (!chapters.some((one) => one.chapter === doc.chapter)) {
+                chapters.push(doc);
+            }
+        }
+    };
+    /* 1) 试点那两棵（宿主根上·`实验/storygraph-试点/{facts,chapters}`）；2) 五库 `已入文` 的事实档；
+     * 3) 当前书根上的世界观档（只喂 `worldview` 指针，不建节点）；4) 事件层：直接读章节创作那三份真源拼。
+     * 档里的位置一律换成“书目录内写法”若它就在书目录下（节点靠它定点取全文），否则留项目根相对写法。 */
+    const bookRel = (abs: string): string => {
+        const inside = abs.toLowerCase().startsWith(bookAbs.toLowerCase() + path.sep);
+        const base = inside ? bookAbs : rootAbs;
+        return abs
+            .slice(base.length)
+            .replace(/^[\\/]+/, '')
+            .split(path.sep)
+            .join('/');
+    };
     for (const root of storyGraphRoots) {
-        for (const abs of filesOf(path.join(rootAbs, root.rel))) {
-            let raw: unknown;
-            try {
-                raw = JSON.parse(readFileSync(abs, 'utf8'));
-            } catch {
-                continue;
-            }
-            if (docTypeOf(raw) === 'chapter') {
-                const parsed = chapterDocSchema.safeParse(raw);
-                if (parsed.success) {
-                    chapters.push(parsed.data);
-                }
-                continue;
-            }
-            const parsed = factDocSchema.safeParse(raw);
-            if (parsed.success) {
-                facts.push(parsed.data);
-            }
-        }
+        take({ ...docsOf(path.join(rootAbs, root.rel), false, bookRel), characters: [] });
     }
-    const seenIds = new Set(facts.map((fact) => fact.id));
     for (const rel of assetFactRootRels) {
-        for (const abs of filesOfTree(path.join(bookAbs, rel))) {
-            let raw: unknown;
-            try {
-                raw = JSON.parse(readFileSync(abs, 'utf8'));
-            } catch {
-                continue;
-            }
-            if (docTypeOf(raw) !== 'fact') {
-                continue;
-            }
-            const parsed = factDocSchema.safeParse(raw);
-            if (parsed.success && !seenIds.has(parsed.data.id)) {
-                seenIds.add(parsed.data.id);
-                facts.push(parsed.data);
-            }
-        }
+        take({ ...docsOf(path.join(bookAbs, rel), true, bookRel), characters: [] });
+    }
+    /* 事件层：章节创作里的剧情／正文／伏笔三份真源，内存里拼成 `ChapterDoc`（不落盘·不存中间产物）。 */
+    for (const doc of loadChapterDocsFromBook(bookAbs)) {
+        take({ facts: [], chapters: [doc], characters: [] });
+    }
+    const world = jsonOf(path.join(bookAbs, worldFileName));
+    const worldDoc = factDocSchema.safeParse(world);
+    if (worldDoc.success && worldDoc.data.type === 'ruleset' && !facts.some((one) => one.id === worldDoc.data.id)) {
+        facts.push({
+            ...worldDoc.data,
+            sourcePath: worldDoc.data.sourcePath === '' ? worldFileName : worldDoc.data.sourcePath,
+        });
     }
     facts.sort((a, b) => a.id.localeCompare(b.id));
     chapters.sort((a, b) => a.chapter.localeCompare(b.chapter));
@@ -279,12 +320,8 @@ export function listStoryGraphIndex(handle: ProjectHandle): AssetIndexRow[] {
 /** 一份试点档是不是规则层（`type: 'ruleset'`）：只有它归“世界观”屏，不进资产卡。
  *  限制：解析不了（件坏了）也回 `false`——这里只回答「是不是规则层」，坏件由它自己那一屏显性报错。 */
 function isRulesDoc(abs: string): boolean {
-    try {
-        const raw: unknown = JSON.parse(readFileSync(abs, 'utf8'));
-        return typeof raw === 'object' && raw !== null && (raw as { type?: unknown }).type === 'ruleset';
-    } catch {
-        return false;
-    }
+    const raw = jsonOf(abs);
+    return raw !== null && (raw as { type?: unknown }).type === 'ruleset';
 }
 
 /** 世界观那一屏的清单＝**当前书目录**下的 `世界观.json`（负责人 2026-11-26 定：一本书一份·不读试点）。
@@ -320,23 +357,17 @@ export function listStoryGraphRules(
 /** 一份规则档的“标题行”：`facts[].key` ＋ `openQuestions`（JSON 没有行号，用下标当坐标）。 */
 function headsOfRules(abs: string, base: string): { line: number; title: string }[] {
     const heads: { line: number; title: string }[] = [{ line: 0, title: base }];
-    let raw: unknown;
-    try {
-        raw = JSON.parse(readFileSync(abs, 'utf8'));
-    } catch {
-        return heads;
-    }
-    if (typeof raw !== 'object' || raw === null) {
-        return heads;
-    }
-    const facts = (raw as { facts?: unknown }).facts;
+    const raw = jsonOf(abs);
+    const facts = raw === null ? undefined : (raw as { facts?: unknown }).facts;
     if (Array.isArray(facts)) {
         facts.forEach((entry, index) => {
             const key = typeof entry === 'object' && entry !== null ? (entry as { key?: unknown }).key : undefined;
             if (typeof key === 'string' && key !== '') {
-                const raw = (entry as { value?: unknown }).value;
-                const value = typeof raw === 'string' ? raw : '';
-                heads.push({ line: index + 1, title: `${key} · ${value.slice(0, 60)}` });
+                const value = (entry as { value?: unknown }).value;
+                heads.push({
+                    line: index + 1,
+                    title: `${key} · ${typeof value === 'string' ? value.slice(0, 60) : ''}`,
+                });
             }
         });
     }

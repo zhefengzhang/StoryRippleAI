@@ -3,17 +3,23 @@
  *  限制：`op: 'status'` 只换件里的 `state` 字段（`progress` 的说明文字一字不动·md 那套行首标记字符已随载体退出）；
  *        `op: 'text'` 不得清空（要移除条目走 `delete`·旧基线同句）；
  *        守卫＝这一行的现值指纹（`rev` 空串＝不校·旧基线同口径），不符即 `conflict`（调用侧据此 409 或带 `force` 强写）；
- *        件里其余键（`_guide`／`chapter`／`updatedAt`）与其余条目原样带着走，不往旧条目添默认字段（§8.5）；
+ *        件里其余键（`chapter`／`updatedAt`）与其余条目原样带着走，不往旧条目添默认字段（§8.5）；
  *        立空账走 `seedForeshadowFile`（章件不在盘上时补一份·建书·建章那一步没走到的章）；
  *        入参的 `id` 可以缺（`op: 'seed'` 不指条目）：缺到这一层＝排一句「没给条目编号」（调用侧回 400·不静默）。 */
 import type { ChapterForeshadowFile, ChapterForeshadowRow, ForeshadowState } from '@contracts';
 import { nowStamp } from '@runtime/core';
 import { foreshadowRowHash } from './foreshadowRowHash';
 
-/** 章级伏笔件开头的 `_guide`（给创作侧看的写入方提示）：建书·建章种的种子件与这里立的空账共用一份。
- *  键名不是标识符·在件里用计算键写（`planBookCreate` 同一写法）。 */
-export const foreshadowGuideText =
-    '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。';
+/** 给这一章立一份空的伏笔账（字段与建书·建章种的种子件一字不差）。落盘由调用侧做（备份与事件都在那一层）。
+ *  负责人 2026-11-29 定：章件不再写 `_guide`——写作要求全在书的 `创作产物契约.md`。 */
+export function seedForeshadowFile(chapter: string): ChapterForeshadowFile {
+    return {
+        schemaVersion: 1,
+        chapter,
+        rows: [],
+        updatedAt: nowStamp(),
+    };
+}
 
 export interface ForeshadowWriteInput {
     /** 这一章伏笔件的件里原物（`readKindRaw` 读到的那份）。 */
@@ -76,18 +82,4 @@ export function planForeshadowWrite(input: ForeshadowWriteInput): ForeshadowWrit
         hit.state = input.state ?? 'open';
     }
     return { error: '', conflict, nowHash, file: nextFile(), row: hit };
-}
-
-/** 给这一章立一份空的伏笔账（字段与建书·建章种的种子件一字不差）。落盘由调用侧做（备份与事件都在那一层）。
- *  `_guide` 不进契约（计算键·件里自背一段写入方提示）·所带的形状比契约那份多这一格。 */
-export function seedForeshadowFile(chapter: string): ChapterForeshadowFile & { _guide: string } {
-    /** 键名不是标识符·用计算键写进去（与 `planBookCreate` 里的种子件同一写法）。 */
-    const guideKey = '_guide';
-    return {
-        [guideKey]: foreshadowGuideText,
-        schemaVersion: 1,
-        chapter,
-        rows: [],
-        updatedAt: nowStamp(),
-    };
 }

@@ -1,11 +1,6 @@
-/** StoryGraph 两份数据件的形状＝序章试点（`实验/storygraph-试点/_契约.json`）定下的 v2 契约。
- *  使用时机：`GET /api/asset` 对 json 载体给「过 schema 后的 doc」；`packages/ui/src/common/docView.ts` 按 docType 选渲染器；
- *            `packages/runtime/src/domain/graph/buildGraph.ts` 只读事实层的 entities 与章节件建图。
- *  限制：形状照 `_契约.json` 的 `fields` 为底（旧 `sections`／`blocks`／`refs`／`stance` 不在这里出现）；
- *        唯一的向后兼容加法是资产库三轴（`lib`／`area`／`category`＋`tags`·负责人 2026-11-26 定：
- *        一份模板兼容全部资产类型·新字段一律带默认值不升版）；
- *        形状里不得内嵌 transform／custom（`z.toJSONSchema()` 判为不可表示类型·§8.3）；
- *        本文件只定形状，不写渲染、不写图算法。 */
+/** StoryGraph 两份数据件的形状（源头：序章试点 `实验/storygraph-试点/_契约.json`）。
+ *  `GET /api/asset` 对 json 载体给过 schema 后的 doc；`ui/common/docView.ts` 按 docType 选渲染器。
+ *  限制：形状里不得内嵌 transform／custom（`z.toJSONSchema()` 判为不可表示·§8.3）；本文件只定形状。 */
 import { z } from 'zod';
 import { assetAreas, assetLibs } from './assetFile';
 import { factLedgerSchema, factPathSchema, factRelationSchema, factTypes } from './factSections';
@@ -17,7 +12,7 @@ export const storyGraphVersionSchema = z.number().int().positive().default(story
 
 /** 实体种类（`factTypes`）与它的名字定在 `factSections.ts`（那张「类型→词条」表按它展开·那边不引这里＝不成环）。 */
 
-/** 一条事实的可见档（渲染层按它上左边框色：written 无色／author-only 琥珀／to-reveal 紫／undecided 蓝）。 */
+/** 出图前的可见档标题（事实档）：图里先立实体，再写它身上是哪些事实、哪些要瞒读者。 */
 export const factVisibilities = ['written', 'author-only', 'to-reveal', 'undecided'] as const;
 export type FactVisibility = (typeof factVisibilities)[number];
 
@@ -156,11 +151,13 @@ export const chapterCastSchema = z.object({
 });
 export type ChapterCast = z.infer<typeof chapterCastSchema>;
 
-/** 章节件的伏笔（序章为空；状态四档照旧）。 */
+/** 章节件的伏笔（序章为空；状态四档照旧）。
+ *  **词表必须与章级伏笔件（`第N章伏笔.json`）的 `state` 同一套**：剧情件按件里的 `state` 写，
+ *  两边词表不一致时整份章件会被契约判死、静默落出图（旧枚举的 `advanced`／`paid_off`／`abandoned` 仍收，读侧归一）。 */
 export const chapterForeshadowSchema = z.object({
     id: z.string().min(1),
     text: z.string().default(''),
-    status: z.enum(['open', 'advanced', 'paid_off', 'abandoned']).default('open'),
+    status: z.enum(['open', 'advancing', 'closed', 'voided', 'advanced', 'paid_off', 'abandoned']).default('open'),
     statusText: z.string().default(''),
     beats: z.array(z.string()).default([]),
 });
@@ -189,6 +186,9 @@ export const chapterDocSchema = z.object({
     docId: z.string().min(1),
     chapter: z.string().min(1),
     title: z.string().default(''),
+    /** 这一份档自己的位置（书目录内的相对写法：`章节创作/第1章剧情.json`）。
+     *  图的事件层是内存里拼的，这一格只作溯源（节点详情回指到真源）。 */
+    sourcePath: z.string().default(''),
     synopsis: chapterSynopsisSchema.default({ short: '', full: '' }),
     lifecycle: z.enum(['draft', 'canonical']).default('draft'),
     graphPolicy: z.enum(['include', 'exclude']).default('include'),
@@ -229,6 +229,9 @@ export const graphRequestSchema = z.object({
     to: z.string().default(''),
     /** 章名（`序章`／`第12章`）；空串＝全书（只有 `stats` 与 `search` 允许空）。 */
     asOf: z.string().default(''),
+    /** 章窗的下界（含）：带上就只看「从这一章到 `asOf`」这一段，不带＝只卡上界（与旧行为一致）。
+     *  CLI 的 `--span N` 就是把它算出来（`asOf` 往前数 N 章）。“这一章和它前面几章”那个问法落在这里。 */
+    fromChapter: z.string().default(''),
     /** 邻域跳数：1 或 2（实测 2 跳会炸到 135 档，硬上限拦在 `maxNodes`）。 */
     depth: z.coerce.number().int().min(1).max(2).default(1),
     includeVisibility: z.enum(graphVisibilities).default('written'),
@@ -238,8 +241,19 @@ export type GraphRequest = z.infer<typeof graphRequestSchema>;
 /** 世界观（`type: 'ruleset'`）的公理**不在图载荷里**（负责人 2026-11-25 定·边界见 `docs/storygraph-scope.md`）：
  *  它是文档不是结构，读侧走文库那一屏（`GET /api/library`），图只给 `worldview` 那个指针。 */
 
-/** 节点种类（实体五类＋机制＋章；规则层 `ruleset` 不建节点，所以不在图的受控词里）。 */
-export const graphNodeTypes = ['character', 'race', 'faction', 'location', 'item', 'mechanism', 'chapter'] as const;
+/** 节点种类（实体五类＋机制＋章＋伏笔；规则层 `ruleset` 不建节点，所以不在图的受控词里）。
+ *  `foreshadow` 是**事件节点**（`F-N`·属于某一章）：伏笔要查得到、看得见，就得有它自己的节点，
+ *  否则 `foreshadows` 边永远指向一个不存在的 id，图上画不出、检索也搜不到。 */
+export const graphNodeTypes = [
+    'character',
+    'race',
+    'faction',
+    'location',
+    'item',
+    'mechanism',
+    'chapter',
+    'foreshadow',
+] as const;
 export type GraphNodeType = (typeof graphNodeTypes)[number];
 
 /** 旧形状资产档（`assetDocSchema` 那一批：顶层是 `lib`／`area`／`sections`）进图时的最小身份：
@@ -263,6 +277,11 @@ export const graphNodeSchema = z.object({
     firstChapter: z.string().default(''),
     /** 章节点的梗概一句话（实体点为空串）：图里「剧情」就靠这一行带着。 */
     synopsis: z.string().default(''),
+    /** 伏笔节点的台账四态（`open`／`advancing`／`closed`／`voided`）；其余节点为空串。 */
+    state: z.string().default(''),
+    /** 这个节点来自哪一份档（书目录内的相对写法：`资产库/角色库/已入文/韩铮.json`／`章节创作/第1章剧情.json`）。
+     *  实体节点的详情面板据此定点取全文；伏笔节点没有自己的档（数据在剧情件 `foreshadow[]` 里）。 */
+    sourcePath: z.string().default(''),
     matchedBy: z.array(z.string()).default([]),
     score: z.number().int().nonnegative().default(0),
     /** 这一档是旧形状（只有身份与出场边）：标一下，读的人才明白它为什么没事实。 */

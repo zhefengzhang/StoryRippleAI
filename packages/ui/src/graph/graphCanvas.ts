@@ -8,7 +8,7 @@ import { layoutOf, type GraphLayout } from '@ui/graph/graphLayout';
 
 export type GraphView = 'local' | 'global';
 
-/** 节点类型 → 令牌（七类各一色·全部来自 `tokens.css`）。 */
+/** 节点类型 → 令牌（八类各一色·全部来自 `tokens.css`）。 */
 export function graphTypeColor(type: GraphNode['type']): string {
     switch (type) {
         case 'race':
@@ -23,6 +23,9 @@ export function graphTypeColor(type: GraphNode['type']): string {
             return 'var(--amber)';
         case 'mechanism':
             return 'var(--park)';
+        /* 伏笔是事件（虚线那一类）：用紫色与“待揭”的可见档同一族，不占实体色。 */
+        case 'foreshadow':
+            return 'var(--violet)';
         default:
             return 'var(--ink3)';
     }
@@ -39,6 +42,7 @@ const typeLabels: readonly (readonly [GraphNode['type'], string])[] = [
     ['item', '道具'],
     ['mechanism', '机制'],
     ['chapter', '章节'],
+    ['foreshadow', '伏笔'],
 ];
 
 export interface CanvasHandlers {

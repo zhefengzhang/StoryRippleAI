@@ -170,10 +170,14 @@ const panel: PanelModule = {
                     : null;
             canvas.paint(shown, { view, selected, focus, hits, route });
             const over = view === 'global' ? 0 : full.nodes.length - shown.nodes.length;
+            /* 两端都在节点表里才画得出线：`foreshadows` 的目标是伏笔编号（`F-2`），它从来不是节点，
+             * 所以载荷里有这条边、画布上却没有——不说出来就会被读成“少画了一条”。 */
+            const onCanvas = new Set(full.nodes.map((node) => node.id));
+            const dangling = full.edges.filter((edge) => !onCanvas.has(edge.from) || !onCanvas.has(edge.to));
             info.textContent =
                 view === 'global'
                     ? `${Object.keys(full.stats.byType).length} 群 · ${full.stats.nodeCount} 节点`
-                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${fellBackToPilot ? ` · 回退到${pilotChapter}` : notWritten ? ` · ${viewChapter} 还没落笔` : ''}`;
+                    : `${shown.nodes.length} 节点 · ${shown.edges.length} 边${over > 0 ? ` · +${over}` : ''}${dangling.length > 0 ? ` · 图外 ${dangling.length} 条边（${[...new Set(dangling.map((edge) => `${edge.type}→${edge.to}`))].slice(0, 3).join('、')}）` : ''}${fellBackToPilot ? ` · 回退到${pilotChapter}` : notWritten ? ` · ${viewChapter} 还没落笔` : ''}`;
             routeBox.hidden = route === null;
             if (route !== null) {
                 const head = full.routes[0]!;

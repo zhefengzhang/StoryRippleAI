@@ -3,7 +3,7 @@
  *  限制：纯函数（不碰盘）·`op` 只支持 `create`，`switch` 由处理器走另一条链（切书·P6）；
  *        书名不足 2 个字＝错（旧句「书名至少 2 个字」）；目录名＝把书名里的路径非法字符换成 `-`、截 40 字，
  *        取不出可用片段时退回 `book-<时刻>`；`id`＝`b-<片段>`；已登记过同一本书＝错（旧句「这本书的目录已存在（books/…）」·
- *        盘上已存在由处理器校同一句）；首章子件的形状与 `_guide` 行照旧基线一份不改。
+ *        盘上已存在由处理器校同一句）；首章子件的形状由 `chapterSeeds` 一份共用（`_guide` 已废止·章件不再写）。
  *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把九步建出来，
  *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；九步与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）；
  *        当前书没有流程件（把一本书清空重写这类状态）就退到 `平台登记.json` 登记的 `flowTemplate` 模板件·落档八件事同源。
@@ -55,9 +55,8 @@ const firstChapter = '第1章';
 /** 落档八件事的单条（模板与种子都用它）：取流程件那一格数组的元素类型（`readonly` 只能加在数组上）。 */
 type FlowEight = ChapterFlowFile['archiveEight'][number];
 
-/** 章件开头的 `_guide` 键（旧基线里给创作侧看的写入方提示）：键名不是标识符·用计算键写进去（命名基线只管标识符）。
- *  正文那一件不带这一行（负责人 2026-11-28 定：正文只存文字本体，写入形状见 `reference/章件格式.md` 与契约）。 */
-const guideKey = '_guide';
+/** 件里不再写 `_guide`（负责人 2026-11-29 定）：章级件、世界观、资产模板与非正文件都不写——
+ *  写作要求全在书的 `创作产物契约.md`（章级四件在第一至七节、资产档与世界观在第八至九节）。 */
 
 /** 正文件不带 `_guide`：正文只存文字本体（负责人 2026-11-28 定）。写入形状（`pid`／`t`／`h` 三格、`stats` 两格）
  *  写在契约与 `reference/章件格式.md` 里——件里不再自背一段说明书，也不再提台词／心理标记那几格（已退）。 */
@@ -73,7 +72,7 @@ export function bookSlug(title: string, at: string): string {
     return flat === '' ? `book-${at}` : flat;
 }
 
-/** 首章六件加本书世界观（照旧基线一份不改·`_guide` 行是给创作侧看的写入方提示）：
+/** 首章六件加本书世界观（`_guide` 只在世界观那一件上留）：
  *  剧情／骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）
  *  ＋世界观（`世界观.json`·一本书一份·机制公理层·v2 事实档形状·字段齐全空着）。
  *  建章走同一份 `chapterSeeds`（不另写一套·两处落盘同一把尺）。 */
@@ -89,7 +88,6 @@ function chapterSeeds(
         {
             relPath: `${base}/${chapter}剧情.json`,
             value: {
-                [guideKey]: '本章剧情件：scenes/beats 与本章要点；写入方＝剧情总监。',
                 chapter,
                 designState: true,
                 schemaVersion: 4,
@@ -99,7 +97,6 @@ function chapterSeeds(
         {
             relPath: `${base}/${chapter}骨架.json`,
             value: {
-                [guideKey]: '本章骨架件：候选与选型；写入方＝剧情总监（候选）与负责人（选型）。',
                 schemaVersion: 1,
                 chapter,
                 options: [],
@@ -120,7 +117,6 @@ function chapterSeeds(
         {
             relPath: `${base}/${chapter}状态.json`,
             value: {
-                [guideKey]: '本章状态件：断点令牌 token 与落档读数；写入方＝剧情总监。',
                 schemaVersion: 1,
                 chapter,
                 token: { beats: 0, delivered: 0, chars: 0, paras: 0 },
@@ -140,8 +136,6 @@ function chapterSeeds(
         {
             relPath: `${base}/${chapter}伏笔.json`,
             value: {
-                [guideKey]:
-                    '本章伏笔账：rows 每条带 id（F-N·本章内唯一）／content／setup／progress／state（open／advancing／closed／voided）。写入方＝剧情总监（落条目）与负责人（页面翻状态）。',
                 schemaVersion: 1,
                 chapter,
                 rows: [],
@@ -158,8 +152,6 @@ function worldviewSeed(dir: string): BookSeed {
     return {
         relPath: `${dir}/世界观.json`,
         value: {
-            [guideKey]:
-                '本书世界观（机制公理层）：facts 一条一节·key 带节号。写入方＝剧情总监（落机制）与负责人（页面改）。',
             schemaVersion: 1,
             docType: 'fact',
             id: '世界观',
@@ -197,8 +189,6 @@ function flowSeedValue(
             ? template
             : stepNames.map((name, index) => ({ id: index + 1, name, state: 'todo' as const, tasks: [] }));
     return {
-        [guideKey]:
-            '本章流程件：九步流程及其事务（steps 每步 tasks 带 tid／title／state／owner／evidence）、currentStep、archiveEight。写入方＝负责人（页面九步窗）。',
         schemaVersion: 2,
         chapter,
         designState: true,

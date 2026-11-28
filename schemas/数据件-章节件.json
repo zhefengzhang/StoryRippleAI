@@ -25,6 +25,10 @@
       "default": "",
       "type": "string"
     },
+    "sourcePath": {
+      "default": "",
+      "type": "string"
+    },
     "synopsis": {
       "default": {
         "short": "",
@@ -239,6 +243,9 @@
             "type": "string",
             "enum": [
               "open",
+              "advancing",
+              "closed",
+              "voided",
               "advanced",
               "paid_off",
               "abandoned"
@@ -322,6 +329,7 @@
     "docId",
     "chapter",
     "title",
+    "sourcePath",
     "synopsis",
     "lifecycle",
     "graphPolicy",

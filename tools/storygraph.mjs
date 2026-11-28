@@ -87,6 +87,27 @@ async function loadEngine() {
     return { ...engine, ...contracts };
 }
 
+/** `--project` 给的目录要拆成两句：项目根（登记件与试点那两棵的地方）与**当前书目录**（五库已入文与章节创作真源的地方）。
+ *  与 `GET /api/graph` 的 `ctx.handle.rootAbs` 与 `bookDirAbs()` 同一个意思：登记件里 `cur` 指到哪一本就用哪一本。
+ *  `--project` 直接指一本书（自带 `项目.json`·没带 `平台登记.json`）：项目根就是它自己（单书期口径）。 */
+function rootsOf(engine, projectRoot) {
+    if (!existsSync(path.join(projectRoot, '平台登记.json'))) {
+        return { root: projectRoot, book: projectRoot };
+    }
+    const handle = engine.openProject(projectRoot);
+    engine.applyCurrentBook(handle);
+    return { root: handle.rootAbs, book: handle.bookDirAbs() };
+}
+
+/** 章名的先后（`序章`／`第0章` 算 0；认不出算很大）。只用来排「写到哪一章了」。 */
+function chapterSeq(name) {
+    if (name === '序章' || name === '楔子' || name === '引言' || name === '第0章') {
+        return 0;
+    }
+    const digits = /^第(\d+)章$/.exec(name)?.[1];
+    return digits === undefined ? Number.MAX_SAFE_INTEGER : Number(digits);
+}
+
 function parseArgs(argv) {
     const out = {
         command: '',
@@ -97,6 +118,7 @@ function parseArgs(argv) {
         to: '',
         asOf: '',
         depth: 1,
+        span: 0,
         visibility: 'written',
         project: '',
     };
@@ -114,6 +136,8 @@ function parseArgs(argv) {
             i += 1;
             if (name === 'depth') {
                 out.depth = Number(next);
+            } else if (name === 'span') {
+                out.span = Number(next);
             } else if (name === 'visibility' || name === 'includeVisibility') {
                 out.visibility = next;
             } else if (name === 'asOf' || name === 'asof') {
@@ -130,6 +154,9 @@ function parseArgs(argv) {
         }
     }
     out.depth = Number.isInteger(out.depth) && out.depth > 0 ? Math.min(2, out.depth) : 1;
+    /* `--span N`：从这一章往前数 N 章（含本谱）：1＝只看这一章，2＝这一章＋上一章。
+     * 写作现场的问法就是“这一章和它前面几章”，所以不让人去记两个章号。 */
+    out.span = Number.isInteger(out.span) && out.span > 0 ? Math.min(99, out.span) : 0;
     return out;
 }
 
@@ -150,6 +177,9 @@ function argError(args, action) {
         if (given('from') || given('to')) {
             return '`--from`／`--to` 只属于 `path`';
         }
+        if (args.span > 0 && !given('chapter')) {
+            return '`--span` 只能跟 `--chapter` 一起用（例：query --chapter 第3章 --span 2＝看第2、第3章）';
+        }
         return null;
     }
     if (action === 'search') {
@@ -168,7 +198,7 @@ function argError(args, action) {
         return null;
     }
     if (action === 'stats') {
-        if (given('entity') || given('chapter') || given('q') || given('from') || given('to')) {
+        if (given('entity') || given('chapter') || given('q') || given('from') || given('to') || args.span > 0) {
             return '`stats` 不接受查询参数（它只报图规模）';
         }
         return null;
@@ -188,11 +218,16 @@ async function main() {
     }
     const projectRoot = path.resolve(args.project === '' ? 'D:/Work/Git/小说创作' : args.project);
     const engine = await loadEngine();
-    const inputs = engine.loadStoryGraphInputs(projectRoot);
+    /* 项目根只取登记件与试点那两棵（宿主根上的旧试点数据）；本书的五库已入文在**当前书目录**下，
+     * 章件由剧情／正文／伏笔三份真源现拼（内存件·不落盘）：
+     * 与 `GET /api/graph` 那一对（`rootAbs`／`bookDirAbs`）同一把尺，都从登记件的 `cur` 现算，不手拼书目录。 */
+    const roots = rootsOf(engine, projectRoot);
+    const inputs = engine.loadStoryGraphInputs(roots.root, roots.book);
 
     const base = {
         to: '',
         asOf: args.asOf,
+        fromChapter: '',
         depth: args.depth,
         includeVisibility: args.visibility,
     };
@@ -209,11 +244,40 @@ async function main() {
     } else {
         request = { ...base, mode: 'stats', q: '' };
     }
+    /* `--span N`：从这一章往前数 N 章（含本谱）：2＝这一章＋上一章。
+     * 上界仍是这一章（`asOf`），下界是算出来的那一个——等价于“只看这两章”。 */
+    if (args.span > 0 && request.mode === 'chapter') {
+        const top = chapterSeq(request.q);
+        const low = top - (args.span - 1);
+        if (top === 0) {
+            /* `序章`／`第0章` 往前没有章了：窗口就只到它自己，不能凭空造一个更早的章名。 */
+            request = { ...request, asOf: request.q, fromChapter: request.q };
+        } else {
+            request = {
+                ...request,
+                asOf: request.q,
+                fromChapter: low <= 0 ? '序章' : `第${low}章`,
+            };
+        }
+    } /* 查某一章不带 `--asOf`＝按那一章切；其余查询（人物／链路）不带 `--asOf`＝按**写到哪儿**切（已落笔的最后一章）。
+     * 理由：`--asOf` 除了时间切片还管防剧透。
+     * 创作侧多数时候不需要另一个参数——问什么就该看到什么，不该为了“不漏底”而背一个参数。 */
+    if (request.asOf === '' && request.mode === 'chapter') {
+        request = { ...request, asOf: request.q };
+    }
+    if (args.span > 0 && request.fromChapter !== '' && request.asOf !== '') {
+        process.stderr.write(`看的是「${request.fromChapter}」到「${request.asOf}」这一段（共 ${args.span} 章）。\n`);
+    }
+    if (request.asOf === '' && (request.mode === 'entity' || request.mode === 'path')) {
+        const written = inputs.chapters.map((doc) => doc.chapter).sort((a, b) => chapterSeq(a) - chapterSeq(b));
+        const last = written.length === 0 ? '' : (written.at(-1) ?? '');
+        if (last !== '') {
+            request = { ...request, asOf: last };
+        }
+    }
 
-    if (request.asOf === '' && request.mode !== 'stats' && request.mode !== 'search') {
-        process.stderr.write(
-            '提示：没带 --asOf，按全书算（会泄底：边按章位、事实按 cites 最早的章位切；没带章位的事实不参与切片）\n'
-        );
+    if (request.asOf !== '' && request.mode !== 'stats' && request.mode !== 'search' && args.span === 0) {
+        process.stderr.write(`看的是截至「${request.asOf}」的内容。\n`);
     }
     const slice = engine.queryGraph(inputs, request);
     process.stdout.write(`${JSON.stringify(slice, null, 2)}\n`);
