@@ -30,7 +30,9 @@ export function isSliceKey(raw: unknown): raw is SliceKey {
 
 /** 数据件种类＝登记表里 `dataFiles[].kind` 的名单（§8.5）。
  *  `books`/`prefs` 两个种类不再有登记行（负责人 2026-11-28 定）：书目段已并入 `平台登记.json` 本体（`cur`/`books`），
- *  偏好档归书籍项目侧（按当前书目录约定名读写）——种类留着是给写回口、切片映射与闸门豁免认的逻辑名。 */
+ *  偏好档归书籍项目侧（按当前书目录约定名读写）——种类留着是给写回口、切片映射与闸门豁免认的逻辑名。
+ *  `review` 这一类已整个退出（负责人 2026-11-29 定：验收判定不住单独一张件，内联进剧情件与正文件的实体上）：
+ *  登记行由启动迁移抹掉，旧件由 `scripts/migrate-review-inline.mts` 搬完归档。 */
 export const dataFileKinds = [
     'skeleton',
     'design',
@@ -38,7 +40,6 @@ export const dataFileKinds = [
     'flow',
     'state',
     'note',
-    'review',
     'sessreq',
     'noteSession',
     'books',
@@ -60,7 +61,8 @@ export function isDataFileKind(raw: unknown): raw is DataFileKind {
 /** 改这个数据件该刷哪些切片：服务端 publish 与页面 store 读同一份（§九「路径→切片映射只有一份」）。
  *  写成穷举 Record——新增一种数据件不写映射就编译不过，不会静默漏刷。
  *  `chapterstatus`（章表读数＝逐章六件的投影·顶栏角标与章轨都读它）跟着它那六个源走：
- *  不登记就是「写回生效但页面不刷」（负责人报的那条：删了批注、顶栏角标的待处理数不动）。 */
+ *  不登记就是「写回生效但页面不刷」（负责人报的那条：删了批注、顶栏角标的待处理数不动）。
+ *  验收判定现在落在 `design`／`body` 两件里，所刷的切片就跟着那两件的行走（`beats`／`prose`／`check`）。 */
 const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     skeleton: ['skeleton', 'chapters'],
     design: ['beats', 'check', 'chapters', 'prose', 'chapterstatus'],
@@ -68,7 +70,6 @@ const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     flow: ['flow', 'chapters', 'chapterstatus'],
     state: ['state', 'chapters', 'chapterstatus'],
     note: ['notes', 'prose', 'beats', 'chapters', 'chapterstatus'],
-    review: ['prose', 'beats', 'check', 'chapterstatus'],
     sessreq: ['sessreq', 'chapters'],
     noteSession: ['sessions', 'notes'],
     books: ['books', 'chapters'],

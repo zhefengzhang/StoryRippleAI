@@ -1,6 +1,10 @@
-/** 生成小说项目根的 `平台登记.json`（§8.5）＝平台对该项目的唯一登记（旧名 `项目.json` 自动改名一次·
+/** 生成 `平台登记.json`（§8.5）＝平台对该项目的唯一登记（旧名 `项目.json` 自动改名一次·
  *  负责人 2026-11-28 补定：`项目.json` 只指每本书自己的自述件·平台侧那份再叫 `项目.json` 会和书籍项目侧歧义），顺手落两份**空模板件**（偏好与本章伏笔账）。
- *  使用时机：`node scripts/init-project.mts --project <小说项目根> [--force]`；缺登记件时服务端报错也指向这一条命令。
+ *  住处（负责人 2026-11-29 定）：登记件住在**平台仓自己的根**——`--platform-home`（不带 `--project`）就在本仓根生成那一份：
+ *  登记行里的平台账落仓内 `tmp/平台数据`，书目按绝对目录登记（书可以在仓外），不往仓里落创作侧脚手架。
+ *  使用时机：`node scripts/init-project.mts --platform-home`（平台仓那一份）或
+ *            `node scripts/init-project.mts --project <小说项目根> [--force]`（给一个创作工程建根）；
+ *            缺登记件时服务端报错也指向这一条命令。
  *  限制：登记行照旧仓真源落（`tools/platform_data.py` 的 REGISTRY 与 `可视化/数据登记.md`）——种类名走本仓 camelCase，
  *        旧 kebab 名由 `packages/contracts/src/slices.ts` 的 `legacyKindRows` 桥接；登记件已存在＝不动（除非 `--force`）；
  *        模板件只补缺的（已存在一律不动·不覆盖负责人写过的东西）——缺 `章节创作偏好.json`／`第1章伏笔.json`
@@ -59,7 +63,7 @@ const dataFileRows: readonly DataFileRow[] = [
         role: '真源',
         owner: '作家会话与负责人（页面就地改）',
         writeApi: 'POST /api/para',
-        note: '页面就地改一段或删一段（只页面同源·带段内容指纹做 409·改后重算段指纹与章级统计·并自动撤销该段的验收判定）',
+        note: '页面就地改一段或删一段（只页面同源·带段内容指纹做 409·改后重算段指纹与章级统计·并自动撑销该段的验收判定——判定内联在这一段上）',
     },
     {
         kind: 'flow',
@@ -90,17 +94,8 @@ const dataFileRows: readonly DataFileRow[] = [
         note: '翻状态＝POST /api/note/status·改正文＝POST /api/note/edit·新建＝POST /api/note·删除＝POST /api/note/delete·改绑＝POST /api/note/bind·回复＝POST /api/note/reply',
     },
     {
-        kind: 'review',
-        dir: '可视化/数据',
-        file: '{chapter}验收.json',
-        carrier: 'json',
-        role: '真源',
-        owner: '负责人（页面 ✓／Space 翻）',
-        writeApi: 'POST /api/review',
-    },
-    {
         kind: 'sessreq',
-        dir: '可视化/数据',
+        dir: 'tmp/平台数据',
         file: '会话请求.json',
         carrier: 'json',
         role: '真源',
@@ -109,7 +104,7 @@ const dataFileRows: readonly DataFileRow[] = [
     },
     {
         kind: 'noteSession',
-        dir: '可视化/数据',
+        dir: 'tmp/平台数据',
         file: '会话分区.json',
         carrier: 'json',
         role: '真源',
@@ -118,6 +113,7 @@ const dataFileRows: readonly DataFileRow[] = [
         // 插件上报口（旧 `POST /api/sessions` 全量替清单）要到 P5 插件 TS 化时迁；页面这一侧只写绑定与批注改绑。
         note: '旧 REGISTRY 名＝note-session；页面写绑定＝POST /api/sessions/bind·批注改绑＝POST /api/note/bind（在批注件里）',
     },
+    // 验收行退役（负责人 2026-11-29 定：判定内联进剧情件 `beats[].review` 与正文件 `paras[].review`，不再单独摆一张件）。
     // 书目行退役（负责人 2026-11-28 定：`书目.json` 与登记件功能定义重合·并入本件的 `cur`/`books` 段）；
     // 偏好行退役（同日定：`章节创作偏好.json` 归书籍项目侧·平台不登记不持有·页面只渲染、数据按当前书目录读）。
     {
@@ -221,8 +217,13 @@ const assetScaffoldDirs: readonly string[] = ['角色库', '种族库', '组织�
     ['已入文', '待入文', '候选'].map((area) => `资产库/${lib}/${area}`)
 );
 
-function renderProjectFile(rootAbs: string): string {
+/** 登记件里的路径写法：创作工程根（`--project`）下按项目根相对写（`章节创作/`·`tmp/平台数据`）；
+ *  平台仓那一份（`--platform-home`）按仓根绝对路径写平台账——登记件住在仓根、`--project` 也指仓根，
+ *  绝对写法让旧登记件直接改个住处也能读（同一份内容不重写）。 */
+function renderProjectFile(rootAbs: string, homeMode: boolean): string {
     const name = path.basename(rootAbs);
+    const home = rootAbs.split(path.sep).join('/').replace(/\/+$/, '');
+    const platformDir = homeMode ? `${home}/tmp/平台数据` : 'tmp/平台数据';
     const body = {
         schemaVersion: 1,
         id: name,
@@ -230,7 +231,7 @@ function renderProjectFile(rootAbs: string): string {
         dataFiles: dataFileRows.map((row) => {
             const entry: Record<string, unknown> = {
                 kind: row.kind,
-                dir: row.dir,
+                dir: row.dir === 'tmp/平台数据' ? platformDir : row.dir,
                 file: row.file,
                 carrier: row.carrier,
                 role: row.role,
@@ -253,11 +254,12 @@ function renderProjectFile(rootAbs: string): string {
         // 书目段（负责人 2026-11-28 定：旧 `书目.json` 并入登记件）：新建时从空开始·`cur` 等建书那一笔指过去。
         cur: '',
         books: [],
-        events: '可视化/事件',
+        // 平台自己的账（事件留痕／会话分区／会话请求／备份）都落在登记件住处的 `tmp/` 下（不进版本库）。
+        events: homeMode ? `${home}/tmp/事件` : '可视化/事件',
         // 建书／新章的九步与落档八件事模板：当前书没有流程件时退到这一份（件不在盘上＝只摆九步）。
-        flowTemplate: '可视化/流程模板.json',
-        // 备份与旧基线同一处（`viz_server.BACKUP_DIR`＝`tmp/备份`）：`可视化/` 进版本库，备份进去就成了脏文件。
-        backup: 'tmp/备份',
+        // 平台仓那一份指向仓内版本化的 `templates/流程模板.json`（流程真源跟着平台仓走·不埋在创作目录里）。
+        flowTemplate: homeMode ? `${home}/templates/流程模板.json` : '可视化/流程模板.json',
+        backup: homeMode ? `${home}/tmp/备份` : 'tmp/备份',
     };
     return `${JSON.stringify(body, null, 2)}\n`;
 }
@@ -265,12 +267,12 @@ function renderProjectFile(rootAbs: string): string {
 /** 写登记件（已存在且不 `--force`＝不动）·回「这次写没写」。写也要原子（D-31）：半截的 `平台登记.json`
  *  会让下一次启动读不动登记（写坏的只能手删）。这里不拉 `runtime` 的 `atomicWriteLf`：脚本跑在仓外，
  *  解析不了 `@runtime`／`@contracts` 工作区别名，所以同一口径在脚本里写一份最小版（同名临时件＋rename）。 */
-async function writeRegistryFile(target: string, rootAbs: string, force: boolean): Promise<boolean> {
+async function writeRegistryFile(target: string, rootAbs: string, force: boolean, homeMode: boolean): Promise<boolean> {
     if (existsSync(target) && !force) {
         return false;
     }
     const temp = `${target}.tmp`;
-    await writeFile(temp, renderProjectFile(rootAbs), 'utf8');
+    await writeFile(temp, renderProjectFile(rootAbs, homeMode), 'utf8');
     await rename(temp, target);
     return true;
 }
@@ -298,9 +300,10 @@ async function writeTemplates(rootAbs: string): Promise<{ created: string[]; all
 }
 
 async function main(): Promise<void> {
-    const projectArg = flagValue('--project');
+    const homeMode = process.argv.includes('--platform-home');
+    const projectArg = homeMode ? path.resolve(import.meta.dirname, '..') : flagValue('--project');
     if (projectArg === null || projectArg.length === 0) {
-        console.error('用法：node scripts/init-project.mts --project <小说项目根> [--force]');
+        console.error('用法：node scripts/init-project.mts --platform-home｜--project <小说项目根> [--force]');
         process.exitCode = 2;
         return;
     }
@@ -319,7 +322,7 @@ async function main(): Promise<void> {
             console.log('旧名 项目.json 已改名为 平台登记.json（平台侧登记与书级自述分清·内容同一份）');
         }
     }
-    const wrote = await writeRegistryFile(target, rootAbs, process.argv.includes('--force'));
+    const wrote = await writeRegistryFile(target, rootAbs, process.argv.includes('--force'), homeMode);
     if (wrote) {
         console.log(`已生成：${target}`);
         console.log(
@@ -327,6 +330,11 @@ async function main(): Promise<void> {
         );
     } else {
         console.log(`登记件已在位，不动：${target}（要重写请加 --force）`);
+    }
+    if (homeMode) {
+        // 平台仓那一份不往仓里落创作侧脚手架（世界观／偏好／章件都在书目登记的那些目录里）。
+        console.log('平台仓登记：不落创作侧模板件（书按绝对目录登记·跑 `--project <书目录>` 才落脚手架）');
+        return;
     }
     const { created, all } = await writeTemplates(rootAbs);
     console.log(

@@ -3,7 +3,9 @@
  *  限制：正文只存文字本体，段就是 `pid`＋`t` 两格——段内容指纹不进件（负责人 2026-11-28 定：没有必要在字段里记 hash），
  *        指纹一律读侧现算（写回守卫的 `rev` 也用现算值）；旧件里留下的 `h` 不读、不报错、不再写回。
  *        正文只存文字本体：台词／心理的归属不进这一件（负责人 2026-11-28 定：正文面不画引号下划线，
- *        段里那格 `dlg` 与章级的 `dlg`／`inner` 计数一并退出契约——旧件里留着也不读、不报错）。 */
+ *        段里那格 `dlg` 与章级的 `dlg`／`inner` 计数一并退出契约——旧件里留着也不读、不报错）。
+ *        验收判定内联在这一段上（`paras[].review`·负责人 2026-11-29 定：不再单独摆 `可视化/数据/第N章验收.json`；
+ *        改字不抹这一格，旧判定靠条目里的指纹作废）。 */
 import { z } from 'zod';
 import {
     batchIdSchema,
@@ -13,11 +15,13 @@ import {
     paraIdSchema,
     paraIndexSchema,
 } from './ids';
-import { effectiveReviewStateSchema, reviewSourceSchema, reviewStateSchema } from './review';
+import { effectiveReviewStateSchema, reviewEntrySchema, reviewSourceSchema, reviewStateSchema } from './review';
 
 export const paraSchema = z.looseObject({
     pid: paraIdSchema,
     t: z.string(),
+    /** 这一段的显式验收判定（没有＝这一格不在·写回只走 `POST /api/review`）。 */
+    review: reviewEntrySchema.optional(),
 });
 export type ParaRow = z.infer<typeof paraSchema>;
 
@@ -53,6 +57,8 @@ export const proseRowViewSchema = z.object({
     reviewVoidState: reviewStateSchema.nullable(),
     /** 判定条目锁的指纹（悬停要看得见的证据）。 */
     reviewLockedHash: contentHashSchema.nullable(),
+    /** 判定那一刻（没显式条目＝空串·验收台账那一列用它）。 */
+    reviewUpdatedAt: z.string(),
     /** 这一段自己的显式判定（没有＝null·界面的轮转钮按它走：无→通过→退回→撤销）。 */
     ownState: reviewStateSchema.nullable(),
     openNoteCount: z.number().int().nonnegative(),
@@ -90,12 +96,10 @@ export const proseWriteResultSchema = z.object({
     deleted: z.boolean(),
     para: paraSchema.nullable(),
     stats: proseStatsSchema,
-    /** 改字后这一段的验收判定自动撤销（实体变了·旧判定不再作数）。 */
+    /** 改字后这一段的显式判定从件里抹掉（实体没了＝判定跟着走·不再只靠指纹作废）。 */
     reviewCleared: z.boolean(),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
-    /** 撤销验收判定时那张验收件的备份（没动验收件＝空串）。 */
-    reviewBackupRel: z.string().default(''),
     forced: z.boolean().default(false),
 });
 export type ProseWriteResult = z.infer<typeof proseWriteResultSchema>;

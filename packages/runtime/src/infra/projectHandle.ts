@@ -1,7 +1,9 @@
 /** 项目句柄：`--project <小说项目根>` 在这一处解析，其余地方一律走句柄（§8.5·消 H10 的「ROOT 写死＋拼路径」）。
  *  使用时机：启动壳解析命令行 → `openProject()` → 句柄注入服务端与用例；写回白名单按同一张登记表放行。
  *  限制：缺 `平台登记.json`（宿主根的平台侧登记·旧名 `项目.json` 自动改名一次）或形状不合契约＝启动即抛错并给生成命令，不静默套内置默认（那是第二真相）；
- *        任何越出项目根的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。 */
+ *        任何越出项目根（或当前书目录）的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。
+ *        登记件的住处（负责人 2026-11-29 定）：它住在**平台仓自己的根**（`novel-platform/平台登记.json`·不进创作内容目录），
+ *        `--project` 就指那一处；书目按绝对目录登记，平台自己的账（事件／会话分区／会话请求／备份）落仓内 `tmp/` 下。 */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -88,17 +90,20 @@ function sameOrInside(candidate: string, base: string): boolean {
 /** 登记件的迁移（负责人 2026-11-28 定：`书目.json` 与登记件功能定义重合·并入）：
  *  1) 书目段并入——旧件里 `books` 还是字符串（指 `可视化/数据/书目.json`）＝读那一份把 `cur`/`books` 并进登记件，
  *     旧件挪进 `<backup>/删除/` 归档（不销毁·可撑销）；
- *  2) 管理行退役——`dataFiles` 里 `kind:'books'`（已并入本体）与 `kind:'prefs'`（偏好档归书侧·平台不持有·负责人 2026-11-28 定）两行删掉。
+ *  2) 管理行退役——`dataFiles` 里 `kind:'books'`（已并入本体）与 `kind:'prefs'`（偏好档归书侧·平台不持有·负责人 2026-11-28 定）两行删掉；
+ *     `kind:'review'` 也删（负责人 2026-11-29 定：验收判定不住单独一张件，内联进剧情件与正文件的实体上·旧件由 `scripts/migrate-review-inline.mts` 搬完归档）。
  *  真出了事才重写（两空格＋LF：登记件是平台生成的件·不是创作件）·日志走 stdout（启动壳本来就往那儿报）。 */
 function migrateRegistryFile(projectFileAbs: string, rootAbs: string): string[] {
     const raw = JSON.parse(readFileSync(projectFileAbs, 'utf8')) as Record<string, unknown>;
     const notes: string[] = [];
     if (Array.isArray(raw.dataFiles)) {
         const rows = raw.dataFiles as { kind?: string }[];
-        const kept = rows.filter((entry) => entry.kind !== 'books' && entry.kind !== 'prefs');
+        const kept = rows.filter(
+            (entry) => entry.kind !== 'books' && entry.kind !== 'prefs' && entry.kind !== 'review'
+        );
         if (kept.length !== rows.length) {
             raw.dataFiles = kept;
-            notes.push('登记里 `books`/`prefs` 两行已退役');
+            notes.push('登记里 `books`/`prefs`/`review` 三行已退役');
         }
     }
     if (Array.isArray(raw.books)) {

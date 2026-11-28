@@ -1,14 +1,13 @@
-/** 剧情切片组装器＝把「剧情件逐拍 × 验收切面 × 批注计数 × 骨架批名」拼成一片（纯函数·不读盘·§六）。
+/** 剧情切片组装器＝把「剧情件逐拍（带内联的验收判定）× 批注计数 × 骨架批名」拼成一片（纯函数·不读盘·§六）。
  *  使用时机：服务端 `features/beats` 按登记取好数据件后调这一处；页面只认切片的行形状。
- *  限制：拍指纹一律现算（与旧基线 `bhash` 同一把尺）；缺验收件／缺骨架件＝按空算，不报错；
- *        行顺序＝剧情件里 `scenes[].beats[]` 的文档序（拍号是位置标识·不重排·§0.1）。 */
+ *  限制：拍指纹一律现算（与旧基线 `bhash` 同一把尺）；判定在拍自己身上（`beats[].review`·没这一格＝无判定）；
+ *        缺骨架件＝按空算，不报错；行顺序＝剧情件里 `scenes[].beats[]` 的文档序（拍号是位置标识·不重排·§0.1）。 */
 import type {
     BeatsSlice,
     BeatRowView,
     ChapterDesignFile,
     ChapterName,
     ChapterNotesFile,
-    ChapterReviewFile,
     ChapterSkeletonFile,
 } from '@contracts';
 import { digest } from '@runtime/core';
@@ -20,7 +19,6 @@ import { projectBeatRow } from './projectBeatRow';
 export interface BeatsSliceSources {
     readonly chapter: ChapterName;
     readonly design: ChapterDesignFile;
-    readonly review: ChapterReviewFile | null;
     readonly notes: ChapterNotesFile;
     readonly skeleton: ChapterSkeletonFile | null;
 }
@@ -45,7 +43,7 @@ export function assembleBeatsSlice(sources: BeatsSliceSources): BeatsSlice {
         for (const beat of scene.beats) {
             const entityHash = beatReviewHash(beat);
             const beatRev = digest(beat);
-            const entry = sources.review?.beat[String(beat.id)];
+            const entry = beat.review;
             const counts = countBeatNotes(sources.notes, String(beat.id), beat.paraIds.map(String));
             const row = projectBeatRow(beat, {
                 scene,

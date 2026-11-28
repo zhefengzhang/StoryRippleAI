@@ -1,11 +1,11 @@
 /** 验收台账组装器＝把正文切片与剧情切片里已解析的判定汇成一片（纯函数·不读盘·§六）。
  *  使用时机：服务端 `features/review` 取两面切片后调这一处；界面只认台账行的形状。
- *  限制：这里不重算生效态（生效态只在 `resolveReviewState` 一处·§十七 3）；判定时刻从验收件里的条目取，
- *        没有显式条目＝空串；行序＝先段（文档序）后拍（文档序），界面按 kind 分组呈。 */
+ *  限制：这里不重算生效态（生效态只在 `resolveReviewState` 一处·§十七 3）；判定时刻从两面切片的
+ *        `reviewUpdatedAt` 带（条目内联在实体上·投影时一并取出），没有显式条目＝空串；
+ *        行序＝先段（文档序）后拍（文档序），界面按 kind 分组呈。 */
 import type {
     BeatsSlice,
     ChapterName,
-    ChapterReviewFile,
     CheckCounts,
     CheckRowView,
     CheckSlice,
@@ -15,13 +15,12 @@ import type {
 } from '@contracts';
 import { digest } from '@runtime/core';
 
-/** 组装台账一片所需的入参（两面切片已由各自组装器算好·验收件只用来取判定时刻）。 */
+/** 组装台账一片所需的入参（两面切片已由各自组装器算好·判定时刻也在那些行里）。 */
 export interface CheckSliceSources {
     readonly chapter: ChapterName;
     /** 两面可以缺一（这一章还没正文件或还没剧情件）＝那一边无行。 */
     readonly prose: ProseSlice | null;
     readonly beats: BeatsSlice | null;
-    readonly review: ChapterReviewFile | null;
 }
 
 /** 节选：台账里认出是哪一处就够，长文不在这里摊全。 */
@@ -48,7 +47,6 @@ function emptyCounts(): CheckCounts {
 const sourceOrder: readonly ReviewSource[] = ['explicit', 'beatInherit', 'legacyArchived', 'noteDerived', 'none'];
 
 export function assembleCheckSlice(sources: CheckSliceSources): CheckSlice {
-    const review = sources.review;
     const rows: CheckRowView[] = [];
     const counts = emptyCounts();
     const sourceTally = new Map<ReviewSource, number>();
@@ -81,7 +79,7 @@ export function assembleCheckSlice(sources: CheckSliceSources): CheckSlice {
             voidState: row.reviewVoidState,
             entityHash: row.hash,
             lockedHash: row.reviewLockedHash,
-            updatedAt: review?.para[row.paraId]?.updatedAt ?? '',
+            updatedAt: row.reviewUpdatedAt,
         });
     }
 
@@ -113,7 +111,7 @@ export function assembleCheckSlice(sources: CheckSliceSources): CheckSlice {
             voidState: row.reviewVoidState,
             entityHash: row.entityHash,
             lockedHash: row.reviewLockedHash,
-            updatedAt: review?.beat[row.beatId]?.updatedAt ?? '',
+            updatedAt: row.reviewUpdatedAt,
         });
     }
 

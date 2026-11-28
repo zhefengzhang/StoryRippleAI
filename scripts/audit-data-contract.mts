@@ -330,8 +330,13 @@ async function main(): Promise<void> {
             counters.badLines.push(`${entry.kind}：登记里是 json 载体，但契约层没有这一类的 schema`);
             continue;
         }
-        const bases = entry.book === true ? bookRootsOf(projectRoot, project) : [projectRoot];
-        const found = bases.flatMap((base) => filesOf(entry, path.join(base, entry.dir)));
+        // 路径按登记行落在哪一棵扫：带 `{chapter}` 占位的章级行与标了 `book` 的书级行都在**书目录**下
+        // （与 `ProjectHandle.dataDirAbs` 同一把尺：书建在仓外时这些行不在项目根里，只按根扫就会漏检）。
+        const bases =
+            entry.book === true || entry.file.includes('{chapter}') ? bookRootsOf(projectRoot, project) : [projectRoot];
+        // `dir` 可以是登记件住处的相对路径，也可以是绝对目录（平台账落在仓内 `tmp/` 外的那些写法）：
+        // 与 `ProjectHandle.absOf` 同一把尺（`path.resolve` 遇绝对路径就换根），这里用 `join` 会拼出 `D:/x/D:/y`。
+        const found = bases.flatMap((base) => filesOf(entry, path.resolve(base, entry.dir)));
         if (found.length === 0) {
             counters.absentKinds += 1;
         }

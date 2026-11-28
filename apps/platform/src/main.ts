@@ -1,5 +1,6 @@
 /** 平台启动壳：解析命令行 → 开项目句柄 → 起服务端（§8.5·`--project` 是唯一的根来源）。
- *  使用时机：`node apps/platform/src/main.ts --project D:\\Work\\Git\\小说创作`（开发期直跑）或 `node dist/server.mjs`（出码后）。
+ *  使用时机：`node apps/platform/src/main.ts --project D:\\Work\\Git\\novel-platform`（开发期直跑）或 `node dist/server.mjs`（出码后）。
+ *  登记件住在平台仓自己的根（负责人 2026-11-29 定）：`--project` 就指平台仓根，书目录由登记里的书目段按绝对路径指。
  *  限制：命令行只认 `--project`／`--port`／`--host`／`--ui-dist`；缺 `--project`＝打印用法并退出码 2（不猜根）。 */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -25,8 +26,9 @@ function flagValue(name: string): string | null {
 
 function usage(): string {
     return [
-        '用法：node apps/platform/src/main.ts --project <小说项目根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>] [--frame-ancestors <能让谁嵌>]',
-        '  <小说项目根> 里必须有 `平台登记.json`（缺＝先跑 `node scripts/init-project.mts --project <根>` 生成；旧名 `项目.json` 会自动改名——那名字现在只指每本书自己的自述件）。',
+        '用法：node apps/platform/src/main.ts --project <平台仓根> [--port 8766] [--host 127.0.0.1] [--ui-dist <出码目录>] [--frame-ancestors <能让谁嵌>]',
+        '  <平台仓根> 里必须有 `平台登记.json`（登记件住在平台仓自己的根·负责人 2026-11-29 定；缺＝先跑 `node scripts/init-project.mts --platform-home` 生成；旧名 `项目.json` 会自动改名——那名字现在只指每本书自己的自述件）。',
+        '  要写的书登记在这一份的书目段里（`dir` 给绝对目录·书可以在仓外）。',
     ].join('\n');
 }
 

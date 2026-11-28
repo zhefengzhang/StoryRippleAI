@@ -20,6 +20,13 @@
         "para"
       ]
     },
+    "writtenKind": {
+      "type": "string",
+      "enum": [
+        "design",
+        "body"
+      ]
+    },
     "ident": {
       "type": "string"
     },
@@ -91,6 +98,7 @@
     "rel",
     "chapter",
     "kind",
+    "writtenKind",
     "ident",
     "state",
     "removed",

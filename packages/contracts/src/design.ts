@@ -1,9 +1,10 @@
 /** 剧情件（`章节创作/第N章剧情.json`）＝逐拍规格＋台本＋本章要点。字段名照数据件原名（§7.4）。
  *  使用时机：剧情面按 `scenes[].beats[]` 投影；`beats[].paraIds` 是「拍→段」的锚；`beats[].accepted` 是设计件归档（legacyAccepted·只读）。
- *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。 */
+ *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。
+ *        验收判定内联在这一拍上（`beats[].review`·负责人 2026-11-29 定：不再单独摆 `可视化/数据/第N章验收.json`）。 */
 import { z } from 'zod';
 import { beatIdSchema, chapterNameSchema, chapterRefSchema, contentHashSchema } from './ids';
-import { reviewSourceSchema, reviewStateSchema } from './review';
+import { reviewEntrySchema, reviewSourceSchema, reviewStateSchema } from './review';
 
 export const dialogueLineSchema = z.looseObject({
     did: z.string().min(1),
@@ -35,6 +36,8 @@ export const beatSchema = z.looseObject({
     syn: z.string().default(''),
     dialogue: z.array(dialogueLineSchema).default([]),
     accepted: beatArchivedSchema.optional(),
+    /** 这一拍的显式验收判定（没有＝这一格不在·写回只走 `POST /api/review`）。 */
+    review: reviewEntrySchema.optional(),
 });
 export type BeatRow = z.infer<typeof beatSchema>;
 
@@ -120,6 +123,8 @@ export const beatRowViewSchema = z.object({
     ownState: reviewStateSchema.nullable(),
     /** 判定条目锁的指纹（悬停证据·没判定＝null）。 */
     reviewLockedHash: contentHashSchema.nullable(),
+    /** 判定那一刻（没显式条目＝空串·验收台账那一列用它）。 */
+    reviewUpdatedAt: z.string(),
     /** 这一拍的审查面指纹现算值（写回锁与悬停证据·与旧基线 `bhash` 同一把尺）。 */
     entityHash: contentHashSchema,
     /** 这一拍整拍指纹现算值（字段写回的 409 锁·旧 `_rev_bad(body, digest(beat))` 同位）。 */

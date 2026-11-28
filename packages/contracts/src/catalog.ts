@@ -26,7 +26,6 @@ import { prefsFileSchema, prefsSliceSchema } from './prefsFile';
 import { projectFileSchema, projectSliceSchema, bookProjectFileSchema } from './project';
 import { chapterProseFileSchema, proseRowViewSchema, proseSliceSchema } from './prose';
 import {
-    chapterReviewFileSchema,
     checkCountsSchema,
     checkRowViewSchema,
     checkSliceSchema,
@@ -57,8 +56,8 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '数据件', name: '第N章流程', schema: chapterFlowFileSchema },
     { group: '数据件', name: '第N章状态', schema: chapterStateFileSchema },
     { group: '数据件', name: '第N章批注', schema: chapterNotesFileSchema },
-    { group: '数据件', name: '第N章验收', schema: chapterReviewFileSchema },
     { group: '数据件', name: '第N章伏笔', schema: chapterForeshadowFileSchema },
+    /** 验收判定不再是单独一件：它内联在剧情件的 `beats[].review` 与正文件的 `paras[].review` 上（条目形状就是下一行）。 */
     { group: '数据件', name: '验收条目', schema: reviewEntrySchema },
     { group: '数据件', name: '书目', schema: booksFileSchema },
     { group: '数据件', name: '偏好', schema: prefsFileSchema },
@@ -89,7 +88,7 @@ export const schemaCatalog: readonly SchemaCatalogRow[] = [
     { group: '投影', name: '台账来源分布', schema: checkSourceRowSchema },
     { group: '投影', name: '验收台账切片', schema: checkSliceSchema },
     { group: '投影', name: '章况行', schema: chapterStatusRowSchema },
-    { group: '投影', name: '章况六件在位', schema: chapterFilesSchema },
+    { group: '投影', name: '章况各件在位', schema: chapterFilesSchema },
     { group: '投影', name: '章况总计', schema: chapterStatusTotalsSchema },
     { group: '投影', name: '章况切片', schema: chapterStatusSliceSchema },
     { group: '投影', name: '复核态解析', schema: reviewResolutionSchema },
@@ -127,7 +126,6 @@ export const dataFileSchemas = {
     flow: chapterFlowFileSchema,
     state: chapterStateFileSchema,
     note: chapterNotesFileSchema,
-    review: chapterReviewFileSchema,
     foreshadow: chapterForeshadowFileSchema,
     books: booksFileSchema,
     prefs: prefsFileSchema,

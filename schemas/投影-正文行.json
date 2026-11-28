@@ -88,6 +88,9 @@
         }
       ]
     },
+    "reviewUpdatedAt": {
+      "type": "string"
+    },
     "ownState": {
       "anyOf": [
         {
@@ -125,6 +128,7 @@
     "reviewStale",
     "reviewVoidState",
     "reviewLockedHash",
+    "reviewUpdatedAt",
     "ownState",
     "openNoteCount",
     "closedNoteCount"

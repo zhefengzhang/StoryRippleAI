@@ -1,7 +1,7 @@
-/** 正文切片组装器＝把「正文件 × 剧情件拍锚 × 验收切面」拼成一片（纯函数·不读盘·§六）。
- *  使用时机：服务端 `features/prose` 按登记取好三份数据件后调这一处；页面只认切片的行形状。
- *  限制：段指纹一律现算（`digest(para.t)`）——正文件不再存 `h`；
- *        验收条目锁的指纹与现算不符＝作废（`reviewVoidState`）；
+/** 正文切片组装器＝把「正文件（带内联的验收判定）× 剧情件拍锚（拍上的判定往下继承）× 批注」拼成一片（纯函数·不读盘·§六）。
+ *  使用时机：服务端 `features/prose` 按登记取好两份数据件后调这一处；页面只认切片的行形状。
+ *  限制：段指纹一律现算（`digest(para.t)`）——正文件不再存 `h`；判定在段自己身上（`paras[].review`）；
+ *        条目锁的指纹与现算不符＝作废（`reviewVoidState`）；
  *        行形状一次写全，循环里不增删属性（§十七 6）。 */
 import {
     toBatchId,
@@ -12,7 +12,6 @@ import {
     type ChapterDesignFile,
     type ChapterName,
     type ChapterProseFile,
-    type ChapterReviewFile,
     type ContentHash,
     type NoteRow,
     type ParaId,
@@ -25,7 +24,7 @@ import { countParaNotes } from '@runtime/domain/notes/noteHitsPara';
 import { beatReviewHash } from '@runtime/domain/review/beatReviewHash';
 import { projectProseRow } from './projectProseRow';
 
-/** 一段的锚与切面（由剧情件与验收件算出·喂给投影器）。 */
+/** 一段的锚与拍上的判定（由剧情件算出·喂给投影器）。 */
 interface ParaAnchor {
     beatId: BeatId | null;
     batchId: BatchId | null;
@@ -39,13 +38,12 @@ export interface ProseSliceSources {
     readonly chapter: ChapterName;
     readonly prose: ChapterProseFile;
     readonly design: ChapterDesignFile | null;
-    readonly review: ChapterReviewFile | null;
     /** 本章批注（负作批注派生那一级·没传＝计数 0）。 */
     readonly notes?: readonly NoteRow[];
 }
 
 /** 拍→段锚表：`scenes[].beats[].paraIds` 的值就是 pid（§7.4）。 */
-function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFile | null): Map<ParaId, ParaAnchor> {
+function anchorsByPara(design: ChapterDesignFile | null): Map<ParaId, ParaAnchor> {
     const table = new Map<ParaId, ParaAnchor>();
     if (design === null) {
         return table;
@@ -57,7 +55,7 @@ function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFi
                 continue;
             }
             const batchId = toBatchId(beatId.split('.')[0] ?? '');
-            const beatEntry = review !== null ? review.beat[beatId] : undefined;
+            const beatEntry = beat.review;
             const beatHash = beatEntry !== undefined ? beatReviewHash(beat) : undefined;
             for (const raw of beat.paraIds) {
                 const paraId = toParaId(raw);
@@ -79,16 +77,15 @@ function anchorsByPara(design: ChapterDesignFile | null, review: ChapterReviewFi
 
 /** 组装正文切片（`rows` 按文档序·`rev`＝整片正文件的规范指纹·写回守卫用它）。 */
 export function assembleProseSlice(sources: ProseSliceSources): ProseSlice {
-    const anchors = anchorsByPara(sources.design, sources.review);
+    const anchors = anchorsByPara(sources.design);
     const notes = sources.notes ?? [];
-    const paraEntries = sources.review?.para ?? {};
     const rows: ProseRowView[] = [];
     let chars = 0;
     let index = 0;
     for (const para of sources.prose.paras) {
         index += 1;
         const anchor = anchors.get(toParaId(para.pid) ?? ('' as ParaId));
-        const paraEntry = paraEntries[para.pid];
+        const paraEntry = para.review;
         const pidForCounts = toParaId(para.pid) ?? ('' as ParaId);
         const noteCounts = countParaNotes(notes, pidForCounts, index);
         const row = projectProseRow(para, {

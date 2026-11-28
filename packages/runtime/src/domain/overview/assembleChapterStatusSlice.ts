@@ -1,6 +1,7 @@
 /** 章况总览组装器＝逐章调正文／剧情／流程三片装配器，把行收成一行读数（纯函数·不读盘·§六）。
- *  使用时机：服务端 `features/overview` 按登记取好每章六件后调这一处。
+ *  使用时机：服务端 `features/overview` 按登记取好每章那几件后调这一处。
  *  限制：计数一律从装配出来的行数（与逐章界面同一个来源·§十七 3）；状态件的 `token` 只引用不重算；
+ *        验收判定内联在剧情件与正文件里，所这里的判定分布就是它的读数（不再有一张验收件）；
  *        缺件＝该章该类 0 行并在 `files` 里标出来，不报错。 */
 import type {
     ChapterDesignFile,
@@ -8,7 +9,6 @@ import type {
     ChapterFlowFile,
     ChapterName,
     ChapterProseFile,
-    ChapterReviewFile,
     ChapterStateFile,
     ChapterStatusRow,
     ChapterStatusSlice,
@@ -26,8 +26,7 @@ export interface ChapterStatusSource {
     readonly chapter: ChapterName;
     readonly prose: ChapterProseFile | null;
     readonly design: ChapterDesignFile | null;
-    readonly review: ChapterReviewFile | null;
-    /** 批注件：null＝件不在位（在位但空＝空数组·六件在位的标记看这个，不看条数）。 */
+    /** 批注件：null＝件不在位（在位但空＝空数组·在位的标记看这个，不看条数）。 */
     readonly notes: NoteRow[] | null;
     readonly flow: ChapterFlowFile | null;
     readonly state: ChapterStateFile | null;
@@ -55,7 +54,6 @@ function presenceOf(source: ChapterStatusSource): ChapterFilesPresence {
     return {
         body: source.prose !== null,
         design: source.design !== null,
-        review: source.review !== null,
         note: source.notes !== null,
         flow: source.flow !== null,
         state: source.state !== null,
@@ -102,7 +100,6 @@ export function assembleChapterStatusSlice(sources: ChapterStatusSources): Chapt
                       chapter: source.chapter,
                       prose: source.prose,
                       design: source.design,
-                      review: source.review,
                       notes: noteRows,
                   }).rows;
         const beatRows =
@@ -111,7 +108,6 @@ export function assembleChapterStatusSlice(sources: ChapterStatusSources): Chapt
                 : assembleBeatsSlice({
                       chapter: source.chapter,
                       design: source.design,
-                      review: source.review,
                       notes: noteRows,
                       skeleton: null,
                   }).rows;

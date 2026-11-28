@@ -1,5 +1,5 @@
 /** `npm run sync:schemas`＝把平台仓 `schemas/` 单向镜像一份到数据仓 `.schemas/`（§4 H：数据仓里的人／AI 不用切仓就能读到契约形状）。
- *  使用时机：`npm run sync:schemas -- --project "D:\\Work\\Git\\小说创作"`——契约重生成（`npm run schemas`）之后跑一次。
+ *  使用时机：`npm run sync:schemas -- --project "D:\\Work\\Git\\novel-platform"`（登记件住在平台仓根·§5 第 23 条）——契约重生成（`npm run schemas`）之后跑一次。
  *  限制：平台仓 `schemas/` 是唯一真源，目标里多出来的旧件一并删掉（镜像不是累加：契约删了字段、数据仓还留着旧对照件＝读的人被骗）；
  *        不挂进 `npm run ci`：闸门不往别的仓写文件（跑一次 ci 顺手改了数据仓＝意外副作用）；
  *        写盘＝同名临时件＋rename＋LF：脚本引不动 `@runtime` 的工作区别名（Node 不解析 tsconfig 的 paths），

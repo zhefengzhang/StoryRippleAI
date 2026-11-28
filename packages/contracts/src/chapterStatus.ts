@@ -5,11 +5,11 @@
 import { z } from 'zod';
 import { chapterNameSchema, contentHashSchema } from './ids';
 
-/** 一章的六件在位情况（缺件不是错·界面据此标「没有这一件」）。 */
+/** 一章的各件在位情况（缺件不是错·界面据此标「没有这一件」）。
+ *  验收不再是单独一件（负责人 2026-11-29 定）：判定在剧情件与正文件的实体上，章况里的判定分布就是它的读数。 */
 export const chapterFilesSchema = z.object({
     body: z.boolean(),
     design: z.boolean(),
-    review: z.boolean(),
     note: z.boolean(),
     flow: z.boolean(),
     state: z.boolean(),

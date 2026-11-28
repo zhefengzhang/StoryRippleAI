@@ -161,6 +161,32 @@
                     "by"
                   ],
                   "additionalProperties": {}
+                },
+                "review": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "no"
+                      ]
+                    },
+                    "hash": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "hash",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": {}
                 }
               },
               "required": [

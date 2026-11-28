@@ -3,7 +3,7 @@
  *  起：`node tools/sg-console.mjs`（或 `npm run sg:console`）→ 浏览器开 http://127.0.0.1:8811
  *  口径：**不抄第二份实现**——查询走的是与 `GET /api/graph`、`tools/storygraph.mjs` 同一份 `queryGraph`
  *        （`packages/runtime/src` 现打成临时单件再 import·与 CLI 同一个解析口径）。
- *  限制：只读，不写任何资产；默认项目根＝`D:/Work/Git/小说创作`（`--project` 可换）；
+ *  限制：只读，不写任何资产；默认项目根＝平台仓根（`平台登记.json` 住那一处·书按书目段的绝对目录指；`--project` 可换）；
  *        引擎单件落在 `tmp/storygraph-engine/`，源码有改动时自动重打。 */
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
@@ -103,7 +103,7 @@ function cliOf(p) {
 }
 
 function runQuery(p, engine) {
-    const projectRoot = path.resolve(p.project || process.env.SG_PROJECT || 'D:/Work/Git/小说创作');
+    const projectRoot = path.resolve(p.project || process.env.SG_PROJECT || root);
     const inputs = readInputs(engine, projectRoot);
     const command = p.command || 'stats';
     const base = {
@@ -332,7 +332,7 @@ const server = createServer(async (req, res) => {
         }
         const engine = await loadEngine();
         if (url.pathname === '/api/meta') {
-            const inputs = readInputs(engine, path.resolve(process.env.SG_PROJECT || 'D:/Work/Git/小说创作'));
+            const inputs = readInputs(engine, path.resolve(process.env.SG_PROJECT || root));
             return send(
                 200,
                 JSON.stringify({
@@ -368,5 +368,5 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
     console.log(`StoryGraph 测试台 → http://127.0.0.1:${port}`);
-    console.log(`项目根：${process.env.SG_PROJECT || 'D:/Work/Git/小说创作'}（改：SG_PROJECT=… 或页面上填 --project）`);
+    console.log(`项目根：${process.env.SG_PROJECT || root}（改：SG_PROJECT=… 或页面上填 --project）`);
 });

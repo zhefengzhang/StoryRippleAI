@@ -68,6 +68,7 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
         reviewVoidState: resolution.voidState,
         ownState: context.entry === undefined ? null : context.entry.state,
         reviewLockedHash: resolution.lockedHash,
+        reviewUpdatedAt: context.entry === undefined ? '' : context.entry.updatedAt,
         entityHash: context.entityHash,
         beatRev: context.beatRev,
         openNoteCount: context.openNoteCount,

@@ -60,6 +60,7 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
         reviewStale: resolution.stale,
         reviewVoidState: resolution.voidState,
         reviewLockedHash: resolution.lockedHash,
+        reviewUpdatedAt: context.paraEntry === null ? '' : context.paraEntry.updatedAt,
         ownState: context.paraEntry === null ? null : context.paraEntry.state,
         openNoteCount: context.openNoteCount,
         closedNoteCount: context.closedNoteCount,

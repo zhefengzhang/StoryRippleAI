@@ -95,7 +95,7 @@ export const apiChapterRows = [
         slices: ['prose', 'beats', 'check', 'chapters'],
         handler: 'packages/server/src/features/prose/register.ts',
         usecase: 'writeProsePara',
-        note: '正文段写回（只页面同源·按 `pid` 定位·改后重算段指纹与章级统计·并自动撑销这一段的验收判定）',
+        note: '正文段写回（只页面同源·按 `pid` 定位·改后重算段指纹与章级统计·并自动撑销这一段的验收判定——判定内联在这一段上，同一次写回里抹掉）',
     },
     {
         key: 'POST /api/prose/export',
@@ -330,10 +330,10 @@ export const apiChapterRows = [
         guard: 'pageOrigin',
         req: reviewWriteRequestSchema,
         res: reviewWriteResultSchema,
-        writes: ['review'],
+        writes: ['design', 'body'],
         slices: ['prose', 'beats', 'check'],
         handler: 'packages/server/src/features/review/register.ts',
         usecase: 'writeReviewEntry',
-        note: '显式判定写入（`state` 空＝撤销删键）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
+        note: '显式判定写入（`state` 空＝撤销）·判定内联在它判的那一处实体上（拍进剧情件、段进正文件·负责人 2026-11-29 定）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
     },
 ] as const satisfies readonly EndpointContract[];

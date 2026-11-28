@@ -1,6 +1,6 @@
 /** dsh-novel-creator — 宿主半（ESM·旧 `插件/dsh-novel-creator/index.js` 的行为照搬·只换三处）。
  *  宿主侧只做一件事：**把这本书的平台服务（127.0.0.1:8766）随 dsh 启动自动拉起来**。
- *  启动时探端口 → 没人应答就在项目目录里 `node dist/server.mjs --project "<项目目录>" --port 8766`，
+ *  启动时探端口 → 没人应答就在平台仓里 `node dist/server.mjs --project "<平台仓根>" --port 8766`，
  *  日志落项目 `tmp/可视化服务.log`；收摊挂在**宿主进程退出**（不是 cordis effect·见 `startService` 里的 A 条）：
  *  dsh 退出时带走自己拉起的子进程（不常驻）；子进程意外退出按 60 秒一次、最多补两次。
  *  换的三处：端口 8765→8766；拉起命令 Python 可视化服务→新平台出码件；探活路径 `/api/designs`（已判不迁）→`/api/health`。
@@ -29,9 +29,13 @@ const heartbeatMs = 45_000;
 /** 心跳补起的上限（防着端口被人一直抢着时反复抢）·到数就只报不试。 */
 const maxHeartbeatSpawn = 40;
 
-/** 这本书的项目根（数据件只读那一仓）：认 `平台登记.json`（新平台的句柄唯一根来源·缺它就是没这一本书；旧名 `项目.json` 也认·启动侧会自动改名）。 */
+/** 平台服务的项目根（登记件与平台账住的地方·数据件只从它读）：负责人 2026-11-29 定——
+ *  `平台登记.json` 住在**平台仓自己的根**（`novel-platform/`），不再埋在创作内容目录里；
+ *  书目录由登记里的书目段按绝对路径指（书在仓外也在仓内都行）。
+ *  候选顺序：`DSH_PLOTFLOW_DIR`（显式指定·旧名不变）→ 本插件所在的平台仓根。
+ *  认 `平台登记.json`（新平台的句柄唯一根来源·旧名 `项目.json` 也认·启动侧会自动改名）。 */
 function projectDir(): string {
-    const candidates = [process.env.DSH_PLOTFLOW_DIR, 'D:/Work/Git/小说创作'].filter(
+    const candidates = [process.env.DSH_PLOTFLOW_DIR, platformDir()].filter(
         (item): item is string => typeof item === 'string' && item !== ''
     );
     for (const dir of candidates) {
@@ -156,7 +160,9 @@ function startService(ctx: CordisContext): void {
     }
     const dir = projectDir();
     if (dir === '') {
-        warn('找不到这本书的项目（`平台登记.json` 不在候选目录里），没自动起服务；用 DSH_PLOTFLOW_DIR 指定项目目录');
+        warn(
+            '找不到平台登记件（`平台登记.json`）——先跑 `node scripts/init-project.mts --platform-home`，或用 DSH_PLOTFLOW_DIR 指定登记件所在的目录，没自动起服务'
+        );
         return;
     }
     const platform = platformDir();
@@ -168,7 +174,7 @@ function startService(ctx: CordisContext): void {
     }
     const port = Number(process.env.DSH_PLOTFLOW_PORT || defaultPort);
     const entry = path.join(platform, 'dist', 'server.mjs');
-    const logFile = path.join(dir, 'tmp', '可视化服务.log');
+    const logFile = path.join(platform, 'tmp', '可视化服务.log');
     breadcrumb(platform, `apply 已跑（execPath=${process.execPath}·项目=${dir}·平台=${platform}·端口=${port}）`);
 
     const start = async (why: string): Promise<void> => {

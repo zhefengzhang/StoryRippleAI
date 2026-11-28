@@ -173,6 +173,9 @@
               }
             ]
           },
+          "reviewUpdatedAt": {
+            "type": "string"
+          },
           "entityHash": {
             "type": "string",
             "pattern": "^[0-9a-f]{12}$"
@@ -216,6 +219,7 @@
           "reviewVoidState",
           "ownState",
           "reviewLockedHash",
+          "reviewUpdatedAt",
           "entityHash",
           "beatRev",
           "openNoteCount",

@@ -108,9 +108,6 @@
         "design": {
           "type": "boolean"
         },
-        "review": {
-          "type": "boolean"
-        },
         "note": {
           "type": "boolean"
         },
@@ -124,7 +121,6 @@
       "required": [
         "body",
         "design",
-        "review",
         "note",
         "flow",
         "state"

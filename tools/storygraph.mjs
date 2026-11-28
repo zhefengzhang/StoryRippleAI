@@ -216,7 +216,7 @@ async function main() {
         process.exitCode = 2;
         return;
     }
-    const projectRoot = path.resolve(args.project === '' ? 'D:/Work/Git/小说创作' : args.project);
+    const projectRoot = path.resolve(args.project === '' ? root : args.project);
     const engine = await loadEngine();
     /* 项目根只取登记件与试点那两棵（宿主根上的旧试点数据）；本书的五库已入文在**当前书目录**下，
      * 章件由剧情／正文／伏笔三份真源现拼（内存件·不落盘）：
