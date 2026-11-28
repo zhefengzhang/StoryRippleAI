@@ -362,9 +362,12 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         ai.classList.toggle('st-todo', open > 0);
     }
 
-    /** 书胶囊那一枚：首字方块＋书名＋下拉小角（旧 `paintBookBtn()`·`legacy-2.css:83`）。书目变了只重画这一枚。 */
+    /** 书胶囊那一枚：首字方块＋书名＋下拉小角（旧 `paintBookBtn()`·`legacy-2.css:83`）。书目变了只重画这一枚。
+     *  顺手把浏览器标签那一行也对上当前书：壳页的 `<title>` 写着一本旧书的名字，切了书不改就是「标签说一本、屏上是另一本」。 */
     function renderBook(): void {
-        bookBtn.paint(deps.bookLabel());
+        const title = deps.bookLabel();
+        bookBtn.paint(title);
+        document.title = title === '' ? '小说创作平台' : `小说创作平台 · ${title}`;
     }
 
     function render(): void {
