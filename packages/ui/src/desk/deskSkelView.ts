@@ -53,7 +53,7 @@ export function badgeOf(slice: SkeletonSlice, beatsCount: number): { text: strin
     }
     if (chosen !== null && chosen.id !== '') {
         return slice.designState
-            ? { text: '已选型 · 等按它填拍', cls: 'ok' }
+            ? { text: '已选型 · 等写正文', cls: 'ok' }
             : { text: `已选 ${chosen.id} · 等落账`, cls: 'warn' };
     }
     if (slice.options.length > 0) {

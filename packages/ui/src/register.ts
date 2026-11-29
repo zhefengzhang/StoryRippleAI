@@ -8,7 +8,7 @@
  *  请落候选这类请求走会话请求队列（`common/sessReqQueue.ts`）；建章走章轨的「＋ 新章」直建（`POST /api/chapter`）；
  *  批注屏已上位到顶栏创作组（负责人 2026-11-26：AI 会话窗口只做对话）；会话屏仍待与旧子页面同批收（旧平台收在右侧常驻栏里）。
  *  创作事实里的规则库与标准库两屏摘掉（§5 第 11 条·负责人 2026-11-26 定：整类停用·页面不渲染）。
- *  九步流程窗按负责人 m12450 并进工作台第一面（页签序：创作流程｜骨架｜剧情｜正文）·不再单列一屏。 */
+ *  十一歩流程窗按负责人 m12450 并进工作台第一面（页签序：创作流程｜骨架｜剧情｜正文）·不再单列一屏。 */
 import type { PanelRegistry } from '@ui/common/panelSlot';
 import { hideFromNav, place } from '@ui/common/panelSlot';
 import { createDeskPanel } from '@ui/desk/deskPanel';

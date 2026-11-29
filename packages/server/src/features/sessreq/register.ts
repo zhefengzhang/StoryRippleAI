@@ -120,6 +120,7 @@ function presentOf(facts: SessReqFacts, item: SessReqItem): boolean | null {
     const chapter = chapterOf(item);
     switch (item.kind) {
         case 'design':
+        case 'plotgen':
             return chapter === '' ? null : facts.designs.has(chapter);
         case 'skel':
             return chapter === '' ? null : facts.skeletonWithBeats.has(chapter);

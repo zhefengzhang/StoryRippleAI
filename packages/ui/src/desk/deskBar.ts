@@ -16,7 +16,7 @@ export const faceOrder: readonly DeskFace[] = ['flow', 'skel', 'beat', 'prose'];
 
 const modeWords: Record<DeskFace, string> = { flow: '创作流程', skel: '骨架', beat: '剧情', prose: '正文' };
 const modeTips: Record<DeskFace, string> = {
-    flow: '看这一章的九步流程与没归零的事务（旧平台的「创作流程」窗·已并进工作台）',
+    flow: '看这一章的十一歩流程与没归零的事务（旧平台的「创作流程」窗·已并进工作台）',
     skel: '看这一章的骨架：候选、选型留痕、逐拍设计',
     beat: '按拍审剧情（设计件·梗概·台本）',
     prose: '按段审正文（锚拍·验收·批注）',

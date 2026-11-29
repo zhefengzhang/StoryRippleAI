@@ -53,7 +53,7 @@ export const apiChapterRows = [
         slices: ['chapters', 'chapterstatus'],
         handler: 'packages/server/src/features/chapter/register.ts',
         usecase: 'createChapter',
-        note: '建章＝按常见新章流程落章级六件（流程件从通用流程模板件种·`可视化/流程模板.json`）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
+        note: '建章＝按常见新章流程落章级五件（剧情件不种·第⑪步生成；流程件从通用流程模板件种·`templates/流程模板.json`）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
     },
     {
         key: 'GET /api/check',
@@ -208,7 +208,7 @@ export const apiChapterRows = [
         slices: ['flow'],
         handler: 'packages/server/src/features/flow/register.ts',
         usecase: 'flowSlice',
-        note: '九步流程切片＝流程件投影（每行事务带实体指纹 `h`·计数在此算一次）',
+        note: '十一歩流程切片＝流程件投影（每行事务带实体指纹 `h`·计数在此算一次）',
     },
     {
         key: 'POST /api/flowstep',
@@ -292,7 +292,7 @@ export const apiChapterRows = [
         slices: ['notes', 'prose', 'beats', 'check'],
         handler: 'packages/server/src/features/notes/register.ts',
         usecase: 'createNote',
-        note: '新建批注只由负责人在页面上做（旧基线 `/api/notes` 同口径·id＝本章最大值＋1·段类落点要能在正文件里指到）',
+        note: '新建批注只由负责人在页面上做（旧基线 `/api/notes` 同口径·id＝本章最大值＋1·段类落点要能在正文件里指到·骨架候选级带 `optionId`）',
     },
     {
         key: 'POST /api/note/delete',

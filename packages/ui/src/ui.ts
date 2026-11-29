@@ -111,19 +111,19 @@ function currentRow(): ChapterStatusRow | null {
     return statusRows.find((row) => row.chapter === rememberedChapter) ?? null;
 }
 
-/** 状态词照旧 `00-core.js:140` 的判序：设计态优先→入档→已写→未落笔。 */
+/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→设计态（旧流程遗留章）→未落笔；旧「设计态优先」判序作废。 */
 function stageWord(row: ChapterStatusRow | null): string {
     if (row === null) {
         return '未落笔';
-    }
-    if (row.files.design) {
-        return '设计态';
     }
     if (row.archived > 0) {
         return '入档';
     }
     if (row.paras > 0) {
         return '已写';
+    }
+    if (row.files.design) {
+        return '设计态';
     }
     return '未落笔';
 }
@@ -467,7 +467,7 @@ async function boot(): Promise<void> {
     const switched = urlParam('sw');
     if (switched !== '') notify(`已切到「${switched}」`, 'info');
     const newTitle = urlParam('nb');
-    if (newTitle !== '') notify(`已建《${newTitle}》·自带第1章（九步流程与事务按当前书最近一份流程件种下）`, 'info');
+    if (newTitle !== '') notify(`已建《${newTitle}》·自带第1章（十一歩流程与事务按通用流程模板件种下）`, 'info');
     // 顶栏高写回 `--topbar-h`：右侧抽屉从顶栏下面起（不压在顶栏上·顶栏换行也跟着重量）
     watchTopBarHeight();
     // 右侧常驻 AI 栏（旧 `railHtml()`＋`paintRail()`·类名照旧）：直接长在页面结构里的 `#airail` 上。

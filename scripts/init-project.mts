@@ -53,7 +53,7 @@ const dataFileRows: readonly DataFileRow[] = [
         owner: '剧情总监',
         writeApi: 'POST /api/design/beat',
         // 页面只改字面字段（标题／梗概／张力／在场）与台词原句（另一条＝POST /api/design/dialogue）；加拍／删拍／删句归剧情总监
-        note: '负责人在剧情面详情抽屉里改字面与台词（只页面同源·锁＝整拍指纹 409）；结构改动（加拍／删拍／删台词句）不在页面上做',
+        note: '负责人在剧情面详情抽屉里改字面与台词（只页面同源·锁＝整拍指纹 409）；结构改动（加拍／删拍／删台词句）不在页面上做；剧情件不种·十一歩第⑪步入档后反推生成',
     },
     {
         kind: 'body',
@@ -71,7 +71,7 @@ const dataFileRows: readonly DataFileRow[] = [
         file: '{chapter}流程.json',
         carrier: 'json',
         role: '真源',
-        owner: '负责人（页面九步）',
+        owner: '负责人（页面十一歩）',
         writeApi: 'POST /api/flowstep',
     },
     {
@@ -153,7 +153,7 @@ function flagValue(name: string): string | null {
 
 /** 建初始工程时要落的空模板件（只补缺的）：不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
  *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`／`factDocSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
- *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章六件）：
+ *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章五件）：
  *  这里落的是**项目根**那一份（没有书时章件就在项目根的 `章节创作/` 下·单书期口径）。
  *  偏好与伏笔那两份的形状脚本侧只能照契约拄（解析不了 `@runtime` 别名）；资产模板那一份不拄：
  *  `assetTemplate` 由 `loadContracts()` 从契约那张真源表现取（`factTemplateDoc()`）·与建书那条链同一份。 */
@@ -256,7 +256,7 @@ function renderProjectFile(rootAbs: string, homeMode: boolean): string {
         books: [],
         // 平台自己的账（事件留痕／会话分区／会话请求／备份）都落在登记件住处的 `tmp/` 下（不进版本库）。
         events: homeMode ? `${home}/tmp/事件` : '可视化/事件',
-        // 建书／新章的九步与落档八件事模板：当前书没有流程件时退到这一份（件不在盘上＝只摆九步）。
+        // 建书／新章的十一歩与落档八件事模板：当前书没有流程件时退到这一份（件不在盘上＝只摆十一歩）。
         // 平台仓那一份指向仓内版本化的 `templates/流程模板.json`（流程真源跟着平台仓走·不埋在创作目录里）。
         flowTemplate: homeMode ? `${home}/templates/流程模板.json` : '可视化/流程模板.json',
         backup: homeMode ? `${home}/tmp/备份` : 'tmp/备份',

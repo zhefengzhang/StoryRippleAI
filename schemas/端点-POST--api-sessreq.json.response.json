@@ -27,7 +27,8 @@
               "asset",
               "skel",
               "choice",
-              "design"
+              "design",
+              "plotgen"
             ]
           },
           "name": {

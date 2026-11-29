@@ -42,7 +42,7 @@ export function register(router: Router, ctx: ServerContext): void {
     router.post('POST /api/chapter', (body) => createChapter(ctx, body));
 }
 
-/** 建一章：按常见新章流程把六件落进当前书目录（章名自动排下一个号·不默认造序章）。
+/** 建一章：按常见新章流程把五件落进当前书目录（剧情件不种·第⑪步生成；章名自动排下一个号·不默认造序章）。
  *  已有同名件不动（重入安全）·写回留痕·发事件让章轨与章况重取（页面据此切到新章）。 */
 export async function createChapter(ctx: ServerContext, body: Record<string, unknown>): Promise<ChapterCreateResult> {
     const parsed = chapterCreateRequestSchema.safeParse(body);
@@ -89,7 +89,7 @@ export async function createChapter(ctx: ServerContext, body: Record<string, unk
         await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
     }
-    ctx.logger.info('已建章（章级六件已种）', { chapter: plan.chapter, seeded: seeded.length });
+    ctx.logger.info('已建章（章级五件已种）', { chapter: plan.chapter, seeded: seeded.length });
     void ctx.journal.append({
         at: new Date().toISOString(),
         route: 'POST /api/chapter',

@@ -58,7 +58,7 @@ export class JsonDataStore {
 
     private readonly _logger: Logger;
 
-    /** 常驻的解析缓存：条数与字节双限（章件一份最多几百 KB·全书六件不会全常驻）。 */
+    /** 常驻的解析缓存：条数与字节双限（章件一份最多几百 KB·全书章件不会全常驻）。 */
     private readonly _cache: BoundedLru<ParsedEntry>;
 
     public constructor(handle: ProjectHandle, logger: Logger = createLogger('data')) {

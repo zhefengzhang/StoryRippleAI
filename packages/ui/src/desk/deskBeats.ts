@@ -161,16 +161,16 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
     return cards === '' ? `${beatFaceGuideHtml(args)}${addRow}` : `${cards}${addRow}`;
 }
 
-/** 旧 `beatFaceGuide()`：没拍时不把骨架内容摆在剧情面，只递一句「先去骨架」。 */
+/** 没拍时的引导（负责人 2026-12 十一歩口径：剧情件不再前置排拍·第⑪步由已入档正文反推生成）。 */
 function beatFaceGuideHtml(args: BeatFaceArgs): string {
     if (!args.designState) {
         return (
-            '<div class="dempty dguide"><b>这一章还没有拍。</b><span>拍是剧情的最小单位——先排拍，再落正文。</span>' +
-            '<button class="act pri" data-newbeat="1" type="button">排第一张拍</button></div>'
+            '<div class="dempty dguide"><b>这一章还没有剧情件。</b><span>十一歩流程里，剧情在第⑪步由已入档正文反推生成——先把世界观、骨架、正文三关走完。</span>' +
+            '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
         );
     }
     return (
-        '<div class="dempty dguide"><b>当前剧情还未生成。</b><span>这一章的拍还没落进设计件——先到骨架面比候选、定一份骨架，再回来按它填拍。</span>' +
+        '<div class="dempty dguide"><b>当前剧情还未生成。</b><span>这一章的拍还没落进剧情件——第⑪步入档后按正文反推逐拍；正文前的事先到骨架面比候选、定一份骨架。</span>' +
         '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
     );
 }

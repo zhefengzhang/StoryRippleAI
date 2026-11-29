@@ -1,6 +1,6 @@
 /** 台面「创作流程」面＝旧平台「创作流程」那一窗并进工作台第四面（负责人 m12450 定：并入工作台·页签序
  *  「创作流程｜骨架｜剧情｜正文」）。DOM 照旧 `tools/web/40-flow-notes.js drawFlow()`／`flowTaskRow()`。
- *  口径：九步一次全摆（旧版没有步切换·`.flowcols` 里九个 `.fcol`·每列 `h4` 带 `em` 事务数）；
+ *  口径：十一歩一次全摆（旧版没有步切换·`.flowcols` 里每步一个 `.fcol`·每列 `h4` 带 `em` 事务数）；
  *        事务行＝`.trow[data-tid]` > `.tk`(标题＋`em` 证据原样·不折 JSON) ＋ `button.stbtn.<状态>`；
  *        底部 `.keys`＝落档八件事／断点令牌／按状态分的欠账（旧 `:10` 与 `:17`）＋「当前第 N 步」
  *        （旧屏头那两枚胶囊的读数·并进工作台后屏头只剩选章条，读数移到这一行·不丢信息）；
@@ -37,7 +37,7 @@ function nextState(current: FlowState): FlowState {
 }
 
 function circ(index: number): string {
-    return '①②③④⑤⑥⑦⑧⑨'[index - 1] ?? String(index);
+    return '①②③④⑤⑥⑦⑧⑨⑩⑪'[index - 1] ?? String(index);
 }
 
 /** 就地改证据：写回走同一条 `POST /api/flowstep`（状态原样带过去·只换 evidence·清空＝去掉这一条的证据）。 */
@@ -105,7 +105,7 @@ function flowTaskRow(
     return row;
 }
 
-/** 九列一次摆完（旧 `drawFlow()` 的 `.flowcols`）。 */
+/** 流程列一次摆完（旧 `drawFlow()` 的 `.flowcols`·十一歩＝十一列）。 */
 function renderFlowCols(
     host: HTMLElement,
     slice: FlowSlice,
@@ -292,7 +292,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 const why =
                     loadedChapter === want && lastError !== ''
                         ? `流程件读不到：${lastError}`
-                        : `取「${want}」的流程件中…（九步与事务都在流程件里·现读）`;
+                        : `取「${want}」的流程件中…（十一歩与事务都在流程件里·现读）`;
                 host.append(
                     failure.node,
                     el('div', `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`, why)

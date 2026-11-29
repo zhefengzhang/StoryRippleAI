@@ -1,4 +1,4 @@
-/** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。建书那一笔：首章六件＋本书世界观落进书目录，
+/** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。建书那一笔：首章五件＋本书世界观落进书目录，
  *  再带一份书级记忆锚点（`AGENTS.md`·模板归平台仓），创作模式与对标书籍随书目那一行走（每本书一份）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
  *  建书还带一份书级自述件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台按书目 `cur` 只读那一份认身份·登记这类平台管理不进书目录）。
@@ -6,7 +6,7 @@
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
  *        首章五件按旧基线排版落盘（`indent: 1`＋末尾换行·`renderJson(value, style)`；旧基线只种四件·新平台多种一份流程件·
- *        九步与事务从当前书最近一份流程件拿·当前书没有就退到 `平台登记.json` 的 `flowTemplate` 模板件）；书目段住在登记件里（旧 `书目.json` 并入·2026-11-28）·写登记前先备份；
+ *        十一歩与事务从当前书最近一份流程件拿·当前书没有就退到 `平台登记.json` 的 `flowTemplate` 模板件）；书目段住在登记件里（旧 `书目.json` 并入·2026-11-28）·写登记前先备份；
  *        每本章数扫盘现算（`bookRows`·不落第二份计数）。 */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -28,7 +28,7 @@ import { archiveBookDir } from '@server/features/book/bookDelete';
 import { copyBenchmarksIntoBook } from '@server/features/book/benchmarkCopy';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
 import { readRegistrySection, writeRegistrySection } from '@server/features/book/registryFile';
-import { writeBookAgentsMd } from '@server/features/book/agentsTemplate';
+import { writeBookAgentsMd, writeBookDocs, writeBookSkills } from '@server/features/book/agentsTemplate';
 import {
     ensureAssetScaffold,
     ensureBookPrefsTemplate,
@@ -243,7 +243,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         const taken =
             existsSync(chapterDirAbs) &&
             statSync(chapterDirAbs).isDirectory() &&
-            readdirSync(chapterDirAbs).some((name) => name.endsWith('剧情.json'));
+            readdirSync(chapterDirAbs).some((name) => name.endsWith('骨架.json'));
         if (taken) {
             throw new ClientRequestError(409, `这个目录里已经有一本书的章件了（${plan.dir}）——换一个空的父目录`);
         }
@@ -272,6 +272,10 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
               };
     // 书级记忆锚点（AGENTS.md）：模板在平台仓里（`features/book/agentsTemplate.ts`）·每本书根目录落一份。
     await writeBookAgentsMd(ctx, plan.dir, request.title.trim());
+    // 技能模板注入（负责人 2026-12 定）：`templates/skills/` 是平台仓真源·建书时复制进 `<书目录>/.agents/skills/`·已有不覆盖。
+    await writeBookSkills(ctx, plan.dir);
+    // 书侧文档模板（创作产物契约／故事图谱使用方法）：同样从平台仓 `templates/` 注入·只补缺（负责人 2026-12 定）。
+    await writeBookDocs(ctx, plan.dir);
     // 书级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
     await ensureBookPrefsTemplate(ctx, plan.dir);
     await ensureAssetScaffold(ctx, plan.dir);

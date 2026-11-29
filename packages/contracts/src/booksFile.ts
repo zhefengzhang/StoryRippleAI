@@ -139,7 +139,7 @@ export const bookWriteResultSchema = z.object({
 export type BookWriteResult = z.infer<typeof bookWriteResultSchema>;
 
 /** 建一章（页面点「＋ 新章」直接走常见新章流程·负责人 2026-11-26 定：不再走会话请求队列）：
- *  章名自动排下一个号（从盘上的 `第N章` 数·不默认造序章）·落盘与建书首章同一把尺（六件）。
+ *  章名自动排下一个号（从盘上的 `第N章` 数·不默认造序章）·落盘与建书首章同一把尺（五件）。
  *  判 1：带 `rev`／`force`——这一笔的锁＝书目登记的现值指纹（防两次点击之间换了当前书·章落到另一本去）；
  *  页面不传（空串）＝不校这一道，撞名由端口按盘上现名数号拦住。 */
 export const chapterCreateRequestSchema = z.object({

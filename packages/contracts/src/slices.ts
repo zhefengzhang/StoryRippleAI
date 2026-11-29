@@ -60,7 +60,7 @@ export function isDataFileKind(raw: unknown): raw is DataFileKind {
 
 /** 改这个数据件该刷哪些切片：服务端 publish 与页面 store 读同一份（§九「路径→切片映射只有一份」）。
  *  写成穷举 Record——新增一种数据件不写映射就编译不过，不会静默漏刷。
- *  `chapterstatus`（章表读数＝逐章六件的投影·顶栏角标与章轨都读它）跟着它那六个源走：
+ *  `chapterstatus`（章表读数＝逐章章件的投影·顶栏角标与章轨都读它）跟着它那六个源走：
  *  不登记就是「写回生效但页面不刷」（负责人报的那条：删了批注、顶栏角标的待处理数不动）。
  *  验收判定现在落在 `design`／`body` 两件里，所刷的切片就跟着那两件的行走（`beats`／`prose`／`check`）。 */
 const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {

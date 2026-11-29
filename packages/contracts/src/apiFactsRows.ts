@@ -46,7 +46,7 @@ export const apiFactsRows = [
         slices: ['assets', 'library', 'foreshadow'],
         handler: 'packages/server/src/features/library/register.ts',
         usecase: 'fileOpDelete',
-        note: '条目删除＝归档到备份目录下的 删除/（原件不销毁·可撤销）·统一管道：登记里的数据件都走这一条（md／json 载体一视同仁）·只开可重生资源（资产卡与建书／建章自动种的章级六件与批注件）·偏好档与世界观这类唯一的真源不给删·已入文区照删（不做入文不删的守卫）·引用未闭合拦住·落写回留痕',
+        note: '条目删除＝归档到备份目录下的 删除/（原件不销毁·可撤销）·统一管道：登记里的数据件都走这一条（md／json 载体一视同仁）·只开可重生资源（资产卡与建书／建章自动种的章级五件与批注件）·偏好档与世界观这类唯一的真源不给删·已入文区照删（不做入文不删的守卫）·引用未闭合拦住·落写回留痕',
     },
     {
         key: 'POST /api/prefs',

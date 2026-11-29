@@ -1,12 +1,12 @@
-/** 建书落的书级记忆锚点（`AGENTS.md`）＝创作平台内部维护的模板（负责人 2026-11-25 定：模板归平台仓管，不进数据仓；
- *  改模板＝改代码，之后建的每本书自动带上新版）。
- *  使用时机：`features/book/register.ts` 的 `writeBook` 落完种子件后调 `writeBookAgentsMd`，
- *        把模板复制成 `<书目录>/AGENTS.md`（书目录里已有就不覆盖·只补缺）。
- *  口径：`{书名}` 占位换成这本书的书名；正文以负责人 2026-11-25 的瘦身版为底，§1 按新口径更新
- *        （世界观＝书目录下的 `世界观.json`、伏笔账＝逐章 JSON、补书目／流程模板件／资产库三行）。
- *  限制：写法走 `atomicWriteLf`＋markdown 原文（不是 `renderJson`——那是 JSON 的尺）；
- *        这一件不进 `planBookCreate` 的 seeds（那族只落 JSON·且那件已近行数软上限）。 */
-import { existsSync, mkdirSync } from 'node:fs';
+/** 建书注入的书侧模板（负责人 2026-12 定：模板真源都在平台仓 `templates/` 下、版本化维护）：
+ *  - `templates/AGENTS.md` → `<书目录>/AGENTS.md`（`{书名}` 占位换真书名）；
+ *  - `templates/创作产物契约.md`／`templates/故事图谱使用方法.md` → 原样落 `<书目录>/`（字段契约与图谱用法·建书注入）；
+ *  - `templates/skills/<技能>/SKILL.md` → `<书目录>/.agents/skills/<技能>/SKILL.md`（技能模板）。
+ *  使用时机：`features/book/register.ts` 的 `writeBook` 落完种子件后依次调 `writeBookAgentsMd`、`writeBookSkills`、`writeBookDocs`。
+ *  口径：三份都**只补缺不覆盖**（旧书自己改过的那份是创作侧的资产·建书不动）。
+ *  限制：写法走 `atomicWriteLf`＋原文（不是 `renderJson`——那是 JSON 的尺）；这些件不进 `planBookCreate` 的 seeds
+ *        （那族只落 JSON·且那件已近行数软上限）；模板文件不在位＝显性记一行日志再跳（不静默·§11.5）。 */
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { atomicWriteLf } from '@runtime';
 import type { ServerContext } from '@server/context';
@@ -14,98 +14,30 @@ import type { ServerContext } from '@server/context';
 /** 模板里的书名占位（建书时换成真书名）。 */
 const titleToken = '{书名}';
 
-/** 模板正文（一份·平台内维护）。 */
-const agentsTemplate = `# AGENTS.md · {书名}AI记忆锚点
+/** 平台仓内的模板名（相对登记里 `flowTemplate` 那一行所在的目录）与书侧落点名。
+ *  口径（§8.5：路径从登记来·不写死）：模板根＝登记里流程模板件的目录（现部署＝平台仓 `templates/`·
+ *  `--project` 指到别的根也照同一份模板注入）。 */
+const agentsTemplateName = 'AGENTS.md';
+const docTemplateNames = ['创作产物契约.md', '故事图谱使用方法.md'] as const;
+const skillsTemplateName = 'skills';
+const skillsIntoBookRel = '.agents/skills';
 
-> 用途：AI每次新会话启动时先读本文件。
+/** 模板根（登记里 `flowTemplate` 的目录·绝对）。 */
+function templatesRootOf(ctx: ServerContext): string {
+    return path.dirname(ctx.handle.absOf(ctx.handle.file.flowTemplate));
+}
 
----
-## 本书定位
-
-> 一切写作决策的前提。**读者为设定而来**——落笔前确认本场景承载的类型卖点与设定层表现要求。
-
-- **题材与体量**：待定
-- **章节终稿篇幅（仅终审阶段执行）**：每章下限 待定 字（不设上限）。篇幅由内容饱满与逻辑合理决定·写完即收笔。
-- **交付门槛**：整章的审查与验收归负责人判通过才算通过，AI 代理不审查、不评分。
-- **核心创作理念**：待定
-- **题材类型**：待定。
-
----
-
-## §0.1 协同边界
-
-- **设计归属**：剧情方向、逐章脉络、骨架候选、剧情所需元素、台本与台词、章内逐拍规格归剧情总监设计；写作任务指令与写作会话由负责人本人发起。负责人只做三件事：判方向与骨架的接受与选型（每章一次）、给关键信息的偏好选择、审查与验收。剧情总监在这一处把会改变"这个世界怎么运转"的新机制与设定口径一并提出，问完就不再逐条打断设计；元素与台本不逐条请判。落笔与改稿仍归作家会话。
-- **剧情总监侧的先做后报授权**：剧情方向、逐章脉络、骨架与章内逐拍设计、复刻单元的角色与器物换壳、新机制与设定口径的落库、账面断链的填平——剧情总监先按自己对对标原著的理解设计并落档，再在交付报告里一次呈明，不等逐处核对与确认；负责人保留验收与推翻权。
-- **会话的「非改不可即改」授权**：凡判定为不改就会造成事实性断裂的硬伤，直接改掉，再在交付报告里呈明，不先停下来问。判据：不改会不会产生一个事实错误——会＝即改；只是强弱、厚薄、口味、场面大小＝不即改（在先做后报的清单里呈明、由负责人判）。本条管已立事实之间的冲突，不新造设定口径。
-- **不擅自修改 skill**
-
-判据（交付前逐条自问，答不上来即未完成）：
-
-| 判据 | 不合格的形态 |
-|:--|:--|
-| 这一章值得读者花钱吗| 说不出哪里值得 |
-| 是在创作还是在填字 | 把剧情件梗概复述成机器报文 |
-| 有没有逻辑或账目漏洞？读者会读完还是跳过 | 靠战术思维写，写不出读者停留 |
-| P2 精雕（不是可选项）：改它能不能让文章更好 | 说不出为什么更好即白做 |
-
----
-
-## §0.2 结果呈现约定
-
-- **只报结果与异常**（强制）：给负责人的汇报只写三样——① **结果**（做了什么／交付物是什么）② **异常**（发现的问题·冲突·与预期不符·查出的风险）③ **需要他决策的问题**。不报写作依据、不报"逐项均无异常"的检查报告、不复述规范与流程；检查报告只在**查出异常时**呈现（异常＋位置＋建议）。
-- 不擅自 commit 改动
-
-## §1 项目文件地图
-
-> 路径分两处：不带说明的都在**这本书的目录**里；标了「项目根」的在全书共用的项目根里（本库＝项目根·书目录可在本库之外）。
-
-| 简称 | 实体 |
-|:--|:--|
-| 偏好档 | \`章节创作偏好.json\`（本书目录根·每本书一份·归书籍项目侧：平台的偏好屏只渲染与按块写回这一份·不在数据件登记里。件形＝sections: [{title: 节名, blocks: [块]}]，一块一条口味：{t: 'text', text: 正文}／{t: 'list', items: [条目…]}／{t: 'table', head: [表头], rows: [[行]]}；写成 {topic: 节名, preference: 一句话} 这一形平台也认（读侧折成规范形·第一次写回升级成件形），但照上面的件形落最稳） |
-| 世界观 | \`世界观.json\`世界观设定|
-| 伏笔账 | \`章节创作/第N章伏笔.json\`一章一份·建书与建章时种； |
-| 书目（多书） | 住在宿主根 \`平台登记.json\` 的书目段里（旧 \`可视化/数据/书目.json\` 已并入退役·2026-11-28）：有哪些书、各在哪、在写哪一本——平台侧的账，创作侧不用碰 |
-| 本书自述 | \`项目.json\`（本书目录根＝这一本书对创作侧的自述：书名／笔名／简介／频道／分类／标签／创作模式／对标书＋建书时刻；平台按书目里「在写」那一本只读它的这一份认身份。数据件怎么登记、页面走哪个写回口都是平台侧的事（在宿主根的 \`平台登记.json\` 里），不在这一份里） |
-| 对标书 | \`对标书/<文件>\`（本书目录内·建书时选来的随书参考书都拷在这里：二创的对标原著一本＋写作辅助材料可多本；本书自述与书目那一行里按 \`对标\`／\`辅助\` 角色记的就是这些相对路径·要查原文或参考书就近读这一份） |
-| 流程模板件 | \`可视化/流程模板.json\`（项目根·建书与建章的九步与落档八件事的来源） |
-| 资产库 | \`资产库/<库>/<区>/<实体本名>.json\`（每本书一份·五库三区·一物一档 v2 事实档形状·只有 \`已入文/\` 进故事图谱）**怎么写这一档：看这本书的「创作产物契约.md」第九节**——路径与三轴·三区准入·每一类的节清单（带必填）与要填的格与关系受词·\`appears\`／\`acts\`／\`cites\` 条目形状与对账纪律·没给的不许编·改一条走卡面按条改·删一张走 🗑（归档可撤销）·落完自查两条（\`audit:data\` 不符 0＋资产屏点开看渲染）；件里不再自背指引（\`_guide\` 已废止）·改词条只改平台那张真源表·不要在盘上改这一份模板 |
-| 章节相关文件 | \`章节创作/第N章{骨架|剧情|正文|流程|状态|伏笔|批注}.json\` |
-| 剧情件 | \`章节创作/第N章剧情.json\`（逐拍规格·台本·本章要点 \`brief\`） |
-| 正文件 | \`章节创作/第N章正文.json\`（正文文字本体·段落 \`pid\`） |
-| 状态件 | \`章节创作/第N章状态.json\`（断点令牌 \`·未闭合·审查与验收·告警） |
-| 创作产物契约 | \`创作产物契约.md\`（本书目录根＝全书创作交付物的字段契约：骨架件／剧情件／伏笔件／状态件四件、资产档、世界观件；字段名、类型、必填与交叉引用）。**写这六类件之前先看它**——章级四件在第一至七节、资产档与世界观在第八至九节；方法技能只答“怎么写好看”，字段口径只答“写成什么样”，两边不互相复写 |
-
-## §2 能力层
-
-### 创作流程 skill
-
-| 别名 | skill |
-|:--|:--|
-| 小说创作流程 | \`.agents/skills/novel-writing/SKILL.md\`（项目根） |
-
-#### 剧情设计 skill
-
-| 别名 | skill |
-|:--|:--|
-| 剧情设计方法 | \`.agents/skills/plot-design-method/SKILL.md\`（项目根） |
-
-#### 章节写作 skill
-
-| 别名 | skill |
-| 小说创作与全链路审计（执笔） | \`.agents/skills/novel-writing-techniques/SKILL.md\`（项目根） |
-| 去AI痕迹与原生文风对齐（执笔） | \`.agents/skills/novel-natural-prose-polish/SKILL.md\`（项目根） |
-
-### 工具层
-| 工具 | 说明 |
-|:---|:---|
-| exa 语义检索 | 找原文片段与写法的首选引擎（\`advanced_search engine=exa\`） |
-| web_search | 内置引擎入口：确认有没有／是什么、找书名与站点、按时间窗检索（\`advanced_search\` 带 \`timeRange\`） |
----
-`;
-
-/** 按书名取这一本的锚点正文（占位换名）。 */
-export function agentsTemplateOf(title: string): string {
-    return agentsTemplate.split(titleToken).join(title);
+/** 读平台仓里的模板原文（不在位或读不出＝回 null 并留日志·由调用侧决定跳过）。 */
+function readTemplate(ctx: ServerContext, rel: string): string | null {
+    try {
+        return readFileSync(path.join(templatesRootOf(ctx), rel), 'utf8');
+    } catch (error) {
+        ctx.logger.warn('书侧模板文件读不出·这一份不注入', {
+            path: rel,
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return null;
+    }
 }
 
 /** 落 `<书目录>/AGENTS.md`：建书那一笔在种子件之后调；已有就不覆盖（旧书的锚点是 AI 写过的）。 */
@@ -115,6 +47,68 @@ export async function writeBookAgentsMd(ctx: ServerContext, bookDir: string, tit
         ctx.logger.info('这本书已有 AGENTS.md，建书不覆盖', { path: ctx.handle.relOf(targetAbs) });
         return;
     }
+    const template = readTemplate(ctx, agentsTemplateName);
+    if (template === null) {
+        return;
+    }
     mkdirSync(path.dirname(targetAbs), { recursive: true });
-    await atomicWriteLf(targetAbs, agentsTemplateOf(title));
+    await atomicWriteLf(targetAbs, template.split(titleToken).join(title));
+}
+
+/** 落书侧文档模板（创作产物契约／故事图谱使用方法）：原样复制·已有不覆盖·只补缺。 */
+export async function writeBookDocs(ctx: ServerContext, bookDir: string): Promise<void> {
+    for (const name of docTemplateNames) {
+        const targetAbs = ctx.handle.absOfBook(`${bookDir}/${name}`);
+        if (existsSync(targetAbs)) {
+            continue;
+        }
+        const text = readTemplate(ctx, name);
+        if (text === null) {
+            continue;
+        }
+        mkdirSync(path.dirname(targetAbs), { recursive: true });
+        await atomicWriteLf(targetAbs, text);
+    }
+    ctx.logger.info('建书注入书侧文档模板（只补缺）', { dir: bookDir, total: docTemplateNames.length });
+}
+
+/** 注入技能模板（负责人 2026-12 定：`templates/skills/` 是平台仓真源·建书时把每一本技能
+ *  复制成 `<书目录>/.agents/skills/<技能>/SKILL.md`·已有不覆盖·只补缺）。
+ *  模板目录不在位＝不注入并显性记一行（不静默·§11.5）。 */
+export async function writeBookSkills(ctx: ServerContext, bookDir: string): Promise<void> {
+    const srcRoot = path.join(templatesRootOf(ctx), skillsTemplateName);
+    const dstRoot = ctx.handle.absOfBook(`${bookDir}/${skillsIntoBookRel}`);
+    let names: string[];
+    try {
+        names = readdirSync(srcRoot, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => entry.name)
+            .sort();
+    } catch (error) {
+        ctx.logger.warn('技能模板目录不在位·建书不注入技能', {
+            dir: path.join(templatesRootOf(ctx), skillsTemplateName),
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return;
+    }
+    let injected = 0;
+    for (const name of names) {
+        const src = path.join(srcRoot, name, 'SKILL.md');
+        const dst = path.join(dstRoot, name, 'SKILL.md');
+        if (existsSync(dst)) {
+            continue;
+        }
+        try {
+            const text = readFileSync(src, 'utf8');
+            mkdirSync(path.dirname(dst), { recursive: true });
+            await atomicWriteLf(dst, text);
+            injected += 1;
+        } catch (error) {
+            ctx.logger.warn('这一本技能模板读不出·跳过', {
+                path: `${skillsTemplateName}/${name}/SKILL.md`,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+    ctx.logger.info('建书注入技能模板', { dir: `${bookDir}/${skillsIntoBookRel}`, injected, total: names.length });
 }

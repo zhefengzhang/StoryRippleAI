@@ -104,7 +104,7 @@ export const apiSystemRows = [
         slices: ['chapterstatus'],
         handler: 'packages/server/src/features/overview/register.ts',
         usecase: 'chapterStatusSlice',
-        note: '章况总览＝每章段数／字数／拍数／判定分布／未收口批注／九步欠账（全部现算·不存第二份）',
+        note: '章况总览＝每章段数／字数／拍数／判定分布／未收口批注／十一歩欠账（全部现算·不存第二份）',
     },
     {
         key: 'GET /api/chapters',

@@ -20,16 +20,17 @@ function shortName(chapter: string): string {
     return chapter.replace(/第|章/g, '');
 }
 
-/** 状态词照旧 `00-core.js:140` 的**判序**：设计态优先→入档→已写→未落笔（先判归档会把已立设计的章写成「入档」）。 */
+/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→设计态（旧流程遗留章）→未落笔。
+ *  旧判序「设计态优先」作废：新流程里剧情件是第⑪步入档后才生成的记录，先判设计会把已入档的章标回设计态。 */
 function stageOf(row: ChapterStatusRow): string {
-    if (row.files.design) {
-        return '设计态';
-    }
     if (row.archived > 0) {
         return '入档';
     }
     if (row.paras > 0) {
         return '已写';
+    }
+    if (row.files.design) {
+        return '设计态';
     }
     return '未落笔';
 }
@@ -85,13 +86,14 @@ export function createChapNav(ctx: UiContext, onJumpNext?: () => void): ChapNav 
         const grp = document.createElement('div');
         grp.className = 'grp';
         const legend = document.createElement('h4');
-        legend.textContent = '创作流程九步';
+        legend.textContent = '创作流程十一歩';
         const box = document.createElement('div');
         box.className = 'legend';
         for (const line of [
-            '① 剧情设计 → ② 剧情审查 → ③ 剧情验收',
-            '④ 设计复盘 → ⑤ 规则预匹配 → ⑥ 章节写作',
-            '⑦ 章节审查 → ⑧ 章节验收 → ⑨ 产物入档',
+            '① 创作世界观 → ② 验收世界观 → ③ 偏好迭代',
+            '④ 创作骨架 → ⑤ 选型验收骨架 → ⑥ 偏好迭代',
+            '⑦ 创作正文 → ⑧ 验收正文 → ⑨ 偏好迭代',
+            '⑩ 入档回改设计件 → ⑪ 生成章节剧情',
         ]) {
             const row = document.createElement('div');
             row.textContent = line;

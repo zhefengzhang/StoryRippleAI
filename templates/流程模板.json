@@ -1,297 +1,238 @@
 {
-  "schemaVersion": 2,
-  "chapter": "18",
-  "chapterStem": "第18章",
-  "designState": true,
+  "schemaVersion": 3,
+  "chapter": "模板",
+  "chapterStem": "流程模板",
+  "designState": false,
   "archived": false,
-  "archiveEvidence": "无正文",
-  "tokenCheck": {
-    "declared": {},
-    "disk": {
-      "beats": 19,
-      "paras": 0,
-      "chars": 0
-    },
-    "mismatch": []
-  },
-  "currentStep": 2,
+  "archiveEvidence": "",
+  "currentStep": 0,
   "steps": [
     {
       "id": 1,
-      "name": "剧情设计",
-      "state": "done",
+      "name": "创作世界观",
+      "state": "todo",
       "tasks": [
         {
           "tid": "1-1",
-          "title": "设计件逐拍",
-          "state": "done",
+          "title": "本章世界观口径设计（工作稿＋回写 世界观.json）",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "章节创作/第18章剧情.json·19 拍",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         },
         {
           "tid": "1-2",
-          "title": "六行字段（syn·action·intent·location·focus·dialogue）",
-          "state": "done",
+          "title": "新机制与设定口径登记（facts 节·openQuestions）",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "装到：syn、action、intent、location、focus、dialogue",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "1-3",
-          "title": "空间段键 seg",
-          "state": "done",
-          "owner": "剧情总监",
-          "evidence": "beats[].seg 有",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "1-4",
-          "title": "章级四块（spine·clock·space·ledger）",
-          "state": "done",
-          "owner": "剧情总监",
-          "evidence": "装到：spine、clock、space、ledger",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "1-5",
-          "title": "梗概字段（synopsis）",
-          "state": "done",
-          "owner": "剧情总监",
-          "evidence": "synopsis.short 99 字／full 400 字",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 2,
-      "name": "剧情审查与修缮",
-      "state": "partial",
+      "name": "负责人验收世界观",
+      "state": "todo",
       "tasks": [
         {
           "tid": "2-1",
-          "title": "逐拍批注",
-          "state": "done",
+          "title": "口径验收通过（翻这条＝验收·逐条确认可在世界观屏用批注）",
+          "state": "todo",
           "owner": "负责人",
-          "evidence": "批注计数 {\"☑ 验收\": 28, \"☐ 待处理\": 1}·未结 1",
-          "updatedAt": "2026-11-16 21:13"
-        },
-        {
-          "tid": "2-2",
-          "title": "下一处未结",
-          "state": "done",
-          "owner": "平台",
-          "evidence": "按拍序找未结·计数从批注档现取",
-          "updatedAt": "2026-11-16 21:13"
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 3,
-      "name": "剧情验收",
-      "state": "unknown",
+      "name": "修缮迭代章节创作偏好（世界观轮）",
+      "state": "todo",
       "tasks": [
         {
           "tid": "3-1",
-          "title": "逐拍验收",
-          "state": "done",
+          "title": "本轮口径偏好落 章节创作偏好.json",
+          "state": "todo",
           "owner": "负责人",
-          "evidence": "19 拍·验收判定只在页面上翻（插件与 AI 不改状态）",
-          "updatedAt": "2026-11-16 21:13"
-        },
-        {
-          "tid": "3-2",
-          "title": "剧情审查·验收通过",
-          "state": "done",
-          "owner": "负责人",
-          "evidence": "创作流程窗口钮",
-          "updatedAt": "2026-11-16 21:13"
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 4,
-      "name": "剧情设计复盘",
+      "name": "创作骨架",
       "state": "todo",
       "tasks": [
         {
           "tid": "4-1",
-          "title": "复盘件",
-          "state": "unknown",
+          "title": "骨架候选落件（options·beats 带 syn／tension）",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "历史章无复盘件·设计态章待产出",
-          "updatedAt": "2026-11-22 23:51"
+          "evidence": "",
+          "updatedAt": ""
         },
         {
           "tid": "4-2",
-          "title": "经验回写候选",
-          "state": "done",
+          "title": "新增设定术语登记（newTerms）",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "无状态存档",
-          "updatedAt": "2026-11-22 23:47"
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 5,
-      "name": "写作规则预匹配",
-      "state": "partial",
+      "name": "负责人选择并验收骨架",
+      "state": "todo",
       "tasks": [
         {
           "tid": "5-1",
-          "title": "本章类型采样表",
-          "state": "unknown",
-          "owner": "大纲主编",
-          "evidence": "写作标准库条目·到达线核对",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "5-2",
-          "title": "本拍资产卡",
-          "state": "unknown",
-          "owner": "大纲主编",
-          "evidence": "资产库取档·在场名单",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "5-3",
-          "title": "红线与语义库落判",
-          "state": "unknown",
-          "owner": "大纲主编",
-          "evidence": "陷阱库 S／T／R＋语义库 A—X",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "5-4",
-          "title": "旧链执行包",
-          "state": "na",
-          "owner": "大纲主编",
-          "evidence": "无（新链不再产出）",
-          "updatedAt": "2026-11-13 01:28"
+          "title": "选型（骨架面 choose·选型即验收）",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 6,
-      "name": "章节写作",
+      "name": "修缮迭代章节创作偏好（骨架轮）",
       "state": "todo",
       "tasks": [
         {
           "tid": "6-1",
-          "title": "一次成稿",
+          "title": "方向·胜法·代价偏好落偏好档",
           "state": "todo",
-          "owner": "作家会话",
-          "evidence": "无正文",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "6-2",
-          "title": "落笔前置两表",
-          "state": "unknown",
-          "owner": "大纲主编",
-          "evidence": "未产出不得落笔",
-          "updatedAt": "2026-11-13 01:28"
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 7,
-      "name": "章节审查与修缮",
-      "state": "unknown",
+      "name": "创作正文",
+      "state": "todo",
       "tasks": [
         {
           "tid": "7-1",
-          "title": "段落逐段审批",
-          "state": "unknown",
-          "owner": "负责人",
-          "evidence": "无正文",
-          "updatedAt": "2026-11-13 01:28"
+          "title": "一次成稿（按选定骨架拍＋已验收世界观口径）",
+          "state": "todo",
+          "owner": "作家会话",
+          "evidence": "",
+          "updatedAt": ""
         },
         {
           "tid": "7-2",
-          "title": "逐拍兑现核对",
-          "state": "unknown",
-          "owner": "负责人",
-          "evidence": "paraIds 已锚 0／19 拍",
-          "updatedAt": "2026-11-13 01:28"
-        },
-        {
-          "tid": "7-3",
-          "title": "未闭合事项登记",
-          "state": "unknown",
-          "owner": "剧情总监",
-          "evidence": "无状态存档",
-          "updatedAt": "2026-11-13 01:28"
+          "title": "机械核对值（style_check.py --compare）",
+          "state": "todo",
+          "owner": "工具",
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 8,
-      "name": "章节验收",
-      "state": "unknown",
+      "name": "负责人验收正文",
+      "state": "todo",
       "tasks": [
         {
           "tid": "8-1",
-          "title": "机械核对值",
-          "state": "unknown",
-          "owner": "剧情总监",
-          "evidence": "style_check.py --compare 10",
-          "updatedAt": "2026-11-13 01:28"
+          "title": "逐段判定（正文面 ✓／✗）",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
         },
         {
           "tid": "8-2",
-          "title": "正文审查·验收通过",
-          "state": "unknown",
+          "title": "整章验收通过",
+          "state": "todo",
           "owner": "负责人",
-          "evidence": "无正文",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     },
     {
       "id": 9,
-      "name": "全章产物入档",
+      "name": "修缮迭代章节创作偏好（正文轮）",
       "state": "todo",
       "tasks": [
         {
           "tid": "9-1",
-          "title": "状态存档",
+          "title": "文风·节奏偏好落偏好档",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "正文入档并回改设计件",
+      "state": "todo",
+      "tasks": [
+        {
+          "tid": "10-1",
+          "title": "状态存档（断点令牌）",
           "state": "todo",
           "owner": "剧情总监",
-          "evidence": "无",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         },
         {
-          "tid": "9-2",
-          "title": "五库回写＋设计件转定稿",
-          "state": "unknown",
+          "tid": "10-2",
+          "title": "五库回写＋世界观.json 回改＋设计件转定稿",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "paraIds 已锚 0／21",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         },
         {
-          "tid": "9-3",
-          "title": "伏笔账拍条目",
-          "state": "unknown",
+          "tid": "10-3",
+          "title": "伏笔账条目",
+          "state": "todo",
           "owner": "剧情总监",
-          "evidence": "设计件 foreshadow 2 条",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
         },
         {
-          "tid": "9-4",
+          "tid": "10-4",
           "title": "可视化同步",
-          "state": "done",
+          "state": "todo",
           "owner": "工具与插件会话",
-          "evidence": "梗概字段已入设计件·按章导出（不再全量重生成）",
-          "updatedAt": "2026-11-13 01:28"
+          "evidence": "",
+          "updatedAt": ""
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "生成章节剧情",
+      "state": "todo",
+      "tasks": [
+        {
+          "tid": "11-1",
+          "title": "按已入档正文反推逐拍落 第N章剧情.json（paraIds 锚段）",
+          "state": "todo",
+          "owner": "剧情总监",
+          "evidence": "",
+          "updatedAt": ""
         },
         {
-          "tid": "9-5",
-          "title": "整章入档·验收通过",
-          "state": "unknown",
-          "owner": "负责人",
-          "evidence": "无正文",
-          "updatedAt": "2026-11-13 01:28"
+          "tid": "11-2",
+          "title": "图谱同步（本章覆盖进图）",
+          "state": "todo",
+          "owner": "工具与插件会话",
+          "evidence": "",
+          "updatedAt": ""
         }
       ]
     }
@@ -300,57 +241,57 @@
     {
       "id": "①",
       "title": "账本表头／表尾最后更新",
-      "state": "unknown",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "②",
       "title": "章节状态存档",
-      "state": "unknown",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "③",
-      "title": "伏笔账拍条目＋资产库回写＋设计件转定稿态",
-      "state": "unknown",
+      "title": "伏笔账条目＋五库回写＋世界观.json 回改＋设计件转定稿态",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "④",
       "title": "存档 .md 换行＝LF",
-      "state": "unknown",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "⑤",
-      "title": "规则索引速查表",
-      "state": "unknown",
+      "title": "口径清算回执",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "⑥",
-      "title": "口径清算回执",
-      "state": "unknown",
+      "title": "偏好迭代核对（第③⑥⑨步已翻）",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "⑦",
-      "title": "经验回写",
-      "state": "unknown",
+      "title": "可视化同步",
+      "state": "todo",
       "evidence": ""
     },
     {
       "id": "⑧",
-      "title": "可视化同步",
-      "state": "unknown",
+      "title": "章节剧情已落件（第⑪步）",
+      "state": "todo",
       "evidence": ""
     }
   ],
   "breakpointRef": null,
   "derived": {
-    "by": "工具与插件会话",
-    "at": "2026-11-13 01:28",
-    "note": "状态与 evidence 由磁盘现取生成·非手写"
+    "by": "负责人 2026-12 定·十一歩口径",
+    "at": "2026-12-06 00:00",
+    "note": "世界观先行（书级 世界观.json·每章作起点）→三关验收之间各插一步偏好迭代→入档回改设计件→剧情入档后生成、不验收"
   },
-  "updatedAt": "2026-11-22 23:51"
+  "updatedAt": "2026-12-06 00:00"
 }
