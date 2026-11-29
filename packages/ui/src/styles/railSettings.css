@@ -289,13 +289,40 @@
 /* 引用芯片行封顶内滚（负责人 2026-11-29 定：底部那块不该自己变高·要能露出更多正文行）。
    为什么：芯片只往横向排（`legacy-1.css:224` 的 `flex-wrap:wrap`），引用一多「交给」那一块就一行一行长高，
    把右栏内容顶得比它自己那一格还高——整页被撑出可滚·正文面底下露出一条空白（拖一下栏宽芯片重新排、空白就没了）。
-   现在：芯片多到四行就自己滚（横滚条本局不显·`legacy-1.css:22`），输入块不再长高；
+   现在：芯片多到三行就自己滚（横滚条本局不显·`legacy-1.css:22`），输入块不再长高；
    台面那一格跟着窗口高·正文面因此能多露几行。`overflow:hidden` 是兜底：栏里任何东西都不再能把版面撑高
-   （芯片详情浮层 `.ar-qpop` 与设置面板 `.ar-setpop` 都是 `position:fixed`·挂 body·不受这一条影响）。 */
+   （芯片详情浮层 `.ar-qpop` 与设置面板 `.ar-setpop` 都是 `position:fixed`·挂 body·不受这一条影响）。
+   2026-11-29 再收两档（负责人定：这一区还要更矮·再窄一半）：胶囊改小（尺寸在 `quoteChip.css`）＋封顶收到 48px，
+   胶囊收小后大约两行——再多就自己滞。
+   这一族芯片详情层只由点开（不再悬浮出），滞条就得看得见——不然多出来的引用没任何提示（负责人 2026-11-29 定）。
+   样式照右栏设置面板会话那一串的先例（上面 `.ar-set-grp.sessions .ar-set-grp-b` 那三条）：
+   6px 细条、`--line2` 圆角滞块、轨道透不占位；全局那条「不出滞条」（`legacy-1.css:22-23`）在这一格上摸回。
+   只走 webkit 那三条（与会话那一串同一个写法）＋`scrollbar-width: auto` 把全局那条 `*{scrollbar-width:none}` 摸回来：
+   Chrome 158 实测（`tmp/sb-test.mjs`）——不摸回来 webkit 三条完全不生效（占宽 0）；
+   写 `thin` 会被 Chrome 换成自家细条（占 10px、圆角不生效）；`auto` 才是那条 6px 圆角条。
+   `scrollbar-gutter: stable` 让没溢出时也不串位。 */
 .ar-quotes {
-    max-height: min(240px, 30vh);
+    max-height: min(48px, 8vh);
     overflow-y: auto;
     align-content: flex-start;
+    gap: 3px;
+    padding-right: 2px;
+    scrollbar-width: auto;
+    scrollbar-gutter: stable;
+}
+.ar-quotes::-webkit-scrollbar {
+    width: 6px;
+    display: block;
+}
+.ar-quotes::-webkit-scrollbar-track {
+    background: transparent;
+}
+.ar-quotes::-webkit-scrollbar-thumb {
+    background: var(--line2);
+    border-radius: 99px;
+}
+.ar-quotes::-webkit-scrollbar-thumb:hover {
+    background: var(--ink3);
 }
 #airail {
     overflow: hidden;
