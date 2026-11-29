@@ -121,3 +121,75 @@
 .dcurve {
     --cvpad: 26px;
 }
+
+/* 台面几条「低价值 chrome」整体缩一档（负责人 2026-11-29 定：选章条／四面页签条／正文读数条吃掉了正文阅读区）。
+   本件在拼接表里排在逐字节件（`legacy-1.css:297-337` 那几条）与 `ink.css` 最后·同名选择器以这里为准·原件一个字节不动。
+   只收三条辅助带的内边距与字号·不动正文行本身（`.pv-row` 的内边距与字号是阅读面·不缩）。 */
+.desk-head {
+    gap: 8px;
+    padding: 4px 14px;
+}
+
+.chapstrip {
+    gap: 5px;
+    padding: 1px 0;
+}
+
+.cchip {
+    padding: 2px 9px;
+    font-size: var(--fs1);
+}
+
+.cchip .cdot {
+    width: 5px;
+    height: 5px;
+    margin-right: 6px;
+}
+
+.cchip .ccnt {
+    margin-left: 5px;
+    min-width: 13px;
+    font-size: 9.5px;
+}
+
+.dtbar {
+    row-gap: 4px;
+    gap: 8px;
+    padding: 5px 14px;
+}
+
+.dtbar .dseg {
+    border-radius: 7px;
+}
+
+.dtbar .dseg-b {
+    padding: 3px 12px;
+    min-width: 46px;
+}
+
+.dtbar .act.ic {
+    width: 28px;
+    height: 24px;
+}
+
+.dtbar .act.ic svg {
+    width: 15px;
+    height: 15px;
+}
+
+.dtbar .dnote {
+    min-height: 22px;
+    gap: 5px;
+    font-size: var(--fs1);
+}
+
+.pv-layer {
+    gap: 8px;
+    padding: 5px 18px;
+}
+
+.pv-layer .act {
+    height: 24px;
+    padding: 0 9px;
+    font-size: var(--fs1);
+}
