@@ -1,7 +1,7 @@
 # AI 会话窗口：接收方现场状态（B 案）
 
 > 模块：右栏 AI 会话窗（`packages/ui/src/shell/aiRail*`）＋ 会话侧插件投递链（`apps/plugin/src/delivery.ts`）。
-> 状态：已实施（未提交·含上一笔对话流接回本机的修复）·待负责人真机验收。假父页探针 `tmp/live-status-check.mjs` 十项断言过（截图 `tmp/live-status-during.png`·指示行亮着的当拍）。
+> 状态：已落 `b36493f`（含上一笔对话流接回本机的修复）·待负责人真机验收。假父页探针 `tmp/live-status-check.mjs` 十项断言过（截图 `tmp/live-status-during.png`·指示行亮着的当拍）。
 
 ## 1. 要解决的问题
 
