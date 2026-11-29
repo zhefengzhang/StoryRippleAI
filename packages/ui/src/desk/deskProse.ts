@@ -172,18 +172,13 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
                 '</div>' +
                 `<p class="pv-tx">${paraTextHtml(row)}</p>` +
                 '<div class="pv-acts">' +
-                // 上叠＝这一段的两个入口（验收／撤销＋看批注）；下叠＝就地加批注／改正文那一族（悬停才显）
-                '<div class="pv-r1">' +
+                // 三枚竖向堆叠（负责人 2026-11-29 定：`＋` 删了·`✎` 改成文字钮「修改」）：验收／看批注／修改
                 `<button class="pv-acc${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
-                // 这一段挂着未收口批注才给这一枚：点开只看这一段的批注（负责人 2026-11-29 定）
+                // 这一段挂着未收口批注才给这一枚：点开只看这一段的批注
                 (row.openNoteCount
                     ? `<button class="pv-nt-btn" data-pview="${i}" type="button" title="这一段挂着 ${row.openNoteCount} 条待处理批注：点这里看这一段的正文批注并就地管">看批注 ${row.openNoteCount}</button>`
                     : '') +
-                '</div>' +
-                '<div class="pv-act">' +
-                `<button class="act" data-pnote="${i}" type="button" title="给这一段写批注">＋</button>` +
-                `<button class="act" data-pedit="${i}" type="button" title="改这一段正文">✎</button>` +
-                '</div>' +
+                `<button class="pv-acc pv-edit" data-pedit="${i}" type="button" title="改这一段正文（开改稿抽屉·Ctrl+S 写回·Esc 收起）">修改</button>` +
                 '</div></div>'
             );
         })

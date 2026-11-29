@@ -195,13 +195,13 @@
 }
 
 /* 正文面排法收一档（负责人 2026-11-29 定：左列两项放同一列·把正文左侧的空间让给正文；
-   验收／撤销与「看批注」并到右侧功能钮区·右区再改成上下两叠）：
+   右钮区三枚文字钮竖向堆叠：验收／看批注／修改·`＋` 删了）：
    逐字节件 `legacy-1.css:328` 那一行是三列 136px｜正文｜100px，左列里「第N段」与「☑ 已验收」横着排、
    一行放不下就换行，136px 全给了辅助信息。这里只改列宽与排法（一个字节不改原件）：
-   左列收到 76px、竖着两行（上行＝段号＋锚拍·下行＝验收态），右钮区 104px、上下两叠
-   （上叠＝验收／撤销＋看批注·下叠＝＋／✎ 悬停才显）。实测 1075px 行宽下正文列 803px·左列让出 60px。 */
+   左列收到 76px、竖着两行（上行＝段号＋锚拍·下行＝验收态），右钮区 90px、三枚竖排。
+   实测 1075px 行宽下正文列 849px·左列让出 60px、右区收回 10px。 */
 .pv-row {
-    grid-template-columns: 76px minmax(0, 1fr) 104px;
+    grid-template-columns: 76px minmax(0, 1fr) 90px;
     gap: 8px;
     padding: 12px 16px;
 }
@@ -227,38 +227,30 @@
 /* 这一段挂着的待处理批注：数写在右区那枚「看批注」上，左列不再重复一遍。
    （`.pv-nt` 这条逐字节件里的样式在新排法下没有产出者·留着不挡事·不动它。） */
 
-/* 右钮区上下两叠（负责人 2026-11-29 定：上叠＝验收／撤销＋看批注·下叠＝＋／✎）。
-   `.pv-act` 自己那条（`legacy-1.css:369-371`·悬停才显）一个字节不动，这里只把它当成下叠。 */
+/* 右钮区三枚竖向堆叠（负责人 2026-11-29 定：验收／看批注／修改·同一档文字钮）。
+   逐字节件那两条（`.pv-act` 悬停才显 `legacy-1.css:369-371`、`.pv-acc` 的虚线下划线 `:355-362`）
+   一个字节不动：新排法不再用 `.pv-act` 这一族，`＋` 也已摘掉。 */
 .pv-acts {
+    display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 5px;
-}
-
-.pv-r1 {
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-/* 下叠那两枚（＋／✎）跟上面那一叠对齐：逐字节件给的是 25×26（`legacy-1.css:370`），
-   比上叠那两枚文字钮（高约 17px）大一圈、两叠看着错位。这里只改这一族的尺寸（边框／底色不动），
-   让上下两叠同高、右缘对齐。 */
-.pv-act .act {
-    width: 18px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0;
-    font-size: 11px;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    gap: 4px;
 }
 
 .pv-acts .pv-acc {
     flex: none;
+}
+
+/* 「修改」＝原来那枚 `✎`（`legacy-1.css:370` 的 25×26 方钮）改成与上两枚同一档的文字钮：
+   走 `.pv-acc` 那套形状（虚线下划线小字），这里只把它常驻显出来（不跟着 hover 才清）·右缘对齐。 */
+.pv-acts .pv-edit {
+    opacity: 1;
+}
+
+.pv-row:hover .pv-edit,
+.pv-row.sel .pv-edit {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
 }
 
 /* 段行上那枚「看批注」：形状照 `.pv-acc`（逐字节件 `legacy-1.css:355` 那套虚线下划线小字），
