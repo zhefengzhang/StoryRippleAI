@@ -15,6 +15,7 @@ import type { ChapNav } from '@ui/shell/chapNav';
 import { createAiRail } from '@ui/shell/aiRail';
 import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
+import { clearSavedRailWidth, wireRailWidthDrag } from '@ui/shell/railResize';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/common/toast';
 import { urlParam } from '@ui/common/uiState';
@@ -279,7 +280,8 @@ const topBar = createTopBar({
     },
     resetUi: () => {
         display.reset();
-        notify('字号与缩放回 100%', 'info');
+        clearSavedRailWidth();
+        notify('字号与缩放回 100%·右栏宽回默认', 'info');
     },
 });
 
@@ -484,6 +486,8 @@ async function boot(): Promise<void> {
         bridgeVer: () => embed?.bridgeVer() ?? '',
         sessync: (scope: 'all' | 'ws' | 'wsOnly', ws: string) => embed?.sessync(scope, ws) ?? false,
     });
+    // 右栏拖宽（旧 `.ar-rz` 那一握·`--railw` 一处真值）：把手是右栏自己造的，要等 `createAiRail` 挂上才有。
+    wireRailWidthDrag();
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）。
     // 嵌入协议（页面侧）：插件那一段直发的写回都改走这一条代发通道（判 3 同源守卫不吃跳域请求）·推回来的都走 `onFlow`。
     embed = createEmbed({ ctx, locate: (target) => deep.goto(target), onFlow: (event) => rail?.onFlow(event) });

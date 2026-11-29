@@ -73,7 +73,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
 
     const grip = el('div', 'ar-rz');
     grip.id = 'ar-rz';
-    grip.title = '拖这一条改栏宽';
+    grip.title = '拖这一条改栏宽（双击回默认）';
 
     const head = el('div', 'ar-h');
     head.append(el('b', null, 'AI 会话'));
