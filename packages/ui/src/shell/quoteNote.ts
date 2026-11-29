@@ -42,6 +42,7 @@ function whereOf(row: NoteRowView): string {
     if (kind === 'beat') return `拍 ${row.beatId ?? '?'}`;
     if (kind === 'scene') return `批 ${row.sceneId ?? '?'}`;
     if (kind === 'chapter') return '整章';
+    if (kind === 'skel') return `骨架候选 ${row.optionId ?? '?'}`;
     if (kind === 'asset') {
         const name = (row.path ?? '').split('/').pop() ?? '';
         return `资产 ${name === '' ? '?' : name}`;

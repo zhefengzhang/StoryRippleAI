@@ -6,9 +6,11 @@ import type { NoteRow, NoteRowView } from '@contracts';
 import { isOpenNote } from '@contracts';
 import { noteHash } from '@runtime';
 
-/** 一条批注落在哪一侧（`beat`／`scene`／`chapter`＝剧情侧，其余＝正文侧）。 */
+/** 一条批注落在哪一侧（`beat`／`scene`／`chapter`／`skel`＝剧情侧，其余＝正文侧）。 */
 export function sideOf(note: { target?: string | undefined }): 'plot' | 'prose' {
-    return note.target === 'beat' || note.target === 'scene' || note.target === 'chapter' ? 'plot' : 'prose';
+    return note.target === 'beat' || note.target === 'scene' || note.target === 'chapter' || note.target === 'skel'
+        ? 'plot'
+        : 'prose';
 }
 
 /** 存进件里的条目 → 投影给界面的一行（加 `side`／`chapter`／`open`／`h` 四个派生字段）。 */

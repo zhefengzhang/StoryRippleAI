@@ -97,6 +97,7 @@ function noteForPlugin(row: NoteRowView): Record<string, unknown> {
         comment: row.comment,
         target: row.target ?? '',
         beatId: row.beatId ?? '',
+        optionId: row.optionId ?? '',
         sceneId: row.sceneId ?? '',
         assetPath: row.path ?? '',
         paraId: row.paraId ?? null,

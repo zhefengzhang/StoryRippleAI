@@ -52,12 +52,16 @@
         "scene",
         "chapter",
         "asset",
-        "para"
+        "para",
+        "skel"
       ]
     },
     "beatId": {
       "type": "string",
       "pattern": "^\\d+(?:\\.\\d+)*$"
+    },
+    "optionId": {
+      "type": "string"
     },
     "sceneId": {
       "type": "string"

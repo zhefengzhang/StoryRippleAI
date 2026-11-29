@@ -8,8 +8,10 @@ import { beatIdSchema, chapterNameSchema, contentHashSchema, paraIdSchema } from
 export const noteStatusSchema = z.enum(['☐ 待处理', '◐ 处理中', '◇ 已改待复核', '☑ 验收', '✗ 驳回']);
 export type NoteStatus = z.infer<typeof noteStatusSchema>;
 
-/** 落点类别：`para` 类不带 target 而带 pid／段序数（早期插件写的只带序数）。 */
-export const noteTargetSchema = z.enum(['beat', 'scene', 'chapter', 'asset', 'para']);
+/** 落点类别：`para` 类不带 target 而带 pid／段序数（早期插件写的只带序数）；
+ *  `skel`＝骨架面里候选级的文字（立论／胜负来源／章末断法／代价与风险／新术语／对比表那一格）·
+ *  落点带 `optionId`（骨架件里那份候选的 id·如 `A1`）——这类意见不指到某一拍，指的就是这一份讲法本身。 */
+export const noteTargetSchema = z.enum(['beat', 'scene', 'chapter', 'asset', 'para', 'skel']);
 export type NoteTarget = z.infer<typeof noteTargetSchema>;
 
 /** 对一条回复的裁定（空串＝尚未裁定·旧件里大量写 `""`）。 */
@@ -38,6 +40,8 @@ export const noteSchema = z.looseObject({
     updated: z.string().default(''),
     target: noteTargetSchema.optional(),
     beatId: beatIdSchema.optional(),
+    /** 骨架候选的稳定 id（`target: 'skel'` 时用·对骨架件里 `options[].id`）。 */
+    optionId: z.string().optional(),
     sceneId: z.string().optional(),
     did: z.string().optional(),
     field: z.string().optional(),
@@ -121,6 +125,8 @@ export const noteCreateRequestSchema = z.object({
     prefix: z.string().default(''),
     suffix: z.string().default(''),
     beatId: z.string().default(''),
+    /** 骨架候选 id（`target: 'skel'` 时必填·旧件里没这个键＝不传·由 runtime 校）。 */
+    optionId: z.string().default(''),
     sceneId: z.string().default(''),
     /** 资产档路径（`target: 'asset'` 时用·相对项目根）。 */
     path: z.string().default(''),

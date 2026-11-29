@@ -27,6 +27,8 @@ export interface SelNoteSpec {
     suffix: string;
     target: NoteTarget;
     where: string;
+    /** 落点里的字段名（骨架候选级这类·原样递回调用侧）。 */
+    field?: string;
     placeholder?: string;
 }
 
@@ -37,6 +39,8 @@ export interface SelNoteHit {
     where: string;
     /** 带这句原文的那个块·前后各 30 字按它的 `textContent` 取。 */
     block: HTMLElement;
+    /** 落点里的字段名（骨架候选级：`angle`／`winBy`／`hook`／`risk`／`newTerms`）。 */
+    field?: string;
     /** 输入框的提示语（旧版拍类与段类各一句）。 */
     placeholder?: string;
 }
@@ -49,6 +53,8 @@ export interface SelNoteDraft {
     prefix: string;
     suffix: string;
     comment: string;
+    /** 落点里的字段名（只有骨架候选级这一类给·调用侧按它组请求）。 */
+    field?: string;
 }
 
 export interface SelectionNotePop {
@@ -81,6 +87,23 @@ export function quoteAround(blockText: string, quote: string): { prefix: string;
         prefix: blockText.slice(Math.max(0, at - quoteSpan), at),
         suffix: blockText.slice(at + quote.length, at + quote.length + quoteSpan),
     };
+}
+
+/** 落点的一句说法（悬停与提示共用·与批注屏 `targetLabel` 同一口径·那边是屏私有的不跨面板引）。 */
+function whereLabel(target: NoteTarget, where: string): string {
+    if (target === 'beat') {
+        return `拍 ${where}`;
+    }
+    if (target === 'scene') {
+        return `批 ${where}`;
+    }
+    if (target === 'skel') {
+        return `骨架候选 ${where}`;
+    }
+    if (target === 'chapter') {
+        return '整章';
+    }
+    return where;
 }
 
 /** 整页缩放的倍数（新平台的缩放写在根元素的 `zoom` 上·`shell/displayCtl.ts`·与 `desk/deskSelect.ts:215` 同一把尺：
@@ -200,7 +223,7 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
             p.area.focus();
         }
         p.area.placeholder = specNext.placeholder ?? '写批注…';
-        p.area.title = `落点：${specNext.target === 'beat' ? `拍 ${specNext.where}` : specNext.where}`;
+        p.area.title = `落点：${whereLabel(specNext.target, specNext.where)}`;
         p.quote.textContent = specNext.quote;
         const sel = window.getSelection();
         live = sel !== null && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
@@ -235,6 +258,7 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
             prefix: spec.prefix,
             suffix: spec.suffix,
             comment,
+            ...(spec.field === undefined ? {} : { field: spec.field }),
         });
         busy = false;
         if (written) {
@@ -280,6 +304,7 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
             suffix: context.suffix,
             target: hit.target,
             where: hit.where,
+            ...(hit.field === undefined ? {} : { field: hit.field }),
             ...(hit.placeholder === undefined ? {} : { placeholder: hit.placeholder }),
         };
     }

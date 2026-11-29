@@ -1,6 +1,7 @@
 /** 批注录入表单＝页面上写一条批注的共用控件（落点＋引文＋正文·批注面与正文面的划选共用一份）。
  *  使用时机：批注面点「加批注」时挂在列表上方；正文面划选一段文字时由划选填好引文与落点再打开。
  *  限制：落点按旧基线那几类（段／拍／批／整章／资产档）·段类可给 `pid`（如 `p3`）或段序数；
+ *        骨架候选级（`skel`）给候选 id（如 `A1`）；
  *        这里只组请求不校跨字段——跨字段条件在服务端用例里校（一处实现·§十七 3）；
  *        引文必填（旧基线同口径：批注要指到原文里的一句话）。 */
 import type { NoteTarget } from '@contracts';
@@ -9,6 +10,8 @@ import { el } from '@ui/common/cells';
 export interface NoteDraft {
     target: NoteTarget;
     beatId: string;
+    /** 骨架候选 id（`target: 'skel'` 时给）。 */
+    optionId: string;
     sceneId: string;
     path: string;
     pid: string;
@@ -32,6 +35,7 @@ export interface NoteFormHandle {
 const targetRows: readonly { value: NoteTarget; label: string; hint: string }[] = [
     { value: 'para', label: '段', hint: '给段的稳定身份（如 `p3`）或段序数（如 3）' },
     { value: 'beat', label: '拍', hint: '给拍号（如 `2.1`）·可再指到梗概或某句台词' },
+    { value: 'skel', label: '骨架候选', hint: '给候选 id（如 `A1`）·这一笔意见指的是这一份讲法本身' },
     { value: 'scene', label: '批', hint: '给场景号（剧情件里的 `id`）' },
     { value: 'chapter', label: '整章', hint: '不指到具体位置·这一章通用的意见' },
     { value: 'asset', label: '资产档', hint: '给档的相对路径（如 `资产库/角色库/已入文/张铁素弦.md`）' },
@@ -94,6 +98,7 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
         const draft: NoteDraft = {
             target,
             beatId: target === 'beat' ? whereValue : '',
+            optionId: target === 'skel' ? whereValue : '',
             sceneId: target === 'scene' ? whereValue : '',
             path: target === 'asset' ? whereValue : '',
             pid: target === 'para' && !isOrdinal ? whereValue : '',

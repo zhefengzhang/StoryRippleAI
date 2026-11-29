@@ -34,6 +34,9 @@ function targetLabel(row: NoteRowView): string {
     if (kind === 'chapter') {
         return '整章';
     }
+    if (kind === 'skel') {
+        return `骨架候选 ${row.optionId ?? '?'}`;
+    }
     if (kind === 'asset') {
         const path = row.path ?? '';
         return `资产 ${path.split('/').pop() ?? '?'}`;
@@ -265,6 +268,7 @@ export const targetFilters: readonly (readonly [string, string])[] = [
     ['beat', '拍'],
     ['scene', '批'],
     ['chapter', '整章'],
+    ['skel', '骨架候选'],
     ['para', '段'],
     ['asset', '资产档'],
 ];

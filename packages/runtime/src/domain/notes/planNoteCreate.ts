@@ -3,6 +3,8 @@
  *  限制：`id`＝本章现有最大值＋1（旧口径·不复用删掉的号）；新建条目初始状态＝`☐ 待处理`、`by` 固定＝负责人
  *        （AI 会话的处理结果在会话里说·不冒充负责人）；段类批注要能在本章正文件里指到段——
  *        按 `pid` 找，找不到再按段序数兜底，并把当时的段指纹记进 `anchorH`（引文是否过期据此判）；
+ *        候选级（`skel`）只校 `optionId` 非空并截到 12 字（与选型写入那把尺同口径）——
+ *        骨架件可以还没落定（候选会被剧情总监重出），不拿它拦页面上的意见；
  *        跨字段条件在这里校（形状 schema 不内嵌 custom·§8.3）；删除只从件里摘掉这一条，写前备份由调用侧做。 */
 import type { NoteCreateRequest, NoteRow, ParaRow } from '@contracts';
 
@@ -27,6 +29,9 @@ export interface NoteWriteOutcome {
 }
 
 const noteFields: readonly string[] = ['syn', 'dialogue'];
+
+/** 骨架候选级批注能指到哪个字段（与骨架面画得出的那几段文字同名单）。 */
+const skelFields: readonly string[] = ['angle', 'winBy', 'hook', 'risk', 'newTerms'];
 
 function nextId(rows: readonly NoteRow[]): number {
     let max = 0;
@@ -95,6 +100,22 @@ export function planNoteCreate(input: NoteCreateInput): NoteWriteOutcome {
         entry.sceneId = sceneId;
     } else if (request.target === 'chapter') {
         entry.target = 'chapter';
+    } else if (request.target === 'skel') {
+        const optionId = request.optionId.trim().slice(0, 12);
+        if (optionId === '') {
+            return { ...keep(input.current), error: 'optionId 不能为空（骨架候选的 id·如 A1）' };
+        }
+        entry.target = 'skel';
+        entry.optionId = optionId;
+        if (field !== '' && !skelFields.includes(field)) {
+            return {
+                ...keep(input.current),
+                error: `field 只对骨架候选级批注有效，且只允许 ${skelFields.join('／')}`,
+            };
+        }
+        if (field !== '') {
+            entry.field = field;
+        }
     } else if (request.target === 'asset') {
         const path = request.path.trim().replace(/\\/g, '/');
         if (path === '' || !input.assetExists) {

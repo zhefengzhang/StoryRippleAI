@@ -13,7 +13,8 @@
         "scene",
         "chapter",
         "asset",
-        "para"
+        "para",
+        "skel"
       ]
     },
     "quote": {
@@ -33,6 +34,10 @@
       "type": "string"
     },
     "beatId": {
+      "default": "",
+      "type": "string"
+    },
+    "optionId": {
       "default": "",
       "type": "string"
     },
@@ -90,6 +95,7 @@
     "prefix",
     "suffix",
     "beatId",
+    "optionId",
     "sceneId",
     "path",
     "pid",

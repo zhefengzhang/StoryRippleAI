@@ -4,7 +4,7 @@
  *        写成后叫台面重取（不自己改本地那份行数据·免得屏与件各说一套）；
  *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）；
  *        划词起批注走就地浮框（`desk/deskSelNote.ts`·旧 `selTarget()` 那一层）·与表单不混用。 */
-import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, ProseRowView } from '@contracts';
+import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, NoteTarget, ProseRowView } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import { createNoteForm } from '@ui/common/noteCreateForm';
@@ -197,7 +197,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
     /** 落点那一行里开批注表单（同一条表单实例·换落点只挪位置）。 */
     function openNoteForm(
         anchor: HTMLElement | null,
-        at: { target: 'beat' | 'para'; where: string; quote: string }
+        at: { target: NoteTarget; where: string; quote: string; field?: string }
     ): void {
         const ctx = deps.ctx();
         if (ctx === null) {
@@ -217,10 +217,12 @@ export function createDeskWrites(deps: DeskWritesDeps) {
                     prefix: draft.prefix,
                     suffix: draft.suffix,
                     beatId: draft.beatId,
+                    optionId: draft.optionId,
                     sceneId: draft.sceneId,
                     path: draft.path,
                     pid: draft.pid,
                     paraId: draft.paraId,
+                    ...(at.field === undefined ? {} : { field: at.field }),
                     rev: slice.rev,
                 });
                 bound.notify('批注已落下·在右边那栁能看到', 'info');
@@ -236,7 +238,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         form = box;
         box.setTarget(at.target, at.where);
         box.setQuote(at.quote, '', '');
-        const host = anchor?.closest('.bitem, .pv-row') ?? deps.list();
+        const host = anchor?.closest('.bitem, .pv-row, .sbk2-beats > li') ?? deps.list();
         host?.append(box.node);
         box.focus();
     }
@@ -249,6 +251,17 @@ export function createDeskWrites(deps: DeskWritesDeps) {
     function noteOnPara(row: ProseRowView): void {
         const anchor = deps.list()?.querySelector<HTMLElement>(`.pv-row[data-pid="${row.paraId}"] .pv-tx`) ?? null;
         openNoteForm(anchor, { target: 'para', where: row.paraId, quote: row.text.slice(0, 120) });
+    }
+
+    /** A：骨架面选中那一行（两栅都算）给这一拍起一张批注表单·落点可改。 */
+    function noteOnSkelBeat(beatId: string): void {
+        if (beatId === '') {
+            return;
+        }
+        const box = deps.list();
+        const anchor = box?.querySelector<HTMLElement>(`.sbk2-beats > li[data-sbbeat="${beatId}"]`) ?? null;
+        const quote = anchor?.textContent?.trim().slice(0, 120) ?? `骨架里的 ${beatId}`;
+        openNoteForm(anchor, { target: 'beat', where: beatId, quote });
     }
 
     /** 改梗概（旧 `editSyn()`·`99b-layer.js:2365`）：在 `.synv` 原位开多行框。 */
@@ -319,6 +332,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         flipPara,
         noteOnBeat,
         noteOnPara,
+        noteOnSkelBeat,
         editBeatSyn,
         editBeatDialogue,
         dispose(): void {
