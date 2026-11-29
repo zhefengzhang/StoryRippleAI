@@ -1,6 +1,6 @@
 /** 会话引用浮层底下那一行的钮与正文输入框（§4 O2：「修改」「删除」「保存」「取消」）。
  *  使用时机：`shell/quotePop.ts` 管浮层本体（显示什么、摆在哪、什么时候收），这一份只管那一行怎么画、按下去叫谁——
- *            那一行的状态（在不在编辑、删没上膁、固定没固定）都由浮层那份说了算，这里不自己存。
+ *        那一行的状态（在不在编辑、删没上膁、详情开没开）都由浮层那份说了算，这里不自己存。
  *  口径：「删除」两下确认——第一下只把钮换成「确认删?」并把提示改口，第二下才发请求（与批注屏／删书那两下同一口径）；
  *        编辑框初值每次从当前正文重取、不复用上一框的残留（§8「状态不泄漏」同一条）；`Ctrl+Enter` 保存、`Esc` 退回。
  *  样式：钮吃现成的 `.act-btn`／`.act-pri`／`.act-reject`（`base.css`＋`review.css`），确认态 `.act-armed`、
@@ -16,8 +16,6 @@ export interface QuotePopRowState {
     editing: boolean;
     /** 「删除」已经按过第一下（钮换成「确认删?」）。 */
     armedDelete: boolean;
-    /** 这一条是点序号固定住的（决定提示那句说法）。 */
-    pinned: boolean;
 }
 
 export interface QuotePopRowDeps {
@@ -103,15 +101,12 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
             acts.append(button(state.armedDelete ? '确认删?' : '删除', cls, tip, () => deps.onDelete()));
         }
         // 没有「修改／删除」那两种（位置引用／没查到），原因已经写在正文那一格了，这一行不重复一遍。
+        // 详情层只能由点序号开（悬浮不出·负责人 2026-11-29 定），这一行就把出口说清。
         acts.append(
             el(
                 'span',
                 'aq-t',
-                state.armedDelete
-                    ? '再点一次「确认删?」才真的摘掉（写前会备份）'
-                    : state.pinned
-                      ? '已固定 · 再点序号收起'
-                      : '点序号可固定'
+                state.armedDelete ? '再点一次「确认删?」才真的摘掉（写前会备份）' : '已打开 · 再点序号或点别处收起'
             )
         );
         return acts;

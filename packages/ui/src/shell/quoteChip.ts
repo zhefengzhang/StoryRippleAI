@@ -1,8 +1,8 @@
 /** 会话引用芯片（§4 O：从 `aiRail.ts` 拆出——那边管右栏骨架与状态，这一份管芯片怎么画、哪一条在看；
- *  拆法同 `railGroups.ts`／`railSettings.ts`）。芯片口径照旧平台 `tools/web/99b-layer.js:236-300`：
- *  悬停序号出详情、点序号＝固定（再点同一条＝收起）、`×`＝去掉这一条引用。
+ *  拆法同 `railGroups.ts`／`railSettings.ts`）。芯片口径照旧平台 `tools/web/99b-layer.js:236-300`，一处改口
+ *  （负责人 2026-11-29 定：不要鼠标悬浮就出批注信息）：**点序号才出详情**（再点同一条／点别处＝收起）、`×`＝去掉这一条引用。
  *  浮层本体（四段详情＋就地改批注正文·§4 O2）在 `shell/quotePop.ts`：这一份只决定「什么时候看哪一条」
- *  「摆在哪一枚芯片旁」「这条引用还在不在」，浮层里演什么、怎么收都由那一份说——两边的接缝是这里那四个回叫。
+ *  「摆在哪一枚芯片旁」「这条引用还在不在」，浮层里演什么、怎么收都由那一份说——两边的接缝是这里那三个回叫。
  *  样式零新增：芯片一族在 `legacy-1.css:226-231`（`.ar-q`／`.ar-q b`／`.ar-q button`）——代码之前挂的是
  *  `.arq`／`.arq-x`，出货 CSS 里一条都没有，所以引用上去是两团裸文本加一个没样式的裸叉（§4 O 的病根）。
  *  限制：新平台没有旧那套 `QUOTES` 数组，芯片上只有 `第18章·拍3.2`／`第18章#7` 这类标签串：带 `#` 的才是
@@ -29,10 +29,18 @@ export interface QuoteChips {
 
 export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
     const { host, ctx } = deps;
-    /** 固定着的那条标签（空串＝没固定·悬停换的只是没固定的那一张）。 */
-    let pinned = '';
+    /** 详情层开着的那条标签（空串＝没开·现在只有点序号才开）。 */
+    let shown = '';
 
     const labelOf = (node: HTMLElement): string => node.dataset.qh ?? '';
+
+    /** 芯片上只摆批注序号（负责人 2026-11-29 定：章号不上胶囊）：`第3章#7` → `#7`；
+     *  位置引用（`第3章·拍1.2`）没有序号可摆，就照标签串走（`legacy-1.css:223` 那句「默认只露批注序号」本来就是这一意）。
+     *  章与拍在详情层头行里说（`quotePop.ts` 的 `headRow()`），全标签串另存在 `data-qh` 上·认章认序号都按它。 */
+    const shortOf = (label: string): string => {
+        const at = label.lastIndexOf('#');
+        return at < 0 ? label : label.slice(at);
+    };
 
     /** 序号那一枚 `<b data-qh>`（旧口径里的 `.ar-qn`·现在由 `.ar-q b` 命中样式）。 */
     function chipFor(label: string): HTMLElement | null {
@@ -51,16 +59,15 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
     const pop = createQuotePop({
         ctx,
         hasChip: (label: string) => chipFor(label) !== null,
-        overChip: () => host.querySelector('b[data-qh]:hover') !== null,
-        // 进编辑态＝顺手固定这一条：正在写的字不该被「鼠标移出浮层」或「悬停别条」换走。
+        // 进编辑态：这一条本来就已经开着——同步高亮与摆位，不让人正在写的字被「点别处」换走。
         onEditStart(label: string): void {
-            pinned = label;
+            shown = label;
             markOn(label);
             const chip = chipFor(label);
             if (chip !== null) pop.place(chip);
         },
         onHidden(): void {
-            pinned = '';
+            shown = '';
             markOn('');
         },
         // 这条批注在浮层里被摘掉了：会话框里那条引用跟着摘（不摘就是发出去指到一条不存在的批注）。
@@ -71,26 +78,29 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
 
     /** 把浮层摆回它现在这一条的芯片旁（滚动／改窗口大小／栏开合都走这一条）。 */
     function reposition(): void {
-        const label = pinned !== '' ? pinned : pop.visibleLabel();
+        const label = pop.visibleLabel();
         if (label === '' || pop.hidden()) return;
         const chip = chipFor(label);
         if (chip !== null) pop.place(chip);
         else pop.close();
     }
 
-    /** 点序号＝固定这一条（再点同一条＝收起）。固定的那张不被悬停换走、也不因点别处而收。 */
-    function pin(label: string): void {
+    /** 点序号＝开／收这一条的详情层（点另一枚＝切过去；点别处也收，见 `onDocClick`）。 */
+    function toggle(label: string): void {
         if (label === '') return;
-        if (pop.editing() === label) return; // 正在改这一条：点序号不打断这一框（要收先「取消」或 Esc）
-        if (pinned === label && !pop.hidden()) {
+        const editing = pop.editing();
+        if (editing === label) return; // 正在改这一条：点序号不打断这一框（要收先「取消」或 Esc）
+        if (editing !== '') return; // 正在改别条：不切走（切走了框里没落的字照样在·高亮却串了家）
+        if (shown === label && !pop.hidden()) {
             pop.close();
             return;
         }
-        pinned = label;
+        if (!pop.hidden()) pop.close(); // 换一条：先收上一张（`close()` 会把 `shown` 与高亮一起归零）
+        shown = label;
         markOn(label);
         const chip = chipFor(label);
         if (chip !== null) pop.place(chip);
-        pop.show(label, true);
+        pop.show(label);
     }
 
     function drop(label: string): void {
@@ -105,8 +115,7 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
         host.replaceChildren();
         for (const label of deps.quotes()) {
             const chip = el('span', 'ar-q');
-            chip.title = label;
-            const num = el('b', null, label);
+            const num = el('b', null, shortOf(label));
             num.dataset.qh = label;
             num.setAttribute('role', 'button');
             num.tabIndex = 0;
@@ -127,14 +136,14 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
             const chip = label === '' ? null : chipFor(label);
             if (chip !== null) {
                 pop.place(chip);
-                if (pinned !== '') markOn(pinned);
+                if (shown !== '') markOn(shown);
             } else {
                 pop.close();
             }
         }
     }
 
-    /* ---------- 事件（都挂在容器上·芯片节点换了也不用重新接） ---------- */
+    /* ---------- 事件（芯片上的都挂在容器上·芯片节点换了也不用重新接；「点别处」那一下挂在 document 上） ---------- */
     function hit(target: EventTarget | null, selector: string): HTMLElement | null {
         return target instanceof Element ? target.closest<HTMLElement>(selector) : null;
     }
@@ -148,24 +157,7 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
         const num = hit(event.target, 'b[data-qh]');
         if (num === null) return;
         event.preventDefault();
-        pin(labelOf(num));
-    };
-
-    /** 进出整个芯片才算进出（在序号与 `×` 之间移动不闪）。 */
-    function hoveredChip(event: MouseEvent): HTMLElement | null {
-        const chip = hit(event.target, '.ar-q');
-        if (chip === null) return null;
-        return event.relatedTarget instanceof Node && chip.contains(event.relatedTarget) ? null : chip;
-    }
-
-    const onOver = (event: MouseEvent): void => {
-        if (pinned !== '') return; // 已固定（含编辑态）：不被悬浮抢走
-        const num = hoveredChip(event)?.querySelector<HTMLElement>('b[data-qh]') ?? null;
-        if (num !== null) pop.show(labelOf(num), false);
-    };
-
-    const onOut = (event: MouseEvent): void => {
-        if (pinned === '' && hoveredChip(event) !== null) pop.hideSoon();
+        toggle(labelOf(num));
     };
 
     const onKey = (event: KeyboardEvent): void => {
@@ -173,43 +165,37 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
         if (num === null) return;
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            pin(labelOf(num));
+            toggle(labelOf(num));
         } else if (event.key === 'Escape') {
             pop.close();
         }
     };
 
-    // Tab 到序号上也给看详情（回车／空格才固定）。
-    const onFocusIn = (event: FocusEvent): void => {
-        const num = hit(event.target, 'b[data-qh]');
-        if (num !== null && pinned === '') pop.show(labelOf(num), false);
-    };
-
-    const onFocusOut = (event: FocusEvent): void => {
-        if (pinned === '' && hit(event.target, 'b[data-qh]') !== null) pop.hideSoon();
+    /** 点别处收起：详情层不再因鼠标移出而收，点一下别的地方就是它的出口。编辑态不收（与旧口径那一处不同同一条·框里没落的字不该被一下点击掉）。 */
+    const onDocClick = (event: MouseEvent): void => {
+        if (pop.hidden() || pop.editing() !== '') return;
+        if (event.target instanceof Element) {
+            if (host.contains(event.target)) return; // 芯片上的那一下由 `onClick` 管（换条／收起）
+            if (event.target.closest('#ar-qpop') !== null) return; // 浮层里的钮／框不算「点别处」
+        }
+        pop.close();
     };
 
     host.addEventListener('click', onClick);
-    host.addEventListener('mouseover', onOver);
-    host.addEventListener('mouseout', onOut);
     host.addEventListener('keydown', onKey);
-    host.addEventListener('focusin', onFocusIn);
-    host.addEventListener('focusout', onFocusOut);
     // 滚动／改窗口大小时把浮层跟着芯片挪；栏收起／展开也照样（芯片换了位置或整个不显示）。
     window.addEventListener('scroll', reposition, true);
     window.addEventListener('resize', reposition);
     const railWatch = new MutationObserver(reposition);
     railWatch.observe(document.body, { attributes: true, attributeFilter: ['data-rail'] });
+    document.addEventListener('click', onDocClick);
 
     return {
         paint,
         destroy(): void {
             host.removeEventListener('click', onClick);
-            host.removeEventListener('mouseover', onOver);
-            host.removeEventListener('mouseout', onOut);
             host.removeEventListener('keydown', onKey);
-            host.removeEventListener('focusin', onFocusIn);
-            host.removeEventListener('focusout', onFocusOut);
+            document.removeEventListener('click', onDocClick);
             window.removeEventListener('scroll', reposition, true);
             window.removeEventListener('resize', reposition);
             railWatch.disconnect();
