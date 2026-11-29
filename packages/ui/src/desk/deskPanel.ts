@@ -2,12 +2,12 @@
  *  使用时机：顶栏「工作台」进来的默认屏（旧版默认面也是这一屏）。
  *  口径：四面不是四个面板，同一屏里的四种排法（旧 `D.mode`＝flow|beat|prose|skel·`body[data-mode]` 跟着走）；
  *        读数走切片、写回走契约里的写回口（带 `rev`／`force`）；旧版还没迁的动作摆 disabled 或留到后面，不留假完成。
- *  分工：页签条与「待处理批注」胶囊在 `desk/deskBar.ts`·点击路由在 `desk/deskClick.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
+ *  分工：页签条与「待处理批注」胶囊在 `desk/deskBar.ts`·点击路由在 `desk/deskClick.ts`·跳转落点在 `desk/deskNoteJump.ts`·选中态在 `desk/deskSelect.ts`·写回与批注在 `desk/deskWrites.ts`·
  *        键位在 `desk/deskKeys.ts`·改稿抽屉在 `desk/deskEditSheet.ts`·骨架面在 `desk/deskSkel.ts`＋`desk/deskSkelView.ts`·流程面在 `desk/deskFlow.ts`；
  *        这一件只管：当前面、曲线、重取与画。 */
 import type { BeatRowView, ProseRowView, ProseSlice } from '@contracts';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
-import { beatFaceHtml, proseIndexOfBeat } from '@ui/desk/deskBeats';
+import { beatFaceHtml } from '@ui/desk/deskBeats';
 import type { BeatFaceOpen } from '@ui/desk/deskBeats';
 import { createChapStrip } from '@ui/desk/deskChaps';
 import { wireDeskList } from '@ui/desk/deskClick';
@@ -21,9 +21,10 @@ import { createDeskLive } from '@ui/desk/deskLive';
 import { inlineEditOpen } from '@ui/common/inlineEdit';
 import { createBeatLanding } from '@ui/desk/deskLocate';
 import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
-import { createFaceSel, flashRow } from '@ui/desk/deskSelect';
+import { createFaceSel } from '@ui/desk/deskSelect';
 import type { DeskFace } from '@ui/desk/deskSelect';
 import { createSkelFace } from '@ui/desk/deskSkel';
+import { createNoteJump } from '@ui/desk/deskNoteJump';
 import { createDeskWrites } from '@ui/desk/deskWrites';
 import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
 
@@ -190,42 +191,21 @@ export function createDeskPanel(): PanelModule {
         return flow;
     }
 
-    /** 剧情面卡上那枚「正文 N 段 ›」＝换到正文面、选中这一拍的第一段、落点闪一下（旧版在卡里内嵌正文·m11298 改成跳转）。
-     *  落点不是常驻高亮：选中态跟着走·闪一下就自己退（Esc 也能收掉·换章也清）。 */
-    function jumpToProseOf(beatId: string): void {
-        const at = proseIndexOfBeat(paras, beatId);
-        sel.selectPara(at, 'none');
-        setMode('prose');
-        if (at < 0) {
-            ctx?.notify(`${chapter} 的正文里没有 ${beatId} 这一拍的段·到正文面用「＋ 新段」或让会话接着落笔`, 'info');
-            return;
-        }
-        const row = list?.querySelector<HTMLElement>(`.pv-row[data-pi="${at}"]`) ?? null;
-        row?.scrollIntoView({ block: 'center' });
-        flashRow(row);
-    }
-
-    /** J／「待处理批注」钮：从选中那一拍起往后找下一处待批注的拍（循环·旧台面 `:4866` 同一口径）。 */
-    function nextNoteBeat(): void {
-        if (beats.length === 0) {
-            ctx?.notify('这一章还没有拍·先去剧情面排拍', 'info');
-            return;
-        }
-        const start = mode === 'beat' ? sel.beat() : -1;
-        for (let step = 1; step <= beats.length; step += 1) {
-            const at = (start + step + beats.length) % beats.length;
-            const row = beats[at];
-            if (row !== undefined && row.openNoteCount > 0) {
-                if (mode !== 'beat') {
-                    setMode('beat');
-                }
-                sel.selectBeat(at, 'top', true);
-                ctx?.notify(`下一处待处理批注：拍 ${row.beatId}（${row.openNoteCount} 条）`, 'info');
-                return;
-            }
-        }
-        ctx?.notify('本章没有待处理批注', 'info');
-    }
+    /** 跳转落点（「待处理批注」胶囊／J 键·剧情面卡上「正文 N 段 ›」）在 `desk/deskNoteJump.ts`：
+     *  按当前面落对应的 item（正文面跳段行·骨架面跳骨架拍行·剧情面跳拍卡）。 */
+    const noteJump = createNoteJump({
+        ctx: () => ctx,
+        mode: () => mode,
+        chapter: () => chapter,
+        openNotes: () => chapterOpenNotes,
+        beats: () => beats,
+        paras: () => paras,
+        beatIdByPid: () => beatIdByPid,
+        sel,
+        skel: () => face,
+        setMode: (next) => setMode(next),
+        list: () => list,
+    });
 
     /** 把这一屏的读数交给 bar 重画（胶囊文案、曲线钮显隐与 `body[data-curve]`）。 */
     function paintReadings(): void {
@@ -358,9 +338,13 @@ export function createDeskPanel(): PanelModule {
         }
     }
 
-    /** A：给选中那一拍／那一段写批注（还没选中就用第一条·旧台面同口径）。 */
+    /** A：给选中那一拍／那一段／骨架面选中那一行写批注（还没选中就用第一条·旧台面同口径）。 */
     function noteOnSelected(): void {
         if (writes === null) {
+            return;
+        }
+        if (mode === 'skel') {
+            writes.noteOnSkelBeat(face?.selKey() ?? '');
             return;
         }
         if (mode === 'beat') {
@@ -400,11 +384,17 @@ export function createDeskPanel(): PanelModule {
         keymap: [
             { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
             { keys: 'Space', action: '翻选中那一拍／那一段的验收判定（骨架面不绑·选型走两步确认）' },
-            { keys: 'A', action: '给选中那一拍／那一段写批注（重型表单·落点可改）' },
-            { keys: '划选卡上／行里的文字', action: '就地出批注浮框（剧情／骨架／正文三面·流程面不做）' },
+            { keys: 'A', action: '给选中那一拍／那一段／骨架面选中那一行写批注（重型表单·落点可改）' },
+            {
+                keys: '划选卡上／行里的文字',
+                action: '就地出批注浮框（剧情／骨架／正文三面·骨架面连候选级的立论与对比表也能划·流程面不做）',
+            },
             { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
             { keys: 'C', action: '展开或收起张力曲线' },
-            { keys: 'J', action: '下一处待处理批注（从选中那一拍起·循环）' },
+            {
+                keys: 'J',
+                action: '下一处待处理批注（按当前面跳对应的 item：正文面跳段行·骨架面跳骨架拍行·剧情面跳拍卡·从选中那条起·循环）',
+            },
             { keys: '✎（正文段）·Ctrl+S／Esc', action: '开改稿抽屉·把抽屉里那一笔写回这一段·收起抽屉' },
             {
                 keys: '卡头 ✎／台词行 ✎',
@@ -435,7 +425,7 @@ export function createDeskPanel(): PanelModule {
                     void paintList();
                 },
                 toggleCurve: () => setCurve(!curve),
-                nextNoteBeat: () => nextNoteBeat(),
+                nextOpenNote: () => void noteJump.next(),
             });
             mode = bar.mode();
             curveBox = document.createElement('div');
@@ -480,7 +470,7 @@ export function createDeskPanel(): PanelModule {
                     writes,
                     toggleFold: (beatId, key) => toggleFold(beatId, key),
                     setMode: (next) => setMode(next),
-                    jumpToProseOf: (beatId) => jumpToProseOf(beatId),
+                    jumpToProseOf: (beatId) => noteJump.toProseOf(beatId),
                     openEdit: (at) => editSheet?.open(at),
                     repaint: () => paintList(),
                 });
@@ -505,7 +495,7 @@ export function createDeskPanel(): PanelModule {
                     }
                 },
                 toggleCurve: () => setCurve(!curve),
-                nextNoteBeat: () => nextNoteBeat(),
+                nextOpenNote: () => void noteJump.next(),
                 clearSel: () => sel.clear(),
             });
             keys.attach();

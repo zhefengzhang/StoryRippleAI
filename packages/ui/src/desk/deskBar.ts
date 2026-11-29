@@ -40,8 +40,8 @@ export interface DeskBarDeps {
     pickFace(face: DeskFace): void;
     /** 张力曲线钮按下去＝交回台面翻开关。 */
     toggleCurve(): void;
-    /** 胶囊那点＝跳到下一处待批注的拍（找下一拍的逻辑在台面的键位那一侧）。 */
-    nextNoteBeat(): void;
+    /** 胶囊那点＝跳到下一处待处理批注（按当前面落对应的 item·找法在 `desk/deskNoteJump.ts`）。 */
+    nextOpenNote(): void;
 }
 
 export interface DeskBar {
@@ -115,7 +115,10 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         if (noteBtn !== null) {
             noteBtn.innerHTML = next.openNotes ? `待处理批注 <b>${next.openNotes}</b>` : '无待处理批注';
             noteBtn.classList.toggle('zero', !next.openNotes);
-            noteBtn.setAttribute('title', `本章待处理批注 ${next.openNotes} 条（点这里跳到下一处待批注的拍）`);
+            noteBtn.setAttribute(
+                'title',
+                `本章待处理批注 ${next.openNotes} 条（点这里跳到下一处待批注的落点：正文面跳段·骨架面跳骨架拍行·剧情面跳拍）`
+            );
         }
         if (curveBtn !== null) {
             curveBtn.style.display = mode === 'beat' ? '' : 'none';
@@ -141,7 +144,7 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         window.location.reload();
     });
     noteBtn?.addEventListener('click', () => {
-        deps.nextNoteBeat();
+        deps.nextOpenNote();
     });
     document.body.dataset.mode = mode;
     document.body.dataset.curve = deps.initialCurve ? 'on' : 'off';

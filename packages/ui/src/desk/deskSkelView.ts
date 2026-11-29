@@ -81,9 +81,9 @@ function sparkHtml(values: readonly number[], big: boolean = false): string {
     );
 }
 
-/** 旧 `beatKey()`：只留数字字母与汉字·小写（拿标题兜底对上设计件里的拍）。 */
-function beatKey(text: string): string {
-    return text.replace(/[^\\u4e00-\\u9fa50-9A-Za-z]/g, '').toLowerCase();
+/** 旧 `beatKey()`：只留数字字母与汉字·小写（拿标题兜底对上设计件里的拍）。台面找落点也要同一把尺。 */
+export function beatKey(text: string): string {
+    return text.replace(/[^\u4e00-\u9fa50-9A-Za-z]/g, '').toLowerCase();
 }
 
 export interface FillRow {

@@ -19,8 +19,8 @@ export interface DeskKeyDeps {
     pickFace(order: number): void;
     /** C：展开／收起张力曲线。 */
     toggleCurve(): void;
-    /** J：跳到下一处待处理批注（从选中那一拍起·循环）。 */
-    nextNoteBeat(): void;
+    /** J：跳到下一处待处理批注（按当前面落对应的 item·从选中那条起·循环）。 */
+    nextOpenNote(): void;
     /** Esc：取消选中（高亮退回纸面）。 */
     clearSel(): void;
 }
@@ -83,7 +83,7 @@ export function createDeskKeys(deps: DeskKeyDeps): { attach(): void; detach(): v
         }
         if (event.key === 'j' || event.key === 'J') {
             event.preventDefault();
-            deps.nextNoteBeat();
+            deps.nextOpenNote();
             return;
         }
         if (event.key === 'Escape') {
