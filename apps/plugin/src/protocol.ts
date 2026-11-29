@@ -15,8 +15,8 @@ export const pageSrc = 'plotflow';
 export const pluginSrc = 'dsh-novel-creator';
 /** 新平台的页面地址（旧件写死 8765 的 `/studio`·新平台是 8766 的 `/<屏>`·默认落工作台）。 */
 export const defaultBase = 'http://127.0.0.1:8766/desk';
-/** 页面靠这一句认出插件能不能对号回执（带 askId 的投递回执从 v3.1 起）。 */
-export const pluginVer = 'v3.1';
+/** 页面靠这一句认出插件能不能对号回执（带 askId 的投递回执从 v3.1 起·现场状态 `flow:live` 从 v3.2 起）。 */
+export const pluginVer = 'v3.2';
 /** 等多久没等到 `flow:ready` 就报「页面没响应」。 */
 export const readyMs = 12000;
 

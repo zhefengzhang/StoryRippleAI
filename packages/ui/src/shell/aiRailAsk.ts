@@ -317,7 +317,12 @@ export function createAiRailAsk(deps: AiRailAskDeps): AiRailAsk {
                 return;
             }
             if (event.type === 'replyEnd') {
-                deps.chat.noteTurnEnd(event.sid, event.got);
+                deps.chat.noteTurnEnd(event.sid, event.got, event.reason, event.why);
+                return;
+            }
+            if (event.type === 'live') {
+                // 现场指示：不进对话流那一份存（瞬态）·也不往投递日志刷行（一步好几条）。
+                deps.chat.setLive(event.sid, event.state, event.turn, event.step, event.name);
             }
         },
         destroy(): void {

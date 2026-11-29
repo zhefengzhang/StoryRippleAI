@@ -1,7 +1,7 @@
 /** 嵌入协议（页面侧）＝会话侧插件把这一页嵌进 DSH 宿主页的标签里·两侧只走 `postMessage`。
  *  口径照旧平台的 `tools/web/95-embed.js`（三件事）：① URL 认 `?embed=1` 与 `?parent=<编码后的父源>`；
  *  ② 只向那一个父源发（`ev.origin !== parent` 一律拒·缺父源就整个不开这一层），消息体带 `src:'plotflow'`；
- *  ③ 收 `flow:key`／`flow:sessions`／`flow:sessions:done`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`，
+ *  ③ 收 `flow:key`／`flow:sessions`／`flow:sessions:done`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`／`flow:live`（插件 v3.2 起·接收方现场状态），
  *     发 `flow:ready`／`flow:ask`／`flow:sessions:sync`（负责人 2026-11-24 判：创作平台内的批注不再转发到
  *     DSH 会话内的批注管理面板——原 `flow:add`（引用即入册）与 `flow:status`（账变了→栏重拉）两条已撤）。
  *  这一批多一条：`flow:api`＝插件要写的东西交给页面代发（插件在宿主页里直发平台属跨站·判 3 的同源守卫会拒），
@@ -56,7 +56,9 @@ export type FlowEvent =
     | { type: 'ask:sent'; askId: string; sid: string }
     | { type: 'ask:fail'; askId: string; sid: string; reason: string }
     | { type: 'reply'; sid: string; text: string; at: number }
-    | { type: 'replyEnd'; sid: string; got: number }
+    | { type: 'replyEnd'; sid: string; got: number; reason: string; why: string }
+    /** 接收方现场状态（`state`＝start／thinking／tool／writing／idle·`name`＝工具名·`idle`＝清掉）。 */
+    | { type: 'live'; sid: string; state: string; turn: number; step: number; name: string }
     | { type: 'sessions' }
     | { type: 'sessions:done'; ok: boolean; count: number; touched: number; scope: string; reason: string };
 
@@ -220,7 +222,24 @@ export function createEmbed(deps: EmbedDeps): Embed {
             return;
         }
         if (type === 'flow:reply:end') {
-            deps.onFlow({ type: 'replyEnd', sid: textOf(body['sid']), got: Number(body['got']) || 0 });
+            deps.onFlow({
+                type: 'replyEnd',
+                sid: textOf(body['sid']),
+                got: Number(body['got']) || 0,
+                reason: textOf(body['reason']),
+                why: textOf(body['why']),
+            });
+            return;
+        }
+        if (type === 'flow:live') {
+            deps.onFlow({
+                type: 'live',
+                sid: textOf(body['sid']),
+                state: textOf(body['state']),
+                turn: Number(body['turn']) || 0,
+                step: Number(body['step']) || 0,
+                name: textOf(body['name']),
+            });
             return;
         }
         if (type === 'flow:api') {

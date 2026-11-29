@@ -1,11 +1,15 @@
 /** 右栏「对话」区＝交给会话的每一笔与它的回话（旧平台 `paintChat()`＋`chatItem()` 那一份·类名照旧不改）。
  *  使用时机：`aiRail.ts` 建这一块的 DOM；一笔投递由 `aiRailAsk.ts` 落四态（`pushAsk` → `markAsk`／`markNoAck`），
  *            会话回话走 `pushReply`／`noteTurnEnd`（插件盯住那条会话的事件窗口·一回话就送回来）。
- *  限制：只在本机内存里——会话历史不在平台这一侧存（插件在页面重连时补投最近回件·这里按 `sid|at|头 80 字` 去重·不重复落）；
+ *  口径：这一份流存本机（`chatStore.ts`·与引用芯片清单同一套）——刷新、关标签、重开浏览器都接得回来；
+ *        插件在页面重连时仍补投最近回件·这里按 `sid|atMs|头 80 字` 去重·接回来的那一份也种进表·不重复落；
+ *        接收方现场状态（插件 `flow:live`·v3.2 起）在对话流末尾挂一行（`.ch-live`·瞬态·不进本机存·文案在 `./aiRailLive`）；
  *        回执对不上号就明说对不上号，绝不落到「最近一条」；
  *        样式全吃逐字节件：`.ch-it`／`.ch-me`／`.ch-ai`／`.ch-who`／`.ch-tx`／`.ch-rf`／`.ch-card-s`／`.ch-card-a`／`.ch-empty`
  *        （`legacy-2.css:176-201`、`:257-261`·不新写一条规则）。 */
 import { el } from '@ui/common/cells';
+import { keepMax, loadSavedChat, saveChat } from '@ui/shell/chatStore';
+import { liveWord, turnEndWord, type LiveInfo } from '@ui/shell/aiRailLive';
 
 /** 一笔投递在对话流里的态：投递中／已送到／没发出去／它已回话，外加两种说不清的（没回执·那一轮没出文本）。 */
 export type AskState = 'sending' | 'sent' | 'failed' | 'replied' | 'noack' | 'silent';
@@ -30,6 +34,8 @@ export interface ChatEntry {
     to: string;
     state: AskState;
     reason: string;
+    /** 原毫秒时刻（AI 回件＝插件报的那一拍·接回来时按它重建去重键）。 */
+    atMs: number;
 }
 
 /** 回执落定的三种结果（调用侧据此决定要不要再说一句）。 */
@@ -44,17 +50,19 @@ export interface AiRailChat {
     readonly node: HTMLElement;
     /** 一笔投递进对话流（先落「投递中」·后续按 `askId` 只改它自己那一条）。 */
     pushAsk(askId: string, sid: string, to: string, text: string, refs: ChatRef[]): ChatEntry;
-    /** 投递回执（成／败）。`unknown`＝这一屏没这一笔（页面重开过）·`stale`＝这一笔早落定过。 */
+    /** 投递回执（成／败）。`unknown`＝这一份流里没这一笔（清空过）·`stale`＝这一笔早落定过。 */
     markAsk(askId: string, ok: boolean, reason: string): MarkResult;
     /** 到点没回执：这一笔改成「说不清」并把原因说出来（不判成功也不判失败）。 */
     markNoAck(askId: string, why: string): MarkResult;
     /** 会话回话：原文照录进对话流·并把这一会话在等的那一笔改成「它已回话」。`false`＝这一条已经落过。 */
     pushReply(sid: string, text: string, at: number): boolean;
-    /** 那一轮跑完（`got`＝0＝这一轮没出文本：把「说不清」说出来）。 */
-    noteTurnEnd(sid: string, got: number): void;
+    /** 那一轮跑完（`got`＝0＝这一轮没出文本：把「说不清」按 `reason`／`why` 说出来）。 */
+    noteTurnEnd(sid: string, got: number, reason: string, why: string): void;
+    /** 接收方现场（插件 `flow:live`）：`state`＝start／thinking／tool／writing 挂一行·`idle` 清掉。瞬态·不进本机存。 */
+    setLive(sid: string, state: string, turn: number, step: number, name: string): void;
     /** 一行系统记录（对不上号、引用被裁这类要说出口的事）。 */
     pushSys(text: string): void;
-    /** 清空这一栏（只清本机·不动批注件）。 */
+    /** 清空这一栏（连本机存的那一份一起清·不动批注件）。 */
     clear(): void;
     paint(): void;
 }
@@ -68,15 +76,25 @@ function stampOf(ms: number): string {
     return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** 对话流最多留这么多条（旧 `CHAT.length > 200` 同尺）。 */
-const keepMax = 200;
-
 export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
     const box = el('div', 'ar-chat off');
     box.id = 'ar-chat';
     box.setAttribute('aria-label', 'AI 创作对话');
-    const entries: ChatEntry[] = [];
+    /** 接回上一次那份流：存时还在「投递中」的那一笔，它的回执定时器随刷新没了——接回来改成「说不清」
+     *  （回执后到仍由 `settle` 覆盖落定）；AI 回件按 `atMs` 种进去重表——插件补投的同一回件不重复落。 */
+    const entries: ChatEntry[] = loadSavedChat();
     const seenReply = new Set<string>();
+    /** 接收方现场（按 sid 一份·插件 `flow:live` 驱动·瞬态）。 */
+    const liveBySid = new Map<string, LiveInfo>();
+    for (const entry of entries) {
+        if (entry.by === 'me' && entry.state === 'sending') {
+            entry.state = 'noack';
+            entry.reason = '页面刷新过·这一笔的回执没落到新页上·不知道送没送到';
+        }
+        if (entry.by === 'ai' && entry.atMs > 0) {
+            seenReply.add(`${entry.sid}|${entry.atMs}|${entry.text.slice(0, 80)}`);
+        }
+    }
 
     function stateWord(entry: ChatEntry): string {
         if (entry.state === 'sending') {
@@ -176,7 +194,23 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
         return wrap;
     }
 
+    /** 对话流末尾那一行现场指示（空串态也挂：刚清空但它还在跑）。 */
+    function appendLive(): void {
+        for (const info of liveBySid.values()) {
+            const word = liveWord(info);
+            if (word === '') {
+                continue;
+            }
+            const line = el('div', 'ch-live');
+            line.append(el('i', 'ch-live-dot'));
+            line.append(document.createTextNode(word));
+            box.append(line);
+        }
+    }
+
     function paint(): void {
+        // 流每改一次就落一份本机存（投递／回执／回话／系统行／清空都过这一笔画·现场指示是瞬态·不进这一份）。
+        saveChat(entries);
         box.replaceChildren();
         if (entries.length === 0) {
             const empty = el('div', 'ch-empty');
@@ -185,11 +219,13 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
             empty.append(el('b', null, '它回话会落回这一栏'));
             empty.append(el('span', null, '投递中／已送到／没发出去／它已回话·没落地就不写「已送到」'));
             box.append(empty);
+            appendLive();
             return;
         }
         for (const entry of entries) {
             box.append(renderEntry(entry));
         }
+        appendLive();
         box.scrollTop = box.scrollHeight;
     }
 
@@ -210,6 +246,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
                 to,
                 state: 'sending',
                 reason: '',
+                atMs: Date.now(),
             };
             entries.push(entry);
             if (entries.length > keepMax) {
@@ -244,6 +281,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
                 to: '',
                 state: 'sending',
                 reason: '',
+                atMs: at,
             });
             const waiting = pendingFor(sid);
             if (waiting !== null) {
@@ -256,15 +294,36 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
             paint();
             return true;
         },
-        noteTurnEnd(sid, got): void {
+        noteTurnEnd(sid, got, reason, why): void {
+            const hadLive = liveBySid.delete(sid);
             if (got !== 0) {
+                if (hadLive) {
+                    paint();
+                }
                 return;
             }
             const waiting = pendingFor(sid);
             if (waiting === null) {
+                if (hadLive) {
+                    paint();
+                }
                 return;
             }
             waiting.state = 'silent';
+            waiting.reason = turnEndWord(reason, why);
+            paint();
+        },
+        setLive(sid, state, turn, step, name): void {
+            if (sid === '') {
+                return;
+            }
+            if (state === 'idle') {
+                if (!liveBySid.delete(sid)) {
+                    return;
+                }
+            } else {
+                liveBySid.set(sid, { state, turn, step, name });
+            }
             paint();
         },
         pushSys(text): void {
@@ -279,6 +338,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
                 to: '',
                 state: 'sending',
                 reason: '',
+                atMs: Date.now(),
             });
             if (entries.length > keepMax) {
                 entries.splice(0, entries.length - keepMax);

@@ -3,7 +3,9 @@
  *  收件箱等下一轮·冷会话永远不动）；取不到面就如实报错，不悄悄改道，也不让抛错把回执吞掉。
  *  「随消息发出」那一段事务（草稿前插协议块→确认入列→原生 submit）已随会话侧批注剥到独立插件·这里不再留。
  *  限制：`try` 只包 `await`（§陷阱 8）；插件这一侧的投递现场日志随剥离删净——
- *        页面自己那一笔仍落 `可视化/事件/投递.jsonl`（`packages/ui/src/shell/aiRailAsk.ts`）。 */
+ *        页面自己那一笔仍落 `可视化/事件/投递.jsonl`（`packages/ui/src/shell/aiRailAsk.ts`）。
+ *  现场状态（任务计划 §4 T·`docs/ai-rail-live-status-plan.md`）：盯梢顺带把宿主事件窗口的过程折成 `flow:live` 报给页面
+ *        （开始处理／在想第几步／在调哪个工具／在写回话）·每个 sid 记最近一份·页面重连时随回件一起补投·盯梢收摊清掉。 */
 import { postToPage } from './bridge';
 import { gatewayPrompt, retainSession, usingSession } from './host';
 import { flowFrame } from './state';
@@ -93,6 +95,27 @@ const replyWatch = new Map<string, WatchState>();
 /** 你离开这个标签再回来＝页面是个新实例：这一份里存着最近一次回件，页面一就绪就补投一次。 */
 const replyLast = new Map<string, ReplyEntry>();
 
+/** 现场状态的最近一份（按 sid）·只活在盯梢期间：页面重连补投·盯梢收摊清掉。 */
+interface LiveEntry {
+    state: string;
+    turn: number;
+    step: number;
+    name: string;
+}
+const liveLast = new Map<string, LiveEntry>();
+
+function setLive(sid: string, info: LiveEntry): void {
+    liveLast.set(sid, info);
+    postToPage({ type: 'flow:live', sid, state: info.state, turn: info.turn, step: info.step, name: info.name });
+}
+
+function clearLive(sid: string): void {
+    if (!liveLast.delete(sid)) {
+        return;
+    }
+    postToPage({ type: 'flow:live', sid, state: 'idle', turn: 0, step: 0, name: '' });
+}
+
 export function replayReplies(): void {
     replyLast.forEach((entry, sid) => {
         if (entry.text !== '') {
@@ -100,6 +123,19 @@ export function replayReplies(): void {
         }
         if (entry.ended) {
             postToPage({ type: 'flow:reply:end', sid, got: entry.got ? 1 : 0 });
+        }
+    });
+    // 还在盯的那几条才补投现场：页面刷新过·它那边可能正跑到一半。
+    liveLast.forEach((info, sid) => {
+        if (replyWatch.has(sid)) {
+            postToPage({
+                type: 'flow:live',
+                sid,
+                state: info.state,
+                turn: info.turn,
+                step: info.step,
+                name: info.name,
+            });
         }
     });
 }
@@ -122,6 +158,8 @@ export function watchReplies(sid: string): void {
             return;
         }
         replyWatch.delete(sid);
+        // 盯梢收了就把现场指示清掉：不然页面上挂着一个再也不会变的「它在跑」。
+        clearLive(sid);
         for (const off of state.offs) {
             try {
                 off();
@@ -163,6 +201,8 @@ export function watchReplies(sid: string): void {
         }
         let gotText = false;
         const seen = new Set<number>();
+        /** 哪几个尝试已经报过「在写回话」（一次为限·不逐块追）。 */
+        const writingTold = new Set<string>();
         try {
             for (const entry of events.getSnapshot().entries ?? []) {
                 const seq = entry && entry.event ? entry.event.seq : undefined;
@@ -206,20 +246,59 @@ export function watchReplies(sid: string): void {
                     }
                 } else if (event.type === 'turn/end') {
                     // 这一轮跑完＝自然终点：已回过话当场收；没回过话只再等 10 秒（不把「一刻钟」当默认口径）。
+                    const end = (event.data ?? {}) as { reason?: { kind?: string; error?: { message?: string } } };
+                    const kind = String(end.reason?.kind ?? '');
+                    const why = kind === 'error' ? String(end.reason?.error?.message ?? '') : '';
                     const last = replyLast.get(sid) ?? { text: '', at: Date.now(), ended: 0, got: 0 };
                     last.ended = 1;
                     last.got = gotText ? 1 : 0;
                     replyLast.set(sid, last);
-                    post({ type: 'flow:reply:end', got: gotText ? 1 : 0 });
+                    post({ type: 'flow:reply:end', got: gotText ? 1 : 0, reason: kind, why });
+                    clearLive(sid);
                     if (gotText) {
                         release('这一轮已回话·收');
                     } else {
                         arm(10000);
                     }
+                } else if (event.type === 'turn/start') {
+                    const d = (event.data ?? {}) as { turn?: number };
+                    setLive(sid, { state: 'start', turn: Number(d.turn) || 0, step: 0, name: '' });
+                } else if (event.type === 'step/start') {
+                    const d = (event.data ?? {}) as { turn?: number; step?: number };
+                    setLive(sid, { state: 'thinking', turn: Number(d.turn) || 0, step: Number(d.step) || 0, name: '' });
+                } else if (event.type === 'tool/call') {
+                    const d = (event.data ?? {}) as { turn?: number; step?: number; name?: string };
+                    setLive(sid, {
+                        state: 'tool',
+                        turn: Number(d.turn) || 0,
+                        step: Number(d.step) || 0,
+                        name: String(d.name ?? ''),
+                    });
+                } else if (event.type === 'assistant/live-chunk') {
+                    // 那一笔尝试的第一块正文＝它开始写回话了（一次为限·整段仍按 `assistant/message` 落）。
+                    const d = (event.data ?? {}) as {
+                        attemptId?: string;
+                        turn?: number;
+                        step?: number;
+                        chunk?: { type?: string };
+                    };
+                    if (d.chunk && d.chunk.type === 'text-delta') {
+                        const attempt = String(d.attemptId ?? '');
+                        if (!writingTold.has(attempt)) {
+                            writingTold.add(attempt);
+                            setLive(sid, {
+                                state: 'writing',
+                                turn: Number(d.turn) || 0,
+                                step: Number(d.step) || 0,
+                                name: '',
+                            });
+                        }
+                    }
                 }
             }
         };
         state.offs.push(events.subscribe(scan));
+        clearLive(sid);
         arm(900000);
     })();
 }

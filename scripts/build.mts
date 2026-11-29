@@ -141,6 +141,7 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
             'packages/ui/src/styles/newBookChips.css',
             'packages/ui/src/styles/prefs.css',
             'packages/ui/src/styles/quoteChip.css',
+            'packages/ui/src/styles/chatLive.css',
         ],
     },
 ];
