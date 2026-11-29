@@ -29,8 +29,8 @@ const modeKey = 'novel-platform:face';
 export interface DeskBarReadings {
     /** 张力曲线开关（决定钮的显隐与 `body[data-curve]`）。 */
     curve: boolean;
-    /** 本章待处理批注数（那一枚胶囊的文案）。 */
-    openNotes: number;
+    /** 本章正文上挂着的未收口批注数（那一枚胶囊的文案·负责人 2026-11-29 定：胶囊只报这个数）。 */
+    proseOpenNotes: number;
 }
 
 export interface DeskBarDeps {
@@ -40,14 +40,16 @@ export interface DeskBarDeps {
     pickFace(face: DeskFace): void;
     /** 张力曲线钮按下去＝交回台面翻开关。 */
     toggleCurve(): void;
-    /** 胶囊那点＝跳到下一处待处理批注（按当前面落对应的 item·找法在 `desk/deskNoteJump.ts`）。 */
-    nextOpenNote(): void;
+    /** 胶囊那点＝开／收「本章正文待处理批注」窗（`desk/deskNoteSheet.ts`·J 键才是跳下一处）。 */
+    openNoteSheet(): void;
 }
 
 export interface DeskBar {
     readonly node: HTMLElement;
     /** 当前哪一面。 */
     mode(): DeskFace;
+    /** 那枚「本章正文待处理批注」胶囊（浮窗摆在它下面·`desk/deskNoteSheet.ts`）。 */
+    noteButton(): HTMLElement | null;
     /** 换一面：写本机与地址栏、贴 `body[data-mode]`、重画页签，再交回 `pickFace`。 */
     setMode(next: DeskFace): void;
     /** 这一排页签认不认这个面名（深链 `?face=`／右栏「定位」用它把守）。 */
@@ -113,11 +115,14 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         // 旧样式按 `body[data-curve]` 收放曲线带（`ink.css:127`、`legacy-1.css:431`）·每次重画都重申一遍。
         document.body.dataset.curve = next.curve ? 'on' : 'off';
         if (noteBtn !== null) {
-            noteBtn.innerHTML = next.openNotes ? `待处理批注 <b>${next.openNotes}</b>` : '无待处理批注';
-            noteBtn.classList.toggle('zero', !next.openNotes);
+            // 只一枚胶囊、报的是本章正文上的未收口批注（负责人 2026-11-29 定：全书那一枚删掉·读数条上那一枚也删）。
+            noteBtn.innerHTML = next.proseOpenNotes
+                ? `本章正文待处理批注 <b>${next.proseOpenNotes}</b>`
+                : '本章正文无待处理批注';
+            noteBtn.classList.toggle('zero', !next.proseOpenNotes);
             noteBtn.setAttribute(
                 'title',
-                `本章待处理批注 ${next.openNotes} 条（点这里跳到下一处待批注的落点：正文面跳段·骨架面跳骨架拍行·剧情面跳拍）`
+                `本章正文上挂着的待处理批注 ${next.proseOpenNotes} 条：点这里开／收这一窗（就地翻状态／改正文／删／回方案·P 键同这一钮·J 键才是逐段跳落点）`
             );
         }
         if (curveBtn !== null) {
@@ -144,7 +149,7 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         window.location.reload();
     });
     noteBtn?.addEventListener('click', () => {
-        deps.nextOpenNote();
+        deps.openNoteSheet();
     });
     document.body.dataset.mode = mode;
     document.body.dataset.curve = deps.initialCurve ? 'on' : 'off';
@@ -152,6 +157,7 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
     return {
         node,
         mode: () => mode,
+        noteButton: () => noteBtn,
         setMode,
         knows: (face: string): boolean => (faceOrder as readonly string[]).includes(face),
         setReadings,

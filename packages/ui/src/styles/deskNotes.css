@@ -1,0 +1,116 @@
+/** 正文面「本章待处理批注」浮窗（`desk/deskNoteSheet.ts`）的样式。
+ *  为什么单独一件：`desk.css` 已 234 行、`notesScreen.css` 是批注屏的屏级排版，这一窗是台面正文面的东西，
+ *  按 §十七 1（按功能域分件）另立一件，登记在 `scripts/build.mts` 的拼接表末位。
+ *  限制：行卡（`.note-row`／`.note-head`／`.note-acts`／`.note-edit`／`.note-rf`）一律吃 `review.css` 现成规则，
+ *  这里不重写一个字节——窗里那些行与批注屏上的行必须长得一样；
+ *  颜色与字号只吃 `tokens.css` 里已声明过的令牌；壳的观感照同族浮层（`.ar-qpop`／`.nsel-pop`／`.ar-setpop`）。 */
+
+/* 窗壳：挂在 `document.body` 上、摆在钮下方（`deskNoteSheet.place()` 算位置并夹视口）。 */
+.pn-sheet {
+    position: fixed;
+    z-index: 95;
+    width: min(560px, calc(100vw - 24px));
+    max-height: min(70vh, 560px);
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--line2);
+    border-radius: var(--r3);
+    background: var(--layer);
+    box-shadow: 0 14px 40px var(--shade);
+    font-size: 13px;
+    color: var(--ink2);
+}
+
+.pn-sheet[hidden] {
+    display: none;
+}
+
+.pn-sheet-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pn-sheet-h b {
+    font-size: var(--fs2);
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+}
+
+.pn-sheet-c {
+    margin-left: auto;
+    font-size: var(--fs1);
+    color: var(--ink3);
+    white-space: nowrap;
+}
+
+.pn-sheet-x {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink3);
+    width: 22px;
+    height: 22px;
+    line-height: 1;
+    font-size: var(--fs1);
+    cursor: pointer;
+}
+
+.pn-sheet-x:hover {
+    color: var(--seal);
+    border-color: var(--seal-line);
+    background: var(--seal-soft);
+}
+
+/* 里面那一串行卡自己滚（窗不跟着长高·不然正文面被顶出屏）。
+   全局那条 `*{scrollbar-width:none}`（`legacy-1.css:22`）在 Chrome 158 会把 webkit 三条整族拤掉（§8 第 65 条）：
+   这一窗要看得见的滞条，先摸回来再摆样式（写法与右栏会话那一串、引用芯片区同档）。 */
+.pn-sheet-b {
+    overflow-y: auto;
+    padding: 10px 6px 0 0;
+    scrollbar-width: auto;
+    scrollbar-gutter: stable;
+}
+
+.pn-sheet-e {
+    padding: 14px 4px;
+    color: var(--ink3);
+    font-size: var(--fs2);
+}
+
+.pn-sheet-b::-webkit-scrollbar {
+    width: 6px;
+    display: block;
+}
+
+.pn-sheet-b::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pn-sheet-b::-webkit-scrollbar-thumb {
+    background: var(--line2);
+    border-radius: 99px;
+}
+
+.pn-sheet-b::-webkit-scrollbar-thumb:hover {
+    background: var(--ink3);
+}
+
+/* 窗窄（560px），行卡里那排钮比批注屏多一档留白：只调换行与字号，不重定义钮本身。 */
+.pn-sheet .note-acts {
+    gap: 5px;
+}
+
+.pn-sheet .note-acts .act-btn {
+    font-size: var(--fs1);
+    padding: 3px 8px;
+}
+
+.pn-sheet .note-row {
+    background: var(--field);
+}

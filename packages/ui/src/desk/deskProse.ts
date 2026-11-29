@@ -112,6 +112,24 @@ function layerStripHtml(slice: ProseSlice, done: number, stale: number): string 
     );
 }
 
+/** 正文面整块落 DOM（台面只给节点与数据·排法与 markup 全在这一件）。 */
+export function renderProseFace(
+    host: HTMLElement,
+    paras: readonly ProseRowView[],
+    last: ProseSlice | null,
+    chapter: string,
+    beatIdByPid: Map<string, string>,
+    selIndex: number,
+    hasBody: boolean
+): void {
+    host.innerHTML = proseFaceHtml({
+        slice: proseFaceOf(paras, last, chapter),
+        beatIdByPid,
+        selIndex,
+        hasBody,
+    });
+}
+
 /** 「正文」面的整块 markup（含头部条与末尾「＋ 新段」）。 */
 export function proseFaceHtml(args: ProseFaceArgs): string {
     const { slice, beatIdByPid, selIndex } = args;
@@ -142,21 +160,31 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
                 `<div class="pv-row ${cls}${row.reviewStale ? ' stale' : ''}${cur ? ' sel' : ''}" ` +
                 `data-pi="${i}" data-pid="${row.paraId}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
                 '<div class="pv-gut">' +
+                '<span class="pv-l1">' +
                 `<span class="pv-no">第${row.paraIndex}段</span>` +
-                `<span class="pv-st ${cls}${row.reviewStale ? ' stale' : ''}" title="${deskStateTip(row, beatIdByPid)}">${deskStateWord(row)}${row.reviewStale ? '·已改动' : ''}</span>` +
                 (anchor !== undefined && anchor !== ''
                     ? `<button class="pv-bt" data-jb="${anchor}" type="button" title="这一段的锚拍 ${anchor}：点去剧情面">${anchor}</button>`
                     : '') +
-                (row.openNoteCount
-                    ? `<span class="pv-nt" title="${row.openNoteCount} 条批注">${row.openNoteCount}</span>`
-                    : '') +
+                '</span>' +
+                '<span class="pv-l2">' +
+                `<span class="pv-st ${cls}${row.reviewStale ? ' stale' : ''}" title="${deskStateTip(row, beatIdByPid)}">${deskStateWord(row)}${row.reviewStale ? '·已改动' : ''}</span>` +
+                '</span>' +
                 '</div>' +
                 `<p class="pv-tx">${paraTextHtml(row)}</p>` +
-                `<div class="pv-acts"><button class="pv-acc${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
+                '<div class="pv-acts">' +
+                // 上叠＝这一段的两个入口（验收／撤销＋看批注）；下叠＝就地加批注／改正文那一族（悬停才显）
+                '<div class="pv-r1">' +
+                `<button class="pv-acc${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
+                // 这一段挂着未收口批注才给这一枚：点开只看这一段的批注（负责人 2026-11-29 定）
+                (row.openNoteCount
+                    ? `<button class="pv-nt-btn" data-pview="${i}" type="button" title="这一段挂着 ${row.openNoteCount} 条待处理批注：点这里看这一段的正文批注并就地管">看批注 ${row.openNoteCount}</button>`
+                    : '') +
+                '</div>' +
                 '<div class="pv-act">' +
                 `<button class="act" data-pnote="${i}" type="button" title="给这一段写批注">＋</button>` +
                 `<button class="act" data-pedit="${i}" type="button" title="改这一段正文">✎</button>` +
-                '</div></div></div>'
+                '</div>' +
+                '</div></div>'
             );
         })
         .join('');

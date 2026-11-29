@@ -1,0 +1,313 @@
+/** 正文面的「本章正文待处理批注」浮窗（负责人 2026-11-29 定：新增一枚钮查看此正文的待处理批注，
+ *  并在当前页面显示一个同类 UI 风格的弹窗，实现针对此正文快捷的待处理批注管理）。
+ *  使用时机：`desk/deskPanel.ts` 挂载时建一份（懒建），正文面读数条上那枚「待批注 N」钮点开／再点收；
+ *            行上的动作（翻状态／改正文／删／回方案／归会话／加会话引用）全走批注屏同一族钮与同一道写回。
+ *  分工：这一件只管「这一章正文上挂着哪些未收口批注、怎么就地管」——取数走 `notes` 切片（按章），
+ *        写回走 `common/noteWrites.ts`（带条目指纹 `rev`·409 走共用冲突条·删两下才落盘），
+ *        行怎么画在 `common/noteRows.ts`（与批注屏共用一份·不另造一套行）；
+ *        章级／全书的读数与重取归台面（写完回叫 `onChanged`，台面自己重取，胶囊与段行上的数跟着走）。
+ *  限制：只列「落在正文段上且未收口」的批注（划在拍上／骨架候选上的不在这一窗里——那是另两屏的事）；
+ *        范围两种：整章正文（胶囊与 P 键）或某一段（段行上那枚「看批注」）；
+ *        挂在 `document.body` 上（`position:fixed`·与 `.ar-qpop`／`.nsel-pop` 同一族做法），
+ *        摆在钮下方、夹在视口里；`Esc`／点窗外／那枚钮再点一次都收；
+ *        面板拆掉必须 `destroy()`（监听与节点都摘干净·§硬约束 7）。 */
+import type { NoteRowView } from '@contracts';
+import type { UiContext } from '@ui/common/panelSlot';
+import { el } from '@ui/common/cells';
+import { handleWriteFailure } from '@ui/common/conflictBar';
+import { expandReplies, renderNoteRow } from '@ui/common/noteRows';
+import { createNoteWrites } from '@ui/common/noteWrites';
+import { timeoutAfter } from '@ui/common/fetchFailure';
+
+export interface NoteSheetDeps {
+    ctx(): UiContext | null;
+    /** 台面当前那一章（窗只列这一章的）。 */
+    chapter(): string;
+    /** 写完一笔回叫：台面重取读数（胶囊、段行上的待批数跟着走）。 */
+    onChanged(): void;
+}
+
+export interface NoteSheet {
+    /** 摆在钮下面并取数（`scope`＝整章或某一段）。 */
+    open(anchor: HTMLElement, scope?: NoteScope): void;
+    close(): void;
+    /** 那枚钮再点一次＝收；收着＝开（没给锚点时回到最后一次点开的那枚钮）。 */
+    toggle(anchor?: HTMLElement, scope?: NoteScope): void;
+    /** 窗开着才重取（写回之后与切片事件到了都走这一条）。 */
+    refresh(): void;
+    destroy(): void;
+}
+
+/** 落在正文段上的批注（旧基线里段落批注可以不带 `target`·只带 pid／段序数）。 */
+function isProseNote(row: NoteRowView): boolean {
+    const kind = row.target ?? 'para';
+    return kind === 'para';
+}
+
+/** 这一窗看哪一圈：整章正文／某一段（段行上那枚「看批注」）。 */
+export type NoteScope = { kind: 'chapter' } | { kind: 'para'; pid: string };
+const chapterScope: NoteScope = { kind: 'chapter' };
+
+/** 两圈范是不是同一圈（窗开着再点同一枚＝收；点另一枚＝换到那一圈）。 */
+function sameScope(a: NoteScope, b: NoteScope): boolean {
+    return a.kind === b.kind && (a.kind === 'chapter' || b.kind === 'chapter' || a.pid === b.pid);
+}
+
+export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
+    let anchor: HTMLElement | null = null;
+    /** 最后一次点开用的锚点（胶囊右边那枚／读数条上那枚都能开同一扇窗·P 键没带锚点就回到它）。 */
+    let lastAnchor: HTMLElement | null = null;
+    let scope: NoteScope = chapterScope;
+    let rows: NoteRowView[] = [];
+    let opened = false;
+    let token = 0;
+
+    const node = el('div', 'pn-sheet');
+    node.hidden = true;
+    const head = el('div', 'pn-sheet-h');
+    const title = el('b', null, '本章正文的待处理批注');
+    const summary = el('span', 'pn-sheet-c', '');
+    const off = el('button', 'pn-sheet-x', '✕');
+    off.setAttribute('type', 'button');
+    off.title = '收掉这一窗（Esc 同这一钮）·批注本身不动';
+    off.setAttribute('aria-label', '收掉这一窗');
+    head.append(title, summary, off);
+    const body = el('div', 'pn-sheet-b');
+    node.append(head, body);
+
+    const chapterOf = (row: NoteRowView): string => row.chapter || deps.chapter();
+    const noteLabel = (row: NoteRowView): string => `${chapterOf(row)}#${row.id}`;
+
+    function paint(): void {
+        body.replaceChildren();
+        if (rows.length === 0) {
+            body.append(
+                el(
+                    'div',
+                    'pn-sheet-e',
+                    scope.kind === 'para'
+                        ? '这一段没有待处理批注。'
+                        : '这一章正文上没有待处理批注（划在拍上／骨架候选上的不在这一窗里）。'
+                )
+            );
+        } else {
+            for (const row of rows) {
+                renderNoteRow(
+                    body,
+                    row,
+                    {
+                        onFlip: (target, status) => void writes.flip(target, status, false),
+                        onEdit: (target, line) => startEdit(target, line),
+                        onRemove: (target) => void writes.remove(target, false),
+                        onBind: (target) => void writes.bind(target),
+                        onReply: (target, by, text) => {
+                            expandReplies(target);
+                            void writes.reply(target, by, text);
+                        },
+                        onCite: (target) => {
+                            deps.ctx()?.cite(noteLabel(target));
+                            paint();
+                        },
+                        cited: (target) => deps.ctx()?.cited?.(noteLabel(target)) ?? false,
+                    },
+                    { showChapter: false }
+                );
+            }
+        }
+        summary.textContent = `${deps.chapter()} · 待处理 ${rows.length} 条`;
+        const onlyPid = scope.kind === 'para' ? scope.pid : '';
+        if (onlyPid === '') {
+            title.textContent = rows.length === 0 ? '本章正文没有待处理批注' : '本章正文的待处理批注';
+        } else {
+            const at = rows.find((row) => row.pid === onlyPid)?.paraId;
+            title.textContent = `第${at === undefined ? '?' : at}段的正文批注`;
+        }
+    }
+
+    const writes = createNoteWrites({
+        // 台面挂载后才建这一窗（`ctx` 已在）·写回都走批注屏那一道（带条目指纹·409 走共用冲突条）。
+        ctx: deps.ctx() as UiContext,
+        chapterOf,
+        reload: () => load(),
+        onWriteError: (error, target, retry) =>
+            handleWriteFailure(error, {
+                notify: (message, level) => deps.ctx()?.notify(message, level),
+                forceRetry: () => void retry(),
+                reload: () => void load(),
+                anchor: () => body.querySelector(`.note-row[data-nid="${target.id}"]`),
+            }),
+    });
+
+    /** 就地改正文那一格（与批注屏 `notesPanel.startEdit` 同一套框与键位）。 */
+    function startEdit(row: NoteRowView, line: HTMLElement): void {
+        if (line.querySelector('.note-edit') !== null) {
+            return;
+        }
+        const box = el('div', 'note-edit');
+        const area = document.createElement('textarea');
+        area.rows = 3;
+        area.value = row.comment;
+        const save = el('button', 'act-btn', '保存正文');
+        save.setAttribute('type', 'button');
+        const cancel = el('button', 'act-btn act-clear', '取消');
+        cancel.setAttribute('type', 'button');
+        cancel.addEventListener('click', () => box.remove());
+        save.addEventListener('click', () => {
+            void writes.edit(row, area.value, false).then((ok) => {
+                if (ok) {
+                    box.remove();
+                }
+            });
+        });
+        area.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                box.remove();
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                save.click();
+            }
+        });
+        box.append(area, save, cancel);
+        line.append(box);
+        area.focus();
+    }
+
+    /** 取这一章的批注、只留「落在正文段上且未收口」的那几条。 */
+    async function load(): Promise<void> {
+        const ctx = deps.ctx();
+        const chapter = deps.chapter();
+        if (ctx === null || chapter === '') {
+            rows = [];
+            paint();
+            return;
+        }
+        const mine = ++token;
+        summary.textContent = '取批注中…';
+        try {
+            const slice = await Promise.race([
+                ctx.store.loadAs('notes', { chapter, force: true }),
+                timeoutAfter(8000, '取本章批注超时'),
+            ]);
+            if (mine !== token) {
+                return; // 期间又开了一次：这一份丢掉，不往窗上乱盖
+            }
+            rows = slice.rows.filter(
+                (row) => row.open && isProseNote(row) && (scope.kind === 'chapter' || row.pid === scope.pid)
+            );
+            paint();
+            deps.onChanged();
+        } catch (error) {
+            if (mine !== token) {
+                return;
+            }
+            const message = error instanceof Error ? error.message : String(error);
+            rows = [];
+            body.replaceChildren(el('div', 'pn-sheet-e', `取不到本章批注：${message}`));
+            summary.textContent = '';
+            deps.ctx()?.notify(message, 'error');
+        }
+    }
+
+    /** 摆在钮下方（往下摆不挡读数条·左右夹视口）。 */
+    function place(): void {
+        if (anchor === null || !anchor.isConnected) {
+            close();
+            return;
+        }
+        const rect = anchor.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+            close(); // 换面把读数条收了：窗别挂在空气上
+            return;
+        }
+        const w = node.offsetWidth;
+        const h = node.offsetHeight;
+        const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.right - w));
+        let top = rect.bottom + 6;
+        if (top + h > window.innerHeight - 8) {
+            top = Math.max(8, rect.top - h - 6);
+        }
+        node.style.left = `${left}px`;
+        node.style.top = `${top}px`;
+    }
+
+    const onDocClick = (event: MouseEvent): void => {
+        if (!opened) {
+            return;
+        }
+        if (event.target instanceof Element) {
+            if (node.contains(event.target)) {
+                return;
+            }
+            if (anchor !== null && anchor.contains(event.target)) {
+                return; // 那枚钮自己管开／收
+            }
+        }
+        close();
+    };
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' && opened) {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        }
+    };
+    const onReflow = (): void => {
+        if (opened) {
+            place();
+        }
+    };
+
+    function open(at: HTMLElement, atScope: NoteScope = chapterScope): void {
+        anchor = at;
+        lastAnchor = at;
+        scope = atScope;
+        if (!node.isConnected) {
+            document.body.append(node);
+        }
+        opened = true;
+        node.hidden = false;
+        document.addEventListener('click', onDocClick);
+        document.addEventListener('keydown', onKey, true);
+        window.addEventListener('scroll', onReflow, true);
+        window.addEventListener('resize', onReflow);
+        void load().then(() => place());
+        place();
+    }
+
+    function close(): void {
+        opened = false;
+        token += 1;
+        node.hidden = true;
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('scroll', onReflow, true);
+        window.removeEventListener('resize', onReflow);
+    }
+
+    off.addEventListener('click', () => close());
+
+    return {
+        open,
+        close,
+        toggle(at?: HTMLElement, atScope?: NoteScope): void {
+            const want = atScope ?? chapterScope;
+            if (opened && sameScope(scope, want)) {
+                close();
+                return;
+            }
+            const target = at ?? lastAnchor;
+            if (target !== null) {
+                open(target, want);
+            }
+        },
+        refresh(): void {
+            if (opened) {
+                void load().then(() => place());
+            }
+        },
+        destroy(): void {
+            close();
+            node.remove();
+        },
+    };
+}

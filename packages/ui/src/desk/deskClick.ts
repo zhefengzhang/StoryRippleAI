@@ -9,6 +9,7 @@ import { mkDialog } from '@ui/common/mkDialog';
 import type { UiContext } from '@ui/common/panelSlot';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
+import type { NoteScope } from '@ui/desk/deskNoteSheet';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
 /** 骨架面那一侧的点击接口（`createSkelFace` 回的 `click`／`showPick`）。 */
@@ -30,6 +31,8 @@ export interface DeskClickDeps {
     jumpToProseOf(beatId: string): void;
     /** 正文面段上的 ✎＝开旧那张 `#pedit` 改稿抽屉（`desk/deskEditSheet.ts`）。 */
     openEdit(index: number): void;
+    /** 正文面段行上那枚「看批注」＝开这一段的正文批注窗（`desk/deskNoteSheet.ts`）。 */
+    openNoteSheet(btn: HTMLElement, scope: NoteScope): void;
     repaint(): void;
 }
 
@@ -89,6 +92,14 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         const exportBtn = target.closest('[data-pexport]');
         if (exportBtn !== null) {
             void deps.writes.exportProse();
+            return;
+        }
+        const pview = attrIndex(target, '[data-pview]', 'pview');
+        if (pview >= 0 && paras[pview] !== undefined) {
+            const btn = target.closest<HTMLElement>('[data-pview]');
+            if (btn !== null) {
+                deps.openNoteSheet(btn, { kind: 'para', pid: paras[pview].paraId });
+            }
             return;
         }
         const ai = target.closest<HTMLElement>('[data-ai]');

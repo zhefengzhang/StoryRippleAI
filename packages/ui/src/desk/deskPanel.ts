@@ -20,11 +20,12 @@ import { createDeskKeys } from '@ui/desk/deskKeys';
 import { createDeskLive } from '@ui/desk/deskLive';
 import { inlineEditOpen } from '@ui/common/inlineEdit';
 import { createBeatLanding } from '@ui/desk/deskLocate';
-import { proseFaceHtml, proseFaceOf } from '@ui/desk/deskProse';
+import { renderProseFace } from '@ui/desk/deskProse';
 import { createFaceSel } from '@ui/desk/deskSelect';
 import type { DeskFace } from '@ui/desk/deskSelect';
 import { createSkelFace } from '@ui/desk/deskSkel';
 import { createNoteJump } from '@ui/desk/deskNoteJump';
+import { createNoteSheet } from '@ui/desk/deskNoteSheet';
 import { createDeskWrites } from '@ui/desk/deskWrites';
 import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
 
@@ -68,6 +69,10 @@ export function createDeskPanel(): PanelModule {
     /** 正文面要的是整片（含章级统计）·这里留一份最近取到的。 */
     let lastProse: ProseSlice | null = null;
     let chapterOpenNotes = 0;
+    /** 本章正文上挂着的未收口批注数（台面那枚胶囊的文案·从段行求和·不多打一次请求）。 */
+    let proseOpenNotes = 0;
+    /** 正文待批注的浮窗（读数条上那枚钮点开·`desk/deskNoteSheet.ts`）。 */
+    let noteSheet: ReturnType<typeof createNoteSheet> | null = null;
 
     /** 三面各自的「选中哪一条」（序号在剧情／正文·骨架拍号在骨架面）·见 `desk/deskSelect.ts`。 */
     const sel = createFaceSel({
@@ -209,10 +214,10 @@ export function createDeskPanel(): PanelModule {
 
     /** 把这一屏的读数交给 bar 重画（胶囊文案、曲线钮显隐与 `body[data-curve]`）。 */
     function paintReadings(): void {
-        bar?.setReadings({ curve, openNotes: chapterOpenNotes });
+        bar?.setReadings({ curve, proseOpenNotes });
     }
 
-    /** 别处改了批注账（在右栏删一条、在另一屏判一拍）：这一屏那枚「待处理批注」胶囊跟着走·不重画整屏。 */
+    /** 别处改了批注账（在右栏删一条、在另一屏判一拍）：这一屏那枚「待处理总批注」胶囊跟着走·不重画整屏。 */
     function syncNoteCount(): void {
         void ctx?.store.loadAs('chapterstatus').then((slice) => {
             chapterOpenNotes = slice.rows.find((item) => item.chapter === chapter)?.openNotes ?? 0;
@@ -255,6 +260,9 @@ export function createDeskPanel(): PanelModule {
         beatIdByPid = new Map(
             paras.filter((item) => item.beatId !== null).map((item) => [item.paraId, String(item.beatId)])
         );
+        // 台面那枚胶囊的数＝本章段行上的未收口批注求和（切片里已经带着·不再另取一份）。
+        proseOpenNotes = paras.reduce((sum, item) => sum + item.openNoteCount, 0);
+        noteSheet?.refresh();
         // 选中不自动落：起页不给哪一拍盖朱印（旧台面 `D.sel`／`D.psel` 起页都是 -1）·点一下或按 ↑/↓ 才有落点。
         // 重取之后行可能变少·越界的序号清掉（不清就会盖到另一条上）。
         sel.clamp(beats.length, paras.length);
@@ -299,12 +307,9 @@ export function createDeskPanel(): PanelModule {
             return;
         }
         if (mode === 'prose') {
-            list.innerHTML = proseFaceHtml({
-                slice: proseFaceOf(paras, lastProse, chapter),
-                beatIdByPid,
-                selIndex: sel.para(),
-                hasBody,
-            });
+            if (list !== null) {
+                renderProseFace(list, paras, lastProse, chapter, beatIdByPid, sel.para(), hasBody);
+            }
             return;
         }
         list.innerHTML = beatFaceHtml({
@@ -380,6 +385,12 @@ export function createDeskPanel(): PanelModule {
             'POST /api/prose/export',
             'POST /api/design/beat',
             'POST /api/design/dialogue',
+            // 正文面那枚「待批注」钮开的那一窗（`desk/deskNoteSheet.ts`）就地管批注
+            'POST /api/note/status',
+            'POST /api/note/edit',
+            'POST /api/note/delete',
+            'POST /api/note/bind',
+            'POST /api/note/reply',
         ],
         keymap: [
             { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
@@ -388,6 +399,10 @@ export function createDeskPanel(): PanelModule {
             {
                 keys: '划选卡上／行里的文字',
                 action: '就地出批注浮框（剧情／骨架／正文三面·骨架面连候选级的立论与对比表也能划·流程面不做）',
+            },
+            {
+                keys: 'P',
+                action: '开／收「本章正文待处理批注」浮窗（就地翻状态／改正文／删／回方案·只正文面有这一钮）',
             },
             { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
             { keys: 'C', action: '展开或收起张力曲线' },
@@ -425,7 +440,7 @@ export function createDeskPanel(): PanelModule {
                     void paintList();
                 },
                 toggleCurve: () => setCurve(!curve),
-                nextOpenNote: () => void noteJump.next(),
+                openNoteSheet: () => noteSheet?.toggle(bar?.noteButton() ?? undefined),
             });
             mode = bar.mode();
             curveBox = document.createElement('div');
@@ -458,6 +473,11 @@ export function createDeskPanel(): PanelModule {
                 list: () => list,
                 reload: () => void reload(true),
             });
+            noteSheet = createNoteSheet({
+                ctx: () => ctx,
+                chapter: () => chapter,
+                onChanged: () => void syncNoteCount(),
+            });
             if (!wired) {
                 wired = true;
                 wireDeskList(list, {
@@ -472,6 +492,7 @@ export function createDeskPanel(): PanelModule {
                     setMode: (next) => setMode(next),
                     jumpToProseOf: (beatId) => noteJump.toProseOf(beatId),
                     openEdit: (at) => editSheet?.open(at),
+                    openNoteSheet: (btn, scope) => noteSheet?.toggle(btn, scope),
                     repaint: () => paintList(),
                 });
             }
@@ -496,6 +517,7 @@ export function createDeskPanel(): PanelModule {
                 },
                 toggleCurve: () => setCurve(!curve),
                 nextOpenNote: () => void noteJump.next(),
+                openNoteSheet: () => noteSheet?.toggle(bar?.noteButton() ?? undefined),
                 clearSel: () => sel.clear(),
             });
             keys.attach();
@@ -539,6 +561,8 @@ export function createDeskPanel(): PanelModule {
             live?.dispose();
             live = null;
             keys?.detach();
+            noteSheet?.destroy();
+            noteSheet = null;
             editSheet?.destroy();
             editSheet = null;
             offChapter?.();

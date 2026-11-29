@@ -9,8 +9,8 @@
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createFilterMenu } from './filterMenu';
-import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from './noteRows';
-import { createNoteWrites } from './noteWrites';
+import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from '@ui/common/noteRows';
+import { createNoteWrites } from '@ui/common/noteWrites';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';

@@ -21,6 +21,8 @@ export interface DeskKeyDeps {
     toggleCurve(): void;
     /** J：跳到下一处待处理批注（按当前面落对应的 item·从选中那条起·循环）。 */
     nextOpenNote(): void;
+    /** P：开／收「本章正文待处理批注」浮窗（只正文面有这一钮）。 */
+    openNoteSheet(): void;
     /** Esc：取消选中（高亮退回纸面）。 */
     clearSel(): void;
 }
@@ -84,6 +86,11 @@ export function createDeskKeys(deps: DeskKeyDeps): { attach(): void; detach(): v
         if (event.key === 'j' || event.key === 'J') {
             event.preventDefault();
             deps.nextOpenNote();
+            return;
+        }
+        if (event.key === 'p' || event.key === 'P') {
+            event.preventDefault();
+            deps.openNoteSheet();
             return;
         }
         if (event.key === 'Escape') {
