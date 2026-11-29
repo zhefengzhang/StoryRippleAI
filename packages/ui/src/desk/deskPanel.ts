@@ -367,6 +367,11 @@ export function createDeskPanel(): PanelModule {
         }
     }
 
+    /** 台面那枚胶囊（重画不会换掉它·给一份回叫省得拿旧节点）。 */
+    function resolveBarNoteBtn(): HTMLElement | null {
+        return bar?.noteButton() ?? null;
+    }
+
     const panel: PanelModule = {
         id: 'desk',
         title: '工作台',
@@ -443,7 +448,7 @@ export function createDeskPanel(): PanelModule {
                     void paintList();
                 },
                 toggleCurve: () => setCurve(!curve),
-                openNoteSheet: () => noteSheet?.toggle(bar?.noteButton() ?? undefined),
+                openNoteSheet: () => noteSheet?.toggle(bar?.noteButton() ?? undefined, undefined, resolveBarNoteBtn),
             });
             mode = bar.mode();
             curveBox = document.createElement('div');
@@ -495,7 +500,7 @@ export function createDeskPanel(): PanelModule {
                     setMode: (next) => setMode(next),
                     jumpToProseOf: (beatId) => noteJump.toProseOf(beatId),
                     openEdit: (at) => editSheet?.open(at),
-                    openNoteSheet: (btn, scope) => noteSheet?.toggle(btn, scope),
+                    openNoteSheet: (btn, scope, resolve) => noteSheet?.toggle(btn, scope, resolve),
                     repaint: () => paintList(),
                 });
             }
@@ -520,7 +525,7 @@ export function createDeskPanel(): PanelModule {
                 },
                 toggleCurve: () => setCurve(!curve),
                 nextOpenNote: () => void noteJump.next(),
-                openNoteSheet: () => noteSheet?.toggle(bar?.noteButton() ?? undefined),
+                openNoteSheet: () => noteSheet?.toggle(undefined, undefined, resolveBarNoteBtn),
                 clearSel: () => sel.clear(),
             });
             keys.attach();

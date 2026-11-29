@@ -31,8 +31,8 @@ export interface DeskClickDeps {
     jumpToProseOf(beatId: string): void;
     /** 正文面段上的 ✎＝开旧那张 `#pedit` 改稿抽屉（`desk/deskEditSheet.ts`）。 */
     openEdit(index: number): void;
-    /** 正文面段行上那枚「看批注」＝开这一段的正文批注窗（`desk/deskNoteSheet.ts`）。 */
-    openNoteSheet(btn: HTMLElement, scope: NoteScope): void;
+    /** 正文面段行上那枚「看批注」＝开这一段的正文批注窗（`desk/deskNoteSheet.ts`·`resolve`＝重画后重新找这一枚）。 */
+    openNoteSheet(btn: HTMLElement, scope: NoteScope, resolve: () => HTMLElement | null): void;
     repaint(): void;
 }
 
@@ -97,8 +97,11 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         const pview = attrIndex(target, '[data-pview]', 'pview');
         if (pview >= 0 && paras[pview] !== undefined) {
             const btn = target.closest<HTMLElement>('[data-pview]');
+            const pid = paras[pview].paraId;
             if (btn !== null) {
-                deps.openNoteSheet(btn, { kind: 'para', pid: paras[pview].paraId });
+                deps.openNoteSheet(btn, { kind: 'para', pid, paraIndex: paras[pview].paraIndex }, () =>
+                    document.querySelector<HTMLElement>(`.pv-row[data-pid="${pid}"] .pv-nt-btn`)
+                );
             }
             return;
         }
