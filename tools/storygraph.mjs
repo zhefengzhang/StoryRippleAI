@@ -13,9 +13,13 @@
  *  内容去文库读（`GET /api/library` 那一屏，或直接读 `世界观设定/…json`·按 `ordinal` 取节）。
  *  限制：**不抄一份实现**——`buildGraph`／`queryGraph` 从 `packages/runtime/src` 现打成临时单件再 import
  *        （工作区别名 `@contracts`／`@runtime` Node 运行期不解析，所以先出码；与 `scripts/build.mts` 同一个解析口径）。
- *        输出就是端点那份 JSON（同一份实现），不另做人类可读格式。 */
-import { build } from 'esbuild';
-import { existsSync, mkdirSync } from 'node:fs';
+ *        输出就是端点那份 JSON（同一份实现），不另做人类可读格式。
+ *  两种住处（同一份命令壳·引擎从哪儿来分两条路）：
+ *  - 平台仓 `tools/storygraph.mjs`：同级没有引擎件 → 现打成 `tmp/storygraph-engine/`（要 `node_modules` 里的 esbuild）；
+ *  - 书目录 `tools/storygraph.mjs`（建书／启动注入的那一份）：同级有 `storygraph-engine.mjs`（出码时打好的单件）
+ *    → 直接 import 它，不碰 esbuild、不碰平台仓——AI 创作会话只被允许访问本书目录时也跑得起来。
+ *    那一份里默认对象就是本书：`--project` 不给＝项目根与书目录都是脚本所在的书目录。 */
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -60,10 +64,18 @@ const aliasPlugin = {
     },
 };
 
+/** 书目录里那一份用的引擎件（与命令壳同级·建书注入）：在同级就只认它。 */
+const standaloneEngine = path.join(path.dirname(fileURLToPath(import.meta.url)), 'storygraph-engine.mjs');
+
 /** 出码并 import 引擎（临时单件落在 `tmp/`·每次现打，改了引擎立刻生效）。
  *  两份：`runtime`（图引擎）与 `contracts`（zod 形状·CLI 读数据时要校形）。`runtime` 不转发 contracts 的值，
  *  所以分开打两份；两份各自 bundled，zod 因此在两端各有一份——CLI 只用其中一份校形状，不会出现两个 zod 判同一份数据。 */
 async function loadEngine() {
+    if (existsSync(standaloneEngine)) {
+        return await import(pathToFileURL(standaloneEngine).href);
+    }
+    // esbuild 只在这一条路上要（平台仓里现打引擎）；书目录那一份走上面那条，不碰它。
+    const { build } = await import('esbuild');
     if (!existsSync(cacheDir)) {
         mkdirSync(cacheDir, { recursive: true });
     }
@@ -91,12 +103,25 @@ async function loadEngine() {
  *  与 `GET /api/graph` 的 `ctx.handle.rootAbs` 与 `bookDirAbs()` 同一个意思：登记件里 `cur` 指到哪一本就用哪一本。
  *  `--project` 直接指一本书（自带 `项目.json`·没带 `平台登记.json`）：项目根就是它自己（单书期口径）。 */
 function rootsOf(engine, projectRoot) {
-    if (!existsSync(path.join(projectRoot, '平台登记.json'))) {
+    const registryAbs = path.join(projectRoot, '平台登记.json');
+    if (!existsSync(registryAbs) || !isPlatformRegistry(registryAbs)) {
         return { root: projectRoot, book: projectRoot };
     }
     const handle = engine.openProject(projectRoot);
     engine.applyCurrentBook(handle);
     return { root: handle.rootAbs, book: handle.bookDirAbs() };
+}
+
+/** 这一份 `平台登记.json` 是不是**平台**的登记（有 `dataFiles` 那一排才作数）。
+ *  书目录里也可能躺着一份同名的件（旧写法误落的自述件·真名该是 `项目.json`）：按书名当项目根找过来时不能被它绊住——
+ *  认成平台登记就会把缺 `dataFiles` 报成「平台登记.json 不合契约」，而实际只是「这一本自成根」。 */
+function isPlatformRegistry(abs) {
+    try {
+        const parsed = JSON.parse(readFileSync(abs, 'utf8'));
+        return typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.dataFiles);
+    } catch {
+        return false;
+    }
 }
 
 /** 章名的先后（`序章`／`第0章` 算 0；认不出算很大）。只用来排「写到哪一章了」。 */

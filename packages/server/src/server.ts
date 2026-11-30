@@ -20,6 +20,7 @@ import type { ServerContext } from '@server/context';
 import { register as registerBeats } from '@server/features/beats/register';
 import { register as registerDesign } from '@server/features/design/register';
 import { register as registerBook } from '@server/features/book/register';
+import { writeBookCliTool } from '@server/features/book/cliTool';
 import {
     ensureAssetScaffold,
     ensureBookPrefsTemplate,
@@ -185,6 +186,9 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
     if (await ensureBookProjectFile(ctx, ctx.handle.bookDir())) {
         ctx.handle.openBook(ctx.handle.bookDir());
     }
+    // 书侧 StoryGraph CLI 同属「给这本书配齐跑得起来的一套」（负责人 2026-12 定）：旧书目录下没有 `tools/` 的启动补上；
+    // 建书时也注一次（那一笔在 `features/book/register.ts` 的 `writeBook`）。件已一致就不写。
+    await writeBookCliTool(ctx, ctx.handle.bookDir());
 
     const sockets = new Set<Socket>();
     const server = createServer((req, res) => {

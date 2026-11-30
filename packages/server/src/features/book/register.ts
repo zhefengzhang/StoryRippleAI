@@ -2,6 +2,8 @@
  *  再带一份书级记忆锚点（`AGENTS.md`·模板归平台仓），创作模式与对标书籍随书目那一行走（每本书一份）。
  *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
  *  建书还带一份书级自述件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台按书目 `cur` 只读那一份认身份·登记这类平台管理不进书目录）。
+ *  书侧 StoryGraph CLI（`<书目录>/tools/`·命令壳＋图引擎单件）也在这里铺一份（负责人 2026-12 定）：
+ *  AI 创作会话的工作区就是这本书的目录，通常还被限制只能访问本书目录——平台仓的 `tools/` 那种会话里跑不到。
  *  限制：建书、切书与删书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
  *        切书（P6）＝把登记里的 `cur` 指过去＋句柄按那一本的 `dir` 解析章级数据件（项目级行不跟着换）；
@@ -26,6 +28,7 @@ import {
 import type { ServerContext } from '@server/context';
 import { archiveBookDir } from '@server/features/book/bookDelete';
 import { copyBenchmarksIntoBook } from '@server/features/book/benchmarkCopy';
+import { writeBookCliTool } from '@server/features/book/cliTool';
 import { flowTemplateOf } from '@server/features/book/flowTemplate';
 import { readRegistrySection, writeRegistrySection } from '@server/features/book/registryFile';
 import { writeBookAgentsMd, writeBookDocs, writeBookSkills } from '@server/features/book/agentsTemplate';
@@ -276,6 +279,8 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     await writeBookSkills(ctx, plan.dir);
     // 书侧文档模板（创作产物契约／故事图谱使用方法）：同样从平台仓 `templates/` 注入·只补缺（负责人 2026-12 定）。
     await writeBookDocs(ctx, plan.dir);
+    // 书侧 StoryGraph CLI（命令壳＋引擎单件·`<书目录>/tools/`）：AI 创作会话只能访问本书目录时要靠它查图谱（负责人 2026-12 定）。
+    await writeBookCliTool(ctx, plan.dir);
     // 书级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
     await ensureBookPrefsTemplate(ctx, plan.dir);
     await ensureAssetScaffold(ctx, plan.dir);

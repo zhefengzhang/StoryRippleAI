@@ -2,6 +2,7 @@
  *  - `templates/AGENTS.md` → `<书目录>/AGENTS.md`（`{书名}` 占位换真书名）；
  *  - `templates/创作产物契约.md`／`templates/故事图谱使用方法.md` → 原样落 `<书目录>/`（字段契约与图谱用法·建书注入）；
  *  - `templates/skills/<技能>/SKILL.md` → `<书目录>/.agents/skills/<技能>/SKILL.md`（技能模板）。
+ *  图谱命令（`<书目录>/tools/`）不归这一份：它拷的是出码产物、按内容覆盖而不是只补缺，见 `features/book/cliTool.ts`。
  *  使用时机：`features/book/register.ts` 的 `writeBook` 落完种子件后依次调 `writeBookAgentsMd`、`writeBookSkills`、`writeBookDocs`。
  *  口径：三份都**只补缺不覆盖**（旧书自己改过的那份是创作侧的资产·建书不动）。
  *  限制：写法走 `atomicWriteLf`＋原文（不是 `renderJson`——那是 JSON 的尺）；这些件不进 `planBookCreate` 的 seeds
