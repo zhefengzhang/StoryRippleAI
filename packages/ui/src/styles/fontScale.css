@@ -15,6 +15,11 @@
     --fs-syn-sm: calc(var(--fs2) * 1.04); /* 13px 紧凑档梗概（骨架详情）·批注正文·会话文字 */
     --fs-beat: var(--fs3); /* 14px 逐拍标题 */
     --fs-meta: calc(var(--fs2) * 0.96); /* 12px 字段值·说明·流程事务行 */
+    --fs-title: calc(var(--fs4) * 1.1875); /* 19px 候选详情标题 */
+    --fs-lead: var(--fs3); /* 14px 立论·文档正文·输入框正文 */
+    --fs-fact: calc(var(--fs2) * 1.08); /* 13.5px 候选事实行（胜负来源／断法／代价） */
+    --fs-meta-sm: calc(var(--fs1) * 1.045); /* 11.5px 计数行（几拍·峰值） */
+    --fs-doc-h1: var(--fs6); /* 20px 文档抽屉一级标题 */
 }
 
 /* 台面内容区基线：没写字号的内容文字（字段值、候选说明、抽屉里的段落）从这里跟档位走。
@@ -73,4 +78,75 @@
 .dguide span,
 .keys {
     font-size: var(--fs-meta);
+}
+
+/* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）——负责人 2026-12 报的第二屏。 */
+.sbk2-dh > h4 {
+    font-size: var(--fs-title);
+}
+.sbk2-dh > .met {
+    font-size: var(--fs-meta-sm);
+}
+.sbk2-angle {
+    font-size: var(--fs-lead);
+}
+.sbk2-f {
+    font-size: var(--fs-fact);
+}
+.sbk2-f > i {
+    font-size: var(--fs1);
+}
+
+/* 剧情面卡带的场面行与折叠行。 */
+.bi-batch,
+.bi-fold b,
+.bi-fold span {
+    font-size: var(--fs-meta);
+}
+
+/* 批注屏：标题行、回复、引用原文与批注本身。 */
+.note-head,
+.note-reply {
+    font-size: var(--fs-meta);
+}
+.note-rf-text,
+.note-rf-by,
+.nchd-note {
+    font-size: var(--fs-syn-sm);
+}
+
+/* 文档抽屉（契约／AGENTS／事实档的 markdown 正文）。 */
+.md-body {
+    font-size: var(--fs-lead);
+}
+.md-body code,
+.md-code {
+    font-size: var(--fs2);
+}
+.md-table {
+    font-size: var(--fs-syn-sm);
+}
+.md h1 {
+    font-size: var(--fs-doc-h1);
+}
+.md h2 {
+    font-size: var(--fs-syn);
+}
+.md h3 {
+    font-size: var(--fs-body);
+}
+.md h4 {
+    font-size: var(--fs-fact);
+}
+
+/* 就地改正文的两个输入框（批注编辑、标记弹窗）。 */
+.note-edit textarea,
+.mkdlg textarea.mk-in {
+    font-size: var(--fs-syn-sm);
+}
+.mkdlg .mk-in {
+    font-size: var(--fs-lead);
+}
+.mkdlg h3 {
+    font-size: var(--fs4);
 }
