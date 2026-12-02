@@ -146,6 +146,8 @@ export function createReadPanel(): PanelModule {
     scroll.id = 'rd-scroll';
     const page = el('article', 'rd-page');
     page.id = 'rd-page';
+    // 阅读页自带字号／行高／栏宽三档（`--rd-fs`）：不再吃顶栏的字号乘子，免得两套控件叠在一起。
+    page.dataset.fsScope = 'fixed';
     scroll.append(page);
 
     const foot = el('div', 'rd-foot');

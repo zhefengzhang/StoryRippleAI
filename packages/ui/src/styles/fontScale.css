@@ -1,34 +1,65 @@
-/* 内容文字的字号档＝字号档位的唯一入口（负责人 2026-12 定 A 案·口径见 `docs/font-scale-plan.md`）。
- *  为什么单开一件、还排在拼接表末尾（`scripts/styleOrder.mts`）：要压住的是逐字节移植件
- *  （`legacy-2.css`／`legacy-3.css`）与各家功能件里写死 px 的内容文字，只有排在最后才稳赢；
- *  逐字节件本身一个字节不动（台账 §8 第 9 条）。
- *  顶栏 A−/A＋ 只重设 `--fs1…--fs6`（`shell/displayCtl.ts` 的 `apply()`），下面这几个语义档从它推，
- *  所以内容文字全部跟着档位走；乘子按 `fsBase`（fs1 11／fs2 12.5／fs3 14／fs4 16／fs6 20）反推，
- *  100% 档时与现屏逐像素一致。
- *  范围口径：**内容文字跟字号档，chrome（按钮、chip、标签、读数）不跟**——chrome 只跟「页面缩放」。
- *  闸门：`scripts/ci-arch-css.mts` 的 `checkFontScale` 按交付顺序解算级联，
- *  下面清单里的选择器最后生效的那条 `font-size` 没引用 `--fs*` 就报（逐字节件 warn、自家件 error）。 */
+/* 字号的作用域标尺（E 案·负责人 2026-12 定）＋逐字节件的封闭覆盖表。口径与验收＝`docs/font-scale-plan.md`。
+ *
+ * 机制：顶栏 A−/A＋ 只设一个乘子 `--fsstep`（`shell/displayCtl.ts` 的 `apply()`）；
+ *      作用域属性决定这个乘子在哪生效——外壳（顶栏、左栏、章条、右栏、状态条）不挂＝`--fs-scale: 1`，
+ *      屏内容根（壳装配时给 `#body` 挂 `data-fs-scope="content"`·文档抽屉 `#det` 同样挂）＝`--fs-scale: var(--fsstep)`。
+ *      标尺在**每个作用域边界重新求值**（CSS 变量继承的是计算值），所以嵌套内容容器不会叠乘，
+ *      内容区里不想跟着变大的微工具条显式套 `data-fs-scope="fixed"` 或用 `--fs-ui-*` 即可。
+ *
+ * 为什么还留一张覆盖表：`legacy-1/2/3.css`、`shell-legacy-*.css` 是逐字节移植件（台账 §8 第 9 条·改一个字节
+ * 就破坏与旧屏的像素对照），里面 257 条 `font-size` 是绝对 px——显式声明永远压过继承，只能按选择器在末尾压回来。
+ * 这张表是**封闭集合**（只减不增）：新增屏的内容文字一律引用下面的标尺，闸门 `checkFontScale` 会拦裸 px。 */
 
+/* ── 作用域开关 ── */
 :root {
-    --fs-body: calc(var(--fs6) * 0.75); /* 15px 台面内容区基线·引导标题·详情头 */
-    --fs-syn: calc(var(--fs4) * 1.0625); /* 17px 卡带梗概与台本·候选标题 */
-    --fs-syn-sm: calc(var(--fs2) * 1.04); /* 13px 紧凑档梗概（骨架详情）·批注正文·会话文字 */
-    --fs-beat: var(--fs3); /* 14px 逐拍标题 */
-    --fs-meta: calc(var(--fs2) * 0.96); /* 12px 字段值·说明·流程事务行 */
-    --fs-title: calc(var(--fs4) * 1.1875); /* 19px 候选详情标题 */
-    --fs-lead: var(--fs3); /* 14px 立论·文档正文·输入框正文 */
-    --fs-fact: calc(var(--fs2) * 1.08); /* 13.5px 候选事实行（胜负来源／断法／代价） */
-    --fs-meta-sm: calc(var(--fs1) * 1.045); /* 11.5px 计数行（几拍·峰值） */
-    --fs-doc-h1: var(--fs6); /* 20px 文档抽屉一级标题 */
+    --fsstep: 1;
+    --fs-scale: 1;
+}
+[data-fs-scope='content'] {
+    --fs-scale: var(--fsstep, 1);
+}
+[data-fs-scope='fixed'] {
+    --fs-scale: 1;
 }
 
-/* 台面内容区基线：没写字号的内容文字（字段值、候选说明、抽屉里的段落）从这里跟档位走。
-   只挂内容容器、不挂 `body`——挂 body 会把 `font:inherit` 的按钮一类外壳文字也带大。 */
-#d-list {
+/* ── 标尺：在每个作用域边界重新求值（不叠乘）──
+   `--fs1…--fs6` 沿用旧平台那六档的名字与基础值（逐字节件里约 150 条规则在引用它们），
+   现在改成按作用域求值：外壳里＝静态基础值，内容区里＝乘上字号档位。 */
+:root,
+[data-fs-scope='content'],
+[data-fs-scope='fixed'] {
+    --fs1: calc(11px * var(--fs-scale));
+    --fs2: calc(12.5px * var(--fs-scale));
+    --fs3: calc(14px * var(--fs-scale));
+    --fs4: calc(16px * var(--fs-scale));
+    --fs6: calc(20px * var(--fs-scale));
+
+    /* 语义档＝覆盖表与自家件引用的名字（基础值按现屏反推·100% 档时逐像素不变） */
+    --fs-meta-sm: calc(11.5px * var(--fs-scale)); /* 计数行（几拍·峰值） */
+    --fs-meta: calc(12px * var(--fs-scale)); /* 字段值·说明·流程事务行 */
+    --fs-syn-sm: calc(13px * var(--fs-scale)); /* 紧凑档梗概（骨架详情）·批注正文·会话文字 */
+    --fs-fact: calc(13.5px * var(--fs-scale)); /* 候选事实行（胜负来源／断法／代价） */
+    --fs-lead: calc(14px * var(--fs-scale)); /* 立论·逐拍·文档正文 */
+    --fs-body: calc(15px * var(--fs-scale)); /* 内容区基线·引导标题·详情头 */
+    --fs-syn: calc(17px * var(--fs-scale)); /* 卡带梗概与台本·候选标题 */
+    --fs-title: calc(19px * var(--fs-scale)); /* 候选详情标题 */
+    --fs-doc-h1: calc(20px * var(--fs-scale)); /* 文档抽屉一级标题 */
+
+    /* 不跟档位的微件标尺（内容区里的小按钮、角标、读数显式用这一组） */
+    --fs-ui-xs: 11px;
+    --fs-ui-sm: 12px;
+    --fs-ui-md: 13px;
+}
+
+/* 内容区基线：没写字号的内容文字（字段值、候选说明、抽屉段落）从这里跟档位走。
+   `#body`＝壳装配时给每屏建的内容根（`ui.ts` 挂 `data-fs-scope="content"`），`#det`＝文档抽屉。 */
+#body,
+#det {
     font-size: var(--fs-body);
 }
 
-/* 逐字节移植件里写死 px 的内容文字按语义令牌压回来：每条只写 `font-size`，行高与颜色留在原处。 */
+/* ── 封闭覆盖表：逐字节移植件里写死 px 的内容文字（旧件一字不动·本件排在拼接末尾才稳赢）──
+   每条只写 `font-size`，行高与颜色留在原处。 */
 .bitem.fill .bi-syn .synv {
     font-size: var(--fs-syn-sm);
 }
@@ -39,7 +70,7 @@
     font-size: var(--fs1);
 }
 .sbk2-beats .bt {
-    font-size: var(--fs-beat);
+    font-size: var(--fs-lead);
 }
 .sbk2-beats .bs {
     font-size: var(--fs2);
@@ -80,7 +111,7 @@
     font-size: var(--fs-meta);
 }
 
-/* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）——负责人 2026-12 报的第二屏。 */
+/* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）。 */
 .sbk2-dh > h4 {
     font-size: var(--fs-title);
 }
@@ -149,4 +180,38 @@
 }
 .mkdlg h3 {
     font-size: var(--fs4);
+}
+
+/* 其余几屏的内容行（查重结果、资产卡、世界观条目、阅读预览、书库正文摘要、批注屏其余行）。 */
+.ck-excerpt,
+.ck-label,
+.ck-section,
+.ck-search,
+.ck-kind,
+.ck-at,
+.acard .s,
+.fentry-cite {
+    font-size: var(--fs-syn-sm);
+}
+.ck-meta,
+.ck-none,
+.acard .h .bacc {
+    font-size: var(--fs-meta);
+}
+.pv-tx {
+    font-size: var(--fs-body);
+}
+.books-prose {
+    font-size: var(--fs-syn-sm);
+}
+.note-form-hint,
+.note-form-keys,
+.note-fold-h {
+    font-size: var(--fs-meta);
+}
+.ch-live {
+    font-size: var(--fs-meta);
+}
+.flow-edit-area {
+    font-size: var(--fs-syn-sm);
 }

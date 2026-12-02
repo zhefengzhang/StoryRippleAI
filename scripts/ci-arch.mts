@@ -5,7 +5,8 @@
  *        `scripts/*.mts` 是开发侧工具（不参与出码·可拿 devDependency），但仍过同一道命名与行数口径。 */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { checkFontScale, checkStyleTokens } from './ci-arch-css.mts';
+import { checkStyleTokens } from './ci-arch-css.mts';
+import { checkFontScale } from './ci-arch-font.mts';
 import { checkDependenciesField } from './ci-arch-deps.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 import { checkContractDimensions } from './ci-arch-scope.mts';

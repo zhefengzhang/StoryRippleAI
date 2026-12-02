@@ -1,11 +1,11 @@
 /** 显示档位＝字号、页面缩放、梗概字号三套档（旧平台顶栏 `Aa` 那一组·档位落 localStorage）。
  *  使用时机：壳装配时 `apply()` 一次；顶栏 Aa 弹层与 `Alt+[ ]`／`Alt+-=`／`Alt+0` 调 `step`／`reset`。
- *  口径：字号只改 `--fs*` 令牌（正文与元信息各自跟着）；页面缩放走整页 `zoom`（连写死的小字一起缩）；
+ *  口径：字号只设一个乘子 `--fsstep`（哪一段文字负它由作用域属性 `data-fs-scope` 定·机制见 `styles/fontScale.css`）；
+ *        页面缩放走整页 `zoom`（连写死的小字一起缩）；
  *        梗概字号走 `--detsyn` 乘子（默认比全局字号大 30%）。这里不取数据、不碰切片。 */
 
-/** 字号五档的基础值＝旧平台 `tools/web/00-core.js:31` 的 `FS_BASE`（运行时由 `apply()` 覆盖样式表里的 `--fs*` 声明·
- *  旧平台同一做法：`ink.css` 里写的是静态值，真正生效的是这一组乘档位后的值）。 */
-const fsBase: Record<string, number> = { fs1: 11, fs2: 12.5, fs3: 14, fs4: 16, fs6: 20 };
+/** 字号五档＝旧平台 `tools/web/00-core.js:31` 的档位乘子（基础值现在写在 `styles/fontScale.css` 的标尺里·
+ *  按作用域求值，不再在这里乘——那样只能管到引用了 `--fs*` 的规则、且管不到内容区里写死的字号）。 */
 const fsSteps: readonly number[] = [0.85, 1, 1.15, 1.3, 1.5];
 const zoomSteps: readonly number[] = [0.8, 0.9, 1, 1.1, 1.2, 1.3];
 const synSteps: readonly number[] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
@@ -71,10 +71,8 @@ export function createDisplayCtl(onChange?: (state: DisplayState) => void): Disp
 
     function apply(): DisplayState {
         const root = document.documentElement;
-        const f = at(fsSteps, current.fs);
-        for (const [name, px] of Object.entries(fsBase)) {
-            root.style.setProperty(`--${name}`, `${Math.round(px * f * 10) / 10}px`);
-        }
+        // 字号档位只交一个乘子：标尺在 `styles/fontScale.css` 里按作用域求值（外壳不跟、内容区跟）。
+        root.style.setProperty('--fsstep', String(at(fsSteps, current.fs)));
         root.style.zoom = String(zoomSteps[current.zoom]);
         root.style.setProperty('--detsyn', String(synSteps[current.syn]));
         return current;

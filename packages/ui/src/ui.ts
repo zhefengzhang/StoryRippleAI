@@ -346,6 +346,8 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     section.dataset.w = panel.id;
     const body = document.createElement('div');
     body.id = 'body';
+    // 字号作用域：屏内容根跟顶栏字号走（标尺与作用域见 `styles/fontScale.css`）；屏头 `.winhead` 不挂＝外壳不跟。
+    body.dataset.fsScope = 'content';
     statHost = null;
     if (panel.noHead !== true) {
         // 旧平台屏头＝`<div class="winhead …">`（台面是 `winhead desk-head`·`99b-layer.js:1325`）：`headClass` 只补额外类名。
