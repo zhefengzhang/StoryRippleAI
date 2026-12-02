@@ -1,6 +1,6 @@
 # dsh-novel-creator bundle patch（新平台仓·apps/plugin）
 #
-# 装载（本地 link·已装）：
+# 装载（开发态·本地 link·已装）：
 #   C:/Users/Administrator/.dsh/profiles/web/package.json 的 dependencies 里
 #     "dsh-novel-creator": "link:D:/Work/Git/novel-platform/apps/plugin"
 #   dsh.profile.bundles 数组里那一条 "dsh-novel-creator" 照旧（原来指旧插件·换指本仓就是改这一行），改完重启 dsh web。
@@ -9,6 +9,9 @@
 #        只认 `name` 与装载名一致的那一份 package.json（不一致就当这包没有浏览器半·标签整个不出来）；
 #     ② 两份产物必须落在本包目录里：Node 不许 `main`/`exports` 指到包外（`../../dist/...` 直接 ERR_INVALID_PACKAGE_TARGET）。
 #        出码＝`npm run build` 的第四条流水线 → apps/plugin/{index,client}.js（ESM·不进版本库·link 给宿主前先出码）。
+#
+# 发布态（外部设备·`npm run release` 出 tgz）：安装步骤见包内 README；这一行补丁随包走，
+#   手动装时把 `"dsh-novel-creator"` 加进 profile 的 bundles 数组即可。
 #
 # 宿主半（src/index.ts）：探 8766 的 `/api/health` → 没人应答就在书目录里拉起 `node dist/server.mjs --project <书目录> --port 8766`；
 #                        dsh 退出时收掉自己拉起的子进程；意外退出按 60 秒一次、最多补两次。

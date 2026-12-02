@@ -1,6 +1,6 @@
 {
   "name": "dsh-novel-creator",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha1",
   "private": true,
   "type": "module",
   "description": "会话侧插件（DSH 宿主半＋浏览器半）：嵌新平台页面、划选批注、代发写回。两份产物出在本包目录（apps/plugin/{index,client}.js）。",

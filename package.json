@@ -23,6 +23,7 @@
     "sync:schemas": "node scripts/sync-schemas.mts",
     "build": "node scripts/build.mts",
     "build:prod": "node scripts/build.mts --production",
+    "release": "node scripts/release-package.mts",
     "dev": "node scripts/build.mts --watch",
     "start": "node dist/server.mjs",
     "init-project": "node scripts/init-project.mts",

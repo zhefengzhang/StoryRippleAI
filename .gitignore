@@ -15,3 +15,5 @@ apps/plugin/*.js.map
 Thumbs.db
 # 平台自己的登记件与账（住在平台仓根·机器本地的绝对路径与运行期状态·不进版本库）
 平台登记.json
+# 发布包组装目录与 tgz（`scripts/release-package.mts`·产物不进版本库）
+release/

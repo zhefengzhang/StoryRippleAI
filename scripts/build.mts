@@ -1,8 +1,9 @@
-/** 出码＝六条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
+/** 出码＝七条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
  *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）；④ 会话侧插件两份：浏览器半（`client.ts`·宿主经 `__ModuleLoader__` 载）
  *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `apps/plugin/`（包目录里·不在 `dist/`）；
- *  ⑤ 书侧 StoryGraph CLI 的命令壳与引擎单件（`dist/tools/`·建书／启动时注入书目录：AI 会话只能访问本书目录时也跑得起来）。
- *  使用时机：`npm run build`（一次·先全出到 `dist.tmp/`·六条都成功才一整片换上去）／`npm run dev`（watch·原地覆盖现役·不删）。
+ *  ⑤ 书侧 StoryGraph CLI 的命令壳与引擎单件（`dist/tools/`·建书／启动时注入书目录：AI 会话只能访问本书目录时也跑得起来）；
+ *  ⑥ 发布首启初始化单件（`dist/init-home.mjs`·配置在 `scripts/initHomeCli.mts`·随发布包进 `platform/`）。
+ *  使用时机：`npm run build`（一次·先全出到 `dist.tmp/`·七条都成功才一整片换上去）／`npm run dev`（watch·原地覆盖现役·不删）。
  *  产物只进 `dist/`（生成物·不进版本库、不进 `ci:arch` 扫描；`dist.tmp/` 与 `dist.old/` 也不进版本库）。
  *  限制：不压缩、不做 hash 文件名（本地工具·改动即刷新）；HTML 与 CSS 原样拷贝（改样式＝重新拷贝·watch 里每次重建都拷）；
  *        插件两份只落 `apps/plugin/`（与 `package.json` 同目录）：宿主的 `client-modules` 按 `exports["./client"]` 取浏览器半，
@@ -14,6 +15,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { replaceWithRetry, walkFiles } from './fsOps.mts';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
+import { initHomeOptionsOf } from './initHomeCli.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
@@ -22,7 +24,7 @@ const distDir = path.join(root, 'dist');
 const stageDir = path.join(root, 'dist.tmp');
 const oldDir = path.join(root, 'dist.old');
 /** 当前落点（相对仓根）：`oneShot` 出码期＝`dist.tmp`，换完与 `watch` 全程＝`dist`（原地覆盖·不删现役）。
- *  六条出码选项与 `copyStatic()`／`stampSourceMaps()` 都读这一份。 */
+ *  七条出码选项与 `copyStatic()`／`stampSourceMaps()` 都读这一份。 */
 let outRel = 'dist';
 
 /** 产物绝对路径：把写死的 `dist/…` 重定到当前落点（文件系统侧）。 */
@@ -294,6 +296,9 @@ const pluginHostOptions = {
 /** 第六条：书侧 StoryGraph CLI 的引擎单件（配置在 `scripts/bookCli.mts`·那一份连命令壳的拷法一并管）。 */
 const bookCliOptions = bookCliOptionsOf(aliasPlugin);
 
+/** 第七条：发布首启初始化单件（配置在 `scripts/initHomeCli.mts`）。 */
+const initHomeOptions = initHomeOptionsOf(aliasPlugin);
+
 function summarize(label: string, metafile: Metafile | undefined): void {
     if (metafile === undefined) {
         console.warn(`${label}：没有产物（检查入口路径）`);
@@ -306,12 +311,12 @@ function summarize(label: string, metafile: Metafile | undefined): void {
 }
 
 /** 换上去：整片改名现役 `dist/` 在这台机器上走不通——平台服务读着它，改名 EPERM（实测：试 5 次仍失败）。
- *  所以按**文件**换：六条产物与静态件先全落 `dist.tmp/`，都成功才逐个换进现役 `dist/`，
+ *  所以按**文件**换：七条产物与静态件先全落 `dist.tmp/`，都成功才逐个换进现役 `dist/`，
  *  `index.html` 最后换——它一换页面才开始引新戳的资源，前面的资源必须已就位。
  *  任一文件换不上就报错停在哪个文件上，壳页不动＝页面仍指上一轮的戳（坏的东西不许上线）。 */
 async function promoteStage(): Promise<void> {
     if (!existsSync(stageDir)) {
-        throw new Error(`换上去第一步就没成：暂存目录 ${outRel}/ 不在（六条没出东西？）`);
+        throw new Error(`换上去第一步就没成：暂存目录 ${outRel}/ 不在（七条没出东西？）`);
     }
     const files = await walkFiles(stageDir);
     const leaf = (abs: string): string => path.relative(stageDir, abs).replace(/\\/g, '/');
@@ -342,6 +347,7 @@ async function oneShot(): Promise<void> {
     const pluginClient = await build({ ...pluginClientOptions, ...retarget(pluginClientOptions), metafile: true });
     const pluginHost = await build({ ...pluginHostOptions, ...retarget(pluginHostOptions), metafile: true });
     const bookCli = await build({ ...bookCliOptions, ...retarget(bookCliOptions), metafile: true });
+    const initHome = await build({ ...initHomeOptions, ...retarget(initHomeOptions), metafile: true });
     await copyStatic();
     await stampSourceMaps();
     await promoteStage();
@@ -352,6 +358,7 @@ async function oneShot(): Promise<void> {
     summarize('plugin-client', pluginClient.metafile);
     summarize('plugin-host', pluginHost.metafile);
     summarize('book-cli', bookCli.metafile);
+    summarize('init-home', initHome.metafile);
 }
 
 async function watch(): Promise<void> {
@@ -370,6 +377,7 @@ async function watch(): Promise<void> {
         await context({ ...pluginClientOptions, ...retarget(pluginClientOptions) }),
         await context({ ...pluginHostOptions, ...retarget(pluginHostOptions) }),
         await context({ ...bookCliOptions, ...retarget(bookCliOptions) }),
+        await context({ ...initHomeOptions, ...retarget(initHomeOptions) }),
     ];
     await copyStatic();
     await stampSourceMaps();
