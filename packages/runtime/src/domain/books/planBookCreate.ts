@@ -4,9 +4,9 @@
  *        书名不足 2 个字＝错（旧句「书名至少 2 个字」）；目录名＝把书名里的路径非法字符换成 `-`、截 40 字，
  *        取不出可用片段时退回 `book-<时刻>`；`id`＝`b-<片段>`；已登记过同一本书＝错（旧句「这本书的目录已存在（books/…）」·
  *        盘上已存在由处理器校同一句）；首章子件的形状由 `chapterSeeds` 一份共用（`_guide` 已废止·章件不再写）。
- *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把十一歩建出来，
- *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；十一歩与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）；
- *        当前书没有流程件（把一本书清空重写这类状态）就退到 `平台登记.json` 登记的 `flowTemplate` 模板件·落档八件事同源。
+ *        旧基线只种四件（剧情／骨架／正文／状态）——新平台多种一份流程件：不种就没有任何一屏能把十三歩建出来，
+ *        台面「创作流程」面只能报「取不到这一章的流程件」（负责人 2026-11-23 判）；十三歩与事务从当前书最近一份流程件拿（模板在盘上·代码不再写一份）；
+ *        当前书没有流程件（把一本书清空重写这类状态）就退到 `平台登记.json` 登记的 `flowTemplate` 模板件·落档清单同源。
  *        建书目录可由 `dir` 指定（§4 Q(a)·2026-11-26 判）：只认项目根内的相对路径·不许 `..`／绝对路径／盘符；
  *        空＝沿用 `books/<书名>`。`id` 仍按书名生成（目录改名不改 id 规则）。 */
 import type { BenchmarkBook, BooksFile, ChapterFlowFile, CreationModeInput, FlowStep } from '@contracts';
@@ -19,9 +19,9 @@ export interface BookCreatePlanInput {
     readonly meta?: Record<string, unknown> | undefined;
     /** 退回目录名用的时刻（本地分钟精度·与旧基线 `now()` 同格式）。 */
     readonly at: string;
-    /** 十一歩模板＝当前书最近一份流程件的 `steps`（事务带 tid／title／owner·状态重置、证据清空）；空表＝只摆十一歩、不带事务。 */
+    /** 十三歩模板＝当前书最近一份流程件的 `steps`（事务带 tid／title／owner·状态重置、证据清空）；空表＝只摆十三歩、不带事务。 */
     readonly flowTemplate?: readonly FlowStep[] | undefined;
-    /** 落档八件事模板＝同一份模板件里的 `archiveEight`（条数与标题按它种·状态重置、证据清空）；空表＝新章这一格为空。 */
+    /** 落档清单模板＝同一份模板件里的 `archiveEight`（条数与标题按它种·状态重置、证据清空）；空表＝新章这一格为空。 */
     readonly flowTemplateEight?: readonly FlowEight[] | undefined;
     /** 建书时指定的**父目录**（系统文件夹窗口选来的那个目录）：书目录建在它下面·以书名命名。
      *  空＝父目录是项目内的 `books`（旧口径 `books/<书名>`）。工作区之内或之外都行（§4 Q(a)·2026-11-26 判）。 */
@@ -52,7 +52,7 @@ export interface BookCreatePlan {
 
 const firstChapter = '第1章';
 
-/** 落档八件事的单条（模板与种子都用它）：取流程件那一格数组的元素类型（`readonly` 只能加在数组上）。 */
+/** 落档清单的单条（模板与种子都用它）：取流程件那一格数组的元素类型（`readonly` 只能加在数组上）。 */
 type FlowEight = ChapterFlowFile['archiveEight'][number];
 
 /** 件里不再写 `_guide`（负责人 2026-11-29 定）：章级件、世界观、资产模板与非正文件都不写——
@@ -72,7 +72,7 @@ export function bookSlug(title: string, at: string): string {
     return flat === '' ? `book-${at}` : flat;
 }
 
-/** 首章五件加本书世界观（负责人 2026-12 定十一歩口径：剧情件不再种·第⑪步生成时才落件）：
+/** 首章五件加本书世界观（负责人 2026-12 定十三歩口径：剧情件不种·第⑥步剧情设计时才落件）：
  *  骨架／正文／状态／流程＋本章伏笔账（`{chapter}伏笔.json`·§5 第 12 条·空 `rows` 起步）
  *  ＋世界观（`世界观.json`·一本书一份·机制公理层·v2 事实档形状·字段齐全空着·每章从它作起点）。
  *  建章走同一份 `chapterSeeds`（不另写一套·两处落盘同一把尺）。 */
@@ -166,9 +166,9 @@ function worldviewSeed(dir: string): BookSeed {
     };
 }
 
-/** 新章的流程件：十一歩与事务从模板拿（模板在盘上·代码不再写一份），状态一律回 `todo`、证据清空。
- *  落档八件事同这一份模板拿（同一把尺：只留 id／title、状态重置、证据清空）。
- *  没模板时退到 `stepNames` 那十一歩不带事务——流程面还是摆得出十一列，不至于报「取不到流程件」。 */
+/** 新章的流程件：十三歩与事务从模板拿（模板在盘上·代码不再写一份），状态一律回 `todo`、证据清空。
+ *  落档清单同这一份模板拿（同一把尺：只留 id／title、状态重置、证据清空）。
+ *  没模板时退到 `stepNames` 那十三歩不带事务——流程面还是摆得出十二列，不至于报「取不到流程件」。 */
 function flowSeedValue(
     chapter: string,
     template: readonly FlowStep[],
@@ -180,7 +180,7 @@ function flowSeedValue(
             ? template
             : stepNames.map((name, index) => ({ id: index + 1, name, state: 'todo' as const, tasks: [] }));
     return {
-        schemaVersion: 3,
+        schemaVersion: 4,
         chapter,
         designState: false,
         archived: false,

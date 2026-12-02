@@ -1,7 +1,7 @@
 /** 改一拍的字面（标题／梗概／张力／在场）的写回排布（纯函数·旧 `_post_api_design_beat` 同口径）。
  *  使用时机：`features/design` 拿到入参与件里原物后调这里，落盘与守卫在调用侧。
  *  限制：只改白名单里点到的字段（白名单与类型由契约 `designBeatFieldsSchema` 挡·`strictObject`＝多余字段直接拒）；
- *        梗概不能清空（旧句「梗概不能清空（设计态必填）」）；`rev` 是载入时拿到的整拍指纹·不符即冲突；
+ *        梗概不能清空（旧句「梗概不能清空（逐拍必填）」）；`rev` 是载入时拿到的整拍指纹·不符即冲突；
  *        冲突时照样排出新件，放不放由调用侧定（`force` 强写要能落·与批注／流程／段写回几条链同形）。 */
 import type { ContentHash, DesignBeatFields } from '@contracts';
 import { applyBeatFields, findRawBeat, type RawRecord } from './rawBeatLookup';
@@ -42,7 +42,7 @@ export function planDesignBeatWrite(input: DesignBeatWriteInput): DesignWritePla
         return stop('name/beatId/fields 不合法');
     }
     if (input.fields.syn !== undefined && input.fields.syn.trim() === '') {
-        return stop('梗概不能清空（设计态必填）');
+        return stop('梗概不能清空（逐拍必填）');
     }
     if (findRawBeat(input.raw, input.beatId) === null) {
         return stop(`该章没有拍 ${input.beatId}`, 404);

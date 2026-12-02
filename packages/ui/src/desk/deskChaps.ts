@@ -1,6 +1,6 @@
 /** 工作台选章条（旧 `paintChaps()` 同构·真源 `tools/web/99b-layer.js:1334-1365`）。
  *  使用时机：台面屏的 `.winhead.desk-head` 里只放这一条（旧版台面没有 h2 标题）。
- *  口径：章的状态点四类＝设计态／已入档／已写正文／未落笔（旧 `cchip <st>`）；
+ *  口径：章的状态点四类＝已排拍／已入档／已写正文／未落笔（旧 `cchip <st>`·类名 `design` 不改）；
  *        章名在条上只留号（序章＝「序」·其余去掉「第」「章」）；当前章加 `on` 并把条滚到中间；
  *        竖轮当横轮用（旧版同一处理·滚到头交回页面）；
  *        「＋ 新章」直建（`POST /api/chapter`·落章级五件·章名自动排下一个号）——旧「把建章请求交给创作会话」那条已删（负责人 2026-11-26 定）。 */
@@ -19,7 +19,7 @@ export interface ChapStripHandlers {
     newChapter?: () => void;
 }
 
-/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（负责人 2026-12 十一歩）：入档优先→已写正文→设计态（旧流程遗留章）→未落笔。 */
+/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（负责人 2026-12 十三歩）：入档优先→已写正文→已排拍（有剧情件未写正文）→未落笔。 */
 function stageClass(row: ChapterStatusRow): string {
     if (row.flowArchived) {
         return 'arch';
@@ -35,7 +35,7 @@ function stageClass(row: ChapterStatusRow): string {
 
 function stageWord(row: ChapterStatusRow): string {
     const st = stageClass(row);
-    return st === 'design' ? '设计态' : st === 'arch' ? '已入档' : st === 'written' ? '已写正文' : '未落笔';
+    return st === 'design' ? '已排拍' : st === 'arch' ? '已入档' : st === 'written' ? '已写正文' : '未落笔';
 }
 
 /** 条上的短标签（旧 `c.name === '序章' ? '序' : c.name.replace(/第|章/g,'')`）。 */

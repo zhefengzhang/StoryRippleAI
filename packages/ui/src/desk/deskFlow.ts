@@ -1,13 +1,13 @@
 /** 台面「创作流程」面＝旧平台「创作流程」那一窗并进工作台第四面（负责人 m12450 定：并入工作台·页签序
  *  「创作流程｜骨架｜剧情｜正文」）。DOM 照旧 `tools/web/40-flow-notes.js drawFlow()`／`flowTaskRow()`。
- *  口径：十一歩一次全摆（旧版没有步切换·`.flowcols` 里每步一个 `.fcol`·每列 `h4` 带 `em` 事务数）；
- *        事务行＝`.trow[data-tid]` > `.tk`(标题＋`em` 证据原样·不折 JSON) ＋ `button.stbtn.<状态>`；
- *        底部 `.keys`＝落档八件事／断点令牌／按状态分的欠账（旧 `:10` 与 `:17`）＋「当前第 N 步」
+ *  口径：十三歩一次全摆（旧版没有步切换·`.flowcols` 里每步一个 `.fcol`·每列 `h4` 带 `em` 事务数）；
+ *        事务行＝`.trow[data-tid]` > `.tk`(标题＋`em` 证据原样·不折 JSON) ＋ `select.stbtn.<状态>`（下拉选状态）；
+ *        底部 `.keys`＝落档清单／断点令牌／按状态分的欠账（旧 `:10` 与 `:17`）＋「当前第 N 步」
  *        （旧屏头那两枚胶囊的读数·并进工作台后屏头只剩选章条，读数移到这一行·不丢信息）；
- *        状态标签与轮转序照旧页面**生效后的**口径（`unknown`＝`☐ 待验收`·不是 `? 待判`·`na` 不参与轮转）；
+ *        状态标签照旧页面**生效后的**口径（`unknown`＝`☐ 待验收`·不是 `? 待判`）；翻状态钮换成下拉后五档都能直接选（`na` 以前轮转不出来）；
  *        写回带 `rev`＝这一行当前的实体指纹（服务端比现值·不符＝409 并把现值回给页面·不默吞别处改动）；
  *        缺件或章换了由这一面自己取回再画（台面只调 `render()`·同骨架面那套自愈口径·不留占位死等）。
- *  限制：改证据旧页面没有入口，这里按 E 键才开那一格（默认态不摆·不影响像素对照）；
+ *  限制：改证据旧页面没有入口，这里按 E 键才开那一格（默认态不摆·不影响像素对照）；行上 Space＝聚焦状态下拉；
  *        自愈只一次：没章／取件失败都不再回头重取（同骨架面 `lastError` 那道闸·缺了它 `render→load→onData→render`
  *        会连成一串微任务死循环·整页卡死·负责人 m12985 报的那条）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
@@ -25,19 +25,11 @@ const stateLabels: Record<FlowState, string> = {
     na: '— 不适用',
 };
 
-/** 轮转序与旧页面一致（`40-flow-notes.js:20`·`na` 不参与）。 */
-const cycleOrder: readonly FlowState[] = ['todo', 'partial', 'done', 'unknown'];
-
-function nextState(current: FlowState): FlowState {
-    if (current === 'na') {
-        return 'na';
-    }
-    const index = cycleOrder.indexOf(current);
-    return index < 0 ? 'todo' : cycleOrder[(index + 1) % cycleOrder.length]!;
-}
+/** 下拉里的状态名单（旧页面的轮转序换成显式名单·五档全部可选）。 */
+const stateOrder: readonly FlowState[] = ['todo', 'partial', 'done', 'unknown', 'na'];
 
 function circ(index: number): string {
-    return '①②③④⑤⑥⑦⑧⑨⑩⑪'[index - 1] ?? String(index);
+    return '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬'[index - 1] ?? String(index);
 }
 
 /** 就地改证据：写回走同一条 `POST /api/flowstep`（状态原样带过去·只换 evidence·清空＝去掉这一条的证据）。 */
@@ -72,7 +64,7 @@ function openEvidenceEditor(
     area.focus();
 }
 
-/** 一条事务行＝旧 `flowTaskRow()`（旧页面只摆标题＋证据＋状态钮·行可聚焦是为了键盘操作）。 */
+/** 一条事务行＝旧 `flowTaskRow()`（旧页面只摆标题＋证据＋状态钮·行可聚焦是为了键盘操作·现在状态换成下拉直接选）。 */
 function flowTaskRow(
     task: FlowTaskView,
     onFlip: (task: FlowTaskView, next: FlowState) => void,
@@ -84,19 +76,30 @@ function flowTaskRow(
     const key = el('span', 'tk');
     key.append(task.title || task.tid);
     key.append(el('em', null, task.evidence || '（无 evidence）'));
-    const button = el('button', `stbtn ${task.state}`, stateLabels[task.state]);
-    button.setAttribute('type', 'button');
-    button.dataset.tid = task.tid;
-    button.title = `点一下翻到「${stateLabels[nextState(task.state)]}」·这一行当前指纹 ${task.h}·焦点在行上时 Space 同这一钮·E 改证据`;
-    button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        onFlip(task, nextState(task.state));
+    // 配色沿用 `.stbtn.<状态>` 那几张现成规则（`ink.css`／`shell-legacy-1.css`）·下拉自身只在下面 `base.css` 补一条。
+    const select = document.createElement('select');
+    select.className = `stbtn ${task.state}`;
+    select.dataset.tid = task.tid;
+    select.title = `选这一条的状态（当前指纹 ${task.h}）·E 改证据`;
+    select.setAttribute('aria-label', `事务 ${task.tid} 的状态`);
+    for (const state of stateOrder) {
+        const option = document.createElement('option');
+        option.value = state;
+        option.textContent = stateLabels[state];
+        option.selected = state === task.state;
+        select.append(option);
+    }
+    select.addEventListener('change', () => {
+        const picked = select.value as FlowState;
+        if (picked !== task.state) {
+            onFlip(task, picked);
+        }
     });
-    row.append(key, button);
+    row.append(key, select);
     row.addEventListener('keydown', (event) => {
         if (event.code === 'Space') {
             event.preventDefault();
-            onFlip(task, nextState(task.state));
+            select.focus();
         } else if (event.code === 'KeyE') {
             event.preventDefault();
             onEvidence(task);
@@ -105,7 +108,7 @@ function flowTaskRow(
     return row;
 }
 
-/** 流程列一次摆完（旧 `drawFlow()` 的 `.flowcols`·十一歩＝十一列）。 */
+/** 流程列一次摆完（旧 `drawFlow()` 的 `.flowcols`·十三歩＝十三列）。 */
 function renderFlowCols(
     host: HTMLElement,
     slice: FlowSlice,
@@ -133,7 +136,7 @@ function renderKeys(host: HTMLElement, slice: FlowSlice): void {
     step.append(' 步 · ');
     host.append(step);
     const first = el('span');
-    first.append('落档八件事：');
+    first.append('落档清单：');
     first.append(el('b', null, String(slice.archiveEightCount)));
     first.append(' 项 · 断点令牌：');
     first.append(el('code', null, slice.breakpointPath === '' ? '无状态存档' : slice.breakpointPath));
@@ -292,7 +295,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 const why =
                     loadedChapter === want && lastError !== ''
                         ? `流程件读不到：${lastError}`
-                        : `取「${want}」的流程件中…（十一歩与事务都在流程件里·现读）`;
+                        : `取「${want}」的流程件中…（十三歩与事务都在流程件里·现读）`;
                 host.append(
                     failure.node,
                     el('div', `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`, why)

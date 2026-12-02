@@ -95,7 +95,7 @@ textarea.inl:focus,input.inl:focus{border-color:var(--accent);outline:none}
 .bi-h{gap:12px}
 .bi-id{font-family:var(--mono);color:var(--amber);font-size:var(--fs2);letter-spacing:.06em}
 .bi-ti{font-size:var(--fs4);font-weight:400;letter-spacing:.03em;color:var(--ink)}
-.bi-syn{font-size:17px;line-height:2.05;color:var(--ink);margin-top:10px;letter-spacing:.012em}
+.bi-syn{font-size:calc(var(--fs4) * 1.0625);line-height:2.05;color:var(--ink);margin-top:10px;letter-spacing:.012em}
 .bi-time{font-family:var(--mono);color:var(--ink3);font-size:var(--fs2);letter-spacing:.04em}
 .bi-fold{display:flex;gap:14px;margin-top:14px;font-family:var(--sans);font-size:var(--fs1);color:var(--ink3);letter-spacing:.08em}
 .bi-fold b{font-family:var(--mono);color:var(--ink2);font-weight:500}
@@ -119,7 +119,7 @@ textarea.inl:focus,input.inl:focus{border-color:var(--accent);outline:none}
 .bi-who .did{font-style:normal;font-size:var(--fs1);opacity:.8}
 .bi-who .dv.spk,.bi-who .dv.to{color:var(--ink);font-weight:600}
 .bi-who .man{color:var(--ink2)}
-.bi-say{font-size:17px;line-height:1.95;color:var(--ink);margin-top:5px}
+.bi-say{font-size:calc(var(--fs4) * 1.0625);line-height:1.95;color:var(--ink);margin-top:5px}
 /* 台本这一节的开关标签也用主题色，一眼看出「这一节是台词」 */
 .bi-fold span[data-fold="dlg"],.bi-fold span[data-fold="dlg"] b{color:var(--accent)}
 .bi-prose .para .tx{font-size:var(--fs3);line-height:2.05;color:var(--ink)}

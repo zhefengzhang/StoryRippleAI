@@ -1,5 +1,5 @@
-/** 流程件（`章节创作/第N章流程.json`）＝本章十一歩流程的事务状态（☐／◇／☑）。
- *  十一歩（负责人 2026-12 定）：世界观先行→验收→偏好迭代→骨架→选型验收→偏好迭代→正文→验收→偏好迭代→入档回改→生成章节剧情。
+/** 流程件（`章节创作/第N章流程.json`）＝本章十三歩流程的事务状态（☐／◇／☑）。
+ *  十三歩（负责人 2026-12 定）：世界观先行→验收→偏好迭代→骨架→选型验收→剧情设计→验收剧情→偏好迭代（骨架与剧情轮）→正文→去 AI 痕迹→验收→偏好迭代→入档回改（含剧情件按正文补锚）。
  *  使用时机：流程面按 `steps[].tasks[]` 显示与翻状态（只页面同源写回 `/api/flowstep`）。
  *  限制：`chapter` 这一件存的是章号裸值（如 `18`）·章名在 `chapterStem`——数据件原名不动（§7.4）。 */
 import { z } from 'zod';
@@ -11,8 +11,11 @@ export const stepNames = [
     '修缮迭代章节创作偏好',
     '创作骨架',
     '负责人选择并验收骨架',
+    '剧情设计',
+    '负责人验收剧情',
     '修缮迭代章节创作偏好',
     '创作正文',
+    '去 AI 痕迹与增人工特征',
     '负责人验收正文',
     '修缮迭代章节创作偏好',
     '正文入档并回改设计件',
@@ -84,7 +87,7 @@ export const flowStepViewSchema = z.looseObject({
 });
 export type FlowStepView = z.infer<typeof flowStepViewSchema>;
 
-/** 流程切片＝本章十一歩 × 事务行 × 汇总计数（页面不再自己数第二遍）。 */
+/** 流程切片＝本章十三歩 × 事务行 × 汇总计数（页面不再自己数第二遍）。 */
 export const flowSliceSchema = z.object({
     chapter: chapterNameSchema,
     /** 当前走到第几步（0＝未开始）。 */
@@ -96,7 +99,7 @@ export const flowSliceSchema = z.object({
     openTasks: z.number().int().nonnegative(),
     unknownTasks: z.number().int().nonnegative(),
     naTasks: z.number().int().nonnegative(),
-    /** 落档八件事的条数（旧 `.keys` 那一格只数条数·流程窗不摆开它）。 */
+    /** 落档清单的条数（旧 `.keys` 那一格只数条数·流程窗不摆开它）。 */
     archiveEightCount: z.number().int().nonnegative(),
     /** 断点令牌指向的件（空串＝旧页面写「无状态存档」）。 */
     breakpointPath: z.string(),

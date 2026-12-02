@@ -31,7 +31,7 @@ export interface TopBarDeps {
     removeBook(id: string): void;
     /** 当前章名（空＝还没定章）。 */
     chapterName(): string;
-    /** 当前章的状态词（入档／已写／设计态（旧流程遗留）／未落笔）。 */
+    /** 当前章的状态词（入档／已写／已排拍／未落笔）。 */
     chapterStage(): string;
     /** 当前章的拍数。 */
     beats(): number;

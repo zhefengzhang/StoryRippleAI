@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 5,
   "chapter": "模板",
   "chapterStem": "流程模板",
   "designState": false,
@@ -100,14 +100,22 @@
     },
     {
       "id": 6,
-      "name": "修缮迭代章节创作偏好（骨架轮）",
+      "name": "剧情设计",
       "state": "todo",
       "tasks": [
         {
           "tid": "6-1",
-          "title": "方向·胜法·代价偏好落偏好档",
+          "title": "按选定路线展开逐拍剧情落 第N章剧情.json（scenes·beats 带 syn／tension·台本）",
           "state": "todo",
-          "owner": "负责人",
+          "owner": "剧情总监",
+          "evidence": "",
+          "updatedAt": ""
+        },
+        {
+          "tid": "6-2",
+          "title": "出场者与资产对账（cast·资产候选挂拍·新增术语登记）",
+          "state": "todo",
+          "owner": "剧情总监",
           "evidence": "",
           "updatedAt": ""
         }
@@ -115,22 +123,14 @@
     },
     {
       "id": 7,
-      "name": "创作正文",
+      "name": "负责人验收剧情",
       "state": "todo",
       "tasks": [
         {
           "tid": "7-1",
-          "title": "一次成稿（按选定骨架拍＋已验收世界观口径）",
+          "title": "整章剧情过关（翻这条＝验收·逐拍判定与批注在剧情面随点·不强制）",
           "state": "todo",
-          "owner": "作家会话",
-          "evidence": "",
-          "updatedAt": ""
-        },
-        {
-          "tid": "7-2",
-          "title": "机械核对值（style_check.py --compare）",
-          "state": "todo",
-          "owner": "工具",
+          "owner": "负责人",
           "evidence": "",
           "updatedAt": ""
         }
@@ -138,20 +138,12 @@
     },
     {
       "id": 8,
-      "name": "负责人验收正文",
+      "name": "修缮迭代章节创作偏好（骨架与剧情轮）",
       "state": "todo",
       "tasks": [
         {
           "tid": "8-1",
-          "title": "逐段判定（正文面 ✓／✗）",
-          "state": "todo",
-          "owner": "负责人",
-          "evidence": "",
-          "updatedAt": ""
-        },
-        {
-          "tid": "8-2",
-          "title": "整章验收通过",
+          "title": "方向·胜法·代价与逐拍取舍偏好落偏好档",
           "state": "todo",
           "owner": "负责人",
           "evidence": "",
@@ -161,11 +153,80 @@
     },
     {
       "id": 9,
-      "name": "修缮迭代章节创作偏好（正文轮）",
+      "name": "创作正文",
       "state": "todo",
       "tasks": [
         {
           "tid": "9-1",
+          "title": "按已验收剧情件逐拍一次成稿（第N章正文.json）",
+          "state": "todo",
+          "owner": "作家会话",
+          "evidence": "",
+          "updatedAt": ""
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "去 AI 痕迹与增人工特征",
+      "state": "todo",
+      "tasks": [
+        {
+          "tid": "10-1",
+          "title": "本章正文的检测报告交作家会话（负责人在检测平台手动检测）",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
+        },
+        {
+          "tid": "10-2",
+          "title": "按报告定点改写：只动被标出片段及其衔接边界·未标出段落原封不动",
+          "state": "todo",
+          "owner": "作家会话",
+          "evidence": "",
+          "updatedAt": ""
+        },
+        {
+          "tid": "10-3",
+          "title": "复检：明显 AI 写作特征消除（翻 ☑＝过关·不卡数值）",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "负责人验收正文",
+      "state": "todo",
+      "tasks": [
+        {
+          "tid": "11-1",
+          "title": "逐段判定（正文面 ✓／✗）",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
+        },
+        {
+          "tid": "11-2",
+          "title": "整章验收通过",
+          "state": "todo",
+          "owner": "负责人",
+          "evidence": "",
+          "updatedAt": ""
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "修缮迭代章节创作偏好（正文轮）",
+      "state": "todo",
+      "tasks": [
+        {
+          "tid": "12-1",
           "title": "文风·节奏偏好落偏好档",
           "state": "todo",
           "owner": "负责人",
@@ -175,12 +236,12 @@
       ]
     },
     {
-      "id": 10,
+      "id": 13,
       "name": "正文入档并回改设计件",
       "state": "todo",
       "tasks": [
         {
-          "tid": "10-1",
+          "tid": "13-1",
           "title": "状态存档（断点令牌）",
           "state": "todo",
           "owner": "剧情总监",
@@ -188,49 +249,18 @@
           "updatedAt": ""
         },
         {
-          "tid": "10-2",
-          "title": "五库回写＋世界观.json 回改＋设计件转定稿",
+          "tid": "13-2",
+          "title": "世界观.json 回改＋本章相关设计件按正文回改转定稿（剧情件补 paraIds 锚段·骨架与状态件跟着对齐）",
           "state": "todo",
           "owner": "剧情总监",
           "evidence": "",
           "updatedAt": ""
         },
         {
-          "tid": "10-3",
+          "tid": "13-3",
           "title": "伏笔账条目",
           "state": "todo",
           "owner": "剧情总监",
-          "evidence": "",
-          "updatedAt": ""
-        },
-        {
-          "tid": "10-4",
-          "title": "可视化同步",
-          "state": "todo",
-          "owner": "工具与插件会话",
-          "evidence": "",
-          "updatedAt": ""
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "name": "生成章节剧情",
-      "state": "todo",
-      "tasks": [
-        {
-          "tid": "11-1",
-          "title": "按已入档正文反推逐拍落 第N章剧情.json（paraIds 锚段）",
-          "state": "todo",
-          "owner": "剧情总监",
-          "evidence": "",
-          "updatedAt": ""
-        },
-        {
-          "tid": "11-2",
-          "title": "图谱同步（本章覆盖进图）",
-          "state": "todo",
-          "owner": "工具与插件会话",
           "evidence": "",
           "updatedAt": ""
         }
@@ -252,7 +282,7 @@
     },
     {
       "id": "③",
-      "title": "伏笔账条目＋五库回写＋世界观.json 回改＋设计件转定稿态",
+      "title": "伏笔账条目＋世界观.json 回改＋本章相关设计件转定稿态",
       "state": "todo",
       "evidence": ""
     },
@@ -270,28 +300,22 @@
     },
     {
       "id": "⑥",
-      "title": "偏好迭代核对（第③⑥⑨步已翻）",
+      "title": "偏好迭代核对（第③⑧⑫步已翻）",
       "state": "todo",
       "evidence": ""
     },
     {
       "id": "⑦",
-      "title": "可视化同步",
-      "state": "todo",
-      "evidence": ""
-    },
-    {
-      "id": "⑧",
-      "title": "章节剧情已落件（第⑪步）",
+      "title": "本章相关设计件已按正文回改（第⑬步 13-2）",
       "state": "todo",
       "evidence": ""
     }
   ],
   "breakpointRef": null,
   "derived": {
-    "by": "负责人 2026-12 定·十一歩口径",
-    "at": "2026-12-06 00:00",
-    "note": "世界观先行（书级 世界观.json·每章作起点）→三关验收之间各插一步偏好迭代→入档回改设计件→剧情入档后生成、不验收"
+    "by": "负责人 2026-12 定·十三歩口径",
+    "at": "2026-12-02 00:00",
+    "note": "世界观先行（书级 世界观.json·每章作起点）→骨架选型即验收→选型后先做剧情设计（落 第N章剧情.json）并由负责人验收→骨架与剧情合成一轮偏好迭代→正文按已验收剧情件逐拍写→去 AI 痕迹一关（报告由负责人在检测平台手动出·原作家会话定点改写·过关由负责人翻事务）→验收正文→正文轮偏好→入档回改（世界观＋本章相关设计件按正文回改转定稿·含剧情件补锚；不做五库回写、不做可视化与图谱同步）"
   },
-  "updatedAt": "2026-12-06 00:00"
+  "updatedAt": "2026-12-02 00:00"
 }

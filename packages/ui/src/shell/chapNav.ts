@@ -1,6 +1,8 @@
 /** 左栏章表＝旧平台 `#nav`（真源 `tools/web/00-core.js:137-149`·DOM 照它）。
  *  使用时机：壳装配时挂进 `#nav`；章的读数走 `chapterstatus` 切片（章序按章号升序·与旧章表一致）。
- *  限制：只呈读数与切章入口；「下一处未结」的落点由壳定（批注收进右栏前＝进「批注」屏筛）。 */
+ *  限制：只呈读数与切章入口；「下一处未结」的落点由壳定（批注收进右栏前＝进「批注」屏筛）。
+ *        旧平台上那块步序图例（`.grp`／`.legend`）本来就被样式收着（`legacy-1.css:81`），这里不再生成——
+ *        步序的真源＝`templates/流程模板.json`，上屏只走台面「创作流程」面的十二列。 */
 import type { ChapterStatusRow } from '@contracts';
 import { sortChapters } from '@ui/common/cells';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -20,8 +22,8 @@ function shortName(chapter: string): string {
     return chapter.replace(/第|章/g, '');
 }
 
-/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→设计态（旧流程遗留章）→未落笔。
- *  旧判序「设计态优先」作废：新流程里剧情件是第⑪步入档后才生成的记录，先判设计会把已入档的章标回设计态。 */
+/** 状态词（负责人 2026-12 十三歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔。
+ *  旧判序「已排拍优先」作废：已入档的章也有剧情件，先判它会把入档章标回这一档。 */
 function stageOf(row: ChapterStatusRow): string {
     if (row.archived > 0) {
         return '入档';
@@ -30,7 +32,7 @@ function stageOf(row: ChapterStatusRow): string {
         return '已写';
     }
     if (row.files.design) {
-        return '设计态';
+        return '已排拍';
     }
     return '未落笔';
 }
@@ -83,24 +85,6 @@ export function createChapNav(ctx: UiContext, onJumpNext?: () => void): ChapNav 
             onJumpNext?.();
         });
         host.append(jump);
-        const grp = document.createElement('div');
-        grp.className = 'grp';
-        const legend = document.createElement('h4');
-        legend.textContent = '创作流程十一歩';
-        const box = document.createElement('div');
-        box.className = 'legend';
-        for (const line of [
-            '① 创作世界观 → ② 验收世界观 → ③ 偏好迭代',
-            '④ 创作骨架 → ⑤ 选型验收骨架 → ⑥ 偏好迭代',
-            '⑦ 创作正文 → ⑧ 验收正文 → ⑨ 偏好迭代',
-            '⑩ 入档回改设计件 → ⑪ 生成章节剧情',
-        ]) {
-            const row = document.createElement('div');
-            row.textContent = line;
-            box.append(row);
-        }
-        grp.append(legend, box);
-        host.append(grp);
     }
 
     function markActive(): void {

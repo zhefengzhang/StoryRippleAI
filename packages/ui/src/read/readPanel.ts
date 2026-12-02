@@ -330,7 +330,7 @@ export function createReadPanel(): PanelModule {
         page.append(el('h1', 'rd-ch', chapter));
         if (rows.length === 0) {
             const empty = el('div', 'rd-empty');
-            empty.append(el('div', null, '这一章还没有正文（还在设计态）。'));
+            empty.append(el('div', null, '这一章还没有正文（剧情已排拍·还没执笔）。'));
             const near = readable.find((name) => name !== chapter);
             if (near !== undefined) {
                 const jump = makeButton('rd-jump', `去读最近有正文的：${near}`);
