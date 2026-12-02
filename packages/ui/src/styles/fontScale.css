@@ -1,0 +1,76 @@
+/* 内容文字的字号档＝字号档位的唯一入口（负责人 2026-12 定 A 案·口径见 `docs/font-scale-plan.md`）。
+ *  为什么单开一件、还排在拼接表末尾（`scripts/styleOrder.mts`）：要压住的是逐字节移植件
+ *  （`legacy-2.css`／`legacy-3.css`）与各家功能件里写死 px 的内容文字，只有排在最后才稳赢；
+ *  逐字节件本身一个字节不动（台账 §8 第 9 条）。
+ *  顶栏 A−/A＋ 只重设 `--fs1…--fs6`（`shell/displayCtl.ts` 的 `apply()`），下面这几个语义档从它推，
+ *  所以内容文字全部跟着档位走；乘子按 `fsBase`（fs1 11／fs2 12.5／fs3 14／fs4 16／fs6 20）反推，
+ *  100% 档时与现屏逐像素一致。
+ *  范围口径：**内容文字跟字号档，chrome（按钮、chip、标签、读数）不跟**——chrome 只跟「页面缩放」。
+ *  闸门：`scripts/ci-arch-css.mts` 的 `checkFontScale` 按交付顺序解算级联，
+ *  下面清单里的选择器最后生效的那条 `font-size` 没引用 `--fs*` 就报（逐字节件 warn、自家件 error）。 */
+
+:root {
+    --fs-body: calc(var(--fs6) * 0.75); /* 15px 台面内容区基线·引导标题·详情头 */
+    --fs-syn: calc(var(--fs4) * 1.0625); /* 17px 卡带梗概与台本·候选标题 */
+    --fs-syn-sm: calc(var(--fs2) * 1.04); /* 13px 紧凑档梗概（骨架详情）·批注正文·会话文字 */
+    --fs-beat: var(--fs3); /* 14px 逐拍标题 */
+    --fs-meta: calc(var(--fs2) * 0.96); /* 12px 字段值·说明·流程事务行 */
+}
+
+/* 台面内容区基线：没写字号的内容文字（字段值、候选说明、抽屉里的段落）从这里跟档位走。
+   只挂内容容器、不挂 `body`——挂 body 会把 `font:inherit` 的按钮一类外壳文字也带大。 */
+#d-list {
+    font-size: var(--fs-body);
+}
+
+/* 逐字节移植件里写死 px 的内容文字按语义令牌压回来：每条只写 `font-size`，行高与颜色留在原处。 */
+.bitem.fill .bi-syn .synv {
+    font-size: var(--fs-syn-sm);
+}
+.sbk2-h > b {
+    font-size: var(--fs-syn);
+}
+.sbk2-h > em {
+    font-size: var(--fs1);
+}
+.sbk2-beats .bt {
+    font-size: var(--fs-beat);
+}
+.sbk2-beats .bs {
+    font-size: var(--fs2);
+}
+.dfill-h b {
+    font-size: var(--fs-body);
+}
+.dfill-h span {
+    font-size: var(--fs-meta);
+}
+.fill-fix b {
+    font-size: var(--fs-syn-sm);
+}
+.fill-fix span,
+.fill-lb {
+    font-size: var(--fs-meta);
+}
+.fcol h4,
+.fcol h4 em {
+    font-size: var(--fs-meta);
+}
+.trow .tk,
+.trow .tk em {
+    font-size: var(--fs-meta);
+}
+.ni-af-t {
+    font-size: var(--fs-syn-sm);
+}
+.ch-me,
+.ch-ai {
+    font-size: var(--fs-syn-sm);
+}
+.dguide b {
+    font-size: var(--fs-body);
+}
+.dguide span,
+.keys {
+    font-size: var(--fs-meta);
+}

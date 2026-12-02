@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { replaceWithRetry, walkFiles } from './fsOps.mts';
+import { styleOrder } from './styleOrder.mts';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
 import { initHomeOptionsOf } from './initHomeCli.mts';
 
@@ -120,38 +121,8 @@ const staticRows: readonly { from: string | readonly string[]; to: string }[] = 
     { from: 'packages/ui/index.html', to: 'dist/index.html' },
     // 书侧 StoryGraph CLI 的命令壳：原样拷到 `dist/tools/`（建书注入书目录时从这里取；引擎单件见 `bookCliOptions`）。
     { from: bookCliScript, to: 'dist/tools/storygraph.mjs' },
-    {
-        to: 'dist/app/ui.css',
-        from: [
-            'packages/ui/src/styles/shell-legacy-1.css',
-            'packages/ui/src/styles/shell-legacy-2.css',
-            'packages/ui/src/styles/tokens.css',
-            'packages/ui/src/styles/legacy-1.css',
-            'packages/ui/src/styles/legacy-2.css',
-            'packages/ui/src/styles/legacy-3.css',
-            'packages/ui/src/styles/ink.css',
-            'packages/ui/src/styles/base.css',
-            'packages/ui/src/styles/shellChrome.css',
-            'packages/ui/src/styles/bridge.css',
-            'packages/ui/src/styles/review.css',
-            'packages/ui/src/styles/library.css',
-            'packages/ui/src/styles/foreshadow.css',
-            'packages/ui/src/styles/check.css',
-            'packages/ui/src/styles/overview.css',
-            'packages/ui/src/styles/queue.css',
-            'packages/ui/src/styles/plot.css',
-            'packages/ui/src/styles/desk.css',
-            'packages/ui/src/styles/railSettings.css',
-            'packages/ui/src/styles/notesScreen.css',
-            'packages/ui/src/styles/graph.css',
-            'packages/ui/src/styles/assetsCard.css',
-            'packages/ui/src/styles/newBookChips.css',
-            'packages/ui/src/styles/prefs.css',
-            'packages/ui/src/styles/quoteChip.css',
-            'packages/ui/src/styles/chatLive.css',
-            'packages/ui/src/styles/deskNotes.css',
-        ],
-    },
+    // 样式拼接顺序＝单一事实 `scripts/styleOrder.mts`（字号闸门按同一顺序解算级联）。
+    { to: 'dist/app/ui.css', from: styleOrder },
 ];
 
 /** 壳页写出去之前给 `./app/*` 与 `./vendor/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·

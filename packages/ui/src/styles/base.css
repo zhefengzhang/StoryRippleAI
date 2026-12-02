@@ -505,16 +505,7 @@ select.stbtn option {
     font-family: var(--sans);
 }
 
-/* 卡带里的内容文字（骨架详情／剧情面的梗概与台本）跟顶栏字号走。
-   逐字节移植件 `legacy-2.css:144` 把骨架详情（fill 面）的梗概写死 13px、`ink.css` 把 `.bi-syn`／`.bi-say` 写死 17px，
-   而字号档位只改 `--fs*` 令牌（`displayCtl.apply()`）——所以调字号时这一段不跟着变（负责人 2026-12 报）。
-   逐字节件不动一个字节（§8 第 9 条），这一件在拼接表里排在 `legacy-2.css` 之后·同特异性就能压回来；
-   乘子按 100% 档位算回去，所以默认观感与旧屏逐像素一致（13px／17px），只是现在会跟着档位走。 */
-.bitem.fill .bi-syn .synv {
-    font-size: calc(var(--fs2) * 1.04);
-    line-height: 1.78;
-    color: var(--ink2);
-}
+/* 内容文字的字号档与覆盖表不在这一件里——单开 `fontScale.css`（排在拼接表末尾·才能压住逐字节件与各家功能件）。 */
 
 /* 书库菜单行尾的删书钮（新规则·旧基线那一屏没这一枚）：默认不显形、绝对定位不占行内排布——
    逐字节件 `legacy-2.css:99-106` 的 `.bkrow` 本身带 `position:relative`，所以这一枚挂在哪都不动原来的排布。

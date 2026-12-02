@@ -1,15 +1,17 @@
-/** 样式件的机械对平（`ci:arch` 的一节）：`var(--x)` 用的自定义属性要么在某份样式件的 `:root` 里声明过，
- *  要么在界面代码里由 JS 现设（`style.setProperty('--x', …)` 与内联 `style="--x:…"` 这两类排版／几何量）。
+/** 样式件的机械对平（`ci:arch` 的一节）：① `var(--x)` 用的自定义属性要么在某份样式件的 `:root` 里声明过，
+ *  要么在界面代码里由 JS 现设（`style.setProperty('--x', …)` 与内联 `style="--x:…"` 这两类排版／几何量）；
+ *  ② 内容文字的字号必须引用 `--fs*` 令牌（`checkFontScale`·口径见 `docs/font-scale-plan.md`）。
  *  为什么要有这道：写错一个变量名不会报错、也不会 visibly 崩——边框／描边／颜色会静默消失，
- *  只有肉眼看屏才发现（实测：`--line-strong`、`--accent-soft` 根本不存在，样式照写、界面无感）。
- *  逐字节移植件（`legacy-*.css`＝旧 `layer.css` 原样搬进来·改一个字节就破坏像素一致）里的未声明变量记 warn：
+ *  只有肉眼看屏才发现（实测：`--line-strong`、`--accent-soft` 根本不存在，样式照写、界面无感）；
+ *  字号同理：写死 px 的内容文字不跟顶栏字号档位走，只有人眼看屏才发现（负责人 2026-12 连报两次）。
+ *  逐字节移植件（`legacy-*`＝旧 `layer.css` 原样搬进来·改一个字节就破坏像素一致）里的未声明变量记 warn：
  *  它不是写错的变量名，而是对应行为还没迁过来（那一屏对照时补 JS 设值·靠像素比对追，不靠这里拦）。
- *  使用时机：`ci-arch.mts` 调 `checkStyleTokens(findings)`；只扫 `packages/ui/src/styles/*.css`。 */
+ *  使用时机：`ci-arch.mts` 调 `checkStyleTokens(findings)` 与 `checkFontScale(findings)`；只扫 `packages/ui/src/styles/*.css`。 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isPortedPiece, styleOrder } from './styleOrder.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const styleDir = 'packages/ui/src/styles';
 
 export interface StyleFinding {
     file: string;
@@ -41,19 +43,10 @@ const deadInNewForm: readonly { token: string; why: string }[] = [
     },
 ];
 
-/** 逐字节移植件的名字前缀（旧样式原样搬·不在这里追自家写错的变量名）：
- *  `legacy-*`＝旧 `layer.css` 拆三件、`shell-legacy-*`＝旧外壳基础 CSS（`tools/platform_page.py` 的 CSS 串）拆两件。 */
-function isPortedPiece(rel: string): boolean {
-    return rel.includes('/styles/legacy-') || rel.includes('/styles/shell-legacy-');
-}
-
-/** 样式件清单（与构建拼接的顺序一致·不在这里的 `.css` 不会被交付，也不该被扫）。 */
-function styleFiles(): string[] {
-    const dir = path.join(ROOT, styleDir);
-    return readdirSync(dir)
-        .filter((name) => name.endsWith('.css'))
-        .sort()
-        .map((name) => `${styleDir}/${name}`);
+/** 样式件清单＝交付顺序（单一事实 `./styleOrder.mts`·不在这里的 `.css` 不会被交付，也不该被扫）。
+ *  注意这里不能按文件名排序：字号闸门要解算级联（同一选择器最后一条才算生效），顺序拿错判据就是假的。 */
+function styleFiles(): readonly string[] {
+    return styleOrder;
 }
 
 /** 收集 `:root` 块里声明的自定义属性（声明与使用可以跨件·令牌都在 `base.css`）。 */
@@ -159,5 +152,132 @@ export function checkStyleTokens(findings: StyleFinding[]): void {
                 }
             }
         }
+    }
+}
+
+/** 内容文字清单＝要读的小说内容与它的元信息（梗概、逐拍、正文、批注、会话文字、字段值、流程事务行）。
+ *  这些选择器的字号必须跟顶栏字号档位走；写死 px 的会被下面 `checkFontScale` 报出来。
+ *  写法按解算后的规范形（见 `normSel`），与样式件里怎么写无关。 */
+const contentSelectors: readonly string[] = [
+    '.bi-prose .para .tx',
+    '.bi-ti',
+    '.bi-id',
+    '.bi-time',
+    '.bi-land',
+    '.bi-wait',
+    '.bi-syn',
+    '.bi-say',
+    '.bitem.fill .bi-syn .synv',
+    '.sbk2-h>b',
+    '.sbk2-h>em',
+    '.sbk2-beats .bt',
+    '.sbk2-beats .bs',
+    '.dfill-h b',
+    '.dfill-h span',
+    '.fill-fix b',
+    '.fill-fix span',
+    '.fill-lb',
+    '.fcol h4',
+    '.fcol h4 em',
+    '.trow .tk',
+    '.trow .tk em',
+    '.ni-af-t',
+    '.ni-c',
+    '.ni-rc',
+    '.ch-me',
+    '.ch-ai',
+    '.dguide b',
+    '.dguide span',
+    '.keys',
+];
+
+/** 选择器规范形：压掉换行与多余空白、`>`／`+`／`~` 两侧不留空格（`.sbk2-h > b` 与 `.sbk2-h>b` 算同一条）。 */
+function normSel(sel: string): string {
+    return sel
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([>+~])\s*/g, '$1')
+        .trim();
+}
+
+interface CssRule {
+    sel: string;
+    decl: string;
+    file: string;
+    line: number;
+}
+
+/** 规则扫描（给级联解算用）：注释先按等量换行抹掉（保住行号），`@media` 里的规则按同层收进来。 */
+function parseRules(rel: string, text: string, base: number): CssRule[] {
+    const out: CssRule[] = [];
+    let i = 0;
+    let selStart = 0;
+    while (i < text.length) {
+        if (text[i] !== '{') {
+            i += 1;
+            continue;
+        }
+        const header = text.slice(selStart, i).trim();
+        let depth = 1;
+        let j = i + 1;
+        while (j < text.length) {
+            const c = text[j];
+            if (c === '{') {
+                depth += 1;
+            } else if (c === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                    break;
+                }
+            }
+            j += 1;
+        }
+        const body = text.slice(i + 1, j);
+        if (header.startsWith('@')) {
+            out.push(...parseRules(rel, body, base + i + 1));
+        } else if (body.includes('font-size')) {
+            const line = base + (text.slice(0, selStart).match(/\n/g) ?? []).length;
+            for (const one of header.split(',')) {
+                const sel = normSel(one);
+                if (sel !== '') {
+                    out.push({ sel, decl: body, file: rel, line });
+                }
+            }
+        }
+        i = j + 1;
+        selStart = i;
+    }
+    return out;
+}
+
+/** 内容文字的字号必须引用 `--fs*` 令牌（负责人 2026-12 定 A 案·口径见 `docs/font-scale-plan.md`）。
+ *  判据按级联解算：取该选择器在交付顺序里的最后一条 `font-size`，里面没 `--fs` 就是写死的。
+ *  写死那条出自逐字节移植件＝warn（只能在靠后的自家件里压回来）；出自自家件＝error。
+ *  没有直接规则的选择器不报＝继承容器基线（`base.css` 里 `#d-list{font-size:var(--fs-body)}`）。 */
+export function checkFontScale(findings: StyleFinding[]): void {
+    const rules: CssRule[] = [];
+    for (const rel of styleFiles()) {
+        const raw = readFileSync(path.join(ROOT, rel), 'utf8');
+        const text = raw.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+        rules.push(...parseRules(rel, text, 0));
+    }
+    for (const sel of contentSelectors) {
+        const want = normSel(sel);
+        const hits = rules.filter((rule) => rule.sel === want);
+        const last = hits[hits.length - 1];
+        if (last === undefined) {
+            continue;
+        }
+        const value = (/font-size:\s*([^;]+)/.exec(last.decl)?.[1] ?? '').trim();
+        if (value === '' || value.includes('--fs')) {
+            continue;
+        }
+        findings.push({
+            file: path.join(ROOT, last.file),
+            line: last.line,
+            message:
+                `内容文字「${want}」的字号写死了（${value}）——顶栏字号档位管不到它。` +
+                '按语义令牌压回来（`--fs-body`／`--fs-syn`／`--fs-syn-sm`／`--fs-beat`／`--fs-meta`·见 docs/font-scale-plan.md）',
+            level: isPortedPiece(last.file) ? 'warn' : 'error',
+        });
     }
 }
