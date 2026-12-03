@@ -11,6 +11,7 @@ import { checkDependenciesField } from './ci-arch-deps.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 import { checkContractDimensions } from './ci-arch-scope.mts';
 import { checkRebuildGates } from './ci-arch-rebuild.mts';
+import { checkEmbedProtocol } from './ci-arch-embed.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -374,6 +375,7 @@ function main(): void {
     checkStyleTokens(findings);
     checkFontScale(findings);
     checkRebuildGates(findings);
+    checkEmbedProtocol(findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');
