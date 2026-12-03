@@ -12,7 +12,7 @@
  *        章在盘上、只是这一屏那一种件没落（只有骨架没有伏笔账这类）照旧沿用——由屏自己的失败条说清。 */
 import type { ChapterListSlice, DataFileKind } from '@contracts';
 import type { ChapterChoice } from '@ui/common/panelSlot';
-import type { SliceStore } from '@ui/common/store';
+import type { SliceStore } from '@ui/runtime/store';
 
 /** 认「这一章在不在盘上」用的种类（这三族章件任有一份＝那一章真落过笔）。 */
 const existenceKinds: readonly DataFileKind[] = ['body', 'design', 'flow'];

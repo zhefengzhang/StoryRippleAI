@@ -10,7 +10,7 @@
 import type { BooksSlice } from '@contracts';
 import { openNewBookCard } from '@ui/common/newBookCard';
 import { requestApi } from '@ui/common/requestApi';
-import type { SliceStore } from '@ui/common/store';
+import type { SliceStore } from '@ui/runtime/store';
 
 export interface BookSwitchDeps {
     /** 页面切片仓库（取书目切片·与壳共用同一份缓存）。 */

@@ -4,7 +4,7 @@
  *        `unmount()` 里必须注销自己的订阅与定时器（不注销＝泄漏·§十七 5）。 */
 import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
-import type { SliceStore } from '@ui/common/store';
+import type { SliceStore } from '@ui/runtime/store';
 import type { Scope } from '@ui/runtime/scope';
 
 /** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。

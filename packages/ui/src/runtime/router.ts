@@ -1,4 +1,4 @@
-/** 深链＝地址栏与「哪一屏·哪一章」之间的换算与写入（从 `ui.ts` 抽出来·行为一字不变）。
+/** 路由＝地址栏与「哪一屏·哪一章」之间的换算与写入（`runtime` 层：与导航框架无关的纯换算）。
  *  使用时机：壳开局按地址栏定屏与章（`panelIdFromUrl()`／`chapterFromUrl()`）；换屏与换章把当前位写回
  *            地址栏（`writeUrl()`）；右栏「定位」与会话侧插件的 `flow:locate` 都落进这里那一条 `goto()`。
  *  口径：屏＝`?w=` 优先（旧写法）→ 路径 `/desk` → hash `#desk`；章＝`?c=` 也认旧的 `?chapter=`·
@@ -6,7 +6,8 @@
  *        写地址栏只 `history.replaceState`（不留历史条目·后退键不会一屏一屏退）；
  *        `?face=`／`?beat=` 由台面自己认（`desk/deskBar.ts` 的开局判序与 `desk/deskLocate.ts` 的落点）·
  *        这里只负责把它们写进栏里并叫台面重挂或在原地接。
- *  限制：这一件不持状态、不挂监听——当前屏与当前章由调用侧给，落点能不能在原地接住也由调用侧回答。 */
+ *  限制：这一件不持状态、不挂监听——当前屏与当前章由调用侧给，落点能不能在原地接住也由调用侧回答。
+ *        它只认地址栏（`window.location` 与 `history`），不认业务切片。 */
 import { toChapterRef } from '@contracts';
 import type { PanelModule } from '@ui/common/panelSlot';
 import type { EmbedTarget } from '@ui/shell/embed';

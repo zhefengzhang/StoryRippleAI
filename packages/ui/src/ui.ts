@@ -14,7 +14,7 @@ import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot
 import { PanelRegistry } from '@ui/common/panelSlot';
 import { askRefused } from '@ui/common/sessReqQueue';
 import { registerPanels } from '@ui/register';
-import { SliceStore } from '@ui/common/store';
+import { SliceStore } from '@ui/runtime/store';
 import { createChapNav } from '@ui/shell/chapNav';
 import type { ChapNav } from '@ui/shell/chapNav';
 import { createAiRail } from '@ui/shell/aiRail';
@@ -32,7 +32,7 @@ import { createTopBar } from '@ui/shell/topBar';
 import { watchTopBarHeight } from '@ui/shell/topBarHeight';
 import { createEmbed } from '@ui/shell/embed';
 import type { Embed } from '@ui/shell/embed';
-import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/shell/deepLink';
+import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/runtime/router';
 import { createBookSwitch } from '@ui/shell/bookSwitch';
 import { createBookRebase } from '@ui/shell/bookRebase';
 

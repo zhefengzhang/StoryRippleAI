@@ -4,7 +4,7 @@
  *        本机章号（`novel-platform:c`）是上一本的，清掉后按新书的章清单重认（`resolveChapter` 同一把尺）；
  *        章级件两头要对上新书：章轨重取、右栏重取、当前屏重挂一次。
  *  限制：只做「重认」，不碰书目登记（登记已由服务端改好，调用侧重取过切片了）；不接管整页重载那条路（切书与建书照旧重载）。 */
-import type { SliceStore } from '@ui/common/store';
+import type { SliceStore } from '@ui/runtime/store';
 
 export interface BookRebaseDeps {
     /** 页面切片仓库（清掉整片缓存——缓存键不含书，换书后会串到上一本）。 */
