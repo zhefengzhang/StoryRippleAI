@@ -9,6 +9,7 @@
  *  批注引用（能不能改正文，由 `quotePop.ts` 去批注切片里查了才知道·这里不猜）。 */
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
+import { wireDismiss } from '@ui/spatial/dismiss';
 import { createQuotePop } from '@ui/shell/quotePop';
 
 export interface QuoteChipsDeps {
@@ -176,15 +177,24 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
      *  同步重画换掉节点，事件冒泡到 document 时 `target` 已经离开 DOM，`closest()` 一路认到空——作者报的「点删除没反应」
      *  就是这一笔：第一下刚把钮换成「确认删?」，同一下的 document 监听又把整层收掉（看着＝没反应）。事件路径里带着换掉之前的
      *  浮层本身，按路径判不受重画影响。 */
-    const onDocClick = (event: MouseEvent): void => {
-        if (pop.hidden() || pop.editing() !== '') return;
-        const path = event.composedPath();
-        if (path.some((node) => node instanceof Element && node.id === 'ar-qpop')) return; // 浮层里的钮／框不算「点别处」（重画换掉也算）
-        if (event.target instanceof Element) {
-            if (host.contains(event.target)) return; // 芯片上的那一下由 `onClick` 管（换条／收起）
-        }
-        pop.close();
-    };
+    const offDismiss = wireDismiss({
+        isInsideEvent: (event) => {
+            if (pop.hidden() || pop.editing() !== '') {
+                return true; // 没开着或正在改：这一下不算「点别处」
+            }
+            const path = event.composedPath();
+            if (path.some((node) => node instanceof Element && node.id === 'ar-qpop')) {
+                return true; // 浮层里的钮／框不算「点别处」（重画换掉也算）
+            }
+            // 芯片上的那一下由 `onClick` 管（换条／收起）
+            return event.target instanceof Element && host.contains(event.target);
+        },
+        onDismiss: () => {
+            pop.close();
+        },
+        // 这一层不抢 Esc（右栏与面板有自己的 Esc 语义，旧实现也没抢）。
+        escape: false,
+    });
 
     host.addEventListener('click', onClick);
     host.addEventListener('keydown', onKey);
@@ -193,14 +203,13 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
     window.addEventListener('resize', reposition);
     const railWatch = new MutationObserver(reposition);
     railWatch.observe(document.body, { attributes: true, attributeFilter: ['data-rail'] });
-    document.addEventListener('click', onDocClick);
 
     return {
         paint,
         destroy(): void {
             host.removeEventListener('click', onClick);
             host.removeEventListener('keydown', onKey);
-            document.removeEventListener('click', onDocClick);
+            offDismiss();
             window.removeEventListener('scroll', reposition, true);
             window.removeEventListener('resize', reposition);
             railWatch.disconnect();

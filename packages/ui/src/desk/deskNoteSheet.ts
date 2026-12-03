@@ -18,6 +18,7 @@ import type { NoteRowView } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
+import { wireDismiss } from '@ui/spatial/dismiss';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { expandReplies, renderNoteRow } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
@@ -294,29 +295,11 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         node.style.top = `${placed.top}px`;
     }
 
-    /** 点外面收窗。判「在不在窗里」用 `composedPath()` 不用 `contains(target)`：窗里的「添加到会话」会在自己的
+    /** 点外面收窗的判法走事件路径 `composedPath()`，不用 `contains(target)`：窗里的「添加到会话」会在自己的
      *  click 处理器里同步重画换掉行节点（`onCite → paint()`），冒泡到 document 时 `target` 已离开 DOM，
-     *  `node.contains()` 判成「窗外面」——点一下加一条引用就把整扇窗收掉。事件路径带着换掉之前的窗本身，按路径判不受重画影响
-     *  （与会话引用浮层「点删除没反应」同一条根·见 `shell/quoteChip.ts` 的 `onDocClick`）。 */
-    const onDocClick = (event: MouseEvent): void => {
-        if (!opened) {
-            return;
-        }
-        if (event.composedPath().some((n) => n === node)) {
-            return;
-        }
-        if (anchor !== null && event.target instanceof Element && anchor.contains(event.target)) {
-            return; // 那枚钮自己管开／收
-        }
-        close();
-    };
-    const onKey = (event: KeyboardEvent): void => {
-        if (event.key === 'Escape' && opened) {
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-        }
-    };
+     *  `node.contains()` 会判成「窗外面」——点一下加一条引用就把整扇窗收掉。
+     *  接线在 `open()` 里，具体实现归 `spatial/dismiss.ts`（与 `quoteChip` 同一条根）。 */
+    let offDismiss: (() => void) | null = null;
     const onReflow = (): void => {
         if (opened) {
             place();
@@ -336,8 +319,20 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         }
         opened = true;
         node.hidden = false;
-        document.addEventListener('click', onDocClick);
-        document.addEventListener('keydown', onKey, true);
+        // 点别处／Esc 收起。判「在不在窗里」走事件路径 `composedPath()`：窗里的钮会在自己的处理器里重画换掉节点，
+        // 那一下冒泡到 document 时 `target` 已离开 DOM——只能按路径判（见 `spatial/dismiss.ts`）。
+        offDismiss = wireDismiss({
+            isInsideEvent: (event) => {
+                if (event.composedPath().some((n) => n === node)) {
+                    return true;
+                }
+                // 那枚钮自己管开／收
+                return anchor !== null && event.target instanceof Element && anchor.contains(event.target);
+            },
+            onDismiss: close,
+            // 这一层原本就会拦下 Esc（别的屏不该跟着收）。
+            consumeEscape: true,
+        });
         window.addEventListener('scroll', onReflow, true);
         window.addEventListener('resize', onReflow);
         void load().then(() => place());
@@ -348,8 +343,8 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         opened = false;
         token += 1;
         node.hidden = true;
-        document.removeEventListener('click', onDocClick);
-        document.removeEventListener('keydown', onKey, true);
+        offDismiss?.();
+        offDismiss = null;
         window.removeEventListener('scroll', onReflow, true);
         window.removeEventListener('resize', onReflow);
         resolveAnchor = null;

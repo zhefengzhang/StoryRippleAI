@@ -22,18 +22,28 @@
  *  - `Esc` 一律收（五处都是这样）。
  *  - `isInside` 只判「该不该当成里面」；判不了的（比如目标已被重画移出 DOM）算里面，宁可不收。
  *
+ *  ## 两种判法
+ *  - `isInside(target)`：只看目标节点。大多数浮层够用。
+ *  - `isInsideEvent(event)`：拿到整个事件（可以走 `composedPath()`）。**浮层里的钮会在自己的 click 处理器里
+ *    重画换掉节点**，那一下冒泡到 `document` 时 `target` 已经离开 DOM——只能按事件路径判。
+ *    两处需要这个：`quoteChip`（点「删除」第一下就把钮换成「确认删?」）与 `deskNoteSheet`（点一下重画行）。
+ *
  *  ## 限制
  *  不负责把浮层从 DOM 上摘掉（那是调用方 `onDismiss` 的事）。也不管「编辑态不因点别处而收」
  *  这类业务规则——那种情形调用方在 `onDismiss` 里自己判。
  */
 
 export interface DismissOptions {
-    /** 这个事件目标算不算「浮层里面」（判不了就返回 true：宁可不收）。 */
-    readonly isInside: (target: Node) => boolean;
+    /** 这个事件目标算不算「浮层里面」（判不了就返回 true：宁可不收）。与 `isInsideEvent` 二选一。 */
+    readonly isInside?: (target: Node) => boolean;
+    /** 看整个事件（可走 `composedPath()`）。与 `isInside` 二选一。 */
+    readonly isInsideEvent?: (event: MouseEvent) => boolean;
     /** 该收了（移除浮层、清状态）。 */
     readonly onDismiss: () => void;
     /** 要不要听 `Esc`（默认听）。 */
     readonly escape?: boolean;
+    /** `Esc` 要不要先 `preventDefault` + `stopPropagation`（默认不拦：页面上还有别的 Esc 语义）。 */
+    readonly consumeEscape?: boolean;
 }
 
 /** 挂上「点外面收 / Esc 收」，返回注销函数（可重入）。 */
@@ -52,7 +62,13 @@ export function wireDismiss(options: DismissOptions): () => void {
         }
         let inside: boolean;
         try {
-            inside = options.isInside(target);
+            if (options.isInsideEvent !== undefined) {
+                inside = options.isInsideEvent(event);
+            } else if (options.isInside !== undefined) {
+                inside = options.isInside(target);
+            } else {
+                inside = false;
+            }
         } catch {
             // 判的时候抛（节点已被重画换掉）：按「里面」处理，别突然收窗。
             inside = true;
@@ -67,6 +83,10 @@ export function wireDismiss(options: DismissOptions): () => void {
             return;
         }
         if (event.key === 'Escape') {
+            if (options.consumeEscape === true) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
             options.onDismiss();
         }
     };
