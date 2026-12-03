@@ -2,7 +2,7 @@
  *  为什么代发：插件跑在 DSH 宿主页里，往平台发请求属跨站——新平台判 3 的同源守卫会直接拒（`Origin` 不在它启动时算的名单里）。
  *  协议：父→页 `{src:'dsh-novel-creator', type:'flow:api', id, key, input}`；页→父 `{src:'plotflow', type:'flow:api:done', id, ok, data|error}`。
  *  限制：只认嵌页那一份窗口（`targetOrigin` 用已知的页面源·不回落 `'*'`）；到点没回音就报错（不静默等）；
- *        认得的键表在页面侧 `packages/ui/src/shell/embedProxy.ts`——两边对不上会当场报错，不猜。 */
+ *        认得的键表在页面侧 `packages/ui/src/shell/embed/proxy.ts`——两边对不上会当场报错，不猜。 */
 import { originOf, pluginSrc } from './protocol';
 import { flowFrame, lastSrc } from './state';
 

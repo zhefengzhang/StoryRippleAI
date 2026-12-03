@@ -1,66 +1,29 @@
-/** 嵌入协议（页面侧）＝会话侧插件把这一页嵌进 DSH 宿主页的标签里·两侧只走 `postMessage`。
- *  口径照旧平台的 `tools/web/95-embed.js`（三件事）：① URL 认 `?embed=1` 与 `?parent=<编码后的父源>`；
- *  ② 只向那一个父源发（`ev.origin !== parent` 一律拒·缺父源就整个不开这一层），消息体带 `src:'plotflow'`；
- *  ③ 收 `flow:key`／`flow:sessions`／`flow:sessions:done`／`flow:locate`／`flow:hello`／`flow:ask:sent`／`flow:ask:fail`／`flow:reply`／`flow:reply:end`／`flow:live`（插件 v3.2 起·接收方现场状态），
- *     发 `flow:ready`／`flow:ask`／`flow:sessions:sync`（负责人 2026-11-24 判：创作平台内的批注不再转发到
- *     DSH 会话内的批注管理面板——原 `flow:add`（引用即入册）与 `flow:status`（账变了→栏重拉）两条已撤）。
- *  这一批多一条：`flow:api`＝插件要写的东西交给页面代发（插件在宿主页里直发平台属跨站·判 3 的同源守卫会拒），
- *  回体走 `flow:api:done`；落点在 `./embedProxy`（一张认得的键表）。
- *  归口：引用只进本平台的会话框（`ctx.cite()`→`./aiRail`·不再发给插件）；
- *        `flow:locate`＝按章／拍／段定位，落新平台的深链（`?w=`／`?c=`／`?face=`／`?skview=`）；
- *        `flow:ask`＝右栏「交给 AI」那条投递出口：点名绑定会话（`sessions.bound`）＋引用折成的 refs＋框里那句话；
- *        它的四类回信（`ask:sent`／`ask:fail`／`reply`／`reply:end`）这一层只转发给 `deps.onFlow`·四态怎么显示在 `./aiRailChat`。
- *  装配：由 `ui.ts` 起来（挂壳上·不塞进任何面板内部·面板之间不得互 import）。
- *  限制：卸载时注销 `message` 监听（§四：`unmount()` 里必须注销订阅与监听）；不在页面里存插件的会话状态。 */
+/** 嵌入协议的装配件＝把「通道」接到「壳」上（这一件只做接线，不实现任何一层）。
+ *
+ *  ## 三层
+ *  - `embed/protocol.ts`：消息名、形状、双向解析器（纯数据）。
+ *  - `embed/channel.ts`：`postMessage` 那一层（认父源、收信、发信、补发就绪）。
+ *  - `embed/proxy.ts`：插件要写的东西由页面代发（白名单 + 逐字段校验 + 现取锁）。
+ *  - **本件**：把上面三件接到 `UiContext` 与壳的回调（换章、深链、`onFlow`）。
+ *
+ *  ## 归口
+ *  - `flow:key`／`flow:locate` 要动壳（换章、改深链、重挂那一屏）→ 走 `deps.locate`。
+ *  - `flow:sessions` 要重取分区清单 → 这里先 `store.load('sessions')`，再交给 `deps.onFlow`。
+ *  - 其余回信（`hello`／`ask:*`／`reply*`／`live`／`sessions:done`）原样转给 `deps.onFlow`。
+ *  - `flow:api` 交给 `embed/proxy.ts` 的 `runProxyCall`。
+ *
+ *  ## 装配
+ *  由 `ui.ts` 起来（挂壳上·不塞进任何面板内部·面板之间不得互 import）。
+ *  限制：卸载时注销 `message` 监听（§四：`unmount()` 里必须注销订阅与监听）；不在页面里存插件的会话状态。
+ */
 import { toChapterRef } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
-import { runProxyCall } from '@ui/shell/embedProxy';
+import { createChannel } from '@ui/shell/embed/channel';
+import type { EmbedTarget, FlowAskItem, FlowEvent } from '@ui/shell/embed/protocol';
+import { textOf } from '@ui/shell/embed/protocol';
+import { runProxyCall } from '@ui/shell/embed/proxy';
 
-/** 页面发出去的消息都带这个源名（旧协议沿用 `plotflow` 这个名字·插件按它认）。 */
-const pageSrc = 'plotflow';
-/** 只收这个源发进来的消息（旧 `95-embed.js` 只判源·这里连 `src` 一起判）。 */
-const pluginSrc = 'dsh-novel-creator';
-
-/** `flow:locate` 折成的落点（壳据此改深链并重挂那一屏）。 */
-export interface EmbedTarget {
-    /** 要落到的章（空串＝留在当前章）。 */
-    chapter: string;
-    /** 要落到的屏（面板 id）。 */
-    panel: string;
-    /** 工作台的哪一面（`flow`／`skel`／`beat`／`prose`·空＝不改）。 */
-    face: string;
-    /** 要点的拍（新平台的台面还没认这个参数·先带着·落不到就不跳过头）。 */
-    beat: string;
-}
-
-/** `flow:ask` 里的一行引用（插件据此能指到那份数据件·`words` 不知道就 0）。 */
-export interface FlowAskRef {
-    path: string;
-    words: number;
-    kind: string;
-}
-
-/** 一笔要交给会话的处理请求（`flow:ask` 的体·字段名照旧协议）。 */
-export interface FlowAskItem {
-    /** 页面上那一笔的号：回执按它落定·不猜最近一条（插件那侧截 40 字）。 */
-    askId: string;
-    /** 点名的会话＝右栏「交给」绑定的那一条（空串不该走到这一层·插件也会拒）。 */
-    sid: string;
-    refs: FlowAskRef[];
-    text: string;
-}
-
-/** 插件推回页面的回信（投递回执／会话回话／那一轮结束／会话清单变了与刷新的成・败）＋握手（这一层不解释状态·只把形状收拢）。 */
-export type FlowEvent =
-    | { type: 'hello'; ver: string; sid: string }
-    | { type: 'ask:sent'; askId: string; sid: string }
-    | { type: 'ask:fail'; askId: string; sid: string; reason: string }
-    | { type: 'reply'; sid: string; text: string; at: number }
-    | { type: 'replyEnd'; sid: string; got: number; reason: string; why: string }
-    /** 接收方现场状态（`state`＝start／thinking／tool／writing／idle·`name`＝工具名·`idle`＝清掉）。 */
-    | { type: 'live'; sid: string; state: string; turn: number; step: number; name: string }
-    | { type: 'sessions' }
-    | { type: 'sessions:done'; ok: boolean; count: number; touched: number; scope: string; reason: string };
+export type { EmbedTarget, FlowAskItem, FlowAskRef, FlowEvent } from '@ui/shell/embed/protocol';
 
 export interface EmbedDeps {
     readonly ctx: UiContext;
@@ -84,26 +47,6 @@ export interface Embed {
     /** 接这一屏的插件报的版本（`flow:hello`·没听到＝空串：投递没回执时要把这一句说出来）。 */
     bridgeVer(): string;
     destroy(): void;
-}
-
-function textOf(value: unknown): string {
-    if (typeof value === 'string') {
-        return value;
-    }
-    if (typeof value === 'number' || typeof value === 'boolean') {
-        return String(value);
-    }
-    return '';
-}
-
-/** URL 里的 `?embed=1` 与 `?parent=<编码后的父源>`（旧 `95-embed.js:2-3` 同口径·尾部斜杠抹平）。 */
-function readEmbed(): { embedded: boolean; parentOrigin: string } {
-    const params = new URLSearchParams(window.location.search);
-    const embedded = params.get('embed') === '1';
-    const raw = params.get('parent') ?? '';
-    const parentOrigin = raw === '' ? '' : decodeURIComponent(raw).replace(/\/+$/, '');
-    const inFrame = window.parent !== window;
-    return { embedded: embedded && inFrame && parentOrigin !== '', parentOrigin };
 }
 
 /** `flow:locate` 的落点映射（旧 `95-embed.js:25-40` 的判序：资产 → 段 → 拍 → 骨架 → 整章）。 */
@@ -130,186 +73,54 @@ function locateTarget(data: Record<string, unknown>): EmbedTarget {
 }
 
 export function createEmbed(deps: EmbedDeps): Embed {
-    const { embedded, parentOrigin } = readEmbed();
     const ctx = deps.ctx;
-    let destroyed = false;
     let helloVer = '';
-    const readyTimers: number[] = [];
-    const readyLadder: readonly number[] = [0, 400, 1200, 3000];
 
-    function post(message: Record<string, unknown>): void {
-        if (!embedded || destroyed) {
-            return;
-        }
-        try {
-            window.parent.postMessage({ src: pageSrc, ...message }, parentOrigin);
-        } catch {
-            // 父窗口不在了就算了（插件那边有重连钮）
-        }
-    }
-
-    async function onMessage(event: MessageEvent): Promise<void> {
-        if (!embedded || destroyed) {
-            return;
-        }
-        // 只认那一个父源发进来的（缺父源就不开这一层·不接受任意来源的消息）。
-        if (!parentOrigin || event.origin !== parentOrigin) {
-            return;
-        }
-        const data: unknown = event.data;
-        if (typeof data !== 'object' || data === null) {
-            return;
-        }
-        const body = data as Record<string, unknown>;
-        if (body['src'] !== pluginSrc) {
-            return;
-        }
-        const type = textOf(body['type']);
-        if (type === 'flow:key' || type === 'flow:locate') {
-            const rawChapter = type === 'flow:key' ? textOf(body['key']) : textOf(body['ch']);
+    const channel = createChannel({
+        onNavigate: (kind, rawChapter, body): void => {
             const chapter = rawChapter === '' ? '' : (toChapterRef(rawChapter) ?? '');
             if (chapter !== '' && chapter !== ctx.chapter.current()) {
                 ctx.chapter.set(chapter);
             }
-            if (type === 'flow:key') {
+            if (kind === 'key') {
                 return;
             }
             deps.locate(locateTarget(body));
-            return;
-        }
-        if (type === 'flow:sessions') {
-            // 插件刚上报完宿主会话目录：重取分区清单（不再只能显裸会话 id）。
-            try {
-                await ctx.store.load('sessions', { force: true });
-            } catch (error) {
-                ctx.notify(`会话清单重取失败：${error instanceof Error ? error.message : String(error)}`, 'warn');
+        },
+        onEvent: (event): void => {
+            if (event.type === 'hello') {
+                helloVer = event.ver;
             }
-            deps.onFlow({ type: 'sessions' });
-            return;
-        }
-        if (type === 'flow:sessions:done') {
-            deps.onFlow({
-                type: 'sessions:done',
-                ok: body['ok'] === true,
-                count: Number(body['count']) || 0,
-                touched: Number(body['touched']) || 0,
-                scope: textOf(body['scope']),
-                reason: textOf(body['reason']),
-            });
-            return;
-        }
-        if (type === 'flow:hello') {
-            helloVer = textOf(body['ver']);
-            deps.onFlow({ type: 'hello', ver: helloVer, sid: textOf(body['sid']) });
-            return;
-        }
-        if (type === 'flow:ask:sent' || type === 'flow:ask:fail') {
-            deps.onFlow({
-                type: type === 'flow:ask:sent' ? 'ask:sent' : 'ask:fail',
-                askId: textOf(body['askId']),
-                sid: textOf(body['sid']),
-                reason: type === 'flow:ask:fail' ? textOf(body['reason']) : '',
-            });
-            return;
-        }
-        if (type === 'flow:reply') {
-            deps.onFlow({
-                type: 'reply',
-                sid: textOf(body['sid']),
-                text: textOf(body['text']),
-                at: Number(body['at']) || Date.now(),
-            });
-            return;
-        }
-        if (type === 'flow:reply:end') {
-            deps.onFlow({
-                type: 'replyEnd',
-                sid: textOf(body['sid']),
-                got: Number(body['got']) || 0,
-                reason: textOf(body['reason']),
-                why: textOf(body['why']),
-            });
-            return;
-        }
-        if (type === 'flow:live') {
-            deps.onFlow({
-                type: 'live',
-                sid: textOf(body['sid']),
-                state: textOf(body['state']),
-                turn: Number(body['turn']) || 0,
-                step: Number(body['step']) || 0,
-                name: textOf(body['name']),
-            });
-            return;
-        }
-        if (type === 'flow:api') {
-            const id = textOf(body['id']);
-            const key = textOf(body['key']);
-            const rawInput: unknown = body['input'];
-            const input: Record<string, unknown> =
-                typeof rawInput === 'object' && rawInput !== null ? (rawInput as Record<string, unknown>) : {};
-            let out: Record<string, unknown>;
-            try {
-                out = { id, ok: true, data: await runProxyCall(ctx, key, input) };
-            } catch (error) {
-                out = { id, ok: false, error: error instanceof Error ? error.message : String(error) };
+            if (event.type === 'sessions') {
+                // 插件刚上报完宿主会话目录：重取分区清单（不再只能显裸会话 id）。
+                void ctx.store.load('sessions', { force: true }).catch((error: unknown) => {
+                    ctx.notify(`会话清单重取失败：${error instanceof Error ? error.message : String(error)}`, 'warn');
+                });
             }
-            post({ type: 'flow:api:done', ...out });
-        }
-    }
-
-    const listener = (event: MessageEvent): void => {
-        void onMessage(event);
-    };
-
-    if (embedded) {
-        window.addEventListener('message', listener);
-    }
+            deps.onFlow(event);
+        },
+        onApi: (call) => runProxyCall(ctx, call.key, call.input),
+    });
 
     return {
-        embedded,
+        embedded: channel.embedded,
         ready(): void {
-            post({ type: 'flow:ready' });
+            channel.ready();
         },
-        /** 带补发梯子的就绪（旧页面的 `snReady()`：插件的监听可能比这一页晚一拍·补发几次不算错）。 */
         announce(): void {
-            if (!embedded || destroyed) {
-                return;
-            }
-            for (const delay of readyLadder) {
-                readyTimers.push(window.setTimeout(() => post({ type: 'flow:ready' }), delay));
-            }
+            channel.announce();
         },
         ask(item: FlowAskItem): boolean {
-            if (!embedded || destroyed) {
-                return false;
-            }
-            // 引用只带得出 `path` 的（插件那侧同样只认带 path 的·条数不设上限·两边一个尺）。
-            const refs = item.refs
-                .filter((row) => row.path !== '')
-                .map((row) => ({ path: row.path, words: row.words || 0, kind: row.kind }));
-            post({ type: 'flow:ask', askId: item.askId, sid: item.sid, refs, text: item.text });
-            return true;
+            return channel.ask(item);
         },
         sessync(scope: 'all' | 'ws' | 'wsOnly', ws: string): boolean {
-            if (!embedded || destroyed) {
-                return false;
-            }
-            post({ type: 'flow:sessions:sync', scope, ws });
-            return true;
+            return channel.sessync(scope, ws);
         },
         bridgeVer(): string {
             return helloVer;
         },
         destroy(): void {
-            destroyed = true;
-            for (const timer of readyTimers) {
-                window.clearTimeout(timer);
-            }
-            readyTimers.length = 0;
-            if (embedded) {
-                window.removeEventListener('message', listener);
-            }
+            channel.destroy();
         },
     };
 }
