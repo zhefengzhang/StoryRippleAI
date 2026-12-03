@@ -9,6 +9,7 @@
 import type { BookRowView } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
+import { wireDismiss } from '@ui/spatial/dismiss';
 
 export interface BookPopDeps {
     /** 书目登记里的每一本（含扫盘现算的章数）。 */
@@ -52,17 +53,8 @@ export function createBookPop(deps: BookPopDeps): BookPop {
     /** 删书的二次确认：记着哪一本已经被点过第一下（菜单一收就作废）。 */
     let armedDelete = '';
 
-    function onOutside(event: MouseEvent): void {
-        const target = event.target;
-        if (!(target instanceof Element)) {
-            return;
-        }
-        // 旧 `:3598`：点浮层与胶囊以外的地方就收起（胶囊那一下由 `toggle` 自己判开合）。
-        if (target.closest('#bkpop') !== null || target.closest('#bkbtn') !== null) {
-            return;
-        }
-        close();
-    }
+    /** 收掉「点外面」监听（打开时由 `wireDismiss` 登记，关闭时调它）。 */
+    let offDismiss: (() => void) | null = null;
 
     function close(): void {
         if (pop === null) {
@@ -70,7 +62,8 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         }
         pop.remove();
         pop = null;
-        document.removeEventListener('click', onOutside, true);
+        offDismiss?.();
+        offDismiss = null;
     }
 
     /** 这一本可不可删：项目根那一本（`dir` 是 `.`·主书）不在可删范围（服务端同一口径·这里只是不给钮）。
@@ -219,7 +212,13 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         box.style.left = `${placed.left}px`;
         box.style.top = `${placed.top}px`;
         box.dataset.side = placed.side;
-        document.addEventListener('click', onOutside, true);
+        // 旧 `:3598`：点浮层与胶囊以外的地方就收起（胶囊那一下由 `toggle` 自己判开合）。
+        // 浮层里的按钮会重画换掉节点，所以这个判得走捕获阶段、并且拿 `closest` 判身份（见 `spatial/dismiss.ts`）。
+        offDismiss = wireDismiss({
+            isInside: (target) =>
+                !(target instanceof Element) || target.closest('#bkpop') !== null || target.closest('#bkbtn') !== null,
+            onDismiss: close,
+        });
     }
 
     return { toggle, close };

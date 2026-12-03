@@ -6,6 +6,7 @@
  *        `styles/notesScreen.css` 的 `.nsel`／`.nsel-pop` 两条里。 */
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
+import { wireDismiss } from '@ui/spatial/dismiss';
 
 export interface MenuOption {
     value: string;
@@ -51,26 +52,12 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
         if (opened === close) {
             opened = null;
         }
-        document.removeEventListener('click', onOutside, true);
-        document.removeEventListener('keydown', onKey);
+        offDismiss?.();
+        offDismiss = null;
     }
 
-    function onOutside(event: MouseEvent): void {
-        const target = event.target;
-        if (pop === null || !(target instanceof Node)) {
-            return;
-        }
-        if (!pop.contains(target) && !node.contains(target)) {
-            close();
-        }
-    }
-
-    function onKey(event: KeyboardEvent): void {
-        if (event.key === 'Escape') {
-            close();
-            node.focus();
-        }
-    }
+    /** 收掉「点外面收 / Esc 收」的登记（打开时由 `wireDismiss` 给）。 */
+    let offDismiss: (() => void) | null = null;
 
     function open(): void {
         if (opened !== null) {
@@ -113,8 +100,13 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
         opened = close;
         node.classList.add('on');
         node.setAttribute('aria-expanded', 'true');
-        document.addEventListener('click', onOutside, true);
-        document.addEventListener('keydown', onKey);
+        offDismiss = wireDismiss({
+            isInside: (target) => pop === null || pop.contains(target) || node.contains(target),
+            onDismiss: () => {
+                close();
+                node.focus();
+            },
+        });
     }
 
     node.addEventListener('click', (event) => {
