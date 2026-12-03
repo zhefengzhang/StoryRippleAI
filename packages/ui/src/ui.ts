@@ -5,6 +5,9 @@
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
 /* 样式分层唯一真源：这一行副作用导入会把 `@layer reset; @layer legacy-old; …` 六行声明排在 `ui.css` 最前。 */
 import '@ui/design-system/layers.css';
+/* 设计令牌与表面契约：都是副作用导入（它们把规则写进 `ui.css`），同时导出 `Surface` 供 DOM 侧挂属性。 */
+import '@ui/design-system/tokens.css';
+import { Surface, fsScopeAttr } from '@ui/design-system/surface.css';
 import type { ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -273,17 +276,13 @@ const topBar = createTopBar({
         setRail(!railOn);
     },
     fsPercent: () => display.fsPercent(),
-    zoomPercent: () => display.zoomPercent(),
     stepFs: (delta) => {
         display.step('fs', delta);
-    },
-    stepZoom: (delta) => {
-        display.step('zoom', delta);
     },
     resetUi: () => {
         display.reset();
         clearSavedRailWidth();
-        notify('字号与缩放回 100%·右栏宽回默认', 'info');
+        notify('字号回 100%·右栏宽回默认', 'info');
     },
 });
 
@@ -348,8 +347,8 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     section.dataset.w = panel.id;
     const body = document.createElement('div');
     body.id = 'body';
-    // 字号作用域：屏内容根跟顶栏字号走（标尺与作用域见 `styles/fontScale.css`）；屏头 `.winhead` 不挂＝外壳不跟。
-    body.dataset.fsScope = 'content';
+    // 字号作用域：屏内容根跟顶栏字号走（契约见 `design-system/surface.css.ts`）；屏头 `.winhead` 不挂＝外壳不跟。
+    body.setAttribute(fsScopeAttr, Surface.content);
     statHost = null;
     if (panel.noHead !== true) {
         // 旧平台屏头＝`<div class="winhead …">`（台面是 `winhead desk-head`·`99b-layer.js:1325`）：`headClass` 只补额外类名。
@@ -432,7 +431,7 @@ function wireKeys(): void {
         }
         if (event.altKey && (event.code === 'Digit0' || event.code === 'Numpad0')) {
             display.reset();
-            notify('字号与缩放回 100%', 'info');
+            notify('字号回 100%', 'info');
             return;
         }
         if (event.key === 'r' || event.key === 'R') {

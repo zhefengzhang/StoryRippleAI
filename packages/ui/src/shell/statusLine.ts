@@ -62,7 +62,7 @@ export function createStatusLine(): StatusLine {
                 kbd.textContent = row.keys;
                 keys.append(kbd, document.createTextNode(` ${row.action} `));
             }
-            const globalKeys = ['Alt+[ ] 字号', 'Alt+-= 缩放', 'R 重取', 'Esc 收'];
+            const globalKeys = ['Alt+[ ] 字号', 'R 重取', 'Esc 收'];
             for (const text of globalKeys) {
                 const kbd = document.createElement('span');
                 kbd.className = 'kbd';

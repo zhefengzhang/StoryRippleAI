@@ -6,7 +6,7 @@
  *        拖完写内联值就盖过样式表里按视口宽的 `clamp()` 默认；本机键＝`novel-platform:railw`。
  *  限制：没拖过就不写内联值——样式表里那三档 `@media` 默认照旧生效（开局宽与旧侧一致·`ui:diff` 的基线不动）；
  *        拖过之后按视口宽封顶（窄屏不许把正文挤没·上限与样式表那三档的最大值同排），窗口改宽了自己回弹；
- *        位移按整页 `zoom` 折算（与 `common/sheetResize.ts`／`desk/deskSelect.ts:215` 同一把尺）。 */
+ *        位移直接就是布局像素（页面缩放交给浏览器·不再有 `zoom` 折算层）。 */
 import { localGet, localSet } from '@ui/common/uiState';
 
 const railwKey = 'novel-platform:railw';
@@ -27,13 +27,6 @@ function railwCap(): number {
         return 380;
     }
     return 420;
-}
-
-/** 整页缩放因子（拿不到＝1·与 `common/sheetResize.ts:7` 同一把尺）。 */
-function pageZoom(): number {
-    const raw = getComputedStyle(document.documentElement).zoom;
-    const n = Number.parseFloat(raw);
-    return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
 /** 本机存的那一笔拖宽（没存过／存坏了＝0·0 表示「照样式表的默认」）。 */
@@ -85,7 +78,7 @@ export function wireRailWidthDrag(): void {
         let dragged = width0;
         const move = (eventMove: MouseEvent): void => {
             // 把手在栏的左边缘：往左拖＝栏变宽（与旧侧同一方向）。
-            dragged = Math.max(railwMin, Math.min(railwCap(), width0 - (eventMove.clientX - start) / pageZoom()));
+            dragged = Math.max(railwMin, Math.min(railwCap(), width0 - (eventMove.clientX - start)));
             writeRailWidth(dragged);
         };
         const up = (): void => {

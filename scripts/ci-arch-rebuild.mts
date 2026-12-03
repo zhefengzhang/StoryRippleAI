@@ -38,7 +38,6 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/desk.css',
     'packages/ui/src/styles/deskNotes.css',
     'packages/ui/src/styles/fontScale.css',
-    'packages/ui/src/styles/foreshadow.css',
     'packages/ui/src/styles/graph.css',
     'packages/ui/src/styles/ink.css',
     'packages/ui/src/styles/legacy-1.css',
@@ -60,8 +59,9 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/tokens.css',
 ];
 
-/** ③ 手写裸类名的欠账上限（只减不增）。两处形态合计。 */
-const bareClassNameBudget = 509;
+/** ③ 手写裸类名的欠账上限（只减不增）。两处形态合计。
+ *  M1 迁走伏笔屏后从 509 降到 499（那一屏的 10 处裸类名换成了 `foreshadow.css.ts` 的导出符号）。 */
+const bareClassNameBudget = 499;
 
 function walk(dirAbs: string, into: string[] = []): string[] {
     let names: string[];

@@ -240,6 +240,24 @@ module.exports = {
             },
         },
         {
+            /* `vanilla-extract` 的样式对象：键名是 CSS 属性名（`@layer`）、CSS 变量名（`--fs-scale`）
+               与选择器（`&:hover`·`&` 开头的嵌套写法）。它们是数据不是标识符，命名基线不管这一段
+               （与本文件里 `aria-*`／`data-*` 同一条理由）。
+               ESLint 的 override 是**整条规则替换**，所以这一条写成「只留这一个例外」——
+               作用域限定在 `*.css.ts`（样式文件里没有业务标识符，其余命名规则在这里本就无对象）。 */
+            files: ['packages/ui/src/**/*.css.ts'],
+            rules: {
+                '@typescript-eslint/naming-convention': [
+                    'error',
+                    {
+                        selector: 'objectLiteralProperty',
+                        filter: { regex: '^(?:@layer|--[a-z0-9-]+|&.*)$', match: true },
+                        format: null,
+                    },
+                ],
+            },
+        },
+        {
             /* 两端共享的最内层与页面侧：不得出现 Node 全局（§五 铁律·与 ci:arch 的 `node:` import 扫描配对） */
             files: ['packages/contracts/**/*.ts', 'packages/ui/**/*.ts'],
             rules: {

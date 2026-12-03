@@ -12,6 +12,7 @@ import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import { Surface, fsScopeAttr } from '@ui/design-system/surface.css';
 
 const rdLsKey = 'novel-platform:read';
 const fsSteps: readonly number[] = [16, 18, 20, 22, 25, 28];
@@ -147,7 +148,7 @@ export function createReadPanel(): PanelModule {
     const page = el('article', 'rd-page');
     page.id = 'rd-page';
     // 阅读页自带字号／行高／栏宽三档（`--rd-fs`）：不再吃顶栏的字号乘子，免得两套控件叠在一起。
-    page.dataset.fsScope = 'fixed';
+    page.setAttribute(fsScopeAttr, Surface.fixed);
     scroll.append(page);
 
     const foot = el('div', 'rd-foot');

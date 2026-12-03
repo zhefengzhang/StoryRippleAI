@@ -122,12 +122,16 @@ function runtimeLayerOf(rel: string): RuntimeLayer | null {
     return (runtimeLayers as readonly string[]).includes(head ?? '') ? (head as RuntimeLayer) : null;
 }
 
-/** 功能域目录名（`ui/<功能域>/...`）——面板不得引兄弟面板（§十七 1）。 */
+/** `packages/ui/src/` 下不属于任何一面屏的共享地基（谁都可以引，不算「兄弟面板」）。 */
+const uiSharedDirs: readonly string[] = ['common', 'styles', 'design-system'];
+
+/** 功能域目录名（`ui/<功能域>/...`）——面板不得引兄弟面板（§十七 1）。
+ *  `common`／`styles`／`design-system` 是共享地基（不属于任何一面屏），谁都可以引。 */
 function uiFeatureOf(rel: string): string | null {
     const rest = rel.slice('packages/ui/src/'.length);
     const head = rest.split('/')[0];
     // 直接挂在 `src/` 下的文件（入口与面板登记表）不是功能域，它们可以引任何功能域。
-    if (!head || !rest.includes('/') || head === 'common' || head === 'styles') {
+    if (!head || !rest.includes('/') || uiSharedDirs.includes(head)) {
         return null;
     }
     return head;
@@ -251,7 +255,7 @@ function checkRuntimeLayerImport(rel: string, spec: string, line: number, file: 
 function checkUiPanelImport(rel: string, spec: string, line: number, file: string, findings: Finding[]): void {
     const mine = uiFeatureOf(rel);
     const wanted = spec.split('/')[1];
-    if (mine !== null && wanted !== undefined && wanted !== 'common' && wanted !== mine) {
+    if (mine !== null && wanted !== undefined && !uiSharedDirs.includes(wanted) && wanted !== mine) {
         findings.push({
             file,
             line,

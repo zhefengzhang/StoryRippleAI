@@ -1,13 +1,12 @@
 /** 伏笔屏＝本章伏笔件（`章节创作/{chapter}伏笔.json`）的行读与翻状态：一行一条，行尾三个动作悬停才出。
- *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:108-140`：`#body` 里一个 `.scroll`，每行 `.lrow`
- *  （`data-fid`）＝左块 `.h`（编号 · chip）＋`.q`（内容）＋`.c`（当前进度原样），右块 `.acts`
- *  （翻状态／改条目／删除·`.act`·删除是 `.act.dan`·opacity 由 `legacy-2.css` 的悬停规则管）。
- *  chip 的文案照旧基线（显示「埋设位置」那一格·空的就显状态），配色改按件里的 `state` 字段
- *  （旧基线认的是文本里的 ☑／◇ 字符·md 载体退出后那套标记字符不再存在·§5 第 12 条）。
  *  口径：这一屏认章——跟着壳里的当前章走（章表由壳挂·面板不摆选章控件·十项⑥）；
  *        翻状态／改条目文本／删一行都只页面同源＋带那一行的指纹（409 走共用冲突提示条「已提醒过·仍要写入」）；
  *        服务端只改那一条条目、写前备份（落的是 json·不再重排整份 md）；
- *        取数失败照台面骨架面那道闸记账（失败过就不再自愈重取·否则 `取→失败→事件→取` 会把整页转死）。 */
+ *        取数失败照台面骨架面那道闸记账（失败过就不再自愈重取·否则 `取→失败→事件→取` 会把整页转死）。
+ *
+ *  样式全部在这一屏自己的 `foreshadow.css.ts`（类名是编译期符号，不再拼字符串）：
+ *  行／行头／条目／当前进度／动作排／按钮／chip／空态各一个导出，屏幕板里只引名字。
+ *  这一屏是 M1 的试点：它不再吃 `styles/*.css` 里的 `.lrow` 一族与 `.act` 皮。 */
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { el } from '@ui/common/cells';
@@ -16,6 +15,7 @@ import { timeoutAfter } from '@ui/common/fetchFailure';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import * as css from '@ui/foreshadow/foreshadow.css';
 
 const stateLabels: Record<ForeshadowState, string> = {
     open: '☐ 未回收',
@@ -35,19 +35,19 @@ function flipNext(state: ForeshadowState): ForeshadowState {
 /** chip 配色按件里的 `state`（已回收绿／推进黄／未回收红·`voided` 也按待办红显）。 */
 function chipClass(state: ForeshadowState): string {
     if (state === 'closed') {
-        return 'chip ok';
+        return `${css.chip} ${css.chipOk}`;
     }
     if (state === 'advancing') {
-        return 'chip p';
+        return `${css.chip} ${css.chipAdvancing}`;
     }
-    return 'chip todo';
+    return `${css.chip} ${css.chipTodo}`;
 }
 
-/** 旧基线的行尾动作钮（`.act`·删除是 `.act dan`）：`onclick` 由调用侧赋值（旧 `flipSave` 换的就是它）。 */
-function actButton(label: string, className: string): HTMLButtonElement {
+/** 行尾那三枚按钮：公共底＋可选变体（`act` 是每枚都有的底，危险态另叠一层）。 */
+function actButton(label: string, variant: string = ''): HTMLButtonElement {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = className;
+    node.className = variant === '' ? css.act : `${css.act} ${variant}`;
     node.textContent = label;
     return node;
 }
@@ -71,7 +71,7 @@ export function createForeshadowPanel(): PanelModule {
         ],
 
         mount(host: HTMLElement, ctx: UiContext): void {
-            const scroll = el('div', 'scroll');
+            const scroll = el('div', css.scroll);
             host.append(scroll);
 
             let chapter: string = ctx.chapter.current();
@@ -83,12 +83,12 @@ export function createForeshadowPanel(): PanelModule {
             /** 取数序号：换章后晚到的回件丢掉（不然上一章的行会盖到新章上）。 */
             let loadSeq = 0;
 
-            /** 旧基线 `catch` 那一支：整屏换成 `.empty` 一行报错（没有工具条可挂）。带钮＝缺件这类能就地补的。 */
+            /** 旧基线 `catch` 那一支：整屏换成空态一行报错（没有工具条可挂）。带钮＝缺件这类能就地补的。 */
             function showFailure(message: string, action?: { label: string; tip: string; run: () => void }): void {
-                const box = el('div', 'empty');
+                const box = el('div', css.empty);
                 box.append(document.createTextNode(message));
                 if (action !== undefined) {
-                    const button = actButton(action.label, 'act pri');
+                    const button = actButton(action.label, css.actPrimary);
                     button.title = action.tip;
                     button.onclick = action.run;
                     box.append(document.createTextNode('　'), button);
@@ -142,10 +142,10 @@ export function createForeshadowPanel(): PanelModule {
                 }
             }
 
-            /** 把 `.q` 换成多行输入框（旧 `inlineEdit(host, f.text, true, …)`）；开框那个钮进「保存」。
+            /** 把条目那一格换成多行输入框；开框那个钮进「保存」。
              *  开框／收框／点框外还原／Ctrl+Enter 这一套在 `common/inlineEdit.ts`，与剧情面共用一份。 */
             function startEdit(row: ForeshadowRowView, card: HTMLElement, button: HTMLButtonElement): void {
-                const original = card.querySelector<HTMLElement>('.q');
+                const original = card.querySelector<HTMLElement>(`.${css.quote}`);
                 if (original === null) {
                     return;
                 }
@@ -176,27 +176,27 @@ export function createForeshadowPanel(): PanelModule {
             }
 
             function renderRow(row: ForeshadowRowView): HTMLElement {
-                const card = el('div', 'lrow');
+                const card = el('div', css.row);
                 card.dataset.fid = row.id;
                 card.tabIndex = 0;
                 const block = el('div', null);
-                const head = el('div', 'h');
+                const head = el('div', css.head);
                 head.append(document.createTextNode(`${row.id} · `));
                 head.append(el('span', chipClass(row.state), row.setup === '' ? stateLabels[row.state] : row.setup));
-                block.append(head, el('div', 'q', row.content), el('div', 'c', row.progress));
-                const acts = el('div', 'acts');
-                const flipBtn = actButton('翻状态', 'act');
+                block.append(head, el('div', css.quote, row.content), el('div', css.current, row.progress));
+                const actRow = el('div', css.acts);
+                const flipBtn = actButton('翻状态');
                 flipBtn.title = '按 未回收→推进→已回收 轮转这一条的状态（只换状态·「当前进度」里的说明文字不动）';
                 flipBtn.onclick = () => void submit(row, { op: 'status', state: flipNext(row.state) }, false);
-                const editBtn = actButton('改条目', 'act');
+                const editBtn = actButton('改条目');
                 editBtn.title = '就地改这一条的内容（Enter／Ctrl+Enter 保存·Esc 取消）';
                 // 旧 `flipSave` 换的是 `onclick`：这一行的开框与保存共用一个把手，赋值才换得掉。
                 editBtn.onclick = () => startEdit(row, card, editBtn);
-                const delBtn = actButton('删除', 'act dan');
+                const delBtn = actButton('删除', css.actDanger);
                 delBtn.title = '删掉这一条（再点一次确认·删前留底）';
                 delBtn.onclick = () => armDelete(delBtn, row);
-                acts.append(flipBtn, editBtn, delBtn);
-                card.append(block, acts);
+                actRow.append(flipBtn, editBtn, delBtn);
+                card.append(block, actRow);
                 attachRowKeys(card, row, editBtn, delBtn);
                 return card;
             }
@@ -246,7 +246,7 @@ export function createForeshadowPanel(): PanelModule {
                 closeInlineEdit();
                 scroll.replaceChildren();
                 if (slice.rows.length === 0) {
-                    scroll.append(el('div', 'empty', '这一章的伏笔账还是空的：条目由剧情总监落，状态在这一屏翻。'));
+                    scroll.append(el('div', css.empty, '这一章的伏笔账还是空的：条目由剧情总监落，状态在这一屏翻。'));
                     return;
                 }
                 for (const row of slice.rows) {

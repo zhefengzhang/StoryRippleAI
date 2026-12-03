@@ -2,7 +2,7 @@
  *  使用时机：`deskPanel` 点卡／点行／键盘移动／跳转时调；`deskSkel` 的逐拍行与对比列也走同一套贴 class。
  *  口径：选中不整块重画（重画会丢掉滚动位置、还会把正在划的字清掉）——只按状态贴 class 与 `aria-current`；
  *        跳转落点闪一下就自己退（`.jump` 的动画跑完摘掉·高亮不留在屏上）；
- *        滚动按页面 `zoom` 折算（整页缩放走 `documentElement.style.zoom`·见 `shell/displayCtl.ts`），
+ *        滚动按布局像素直接算（页面缩放交给浏览器·Ctrl± 对 `getBoundingClientRect` 与 `scrollTop` 等比影响），
  *        跳转类动作把目标顶到列表最上面，键盘移动只做「保证看得见」的最小滚动。 */
 
 /** 一种可选中行的贴法：选择器＋选中 class＋行上的序号／标识（`data-*` 去掉前缀那一段）。 */
@@ -211,13 +211,6 @@ export const skelBeatRowSel: RowSel = {
 /** 骨架面「逐拍剧情」那一栅的行（骨架拍号）。 */
 export const skelFillRowSel: RowSel = { selector: '.bitem.fill[data-fillid]', cls: 'cur', dataKey: 'fillid' };
 
-/** 整页缩放的倍数（`getBoundingClientRect` 给的是缩放后的视觉坐标·`scrollTop` 是元素自己的布局像素）。 */
-function pageZoom(): number {
-    const raw = window.getComputedStyle(document.documentElement).zoom;
-    const value = Number.parseFloat(raw);
-    return Number.isFinite(value) && value > 0 ? value : 1;
-}
-
 /** 把选中态贴到 `host` 里的行上：贴中的那一行回出来（屏上没有这一行＝回 null·调用侧决定要不要重画）。 */
 export function markRow(host: HTMLElement, sel: RowSel, key: string | number): HTMLElement | null {
     const want = String(key);
@@ -254,22 +247,22 @@ export function flashRow(row: HTMLElement | null): void {
     row.addEventListener('animationend', () => row.classList.remove('jump'), { once: true });
 }
 
-/** 滚到看得见：`top`＝顶到列表最上面（跳转类动作），`nearest`＝只挪出界的那一点（键盘移动）。 */
+/** 滚到看得见：`top`＝顶到列表最上面（跳转类动作），`nearest`＝只挪出界的那一点（键盘移动）。
+ *  坐标直接就是布局像素：页面缩放交给浏览器（Ctrl±）后不再有 `zoom` 折算层。 */
 export function scrollInto(host: HTMLElement, row: HTMLElement | null, place: 'nearest' | 'top'): void {
     if (row === null) {
         return;
     }
-    const zoom = pageZoom();
     const box = host.getBoundingClientRect();
     const hit = row.getBoundingClientRect();
     if (place === 'top') {
-        host.scrollTop += (hit.top - box.top) / zoom - 10;
+        host.scrollTop += hit.top - box.top - 10;
         return;
     }
     if (hit.top < box.top) {
-        host.scrollTop += (hit.top - box.top) / zoom - 2;
+        host.scrollTop += hit.top - box.top - 2;
     } else if (hit.bottom > box.bottom) {
-        host.scrollTop += (hit.bottom - box.bottom) / zoom + 2;
+        host.scrollTop += hit.bottom - box.bottom + 2;
     }
 }
 

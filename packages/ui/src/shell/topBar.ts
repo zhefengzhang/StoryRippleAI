@@ -42,9 +42,9 @@ export interface TopBarDeps {
     railOn(): boolean;
     toggleRail(): void;
     fsPercent(): string;
-    zoomPercent(): string;
+    /** 字号调一档（`-1` 变小／`+1` 变大）。 */
     stepFs(delta: number): void;
-    stepZoom(delta: number): void;
+    /** 字号回 100%（顶栏那个「复位」钮）。 */
     resetUi(): void;
 }
 
@@ -273,6 +273,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         const fsVal = document.createElement('b');
         fsVal.id = 'fsval';
         fsVal.textContent = deps.fsPercent();
+        // 页面缩放交给浏览器（Ctrl±）：顶栏只留字号一档。
         fsCtl.append(
             fsLab,
             ctlButton('A−', '字号变小（Alt+[）', () => {
@@ -283,33 +284,10 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             ctlButton('A＋', '字号变大（Alt+]）', () => {
                 deps.stepFs(1);
                 fsVal.textContent = deps.fsPercent();
-            })
-        );
-        const zoomCtl = document.createElement('span');
-        zoomCtl.className = 'uictl';
-        zoomCtl.setAttribute('role', 'group');
-        zoomCtl.setAttribute('aria-label', '页面缩放');
-        const zoomLab = document.createElement('span');
-        zoomLab.className = 'lab';
-        zoomLab.textContent = '缩放';
-        const zoomVal = document.createElement('b');
-        zoomVal.id = 'zval';
-        zoomVal.textContent = deps.zoomPercent();
-        zoomCtl.append(
-            zoomLab,
-            ctlButton('−', '缩小页面（Alt+-）', () => {
-                deps.stepZoom(-1);
-                zoomVal.textContent = deps.zoomPercent();
             }),
-            zoomVal,
-            ctlButton('＋', '放大页面（Alt+=）', () => {
-                deps.stepZoom(1);
-                zoomVal.textContent = deps.zoomPercent();
-            }),
-            ctlButton('复位', '字号与缩放回 100%（Alt+0）', () => {
+            ctlButton('复位', '字号回 100%（Alt+0）', () => {
                 deps.resetUi();
                 fsVal.textContent = deps.fsPercent();
-                zoomVal.textContent = deps.zoomPercent();
             })
         );
         const live = document.createElement('span');
@@ -331,12 +309,12 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         ctl.className = 'act aab';
         ctl.id = 'ctlbtn';
         ctl.textContent = 'Aa';
-        ctl.title = '显示：字号与页面缩放';
+        ctl.title = '显示：字号';
         ctl.addEventListener('click', () => {
             toolsHost.classList.toggle('showctl');
             ctl.classList.toggle('on');
         });
-        toolsHost.append(fsCtl, zoomCtl, live, ai, ctl);
+        toolsHost.append(fsCtl, live, ai, ctl);
         setRailState();
     }
 

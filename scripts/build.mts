@@ -18,18 +18,8 @@ import { styleOrder } from './styleOrder.mts';
 import { vanillaExtractPlugin } from '@vanilla-extract/esbuild-plugin';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
 import { initHomeOptionsOf } from './initHomeCli.mts';
+import { assembleUiCss } from './buildCss.mts';
 
-/** 样式层序与 `design-system/layers.css.ts` 的六行 `globalLayer()` **必须一致**（`ci:arch` 有一道闸门对账）。
- *  为什么这里也写一份：老样式件是 `build` 直接读文本拼的，不经过 TS 编译，而它们必须被包进 `legacy-old` 层
- *  （未分层规则永远压过具名层，实测确认）。拼件只读源文件、不读产物，所以反复跑结果一样（幂等）。 */
-const layerNames: readonly string[] = ['reset', 'legacy-old', 'tokens', 'surface', 'components', 'utilities'];
-
-/** 层序声明行（拼在 `ui.css` 最前）。 */
-const layerOrderLine: string = `${layerNames.map((one) => `@layer ${one};`).join('\n')}\n`;
-
-/** 老样式件的包裹层：全部老件拼完之后整体套 `@layer legacy-old { … }`。 */
-const legacyLayerOpen = '@layer legacy-old {\n';
-const legacyLayerClose = '}\n';
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
 /** 出码不再掏空现役：六条先全出到 `dist.tmp/`，都成功才按文件换上去（现役正被服务读着·整片改名 EPERM）。
@@ -165,6 +155,12 @@ async function stampSourceMaps(): Promise<void> {
     }
 }
 
+/** esbuild（含 `vanilla-extract` 插件）给这一次构建出的 `ui.css`——只含 `*.css.ts` 编出来的规则与层声明。
+ *  为什么要存一份：`copyStatic()` 要把老件拼在它前面再整体写出，而写出的是**同一个路径**，
+ *  所以第二次跑（`oneShot` 在 `onEnd` 之后又显式调一次）若再读盘就会读到自己刚拼好的成品、双重包裹（M1 实测踩到）。
+ *  存一份「这一代 esbuild 出了什么」就幂等了：`watch` 每次重建都由 `onEnd` 刷新它。 */
+let esbuildCss = '';
+
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
         const to = outPath(row.to);
@@ -177,20 +173,19 @@ async function copyStatic(): Promise<void> {
             await copyFile(path.join(root, row.from), to);
             continue;
         }
-        const parts: string[] = [];
-        for (const rel of row.from) {
-            parts.push(await readFile(path.join(root, rel), 'utf8'));
-        }
-        // 样式件：层序声明排最前，老件整体套 `@layer legacy-old { … }`。
-        // **只读源文件、不读自己刚写出的 `ui.css`**——这是幂等的前提（读产物再拼会双重包裹，M0 实测踩到过）。
         const joinAsLayer = row.to === 'dist/app/ui.css';
-        const body = parts.join('\n');
-        const text = joinAsLayer ? `${layerOrderLine}${legacyLayerOpen}${body}\n${legacyLayerClose}` : body;
-        await writeFile(to, text, 'utf8');
-        if (joinAsLayer) {
-            // esbuild 给它自己那份（只含层声明的）ui.css 配了一张 map；整份替代后那张 map 已无意义，删掉免得误导。
-            await rm(`${to}.map`, { force: true });
+        if (!joinAsLayer) {
+            const parts: string[] = [];
+            for (const rel of row.from) {
+                parts.push(await readFile(path.join(root, rel), 'utf8'));
+            }
+            await writeFile(to, parts.join('\n'), 'utf8');
+            continue;
         }
+        // 样式拼装（层序＋老件套层＋新系统规则去重）在 `./buildCss.mts` 一处。
+        await writeFile(to, await assembleUiCss(root, row.from, esbuildCss), 'utf8');
+        // esbuild 给它自己那份（只含层声明的）ui.css 配了一张 map；整份替代后那张 map 已无意义，删掉免得误导。
+        await rm(`${to}.map`, { force: true });
     }
 }
 
@@ -212,8 +207,14 @@ function staticCopyPlugin(): { name: string; setup(build: PluginBuild): void } {
     return {
         name: 'copy-static',
         setup(builder: PluginBuild) {
-            builder.onEnd(() => {
-                void runStaticCopy();
+            builder.onEnd(async (result) => {
+                if (result.errors.length > 0) {
+                    return;
+                }
+                // 接住这一代 esbuild 出的 `ui.css`（vanilla-extract 的规则与层声明），再拼老件。
+                const cssOut = outPath('dist/app/ui.css');
+                esbuildCss = existsSync(cssOut) ? await readFile(cssOut, 'utf8') : '';
+                await runStaticCopy();
             });
         },
     };

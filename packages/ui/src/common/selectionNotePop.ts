@@ -106,14 +106,6 @@ function whereLabel(target: NoteTarget, where: string): string {
     return where;
 }
 
-/** 整页缩放的倍数（新平台的缩放写在根元素的 `zoom` 上·`shell/displayCtl.ts`·与 `desk/deskSelect.ts:215` 同一把尺：
- *  `getBoundingClientRect` 给的是缩放后的视觉坐标·而 `style.left` 与 `offsetWidth` 是布局像素）。 */
-function pageZoom(): number {
-    const raw = window.getComputedStyle(document.documentElement).zoom;
-    const value = Number.parseFloat(raw);
-    return Number.isFinite(value) && value > 0 ? value : 1;
-}
-
 /** 认面认不出＝回 null（框随之收起）。 */
 export interface SelectionNoteDeps {
     /** 把当前选区翻成落点（旧 `selTarget()`·只管「落在哪一拍／那一段」）。 */
@@ -131,20 +123,20 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
     let busy = false;
     let destroyed = false;
 
-    /** 定位：贴选区下方 8px·放不下翻到选区上方·最后夹在视口里（旧 `repositionNoteBox()` 那三行）。 */
+    /** 定位：贴选区下方 8px·放不下翻到选区上方·最后夹在视口里（旧 `repositionNoteBox()` 那三行）。
+     *  坐标直接就是布局像素：页面缩放交给浏览器（Ctrl±）后不再有 `zoom` 折算层。 */
     function place(rect: SelRect): void {
         if (parts === null) {
             return;
         }
-        const z = pageZoom();
         const w = parts.node.offsetWidth;
         const h = parts.node.offsetHeight;
-        const vw = window.innerWidth / z;
-        const vh = window.innerHeight / z;
-        const left = Math.max(10, Math.min(vw - w - 10, rect.left / z));
-        let top = (rect.bottom + 8) / z;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const left = Math.max(10, Math.min(vw - w - 10, rect.left));
+        let top = rect.bottom + 8;
         if (top + h > vh - 10) {
-            top = (rect.top - h - 8) / z;
+            top = rect.top - h - 8;
         }
         top = Math.max(10, Math.min(top, vh - h - 10));
         parts.node.style.left = `${left}px`;

@@ -1,9 +1,0 @@
-/* 伏笔屏（md 表是本体·一行一条）：屏的骨架与行内元素全在逐字节件里
-   （`.scroll`／`.lrow`／`.lrow .h|.q|.c`／`.chip`／`.act`／`.inl`＝`shell-legacy-1.css`＋`legacy-2.css`＋`ink.css`），
-   这一件只补一条不在旧基线里的共用规则。 */
-
-/* 已按过的主行动作（会话请求队列·与旧平台 `.act.pri` 同一档）。 */
-.act-btn.act-on {
-    color: var(--accent);
-    border-color: var(--accent);
-}

@@ -10,17 +10,9 @@
  * 就破坏与旧屏的像素对照），里面 257 条 `font-size` 是绝对 px——显式声明永远压过继承，只能按选择器在末尾压回来。
  * 这张表是**封闭集合**（只减不增）：新增屏的内容文字一律引用下面的标尺，闸门 `checkFontScale` 会拦裸 px。 */
 
-/* ── 作用域开关 ── */
-:root {
-    --fsstep: 1;
-    --fs-scale: 1;
-}
-[data-fs-scope='content'] {
-    --fs-scale: var(--fsstep, 1);
-}
-[data-fs-scope='fixed'] {
-    --fs-scale: 1;
-}
+/* ── 作用域开关已迁到 `design-system/surface.css.ts`（`surface` 层）──
+   `:root` 的 `--fsstep`／`--fs-scale` 出厂值与两种 `data-fs-scope` 的求值都在那一份；
+   这里不再重复声明——`legacy-old` 层比 `surface` 弱，写两份只会让人以为改这里有用。 */
 
 /* ── 标尺：在每个作用域边界重新求值（不叠乘）──
    `--fs1…--fs6` 沿用旧平台那六档的名字与基础值（逐字节件里约 150 条规则在引用它们），
@@ -45,10 +37,12 @@
     --fs-title: calc(19px * var(--fs-scale)); /* 候选详情标题 */
     --fs-doc-h1: calc(20px * var(--fs-scale)); /* 文档抽屉一级标题 */
 
-    /* 不跟档位的微件标尺（内容区里的小按钮、角标、读数显式用这一组） */
-    --fs-ui-xs: 11px;
-    --fs-ui-sm: 12px;
-    --fs-ui-md: 13px;
+    /* 微件标尺（内容区里的小按钮、角标、读数显式用这一组）——**跟字号档线性走**。
+       为什么不钉死：正文在 150% 档是 22.5px，按钮若停在 12px，按钮/正文比就掉到 0.53，
+       同一屏里正文巨大、按钮极小。线性跟档后这个比值恒为 0.80（12px 对 15px），不随档位漂。 */
+    --fs-ui-xs: calc(11px * var(--fs-scale));
+    --fs-ui-sm: calc(12px * var(--fs-scale));
+    --fs-ui-md: calc(13px * var(--fs-scale));
 }
 
 /* 内容区基线：没写字号的内容文字（字段值、候选说明、抽屉段落）从这里跟档位走。
@@ -58,8 +52,68 @@
     font-size: var(--fs-body);
 }
 
-/* ── 封闭覆盖表：逐字节移植件里写死 px 的内容文字（旧件一字不动·本件排在拼接末尾才稳赢）──
+/* │ 覆盖表：逐字节件里写死 px 的内容文字（旧件不改·本件排在拼接末尾才稳赢）──
    每条只写 `font-size`，行高与颜色留在原处。 */
+
+/* ── 微件标尺的接管：把「写死 px 的按钮／chip」按组合器压回 `--fs-ui-*` ──
+   为什么在这里而不是去改逐字节件：旧件一个字节不动（与旧屏的像素对照还剩 M4 一段路）；
+   本件排在拼接末尾、层内又靠后，同特异性下胜。
+   清单按实测（`tmp/m1/button-inventory.mts`）：150% 档下 11px／12px 的都在这里，跟档后都是 0.80。 */
+
+/* 通用控件底（`legacy-3.css:189` 把 `.act/.sbtn/.tab/.cchip/.chip` 定在 12px）。
+   只接 `.act` 这一条：`.cchip` 自己另有一条 `--fs2`（`legacy-1.css:300`／`ink.css:144`），
+   它本来就跟字号档走，拿 12px 覆盖它只会变小（实测把 desk 的选章条从 12.5px 压到 12px）。 */
+.act {
+    font-size: var(--fs-ui-sm);
+}
+
+/* 逐条把更具体的写死值抬到标尺上（与旧件同选择器、靠后胜；带 `body:not(...)` 的那几条
+   得把前缀一并写上，否则特异性输了——`legacy-2.css:80` 是 `(0,5,1)`）。
+
+   口径（§3.10）：内容区的微件一律归到**同一档 12px 基线**（`--fs-ui-sm`），不再保留 11px 那一档。
+   为什么连 11px 的一起抬：负责人的验收要求是「九屏按钮在 150% 档全部对齐」，
+   而 11px 底在 150% 档只有 16.5px（比值 0.73）、与 18px 的差得出来。
+   代价：这些钮在 100% 档会比现在大 1px——这是修断层本身要付的那一档（台面已有一半是这个尺寸）。
+   外壳里的按钮（顶栏、右栏、状态条）不跟字号档，那几处仍走 `--fs-ui-xs`（定值 11px）。 */
+.stbtn,
+.ni-acts .act,
+.ni-rr .act,
+.pv-act .act,
+.ch-card-a .act {
+    font-size: var(--fs-ui-sm);
+}
+
+/* 右栏那一组原本就是 12px（`legacy-3.css:194`），不能降到 11px。 */
+.ar-sess .act,
+.ar-ai-h,
+.ar-ai-h span,
+#ar-bound,
+.ar-hint {
+    font-size: var(--fs-ui-sm);
+}
+
+body:not([data-win='desk']):not([data-win='read']) .lrow .acts .act {
+    font-size: var(--fs-ui-sm);
+}
+
+body:not([data-win='desk']):not([data-win='read']) .chip {
+    font-size: var(--fs-ui-xs);
+}
+
+.bi-acts .act {
+    font-size: var(--fs-ui-md);
+}
+
+/* 自家件里写死 px 的控件（不在逐字节件里、不用绕到覆盖表）：直接改成标尺。
+   原有的 12px 底与 `sm` 同值（100% 档逐像素不变）。带屏名前缀的那一条特异性更高，一并写上。
+   `.dtbar .dnote` 也在这里：`desk.css:180` 把它压在 `--fs1`（11px），与同一行旁的按钮不同高。 */
+.sbtn,
+.act-btn,
+.panel-notes .nsel,
+.panel-notes .ns-del,
+.dtbar .dnote {
+    font-size: var(--fs-ui-sm);
+}
 .bitem.fill .bi-syn .synv {
     font-size: var(--fs-syn-sm);
 }
