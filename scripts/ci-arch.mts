@@ -10,6 +10,7 @@ import { checkFontScale } from './ci-arch-font.mts';
 import { checkDependenciesField } from './ci-arch-deps.mts';
 import { checkContractHandlers, checkPanelRegistrations } from './ci-arch-registry.mts';
 import { checkContractDimensions } from './ci-arch-scope.mts';
+import { checkRebuildGates } from './ci-arch-rebuild.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -365,6 +366,7 @@ function main(): void {
     checkContractDimensions(findings);
     checkStyleTokens(findings);
     checkFontScale(findings);
+    checkRebuildGates(findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');

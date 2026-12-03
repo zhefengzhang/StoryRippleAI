@@ -3,6 +3,8 @@
  *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长·§十七 1）；
  *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
+/* 样式分层唯一真源：这一行副作用导入会把 `@layer reset; @layer legacy-old; …` 六行声明排在 `ui.css` 最前。 */
+import '@ui/design-system/layers.css';
 import type { ChapterListSlice, ChapterStatusRow, ProjectSlice } from '@contracts';
 import { FeedClient } from '@ui/common/feed';
 import type { ChapterChoice, PanelModule, UiContext } from '@ui/common/panelSlot';

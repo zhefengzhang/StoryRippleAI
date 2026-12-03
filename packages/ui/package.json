@@ -10,6 +10,8 @@
     "./*": "./src/*"
   },
   "dependencies": {
+    "@vanilla-extract/css": "1.21.3",
+    "@vanilla-extract/recipes": "0.5.7",
     "d3-force": "3.0.1"
   }
 }

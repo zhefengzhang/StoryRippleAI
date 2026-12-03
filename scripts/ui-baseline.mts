@@ -1,0 +1,215 @@
+/** M0 基线抓取与对照：把 11 屏 × 3 视口各截一张，连几何一起落盘；改完之后再抓一遍逐像素比。
+ *
+ *  跑法：
+ *    node scripts/ui-baseline.mts --save  tmp/m0-before/shots --port 8767
+ *    node scripts/ui-baseline.mts --check tmp/m0-before/shots --port 8767
+ *
+ *  为什么单开一件：`ui-pixel-diff.mts` 是「两个 URL 现场各截一张」的尺子，一次只比一屏；
+ *  基线要的是「改造前整批存下来、改造后整批比」。两者共用 `cdpShots.mts` 的截图与稳图逻辑。
+ *  限制：只截图与比图，不改数据、不写仓内（图落 `tmp/`·不进版本库）；最终验收仍归负责人真机。
+ */
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { decodePng, type Image } from './png-codec.mts';
+import { shootPlans } from './cdpShots.mts';
+
+const root = path.resolve(import.meta.dirname, '..');
+
+/** 11 个已登记的主屏（`navHidden` 的三面不走导航，但仍可直链进来）。 */
+const screens: readonly string[] = [
+    'desk',
+    'read',
+    'notes',
+    'prose',
+    'beats',
+    'world',
+    'assets',
+    'graph',
+    'foresh',
+    'prefs',
+    'sess',
+];
+
+/** 三档视口：主流桌面宽、窄窗、最小可用宽。 */
+const viewports: readonly { w: number; h: number }[] = [
+    { w: 1440, h: 900 },
+    { w: 1180, h: 820 },
+    { w: 1024, h: 768 },
+];
+
+/** 几何对照的选择器（与 `ui-pixel-diff.mts` 的默认表同源，去掉只在一屏出现的）。 */
+const geoSelectors: readonly string[] = [
+    '.top',
+    '#tabs',
+    '#tools',
+    '.brand',
+    '.bkbtn',
+    '.wrap',
+    '#nav',
+    '#stage',
+    '#airail',
+    '#status',
+    '.winhead',
+    '.chapstrip',
+    '#body',
+    '#det',
+];
+
+interface Args {
+    mode: 'save' | 'check';
+    dir: string;
+    port: number;
+    wait: number;
+    tol: number;
+    /** 噪声底：差异百分比低于这个值按「一致」算（避免异步渲染的零星像素把闸门晃红）。
+     *  定 0.01%（1440×900 上是 129 个像素）——比它小的变动肉眼不可见，也比 M0 要盖的「整层包裹」小三个量级。 */
+    noiseFloor: number;
+}
+
+function parseArgs(argv: readonly string[]): Args {
+    const get = (name: string, fallback: string): string => {
+        const at = argv.indexOf(`--${name}`);
+        return at >= 0 ? (argv[at + 1] ?? fallback) : fallback;
+    };
+    const save = argv.includes('--save');
+    const check = argv.includes('--check');
+    if (save === check) {
+        throw new Error('要么 --save <目录> 要么 --check <目录>（二选一）');
+    }
+    return {
+        mode: save ? 'save' : 'check',
+        dir: path.resolve(root, get(save ? 'save' : 'check', 'tmp/baseline')),
+        port: Number(get('port', '8767')),
+        wait: Number(get('wait', '2600')),
+        tol: Number(get('tol', '24')),
+        noiseFloor: Number(get('noise', '0.01')),
+    };
+}
+
+/** 逐像素比（通道最大差 > 容差算不同），回差异百分比。 */
+function diffPercent(a: Image, b: Image, tol: number): number {
+    if (a.width !== b.width || a.height !== b.height) {
+        return 100;
+    }
+    let diff = 0;
+    for (let i = 0; i < a.width * a.height; i += 1) {
+        const at = i * 4;
+        const d = Math.max(
+            Math.abs((a.data[at] ?? 0) - (b.data[at] ?? 0)),
+            Math.abs((a.data[at + 1] ?? 0) - (b.data[at + 1] ?? 0)),
+            Math.abs((a.data[at + 2] ?? 0) - (b.data[at + 2] ?? 0))
+        );
+        if (d > tol) {
+            diff += 1;
+        }
+    }
+    return (diff / (a.width * a.height)) * 100;
+}
+
+interface GeoRow {
+    sel: string;
+    found: boolean;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
+function geoDiff(leftText: string, rightText: string): number {
+    const parse = (text: string): GeoRow[] => {
+        try {
+            return JSON.parse(text) as GeoRow[];
+        } catch {
+            return [];
+        }
+    };
+    const right = parse(rightText);
+    let bad = 0;
+    for (const one of parse(leftText)) {
+        const other = right.find((row) => row.sel === one.sel);
+        if (other === undefined || one.found !== other.found) {
+            bad += 1;
+            continue;
+        }
+        if (!one.found || !other.found) {
+            continue;
+        }
+        if (Math.abs(one.x - other.x) > 1 || Math.abs(one.y - other.y) > 1) {
+            bad += 1;
+        } else if (Math.abs(one.w - other.w) > 2 || Math.abs(one.h - other.h) > 2) {
+            bad += 1;
+        }
+    }
+    return bad;
+}
+
+const args = parseArgs(process.argv.slice(2));
+mkdirSync(args.dir, { recursive: true });
+
+const shots = await shootPlans(
+    screens.flatMap((screen) =>
+        viewports.map((vp) => ({
+            name: `${screen}-${vp.w}`,
+            url: `http://127.0.0.1:${args.port}/${screen}`,
+            w: vp.w,
+            h: vp.h,
+        }))
+    ),
+    { wait: args.wait, geo: geoSelectors }
+);
+
+if (args.mode === 'save') {
+    for (const shot of shots) {
+        writeFileSync(path.join(args.dir, `${shot.name}.png`), shot.png);
+        writeFileSync(path.join(args.dir, `${shot.name}.geo.json`), shot.geo, 'utf8');
+    }
+    const bad = shots.filter((one) => one.errors.length > 0);
+    console.log(`基线已存：${shots.length} 张 → ${path.relative(root, args.dir)}`);
+    if (bad.length > 0) {
+        console.log(`注意：${bad.length} 屏有页面报错（基线不干净）：`);
+        for (const one of bad.slice(0, 5)) {
+            console.log(`  ${one.name}：${one.errors[0] ?? ''}`);
+        }
+    }
+} else {
+    let failed = 0;
+    let worst = 0;
+    let worstName = '';
+    for (const shot of shots) {
+        const pngPath = path.join(args.dir, `${shot.name}.png`);
+        const geoPath = path.join(args.dir, `${shot.name}.geo.json`);
+        if (!existsSync(pngPath)) {
+            console.log(`✗ ${shot.name}：基线里没有这一张`);
+            failed += 1;
+            continue;
+        }
+        const nowPath = path.join(os.tmpdir(), `uibase-now-${shot.name}.png`);
+        writeFileSync(nowPath, shot.png);
+        const pct = diffPercent(decodePng(pngPath), decodePng(nowPath), args.tol);
+        try {
+            rmSync(nowPath, { force: true });
+        } catch {
+            // 临时件删不掉不影响这一轮。
+        }
+        const geoBad = geoDiff(readFileSync(geoPath, 'utf8'), shot.geo);
+        if (pct > worst) {
+            worst = pct;
+            worstName = shot.name;
+        }
+        if (pct > args.noiseFloor || geoBad > 0 || shot.errors.length > 0) {
+            failed += 1;
+            console.log(
+                `✗ ${shot.name}：像素差 ${pct.toFixed(3)}%·几何不符 ${geoBad} 处·页面报错 ${shot.errors.length} 条`
+            );
+        } else {
+            console.log(`✓ ${shot.name}：${pct.toFixed(3)}%`);
+        }
+    }
+    console.log(
+        `\n合计 ${shots.length} 屏：${shots.length - failed} 屏一致，${failed} 屏有差异（最大 ${worst.toFixed(3)}% @ ${worstName || '无'}）`
+    );
+    if (failed > 0) {
+        process.exitCode = 1;
+    }
+}

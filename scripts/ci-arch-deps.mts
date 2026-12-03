@@ -15,7 +15,15 @@ export interface DepFinding {
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
 /** 允许出现在 `devDependencies` 的东西：只有构建、闸门与类型工具。 */
-const buildTools = new Set(['typescript', 'esbuild', 'eslint', 'prettier', 'npm-run-all']);
+const buildTools = new Set([
+    'typescript',
+    'esbuild',
+    'eslint',
+    'prettier',
+    'npm-run-all',
+    /* 样式编译插件（M0 引入）：只供 `scripts/build.mts` 调用，不进任何运行产物。 */
+    '@vanilla-extract/esbuild-plugin',
+]);
 
 function isBuildTool(name: string): boolean {
     return (

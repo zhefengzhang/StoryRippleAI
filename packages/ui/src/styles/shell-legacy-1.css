@@ -288,7 +288,10 @@ a{color:inherit}
 .det .dh{display:flex;align-items:center;gap:var(--s2);padding:var(--s3);border-bottom:1px solid var(--line);background:var(--layer2);cursor:grab;user-select:none}
 .det .dh:active{cursor:grabbing}
 .det.min .db,.det.min .dnav{display:none}
-.det.min{height:auto !important}
+/* M0：去掉 `!important`。理由三条——① 全仓 `.det` 自身从不设 `height`，这条 `height:auto` 没有对手，`!important` 从来是空转；
+   ② 层内 `!important` 的优先级是**反的**（先声明的层更强），留在 `legacy-old` 里会反过来压过新系统同选择器；
+   ③ `.min` 类在新形态里还没有产出者（抽屉是 M3 才做）。去掉后值不变，层级语义变干净。 */
+.det.min{height:auto}
 .det.min .rz{display:none}
 .det .dnav{display:flex;gap:4px;align-items:center;padding:6px var(--s3);border-bottom:1px solid var(--line);background:var(--layer);flex-wrap:wrap}
 .det .dnav select{max-width:150px;background:var(--layer3);color:var(--ink);border:1px solid var(--line2);border-radius:var(--r2);font:inherit;font-size:var(--fs1);padding:3px 6px}

@@ -15,9 +15,21 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { replaceWithRetry, walkFiles } from './fsOps.mts';
 import { styleOrder } from './styleOrder.mts';
+import { vanillaExtractPlugin } from '@vanilla-extract/esbuild-plugin';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
 import { initHomeOptionsOf } from './initHomeCli.mts';
 
+/** 样式层序与 `design-system/layers.css.ts` 的六行 `globalLayer()` **必须一致**（`ci:arch` 有一道闸门对账）。
+ *  为什么这里也写一份：老样式件是 `build` 直接读文本拼的，不经过 TS 编译，而它们必须被包进 `legacy-old` 层
+ *  （未分层规则永远压过具名层，实测确认）。拼件只读源文件、不读产物，所以反复跑结果一样（幂等）。 */
+const layerNames: readonly string[] = ['reset', 'legacy-old', 'tokens', 'surface', 'components', 'utilities'];
+
+/** 层序声明行（拼在 `ui.css` 最前）。 */
+const layerOrderLine: string = `${layerNames.map((one) => `@layer ${one};`).join('\n')}\n`;
+
+/** 老样式件的包裹层：全部老件拼完之后整体套 `@layer legacy-old { … }`。 */
+const legacyLayerOpen = '@layer legacy-old {\n';
+const legacyLayerClose = '}\n';
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
 /** 出码不再掏空现役：六条先全出到 `dist.tmp/`，都成功才按文件换上去（现役正被服务读着·整片改名 EPERM）。
@@ -169,19 +181,39 @@ async function copyStatic(): Promise<void> {
         for (const rel of row.from) {
             parts.push(await readFile(path.join(root, rel), 'utf8'));
         }
-        await writeFile(to, parts.join('\n'), 'utf8');
+        // 样式件：层序声明排最前，老件整体套 `@layer legacy-old { … }`。
+        // **只读源文件、不读自己刚写出的 `ui.css`**——这是幂等的前提（读产物再拼会双重包裹，M0 实测踩到过）。
+        const joinAsLayer = row.to === 'dist/app/ui.css';
+        const body = parts.join('\n');
+        const text = joinAsLayer ? `${layerOrderLine}${legacyLayerOpen}${body}\n${legacyLayerClose}` : body;
+        await writeFile(to, text, 'utf8');
+        if (joinAsLayer) {
+            // esbuild 给它自己那份（只含层声明的）ui.css 配了一张 map；整份替代后那张 map 已无意义，删掉免得误导。
+            await rm(`${to}.map`, { force: true });
+        }
     }
 }
 
+/** 静态件拷贝的串行闸：`onEnd` 是多个入口各自触发的，并发跑会互相覆盖／抢在 ui.css 出码前跑。
+ *  一律走这一条 Promise 链，调用方 `await` 到的永远是「排在队尾的那一次」。 */
+let staticCopyChain: Promise<void> = Promise.resolve();
+
+function runStaticCopy(): Promise<void> {
+    staticCopyChain = staticCopyChain.then(async () => {
+        await copyStatic();
+        await stampSourceMaps();
+    });
+    return staticCopyChain;
+}
+
+/** 只在**出样式那一份产物**的入口上挂：要等价读取 `dist/app/ui.css` 再追老件，
+ *  挂到别的入口（如 vendor）会在 ui.css 还没出时就跑（M0 实测踩到）。 */
 function staticCopyPlugin(): { name: string; setup(build: PluginBuild): void } {
     return {
         name: 'copy-static',
         setup(builder: PluginBuild) {
             builder.onEnd(() => {
-                void (async () => {
-                    await copyStatic();
-                    await stampSourceMaps();
-                })();
+                void runStaticCopy();
             });
         },
     };
@@ -196,7 +228,7 @@ const vendorOptions = {
     platform: 'browser' as const,
     logLevel: 'warning' as const,
     ...pageOptimize,
-    plugins: [staticCopyPlugin()],
+    plugins: [aliasPlugin()],
 };
 
 const uiOptions = {
@@ -210,7 +242,7 @@ const uiOptions = {
     external: ['@contracts'],
     logLevel: 'warning' as const,
     ...pageOptimize,
-    plugins: [aliasPlugin(['@contracts']), staticCopyPlugin()],
+    plugins: [vanillaExtractPlugin(), aliasPlugin(['@contracts']), staticCopyPlugin()],
     entryNames: '[name]',
     chunkNames: 'chunks/[name]',
 };
@@ -319,8 +351,7 @@ async function oneShot(): Promise<void> {
     const pluginHost = await build({ ...pluginHostOptions, ...retarget(pluginHostOptions), metafile: true });
     const bookCli = await build({ ...bookCliOptions, ...retarget(bookCliOptions), metafile: true });
     const initHome = await build({ ...initHomeOptions, ...retarget(initHomeOptions), metafile: true });
-    await copyStatic();
-    await stampSourceMaps();
+    await runStaticCopy();
     await promoteStage();
     outRel = 'dist';
     summarize('vendor', vendor.metafile);
@@ -350,8 +381,7 @@ async function watch(): Promise<void> {
         await context({ ...bookCliOptions, ...retarget(bookCliOptions) }),
         await context({ ...initHomeOptions, ...retarget(initHomeOptions) }),
     ];
-    await copyStatic();
-    await stampSourceMaps();
+    await runStaticCopy();
     for (const ctx of contexts) {
         await ctx.watch();
     }
