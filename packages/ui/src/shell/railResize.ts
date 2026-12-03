@@ -8,6 +8,7 @@
  *        拖过之后按视口宽封顶（窄屏不许把正文挤没·上限与样式表那三档的最大值同排），窗口改宽了自己回弹；
  *        位移直接就是布局像素（页面缩放交给浏览器·不再有 `zoom` 折算层）。 */
 import { localGet, localSet } from '@ui/common/uiState';
+import { wireResizeHandle } from '@ui/spatial/resizeHandle';
 
 const railwKey = 'novel-platform:railw';
 
@@ -60,36 +61,38 @@ export function clearSavedRailWidth(): void {
     writeRailWidth(0);
 }
 
-/** 挂把手：`#ar-rz` 在右栏挂载之后才存在·拿不到就什么都不做（不报错·把手本来就不在这一屏）。 */
+/** 挂把手：`#ar-rz` 在右栏挂载之后才存在·拿不到就什么都不做（不报错·把手本来就不在这一屏）。
+ *  拖动骨架在 `spatial/resizeHandle.ts`；这一份只留「右栏宽」这一件事：真值写 `--railw`、上限随视口档。 */
 export function wireRailWidthDrag(): void {
     const grip = document.getElementById('ar-rz');
     if (grip === null) {
         return;
     }
     applySavedRailWidth();
-    grip.addEventListener('mousedown', (event: MouseEvent) => {
-        event.preventDefault();
-        const rail = document.getElementById('airail');
-        const start = event.clientX;
-        const width0 = rail?.offsetWidth ?? savedRailWidth();
-        if (width0 <= 0) {
-            return;
-        }
-        let dragged = width0;
-        const move = (eventMove: MouseEvent): void => {
-            // 把手在栏的左边缘：往左拖＝栏变宽（与旧侧同一方向）。
-            dragged = Math.max(railwMin, Math.min(railwCap(), width0 - (eventMove.clientX - start)));
-            writeRailWidth(dragged);
-        };
-        const up = (): void => {
-            document.body.classList.remove('ar-resizing');
-            document.removeEventListener('mousemove', move);
-            document.removeEventListener('mouseup', up);
+    let dragged = 0;
+    wireResizeHandle(grip, {
+        min: railwMin,
+        // 上限随视口档变（窄屏不许把正文挤没）。
+        max: () => railwCap(),
+        // 把手在栏的左边缘：往左拖＝栏变宽（与旧侧同一方向）。
+        direction: -1,
+        draggingClass: 'ar-resizing',
+        cursor: 'col-resize',
+        start: () => {
+            const rail = document.getElementById('airail');
+            const width = rail?.offsetWidth ?? savedRailWidth();
+            dragged = width;
+            return width;
+        },
+        apply: (width) => {
+            dragged = width;
+            writeRailWidth(width);
+        },
+        commit: () => {
+            // `commit` 拿到的就是最后一次 `apply` 的值；`dragged` 只是留个读数给调试。
+            void dragged;
             localSet(railwKey, String(Math.round(dragged)));
-        };
-        document.body.classList.add('ar-resizing');
-        document.addEventListener('mousemove', move);
-        document.addEventListener('mouseup', up);
+        },
     });
     // 双击把手＝回默认（不用去顶栏那一档·旧侧同一手势）。
     grip.addEventListener('dblclick', () => {
