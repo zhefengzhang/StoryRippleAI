@@ -4,7 +4,7 @@
  *        调 `paint()` 把按钮上的字刷新即可。
  *  限制：浮层挂 `document.body`（`position:fixed`·不被滚动容器裁掉），只在打开时才建节点；样式在
  *        `styles/notesScreen.css` 的 `.nsel`／`.nsel-pop` 两条里。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 export interface MenuOption {
     value: string;
@@ -36,8 +36,8 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
     node.className = 'nsel';
     node.setAttribute('aria-haspopup', 'listbox');
     node.setAttribute('aria-expanded', 'false');
-    const value = el('b', 'nsel-v', '');
-    node.append(el('span', 'nsel-k', deps.head), value, el('i', 'nsel-c', '▾'));
+    const value = el('b', { class: 'nsel-v' });
+    node.append(el('span', { class: 'nsel-k', text: deps.head }), value, el('i', { class: 'nsel-c', text: '▾' }));
     let pop: HTMLElement | null = null;
 
     function close(): void {
@@ -75,9 +75,9 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
         if (opened !== null) {
             opened();
         }
-        const box = el('div', 'nsel-pop');
-        box.append(el('div', 'nsel-ph', deps.head));
-        const list = el('div', 'nsel-list');
+        const box = el('div', { class: 'nsel-pop' });
+        box.append(el('div', { class: 'nsel-ph', text: deps.head }));
+        const list = el('div', { class: 'nsel-list' });
         for (const option of deps.options()) {
             const item = document.createElement('button');
             item.type = 'button';

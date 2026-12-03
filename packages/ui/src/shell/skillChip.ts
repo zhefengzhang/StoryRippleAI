@@ -4,7 +4,7 @@
  *  口径照旧平台 `tools/web/99b-layer.js:3782-3791`（`paintSkillChip`）：没有引用＝整块 `.off` 收掉。
  *  限制：这里只管画——引用怎么来（`/` 面板选中）、怎么走（发出去之后）都在弹层与右栏那一件里。 */
 
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 export interface SkillChipDeps {
     /** 芯片容器＝`.ar-skchip`（挂在 `.ar-inwrap` 里的输入框上方）。 */
@@ -31,11 +31,11 @@ export function createSkillChip(deps: SkillChipDeps): SkillChip {
         if (ref === null) {
             return;
         }
-        const chip = el('span', 'skc');
+        const chip = el('span', { class: 'skc' });
         chip.title = `已引用 skill《${ref.alias}》· 说一句要做什么`;
-        chip.append(el('i', null, '◆'));
-        chip.append(el('b', null, ref.alias));
-        chip.append(el('em', null, ref.name));
+        chip.append(el('i', { text: '◆' }));
+        chip.append(el('b', { text: ref.alias }));
+        chip.append(el('em', { text: ref.name }));
         const drop = document.createElement('button');
         drop.type = 'button';
         drop.className = 'skx';

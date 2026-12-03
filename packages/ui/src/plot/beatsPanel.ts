@@ -8,15 +8,8 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { createBeatDetail } from '@ui/plot/beatDetail';
 import { resolveChapter } from '@ui/common/chapterResolve';
-import {
-    el,
-    judgeButton,
-    nextState,
-    noteCountCell,
-    reviewStateCell,
-    sourceLabels,
-    stateLabels,
-} from '@ui/common/cells';
+import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, stateLabels } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -32,7 +25,7 @@ function renderRows(
     onJudge: (row: BeatRowView, state: 'ok' | 'no' | '') => void,
     onDetail: (row: BeatRowView) => void
 ): void {
-    const table = el('table', 'grid');
+    const table = el('table', { class: 'grid' });
     const head = el('tr');
     head.append(
         el('th', null, '拍'),
@@ -59,7 +52,7 @@ function renderRows(
         const reviewCellNode = el('td');
         reviewCellNode.append(reviewStateCell({ ...row, hash: row.entityHash, lockedHash: row.reviewLockedHash }));
         const detailCellNode = el('td');
-        const detailBtn = el('button', 'act-btn', '详情');
+        const detailBtn = el('button', { class: 'act-btn', text: '详情' });
         detailBtn.setAttribute('type', 'button');
         detailBtn.title = `改这一拍的标题／梗概／张力／在场与台词（只页面同源·锁＝整拍指纹 ${row.beatRev}）`;
         detailBtn.addEventListener('click', () => onDetail(row));
@@ -76,9 +69,9 @@ function renderRows(
             detailCellNode,
             noteCellNode,
             reviewCellNode,
-            el('td', 'cell-text', row.syn.slice(0, 30))
+            el('td', { class: 'cell-text', text: row.syn.slice(0, 30) })
         );
-        tr.addEventListener('keydown', (event) => {
+        tr.addEventListener('keydown', (event: KeyboardEvent) => {
             if (event.code === 'Space') {
                 event.preventDefault();
                 onJudge(row, nextState(row.ownState));
@@ -107,10 +100,10 @@ const beatsPanel: PanelModule = {
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-beats');
-        const bar = el('div', 'panel-bar');
-        const summary = el('span', 'panel-summary');
-        const body = el('div', 'panel-body');
+        const wrap = el('div', { class: 'panel-beats' });
+        const bar = el('div', { class: 'panel-bar' });
+        const summary = el('span', { class: 'panel-summary' });
+        const body = el('div', { class: 'panel-body' });
         const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
         const detail = createBeatDetail(ctx, () => void loadBeats());
         bar.append(failure.node, summary);
@@ -142,7 +135,7 @@ const beatsPanel: PanelModule = {
             try {
                 summary.textContent = `${chapter} · 取这一章的拍中…`;
                 body.replaceChildren(
-                    el('div', 'panel-empty', '取这一章的拍中…（逐拍联验收切面与批注计数·都是现算的）')
+                    el('div', { class: 'panel-empty', text: '取这一章的拍中…（逐拍联验收切面与批注计数·都是现算的）' })
                 );
                 const slice = await Promise.race([
                     ctx.store.loadAs('beats', { chapter, force: true }),

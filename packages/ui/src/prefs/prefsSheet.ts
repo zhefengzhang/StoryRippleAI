@@ -7,7 +7,7 @@
  *  关闭：页签与 ✕ 在 `.sh` 里（旧基线位置）·顶栏不再盖住它（`base.css` 的 `.sheet{top:var(--topbar-h)}`）·`Esc` 也能收。
  *  限制：`.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`·`.prefs .pfld`/`.pftext` 见 `review.css`）。 */
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { renderInline } from '@ui/common/markdown';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -316,14 +316,17 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
         try {
             const out = await requestApi('GET /api/history', { path: file.path });
             box.replaceChildren();
-            box.append(el('b', null, `git 改动史（最近 ${out.commits.length} 次）`));
+            box.append(el('b', { text: `git 改动史（最近 ${out.commits.length} 次）` }));
             if (out.commits.length === 0) {
-                box.append(el('div', 'empty', out.note === '' ? '这个文件还没有提交记录' : out.note));
+                box.append(el('div', { class: 'empty', text: out.note === '' ? '这个文件还没有提交记录' : out.note }));
                 return;
             }
             for (const commit of out.commits) {
-                const line = el('div', 'kv');
-                line.append(el('b', null, commit.hash), el('span', null, `${commit.date}\u3000${commit.subject}`));
+                const line = el('div', { class: 'kv' });
+                line.append(
+                    el('b', { text: commit.hash }),
+                    el('span', { text: `${commit.date}\u3000${commit.subject}` })
+                );
                 box.append(line);
             }
         } catch (error) {

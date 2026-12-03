@@ -5,7 +5,7 @@
  *        加拍／删拍／删台词句不在页面上做（结构改动归剧情总监写设计件·§0.2）。 */
 import type { BeatDialogueSlice, BeatRowView, DesignBeatFields, DesignDialogueFields } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { UiContext } from '@ui/common/panelSlot';
 
@@ -41,7 +41,7 @@ function syncBeatUrl(beatId: string | null): void {
 }
 
 export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetailHandle {
-    const node = el('div', 'beat-detail');
+    const node = el('div', { class: 'beat-detail' });
     node.hidden = true;
 
     let target: DetailRow | null = null;
@@ -121,7 +121,7 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
     }
 
     function renderFieldsForm(row: BeatRowView): HTMLElement {
-        const form = el('div', 'bd-form');
+        const form = el('div', { class: 'bd-form' });
         const title = document.createElement('input');
         title.type = 'text';
         title.className = 'bd-title';
@@ -156,7 +156,7 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
         actors.className = 'bd-actors';
         actors.value = row.actors.join('、');
         actors.placeholder = '在场（顿号或逗号分隔）';
-        const save = el('button', 'act-btn primary', '保存字面');
+        const save = el('button', { class: 'act-btn primary', text: '保存字面' });
         save.setAttribute('type', 'button');
         save.addEventListener('click', () => {
             const fields: DesignBeatFields = {};
@@ -180,15 +180,15 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
             void saveBeatFields(fields);
         });
         form.append(
-            el('div', 'bd-row', '标题'),
+            el('div', { class: 'bd-row', text: '标题' }),
             title,
-            el('div', 'bd-row', '梗概'),
+            el('div', { class: 'bd-row', text: '梗概' }),
             syn,
-            el('div', 'bd-inline'),
+            el('div', { class: 'bd-inline' }),
             tension,
             actors,
             save,
-            el('span', 'bd-hint', `锁 ${beatRev}（旧口径：整拍指纹·改完接着用新锁）`)
+            el('span', { class: 'bd-hint', text: `锁 ${beatRev}（旧口径：整拍指纹·改完接着用新锁）` })
         );
         return form;
     }
@@ -197,30 +197,35 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
         if (target === null) {
             return;
         }
-        const box = el('div', 'bd-dlg');
-        box.append(el('div', 'bd-section', '台词（一句一句改·原句不能清空）'));
-        box.append(el('div', 'panel-empty', '取这一拍的台词中…'));
+        const box = el('div', { class: 'bd-dlg' });
+        box.append(el('div', { class: 'bd-section', text: '台词（一句一句改·原句不能清空）' }));
+        box.append(el('div', { class: 'panel-empty', text: '取这一拍的台词中…' }));
         node.append(box);
         let detail: BeatDialogueSlice;
         try {
             detail = await requestApi('GET /api/beatdialogue', { chapter: target.chapter, beatId: target.row.beatId });
         } catch (error) {
             box.replaceChildren(
-                el('div', 'panel-empty', `取台词失败：${error instanceof Error ? error.message : String(error)}`)
+                el('div', {
+                    class: 'panel-empty',
+                    text: `取台词失败：${error instanceof Error ? error.message : String(error)}`,
+                })
             );
             return;
         }
         if (detail.rows.length === 0) {
             box.replaceChildren(
-                el('div', 'bd-section', '台词（一句一句改·原句不能清空）'),
-                el('div', 'panel-empty', '这一拍没有台本句')
+                el('div', { class: 'bd-section', text: '台词（一句一句改·原句不能清空）' }),
+                el('div', { class: 'panel-empty', text: '这一拍没有台本句' })
             );
             return;
         }
         box.replaceChildren();
-        box.append(el('div', 'bd-section', `台词 ${detail.rows.length} 句（一句一句改·原句不能清空）`));
+        box.append(
+            el('div', { class: 'bd-section', text: `台词 ${detail.rows.length} 句（一句一句改·原句不能清空）` })
+        );
         for (const line of detail.rows) {
-            const row = el('div', 'bd-dlg-row');
+            const row = el('div', { class: 'bd-dlg-row' });
             const lineBox = document.createElement('textarea');
             lineBox.rows = 2;
             lineBox.value = line.line;
@@ -237,7 +242,7 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
             manner.type = 'text';
             manner.value = line.manner;
             manner.placeholder = '怎么说';
-            const save = el('button', 'act-btn', '保存这一句');
+            const save = el('button', { class: 'act-btn', text: '保存这一句' });
             save.setAttribute('type', 'button');
             save.addEventListener('click', () => {
                 const fields: DesignDialogueFields = {};
@@ -259,9 +264,16 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
                 }
                 void saveDialogueLine(line.did, fields);
             });
-            const cells: HTMLElement[] = [el('span', 'bd-did', line.did), speaker, to, manner, lineBox, save];
+            const cells: HTMLElement[] = [
+                el('span', { class: 'bd-did', text: line.did }),
+                speaker,
+                to,
+                manner,
+                lineBox,
+                save,
+            ];
             if (line.storedLine === '') {
-                cells.push(el('span', 'bd-hint', '件里这一句原先只存了 text 字段·保存后落到 line'));
+                cells.push(el('span', { class: 'bd-hint', text: '件里这一句原先只存了 text 字段·保存后落到 line' }));
             }
             row.append(...cells);
             box.append(row);
@@ -274,12 +286,11 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
         node.hidden = false;
         syncBeatUrl(next.row.beatId);
         node.replaceChildren(
-            el('div', 'bd-head', `第 ${next.row.beatId} 拍 · ${next.row.title}`),
-            el(
-                'div',
-                'bd-sub',
-                `批 ${next.row.batchName || next.row.batchId} · 场景 ${next.row.sceneLabel || next.row.sceneName} · 段锚 ${next.row.paraIds.length} · 台本 ${next.row.dialogueCount} 句`
-            ),
+            el('div', { class: 'bd-head', text: `第 ${next.row.beatId} 拍 · ${next.row.title}` }),
+            el('div', {
+                class: 'bd-sub',
+                text: `批 ${next.row.batchName || next.row.batchId} · 场景 ${next.row.sceneLabel || next.row.sceneName} · 段锚 ${next.row.paraIds.length} · 台本 ${next.row.dialogueCount} 句`,
+            }),
             renderFieldsForm(next.row)
         );
         void renderDialogue();

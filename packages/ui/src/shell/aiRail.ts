@@ -8,7 +8,7 @@
  *  限制：「交给 AI」走 `flow:ask`：这一屏没嵌（没插件桥）或没绑定会话＝不发·钮置灰并在 hint 里写明原因·不做半套假发送。 */
 import type { SessionsSlice } from '@contracts';
 import type { AskDraft, AskSessionResult, UiContext } from '@ui/common/panelSlot';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
@@ -71,12 +71,12 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     const host = document.getElementById('airail');
     const node: HTMLElement = host ?? document.createElement('div');
 
-    const grip = el('div', 'ar-rz');
+    const grip = el('div', { class: 'ar-rz' });
     grip.id = 'ar-rz';
     grip.title = '拖这一条改栏宽（双击回默认）';
 
-    const head = el('div', 'ar-h');
-    head.append(el('b', null, 'AI 会话'));
+    const head = el('div', { class: 'ar-h' });
+    head.append(el('b', { text: 'AI 会话' }));
     const clr = railIcon('ar-clr', 'ar-clr', '清空这个窗口的对话记录（再点一次确认）', [
         'M3.2 5.2h9.6',
         'M6.2 5.2V3.8h3.6v1.4',
@@ -115,10 +115,10 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     // 这里直接摘掉：不摘就是整块 display:none，对话流与空态全不见。
     chat.node.classList.remove('off');
 
-    const ai = el('div', 'ar-ai');
-    const aiHead = el('div', 'ar-ai-h');
-    aiHead.append(el('span', null, '交给'));
-    const bound = el('b', null, '未绑定');
+    const ai = el('div', { class: 'ar-ai' });
+    const aiHead = el('div', { class: 'ar-ai-h' });
+    aiHead.append(el('span', { text: '交给' }));
+    const bound = el('b', { text: '未绑定' });
     bound.id = 'ar-bound';
     const sessRefresh = railIcon('ar-sf', 'ar-sf', '刷新会话清单（重启宿主后会话会变·这里拉最新的）', [
         'M13 8a5 5 0 1 1-1.6-3.7',
@@ -179,10 +179,10 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     aiHead.append(bound, sessRefresh);
 
     /* 引用芯片区（§4 O：芯片怎么画、序号详情怎么出都在 `quoteChip.ts`·这一行只是容器 `#ar-quotes`）。 */
-    const quoteBox = el('div', 'ar-quotes');
+    const quoteBox = el('div', { class: 'ar-quotes' });
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
-    const inWrap = el('div', 'ar-inwrap');
+    const inWrap = el('div', { class: 'ar-inwrap' });
     /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：两套弹出层与它一起接（`railPickers.ts`）。 */
     /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：class 与 id 由 `skillChip.ts` 自己挂。 */
     const skillChipHost = el('div');
@@ -192,14 +192,14 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     input.rows = 3;
     input.placeholder = '说一句要做什么、要它改哪几段…（只点引用不写字也能发·Ctrl+Enter 发送）';
     inWrap.append(quoteBox, skillChipHost, input);
-    const acts = el('div', 'ar-acts');
+    const acts = el('div', { class: 'ar-acts' });
     const send = document.createElement('button');
     send.type = 'button';
     send.className = 'act pri';
     send.id = 'ar-send';
     send.textContent = '交给 AI';
     acts.append(send);
-    const hint = el('div', 'ar-hint');
+    const hint = el('div', { class: 'ar-hint' });
     hint.textContent = '取不到会话清单之前「交给 AI」不发·先点右边那枚刷新';
     ai.append(aiHead, inWrap, acts, hint);
 

@@ -12,7 +12,7 @@
  *        栏收起＝硬收，手上有没落的字要说一句（不谎称已保存）；正文不得清空在浮层里先讲（服务端同一口径）。
  *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（不动一个字节），编辑态与确认态在自家 `quoteChip.css`。 */
 import type { UiContext } from '@ui/common/panelSlot';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { deleteQuoteNote, emptyWord, noteDetailOf, writeNoteComment, type QuoteNoteDetail } from '@ui/shell/quoteNote';
 import { createQuotePopRow } from '@ui/shell/quotePopRow';
 
@@ -83,7 +83,7 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
 
     function ensure(): HTMLElement {
         if (node !== null && node.isConnected) return node;
-        const fresh = el('div', 'ar-qpop');
+        const fresh = el('div', { class: 'ar-qpop' });
         fresh.id = 'ar-qpop';
         fresh.hidden = true;
         // 浮层内按 Esc：退回只读 → 撤「确认删?」 → 收这一张，一级一级退（不靠焦点落在哪枚芯片上）。
@@ -118,12 +118,12 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
     }
 
     function headRow(got: QuoteNoteDetail): HTMLElement {
-        const head = el('div', 'aq-h');
-        head.append(el('b', null, got.id === '' ? got.label : `#${got.id}`));
+        const head = el('div', { class: 'aq-h' });
+        head.append(el('b', { text: got.id === '' ? got.label : `#${got.id}` }));
         // 位置引用（`第1章·拍1.1`）的标签串本身已经带着章与拍，再说一遍就是两串同义文字挤一行。
         const where = [got.chapter, got.where].filter((part) => part !== '').join(' · ');
-        if (where !== '' && got.id !== '') head.append(el('span', null, where));
-        if (got.status !== '') head.append(el('em', null, got.status));
+        if (where !== '' && got.id !== '') head.append(el('span', { text: where }));
+        if (got.status !== '') head.append(el('em', { text: got.status }));
         return head;
     }
 
@@ -135,14 +135,14 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         host.replaceChildren();
         host.classList.toggle('edit', editing !== '');
         host.append(headRow(got));
-        if (got.quote !== '') host.append(el('div', 'aq-q', got.quote));
+        if (got.quote !== '') host.append(el('div', { class: 'aq-q', text: got.quote }));
         host.append(
             editing === ''
-                ? el('div', 'aq-c', got.comment === '' ? emptyWord(got.kind) : got.comment)
+                ? el('div', { class: 'aq-c', text: got.comment === '' ? emptyWord(got.kind) : got.comment })
                 : row.area(got.comment)
         );
         host.append(row.row({ kind: got.kind, editing: editing !== '', armedDelete }));
-        if (message !== '') host.append(el('div', 'aq-msg', message));
+        if (message !== '') host.append(el('div', { class: 'aq-msg', text: message }));
         host.hidden = false;
         position();
         // 重画换掉了钮与框这个节点：焦点要么还在浮层里、要么已经落到页底（那就是重画把它弄丢了）——

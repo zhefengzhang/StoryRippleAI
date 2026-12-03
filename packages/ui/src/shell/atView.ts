@@ -4,7 +4,7 @@
  *        点主体＝往下钻；当前书的书名不占面包屑（`.at-cb` 那一格留空）。
  *  样式零新增：`.ar-sk-h`／`.at-crumb`／`.at-cb`／`.ar-sk-i.at-i`／`.at-pick`／`.ar-sk-f` 全在 `legacy-2.css:215-260`。 */
 
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { trailCrumb, type AtItem, type TrailStep } from '@ui/shell/atTree';
 
 export interface AtPanelView {
@@ -42,7 +42,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
     const rows = trailCrumb(state.trail);
     rows.forEach((row, index) => {
         if (index > 0) {
-            view.crumb.append(el('i', null, '›'));
+            view.crumb.append(el('i', { text: '›' }));
         }
         const button = document.createElement('button');
         button.type = 'button';
@@ -61,7 +61,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
     view.body.replaceChildren();
 
     if (state.items.length === 0) {
-        const none = el('div', 'ar-sk-none');
+        const none = el('div', { class: 'ar-sk-none' });
         none.textContent = state.empty;
         view.body.append(none);
         view.foot.innerHTML = '<span>← 返回上一级 · Esc 关闭</span>';
@@ -69,11 +69,11 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
     }
 
     state.items.forEach((item, index) => {
-        const row = el('div', index === state.sel ? 'ar-sk-i at-i on' : 'ar-sk-i at-i');
+        const row = el('div', { class: index === state.sel ? 'ar-sk-i at-i on' : 'ar-sk-i at-i' });
         row.setAttribute('role', 'option');
         row.setAttribute('aria-selected', index === state.sel ? 'true' : 'false');
-        row.append(el('span', 'ar-sk-n', item.label));
-        row.append(el('span', 'ar-sk-d', item.sub));
+        row.append(el('span', { class: 'ar-sk-n', text: item.label }));
+        row.append(el('span', { class: 'ar-sk-d', text: item.sub }));
         const pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'at-pick';

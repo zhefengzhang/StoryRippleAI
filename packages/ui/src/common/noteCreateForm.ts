@@ -5,7 +5,7 @@
  *        这里只组请求不校跨字段——跨字段条件在服务端用例里校（一处实现·§十七 3）；
  *        引文必填（旧基线同口径：批注要指到原文里的一句话）。 */
 import type { NoteTarget } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 export interface NoteDraft {
     target: NoteTarget;
@@ -43,7 +43,7 @@ const targetRows: readonly { value: NoteTarget; label: string; hint: string }[] 
 
 /** 建一个录入表单（`onSubmit` 回是否写成·写成才清空表单）。 */
 export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>): NoteFormHandle {
-    const box = el('div', 'note-form');
+    const box = el('div', { class: 'note-form' });
     const targetSelect = document.createElement('select');
     targetSelect.className = 'note-form-target';
     for (const row of targetRows) {
@@ -55,7 +55,7 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
     const where = document.createElement('input');
     where.className = 'note-form-where';
     where.type = 'text';
-    const hint = el('span', 'note-form-hint', targetRows[0]?.hint ?? '');
+    const hint = el('span', { class: 'note-form-hint', text: targetRows[0]?.hint ?? '' });
     const quoteArea = document.createElement('textarea');
     quoteArea.className = 'note-form-quote';
     quoteArea.rows = 2;
@@ -74,17 +74,17 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
         where.placeholder = row?.hint ?? '';
     }
 
-    const row1 = el('div', 'note-form-row');
-    row1.append(el('span', 'panel-label', '落在'), targetSelect, where, hint);
-    const submit = el('button', 'act-btn act-pri', '提交批注');
+    const row1 = el('div', { class: 'note-form-row' });
+    row1.append(el('span', { class: 'panel-label', text: '落在' }), targetSelect, where, hint);
+    const submit = el('button', { class: 'act-btn act-pri', text: '提交批注' });
     submit.setAttribute('type', 'button');
-    const cancel = el('button', 'act-btn act-clear', '取消');
+    const cancel = el('button', { class: 'act-btn act-clear', text: '取消' });
     cancel.setAttribute('type', 'button');
     cancel.addEventListener('click', () => {
         box.remove();
     });
-    const row2 = el('div', 'note-form-row');
-    row2.append(submit, cancel, el('span', 'note-form-keys', 'Ctrl+Enter 提交 · Esc 取消'));
+    const row2 = el('div', { class: 'note-form-row' });
+    row2.append(submit, cancel, el('span', { class: 'note-form-keys', text: 'Ctrl+Enter 提交 · Esc 取消' }));
     box.append(row1, quoteArea, commentArea, row2);
 
     targetSelect.addEventListener('change', syncHint);

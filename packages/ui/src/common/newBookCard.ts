@@ -6,7 +6,7 @@
  *  限制：「上传封面」旧版就是摆着不实现（原型不传图）·这里照旧给一句显性说明，不做假上传；
  *        全书篇幅／叙事节奏／单章篇幅三档单选（作者 2026-12-03 提）随 `meta` 原样落进书目那一行与书的 `项目.json`·
  *        一句话简介限 20 字（同一条提）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import {
     channels,
     nbCovers,
@@ -46,47 +46,47 @@ export function openNewBookCard(deps: NewBookDeps): void {
         chapterLength: '主线支线穿插（3500~4500字）',
     };
 
-    const mask = el('div', 'nbk');
+    const mask = el('div', { class: 'nbk' });
     mask.id = 'nbk';
-    const card = el('div', 'nbk-card');
+    const card = el('div', { class: 'nbk-card' });
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-label', '新建作品');
 
-    const head = el('div', 'nbk-h');
-    head.append(el('b', null, '新建作品'), el('em', null, '填好这些就能写第一章'));
-    const closeBtn = el('button', 'nbk-x', '✕');
+    const head = el('div', { class: 'nbk-h' });
+    head.append(el('b', { text: '新建作品' }), el('em', { text: '填好这些就能写第一章' }));
+    const closeBtn = el('button', { class: 'nbk-x', text: '✕' });
     closeBtn.setAttribute('type', 'button');
     closeBtn.dataset.nbx = '1';
     closeBtn.setAttribute('aria-label', '关闭');
     head.append(closeBtn);
 
-    const cov = el('div', 'nbk-cov');
+    const cov = el('div', { class: 'nbk-cov' });
     cov.id = 'nbk-cov';
-    const covTitle = el('b', null, '未命名');
+    const covTitle = el('b', { text: '未命名' });
     covTitle.id = 'nbk-ct';
-    const covAuthor = el('span', 'nbk-ca', '佚名');
+    const covAuthor = el('span', { class: 'nbk-ca', text: '佚名' });
     covAuthor.id = 'nbk-ca';
-    const covGenre = el('em', null, '男频 · 都市');
+    const covGenre = el('em', { text: '男频 · 都市' });
     covGenre.id = 'nbk-cg';
     cov.append(covTitle, covAuthor, covGenre);
-    const swatches = el('div', 'nbk-swatches');
+    const swatches = el('div', { class: 'nbk-swatches' });
     swatches.id = 'nbk-sw';
-    const upload = el('button', 'nbk-up', '上传封面');
+    const upload = el('button', { class: 'nbk-up', text: '上传封面' });
     upload.id = 'nbk-up';
     upload.setAttribute('type', 'button');
     upload.title = '原型不实现上传，部署后接本地选图';
-    upload.append(el('em', null, '原型不实现'));
-    const covTools = el('div', 'nbk-covtools');
+    upload.append(el('em', { text: '原型不实现' }));
+    const covTools = el('div', { class: 'nbk-covtools' });
     covTools.append(swatches, upload);
-    const left = el('div', 'nbk-left');
+    const left = el('div', { class: 'nbk-left' });
     left.append(cov, covTools);
 
     /** 旧 `:2704-2709`／`:2715-2716`：一行单行输入＋字数读数（没有读数的字段给一个空 `<em>` 占位·排法才对齐）。 */
     function inputRow(specIndex: number): HTMLElement {
         const spec = nbFields[specIndex];
         if (spec === undefined) {
-            return el('div', 'nbk-f');
+            return el('div', { class: 'nbk-f' });
         }
         const row = fieldRow(spec.label, spec.required);
         const input = document.createElement('input');
@@ -96,7 +96,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         input.maxLength = spec.max;
         input.placeholder = spec.placeholder;
         input.autocomplete = 'off';
-        const counter = el('em', null, spec.counter === '' ? '' : `0/${spec.max}`);
+        const counter = el('em', { text: spec.counter === '' ? '' : `0/${spec.max}` });
         if (spec.counter !== '') {
             counter.id = spec.counter;
         }
@@ -104,23 +104,23 @@ export function openNewBookCard(deps: NewBookDeps): void {
         return row;
     }
 
-    const right = el('div', 'nbk-right');
+    const right = el('div', { class: 'nbk-right' });
     right.append(inputRow(0), inputRow(1), inputRow(2));
 
-    const introRow = el('div', 'nbk-f nbk-areaf');
-    introRow.append(el('span', null, '作品简介'));
+    const introRow = el('div', { class: 'nbk-f nbk-areaf' });
+    introRow.append(el('span', { text: '作品简介' }));
     const intro = document.createElement('textarea');
     intro.className = 'inl';
     intro.id = 'nbk-intro';
     intro.maxLength = 500;
     intro.rows = 3;
     intro.placeholder = '50–500 字：主角是谁、要做什么、卡在哪';
-    const introCount = el('em', null, '0/500');
+    const introCount = el('em', { text: '0/500' });
     introCount.id = 'nbk-ic';
     introRow.append(intro, introCount);
     right.append(introRow);
 
-    const seg = el('div', 'nbk-seg');
+    const seg = el('div', { class: 'nbk-seg' });
     seg.id = 'nbk-ch';
     const readerRow = fieldRow('目标读者', false);
     readerRow.append(seg);
@@ -133,7 +133,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     }
 
     // 分类与标签两族（含自定义添加·`common/newBookChips.ts`）。
-    const tagCount = el('em', 'nbk-count', '已选 0 / 5');
+    const tagCount = el('em', { class: 'nbk-count', text: '已选 0 / 5' });
     tagCount.id = 'nbk-tn';
     const chips = createBookChips({
         state,
@@ -149,7 +149,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const facts = createBookFactsRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(facts.modeRow, facts.bookRow, facts.auxRow);
 
-    const tagRow = el('div', 'nbk-f');
+    const tagRow = el('div', { class: 'nbk-f' });
     const tagLabel = document.createElement('span');
     tagLabel.textContent = '作品标签';
     tagLabel.append(tagCount);
@@ -162,11 +162,11 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const dirRow = createDirRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(dirRow.row);
 
-    const body = el('div', 'nbk-body');
+    const body = el('div', { class: 'nbk-body' });
     body.append(left, right);
 
-    const foot = el('div', 'nbk-f2');
-    const err = el('span', 'nbk-err');
+    const foot = el('div', { class: 'nbk-f2' });
+    const err = el('span', { class: 'nbk-err' });
     err.id = 'nbk-err';
     const cancel = document.createElement('button');
     cancel.className = 'act';
@@ -194,7 +194,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         seg.replaceChildren(
             ...channels.map((name) => {
                 const on = state.channel === name;
-                const b = el('button', `nbk-sb${on ? ' on' : ''}`, name);
+                const b = el('button', { class: `nbk-sb${on ? ' on' : ''}`, text: name });
                 b.setAttribute('type', 'button');
                 b.dataset.nbch = name;
                 b.setAttribute('aria-pressed', String(on));
@@ -215,7 +215,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         }
         swatches.replaceChildren(
             ...nbCovers.map((pair, index) => {
-                const b = el('button', `nbk-sw${state.cover === index ? ' on' : ''}`);
+                const b = el('button', { class: `nbk-sw${state.cover === index ? ' on' : ''}` });
                 b.setAttribute('type', 'button');
                 b.dataset.nbsw = String(index);
                 b.style.background = pair[0];

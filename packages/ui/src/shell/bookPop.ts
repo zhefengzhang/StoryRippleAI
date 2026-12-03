@@ -7,7 +7,7 @@
  *        贴到 div 上一字不差地照旧生效；🗑 靠绝对定位挂在行尾，不占行内的排布（旧基线那一屏没有这一枚）。
  *        菜单的样式全在逐字节移植件 `legacy-2.css:95-112`＋`:271-291`；只有 `.bkdel` 是新规则，写在 `base.css`。 */
 import type { BookRowView } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 export interface BookPopDeps {
     /** 书目登记里的每一本（含扫盘现算的章数）。 */
@@ -96,21 +96,23 @@ export function createBookPop(deps: BookPopDeps): BookPop {
     function bookRow(row: BookRowView, removable: boolean): HTMLElement {
         const cur = row.id === deps.cur();
         const fresh = isFresh(row);
-        const line = el('div', `bkrow${cur ? ' on' : ''}${fresh ? ' fresh' : ''}${removable ? ' bkrow-del' : ''}`);
+        const line = el('div', {
+            class: `bkrow${cur ? ' on' : ''}${fresh ? ' fresh' : ''}${removable ? ' bkrow-del' : ''}`,
+        });
         line.setAttribute('role', 'button');
         line.setAttribute('tabindex', '0');
         line.dataset.bk = row.id;
-        const dot = el('i', 'bkdot');
+        const dot = el('i', { class: 'bkdot' });
         dot.setAttribute('aria-hidden', 'true');
-        line.append(dot, el('b', null, row.title === '' ? row.id : row.title), el('span', null, subText(row)));
+        line.append(dot, el('b', { text: row.title === '' ? row.id : row.title }), el('span', { text: subText(row) }));
         if (cur) {
-            line.append(el('em', 'bkflag cur', '在写'));
+            line.append(el('em', { class: 'bkflag cur', text: '在写' }));
         }
         if (fresh) {
-            line.append(el('em', 'bkflag new', '新'));
+            line.append(el('em', { class: 'bkflag new', text: '新' }));
         }
         if (removable) {
-            const del = el('button', 'bkdel', '🗑');
+            const del = el('button', { class: 'bkdel', text: '🗑' });
             del.setAttribute('type', 'button');
             del.dataset.bkdel = row.id;
             del.title = delHint;
@@ -121,14 +123,14 @@ export function createBookPop(deps: BookPopDeps): BookPop {
     }
 
     function newGoRow(): HTMLElement {
-        const button = el('button', 'bknewgo');
+        const button = el('button', { class: 'bknewgo' });
         button.id = 'bk-newgo';
         button.setAttribute('type', 'button');
-        const plus = el('i', null, '＋');
+        const plus = el('i', { text: '＋' });
         plus.setAttribute('aria-hidden', 'true');
-        const texts = el('span', 'bknewtx');
-        texts.append(el('b', null, '新建作品'), el('em', null, '填作品信息 · 自带第1章'));
-        const arrow = el('span', 'bknewar', '→');
+        const texts = el('span', { class: 'bknewtx' });
+        texts.append(el('b', { text: '新建作品' }), el('em', { text: '填作品信息 · 自带第1章' }));
+        const arrow = el('span', { class: 'bknewar', text: '→' });
         arrow.setAttribute('aria-hidden', 'true');
         button.append(plus, texts, arrow);
         return button;
@@ -142,7 +144,7 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         close();
         const box = el('div', null);
         box.id = 'bkpop';
-        box.append(el('div', 'bkpop-h', '书库'));
+        box.append(el('div', { class: 'bkpop-h', text: '书库' }));
         const rows = deps.rows();
         for (const row of rows) {
             box.append(bookRow(row, deletable(row)));

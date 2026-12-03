@@ -10,7 +10,7 @@
  *        「＋加批注」那种要手选落点的场景照旧走 `common/noteCreateForm.ts` 那张重型表单·两种形态不混用；
  *        挂在 `document`／`window` 上的监听只在 `destroy()` 里注销（面板 `unmount()` 必须调·§十七 5）。 */
 import type { NoteTarget } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 /** 选区矩形（`Range.getBoundingClientRect()`·整页缩放后的视觉坐标·定位时自己折回布局像素）。 */
 export interface SelRect {
@@ -157,19 +157,22 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
 
     /** 建框（五段＝`引文`标签／引文原文／绑定会话那行／文本框／动作排·旧 `NOTEBOX.innerHTML` 同一份）。 */
     function build(): PopParts {
-        const node = el('div', 'notebox');
-        const quote = el('div', 'nb-quote');
-        const bind = el('div', 'nb-bind');
-        const bindChip = el('span', 'nbind');
+        const node = el('div', { class: 'notebox' });
+        const quote = el('div', { class: 'nb-quote' });
+        const bind = el('div', { class: 'nb-bind' });
+        const bindChip = el('span', { class: 'nbind' });
         bindChip.title =
             '这一条先落在「未绑定」分区·要交给某个会话：提交后在批注面点「归到绑定会话」（绑定本身在「会话」那一屏做）';
-        bindChip.append(el('span', 'lab', '会话分区'), el('span', 'schip none', '未绑定'));
+        bindChip.append(
+            el('span', { class: 'lab', text: '会话分区' }),
+            el('span', { class: 'schip none', text: '未绑定' })
+        );
         bind.append(bindChip);
         const area = document.createElement('textarea');
         area.className = 'inl';
         area.rows = 3;
-        const foot = el('div', 'nb-foot');
-        foot.append(el('span', 'nb-keys', 'Ctrl+Enter 提交 · Esc 取消'));
+        const foot = el('div', { class: 'nb-foot' });
+        foot.append(el('span', { class: 'nb-keys', text: 'Ctrl+Enter 提交 · Esc 取消' }));
         const ok = document.createElement('button');
         ok.type = 'button';
         ok.className = 'act pri';
@@ -186,7 +189,7 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
             close();
         });
         foot.append(ok, cancel);
-        node.append(el('div', 'nb-tag', '引文'), quote, bind, area, foot);
+        node.append(el('div', { class: 'nb-tag', text: '引文' }), quote, bind, area, foot);
         area.addEventListener('keydown', (event: Event) => {
             const key = event as KeyboardEvent;
             if (key.key === 'Escape') {

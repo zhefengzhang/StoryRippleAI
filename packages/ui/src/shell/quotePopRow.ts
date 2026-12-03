@@ -5,7 +5,7 @@
  *        编辑框初值每次从当前正文重取、不复用上一框的残留（§8「状态不泄漏」同一条）；`Ctrl+Enter` 保存、`Esc` 退回。
  *  样式：钮吃现成的 `.act-btn`／`.act-pri`／`.act-reject`（`base.css`＋`review.css`），确认态 `.act-armed`、
  *        输入框 `.aq-e` 与那一行的排布在自家 `quoteChip.css`；逐字节件一个字节不动。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import type { QuoteNoteDetail } from '@ui/shell/quoteNote';
 
 /** 那一行现在该长成什么样（都由浮层那一侧的状态说了算）。 */
@@ -79,7 +79,7 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
     }
 
     function row(state: QuotePopRowState): HTMLElement {
-        const acts = el('div', 'aq-acts');
+        const acts = el('div', { class: 'aq-acts' });
         if (state.editing) {
             acts.append(
                 button('保存', 'act-btn act-pri', '写回这条批注的正文（写前自动备份·正文不得清空）', () =>
@@ -87,7 +87,7 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
                 ),
                 button('取消', 'act-btn act-clear', '丢掉框里没保存的字，退回看正文', () => deps.onQuit())
             );
-            acts.append(el('span', 'aq-t', 'Ctrl+Enter 保存 · Esc 退回'));
+            acts.append(el('span', { class: 'aq-t', text: 'Ctrl+Enter 保存 · Esc 退回' }));
             return acts;
         }
         if (state.kind === 'note') {
@@ -103,11 +103,12 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
         // 没有「修改／删除」那两种（位置引用／没查到），原因已经写在正文那一格了，这一行不重复一遍。
         // 详情层只能由点序号开（悬浮不出·负责人 2026-11-29 定），这一行就把出口说清。
         acts.append(
-            el(
-                'span',
-                'aq-t',
-                state.armedDelete ? '再点一次「确认删?」才真的摘掉（写前会备份）' : '已打开 · 再点序号或点别处收起'
-            )
+            el('span', {
+                class: 'aq-t',
+                text: state.armedDelete
+                    ? '再点一次「确认删?」才真的摘掉（写前会备份）'
+                    : '已打开 · 再点序号或点别处收起',
+            })
         );
         return acts;
     }

@@ -7,7 +7,7 @@
  *  样式零新增：`.ar-sk`／`.ar-sk-i`／`.at-crumb`／`.at-cb`／`.at-i`／`.at-pick` 全在 `legacy-2.css:215-260`。
  *  键位（旧 `99b-layer.js:1055-1080` 同口径）：`↑↓` 移动 · `Tab` 只往下钻 · `↵` 引用这一级 · `←`／退格 退一级 ·
  *  `Esc` 取消并把输入框还原到开面板前 · 面板开着时 `Ctrl+Enter` 仍发送（这一条不许被抢）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import type { UiContext } from '@ui/common/panelSlot';
 import { createAtSource } from '@ui/shell/atSource';
 import { group, levelItems, splitSeg, trailPath, walk, type AtItem, type TrailStep } from '@ui/shell/atTree';
@@ -45,19 +45,19 @@ interface Mark {
 
 export function createAtPicker(deps: AtPickerDeps): AtPicker {
     const { host, input, ctx } = deps;
-    const box = el('div', 'ar-sk ar-at off');
+    const box = el('div', { class: 'ar-sk ar-at off' });
     box.id = 'ar-at';
     box.setAttribute('role', 'listbox');
     box.setAttribute('aria-label', '引用书籍内容');
-    const head = el('div', 'ar-sk-h');
-    const crumb = el('span', 'at-crumb');
+    const head = el('div', { class: 'ar-sk-h' });
+    const crumb = el('span', { class: 'at-crumb' });
     crumb.id = 'ar-at-crumb';
     const level = el('em');
     level.id = 'ar-at-lv';
     head.append(crumb, level);
-    const body = el('div', 'ar-sk-l');
+    const body = el('div', { class: 'ar-sk-l' });
     body.id = 'ar-at-l';
-    const foot = el('div', 'ar-sk-f');
+    const foot = el('div', { class: 'ar-sk-f' });
     foot.id = 'ar-at-f';
     box.append(head, body, foot);
     host.append(box);

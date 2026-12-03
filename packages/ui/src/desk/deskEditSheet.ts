@@ -5,7 +5,7 @@
  *        写回走 `POST /api/para`（带这一段的内容指纹做 `rev`·409 走共用冲突提示条·Ctrl+S 同保存钮·旧 `70-keys.js:21`）。
  *  限制：旧抽屉上那颗「外部已改·先保存或关抽屉看更新」的标记（`markExt`）不在这一件里——它跟 live 的脏态挂起是同一件事（另议）。 */
 import type { ProseRowView } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { makeResizable } from '@ui/common/sheetResize';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -51,39 +51,39 @@ function paintWordDiff(host: HTMLElement, before: string, after: string): void {
 }
 
 export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
-    const sheet = el('div', 'sheet wide');
+    const sheet = el('div', { class: 'sheet wide' });
     sheet.id = 'pedit';
-    const grip = el('div', 'rz');
+    const grip = el('div', { class: 'rz' });
     grip.id = 'pe-rz';
     grip.title = '拖宽';
-    const head = el('div', 'sh');
-    const title = el('span', 'dt', '改稿');
+    const head = el('div', { class: 'sh' });
+    const title = el('span', { class: 'dt', text: '改稿' });
     title.id = 'petitle';
-    const path = el('span', 'dp');
+    const path = el('span', { class: 'dp' });
     path.id = 'pepath';
-    const cancel = el('button', 'act', '✕');
+    const cancel = el('button', { class: 'act', text: '✕' });
     cancel.id = 'pecancel';
     cancel.style.marginLeft = 'auto';
     cancel.setAttribute('aria-label', '关闭');
     head.append(title, path, cancel);
 
-    const ctxbar = el('div', 'ctxbar');
+    const ctxbar = el('div', { class: 'ctxbar' });
     ctxbar.id = 'pectx';
 
-    const grid = el('div', 'editgrid');
+    const grid = el('div', { class: 'editgrid' });
     const area = document.createElement('textarea');
     area.id = 'pebody';
     area.spellcheck = false;
-    const preview = el('div', 'pv');
+    const preview = el('div', { class: 'pv' });
     preview.id = 'pepv';
     grid.append(area, preview);
 
-    const foot = el('div', 'sf');
-    const save = el('button', 'act pri', '保存修改 Ctrl+S');
+    const foot = el('div', { class: 'sf' });
+    const save = el('button', { class: 'act pri', text: '保存修改 Ctrl+S' });
     save.id = 'pesave';
-    const counts = el('span', '');
+    const counts = el('span');
     counts.id = 'pecnt';
-    const note = el('span', '');
+    const note = el('span');
     note.style.marginLeft = 'auto';
     note.append(
         document.createTextNode('保存写回 '),
@@ -109,7 +109,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
     function paintCtx(): void {
         const rows = deps.rows();
         ctxbar.replaceChildren();
-        const prevBtn = el('button', 'act', '预览词级 diff');
+        const prevBtn = el('button', { class: 'act', text: '预览词级 diff' });
         prevBtn.id = 'peprev';
         prevBtn.addEventListener('click', () => {
             paintWordDiff(preview, original, area.value);
@@ -119,12 +119,12 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
             if (at < 0 || at >= rows.length) {
                 continue;
             }
-            const b = el('button', 'act', at < index ? '上一段' : '下一段');
+            const b = el('button', { class: 'act', text: at < index ? '上一段' : '下一段' });
             b.dataset.para = String(at);
             b.addEventListener('click', () => open(at));
             ctxbar.append(b);
         }
-        ctxbar.append(el('span', null, '默认选择修改：选中一句会自动带入'));
+        ctxbar.append(el('span', { text: '默认选择修改：选中一句会自动带入' }));
     }
 
     function open(at: number): void {

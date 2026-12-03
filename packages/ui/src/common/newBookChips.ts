@@ -4,7 +4,7 @@
  *        标签加完不满 5 个就选中、满了只进候选并提示（标签最多 5 个＝旧口径一份不改）。
  *  限制：自定义只活在这张卡片的一次创建里（要长期进候选＝改三张表·那是平台侧名单·另单）；
  *        选中态直接读写调用侧的 `state`（分类一个串·标签一个数组），重画走 `onChanged`（卡片整体 repaint·封面那一行跟着走）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { nbGenre, nbTags } from '@ui/common/newBookForm';
 
 /** 卡片共享状态里这两族用到的三格（只引用·不搬家）。 */
@@ -38,14 +38,14 @@ export function createBookChips(deps: {
     const genreOptions = (): string[] => [...baseGenres(), ...customGenres.filter((v) => !baseGenres().includes(v))];
     const tagOptions = (): string[] => [...baseTags(), ...customTags.filter((v) => !baseTags().includes(v))];
 
-    const genreChips = el('div', 'nbk-chips');
+    const genreChips = el('div', { class: 'nbk-chips' });
     genreChips.id = 'nbk-ge';
-    const tagChips = el('div', 'nbk-chips');
+    const tagChips = el('div', { class: 'nbk-chips' });
     tagChips.id = 'nbk-tg';
 
     /** 「＋ 自定义」那一枚：点开就地出输入框（提交后由调用侧重画）。 */
     function adder(placeholder: string, onAdd: (value: string) => void): HTMLElement {
-        const btn = el('button', 'nbk-chip nbk-add', '＋ 自定义');
+        const btn = el('button', { class: 'nbk-chip nbk-add', text: '＋ 自定义' });
         btn.setAttribute('type', 'button');
         btn.title = '自己加一个（不用从候选里挑）';
         btn.addEventListener('click', () => {
@@ -89,7 +89,7 @@ export function createBookChips(deps: {
         genreChips.replaceChildren(
             ...genreOptions().map((name) => {
                 const on = deps.state.genre === name;
-                const b = el('button', `nbk-chip${on ? ' on' : ''}`, name);
+                const b = el('button', { class: `nbk-chip${on ? ' on' : ''}`, text: name });
                 b.setAttribute('type', 'button');
                 b.dataset.nbge = name;
                 return b;
@@ -105,7 +105,7 @@ export function createBookChips(deps: {
         tagChips.replaceChildren(
             ...tagOptions().map((name) => {
                 const on = deps.state.tags.includes(name);
-                const b = el('button', `nbk-chip${on ? ' on' : ''}`, name);
+                const b = el('button', { class: `nbk-chip${on ? ' on' : ''}`, text: name });
                 b.setAttribute('type', 'button');
                 b.dataset.nbtg = name;
                 return b;

@@ -8,7 +8,7 @@
  *  限制：新平台没有旧那套 `QUOTES` 数组，芯片上只有 `第18章·拍3.2`／`第18章#7` 这类标签串：带 `#` 的才是
  *  批注引用（能不能改正文，由 `quotePop.ts` 去批注切片里查了才知道·这里不猜）。 */
 import type { UiContext } from '@ui/common/panelSlot';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { createQuotePop } from '@ui/shell/quotePop';
 
 export interface QuoteChipsDeps {
@@ -114,8 +114,8 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
     function paint(): void {
         host.replaceChildren();
         for (const label of deps.quotes()) {
-            const chip = el('span', 'ar-q');
-            const num = el('b', null, shortOf(label));
+            const chip = el('span', { class: 'ar-q' });
+            const num = el('b', { text: shortOf(label) });
             num.dataset.qh = label;
             num.setAttribute('role', 'button');
             num.tabIndex = 0;

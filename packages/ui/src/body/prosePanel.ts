@@ -8,22 +8,15 @@ import type { ProseRowView, ProseSlice } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import type { SelNoteDraft, SelNoteHit } from '@ui/common/selectionNotePop';
-import {
-    el,
-    judgeButton,
-    nextState,
-    noteCountCell,
-    reviewStateCell,
-    sourceLabels,
-    stateLabels,
-} from '@ui/common/cells';
+import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, stateLabels } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 /** 一行的「指纹」读数：段指纹一律现算（正文件不再存 `h`）；这一格只摆现算值，写回守卫的 `rev` 就是它。 */
 function hashCell(row: ProseRowView): HTMLElement {
-    const node = el('span', 'cell-note', `指纹 ${row.hash}`);
+    const node = el('span', { class: 'cell-note', text: `指纹 ${row.hash}` });
     node.title = `这一段的内容指纹（现算）：${row.hash}——改字就变，写回守卫拿它比`;
     return node;
 }
@@ -64,13 +57,16 @@ const prosePanel: PanelModule = {
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-prose');
-        const bar = el('div', 'panel-bar');
-        const summary = el('span', 'panel-summary');
+        const wrap = el('div', { class: 'panel-prose' });
+        const bar = el('div', { class: 'panel-bar' });
+        const summary = el('span', { class: 'panel-summary' });
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
         bar.append(failure.node, summary);
-        const hint = el('div', 'prose-hint', '划选段里的文字就能起批注；点一段后按 Space 翻这一段的判定。');
-        const body = el('div', 'panel-body');
+        const hint = el('div', {
+            class: 'prose-hint',
+            text: '划选段里的文字就能起批注；点一段后按 Space 翻这一段的判定。',
+        });
+        const body = el('div', { class: 'panel-body' });
         wrap.append(bar, hint, body);
         host.append(wrap);
         // 屏头读数＝旧 `00-core.js:199` 那枚胶囊（id 照旧·面板自己填值·十项③）
@@ -156,7 +152,7 @@ const prosePanel: PanelModule = {
         function paint(): void {
             if (slice === null) {
                 body.replaceChildren(
-                    el('div', 'panel-empty', '取这一章的正文中…（每段指纹现算·验收生效态也是现切的）')
+                    el('div', { class: 'panel-empty', text: '取这一章的正文中…（每段指纹现算·验收生效态也是现切的）' })
                 );
                 return;
             }
@@ -174,30 +170,33 @@ const prosePanel: PanelModule = {
             }
             body.replaceChildren();
             if (slice.rows.length === 0) {
-                body.append(el('div', 'panel-empty', '这一章还没有正文段（正文件里没有段落）'));
+                body.append(el('div', { class: 'panel-empty', text: '这一章还没有正文段（正文件里没有段落）' }));
                 return;
             }
             for (const row of slice.rows) {
-                const rowNode = el('div', 'prose-row');
+                const rowNode = el('div', { class: 'prose-row' });
                 rowNode.tabIndex = 0;
                 rowNode.dataset.pid = row.paraId;
-                const meta = el('div', 'prose-meta');
+                const meta = el('div', { class: 'prose-meta' });
                 meta.append(
-                    el('span', 'prose-no', `第${row.paraIndex}段 · ${row.paraId} · ${row.text.length} 字`),
+                    el('span', {
+                        class: 'prose-no',
+                        text: `第${row.paraIndex}段 · ${row.paraId} · ${row.text.length} 字`,
+                    }),
                     hashCell(row),
                     reviewStateCell({ ...row, lockedHash: row.reviewLockedHash }),
                     noteCountCell(row.openNoteCount, row.closedNoteCount),
-                    el('span', 'cell-note', row.beatId === null ? '无拍锚' : `锚 ${row.beatId}`)
+                    el('span', { class: 'cell-note', text: row.beatId === null ? '无拍锚' : `锚 ${row.beatId}` })
                 );
-                const acts = el('div', 'prose-acts');
+                const acts = el('div', { class: 'prose-acts' });
                 acts.append(judgeButton(row.ownState, '这一段', judgeTitle(row), (state) => judge(row, state)));
-                const editBtn = el('button', 'act-btn', '改正文');
+                const editBtn = el('button', { class: 'act-btn', text: '改正文' });
                 editBtn.setAttribute('type', 'button');
                 editBtn.title =
                     '就地改这一段（只页面同源·带段内容指纹做 409·改后重算指纹与章级统计·这一段的验收判定自动撑销·AI 会话不得代写）';
                 editBtn.addEventListener('click', () => editPara(row, rowNode));
                 let armed = false;
-                const delBtn = el('button', 'act-btn act-reject', '删段');
+                const delBtn = el('button', { class: 'act-btn act-reject', text: '删段' });
                 delBtn.setAttribute('type', 'button');
                 delBtn.title = '从件里移除这一段（两下才落盘·写前备份·段序数不补位·`pid` 才是稳定身份）';
                 delBtn.addEventListener('click', () => {
@@ -210,7 +209,7 @@ const prosePanel: PanelModule = {
                 });
                 acts.append(editBtn, delBtn);
                 meta.append(acts);
-                rowNode.append(meta, el('div', 'prose-text', row.text));
+                rowNode.append(meta, el('div', { class: 'prose-text', text: row.text }));
                 rowNode.addEventListener('keydown', (event) => {
                     if (event.code === 'Space') {
                         event.preventDefault();
@@ -232,14 +231,14 @@ const prosePanel: PanelModule = {
             if (rowNode.querySelector('.prose-edit') !== null) {
                 return;
             }
-            const box = el('div', 'prose-edit');
+            const box = el('div', { class: 'prose-edit' });
             const area = document.createElement('textarea');
             area.className = 'prose-edit-area';
             area.value = row.text;
             area.spellcheck = false;
-            const save = el('button', 'act-btn act-pri', '写回这一段');
+            const save = el('button', { class: 'act-btn act-pri', text: '写回这一段' });
             save.setAttribute('type', 'button');
-            const cancel = el('button', 'act-btn', '取消');
+            const cancel = el('button', { class: 'act-btn', text: '取消' });
             cancel.setAttribute('type', 'button');
             cancel.addEventListener('click', () => box.remove());
             const send = (force: boolean): void => {

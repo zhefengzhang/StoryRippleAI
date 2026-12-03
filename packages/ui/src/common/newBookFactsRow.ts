@@ -8,7 +8,7 @@
  *        辅助材料可连点多次累加·点 chip 就掉（取消＝当没选·不是失败）。
  *  限制：选了「二创」却没给对标书籍＝这里拦一句（穿越／重生不强制对标·辅助材料不算对标）；
  *        这一行只显示与回填，不判路径在不在盘上（服务端那条建书链判）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { BenchmarkBook, CreationMode } from '@contracts';
 
@@ -47,15 +47,15 @@ export function createBookFactsRow(deps: {
     /** 写作辅助材料（可多本）：档名＋本机路径·建书时服务端拷进书目录。 */
     const aux: { title: string; path: string }[] = [];
 
-    const modeRow = el('div', 'nbk-f');
-    modeRow.append(el('span', null, '创作模式 '));
-    const seg = el('div', 'nbk-seg');
+    const modeRow = el('div', { class: 'nbk-f' });
+    modeRow.append(el('span', { text: '创作模式 ' }));
+    const seg = el('div', { class: 'nbk-seg' });
     seg.id = 'nbk-mode';
     modeRow.append(seg);
 
-    const bookRow = el('div', 'nbk-f');
-    const bookLabel = el('span', null, '对标书籍 ');
-    const bookReq = el('b', 'nbk-req', '*');
+    const bookRow = el('div', { class: 'nbk-f' });
+    const bookLabel = el('span', { text: '对标书籍 ' });
+    const bookReq = el('b', { class: 'nbk-req', text: '*' });
     bookReq.hidden = true;
     bookLabel.append(bookReq);
     bookRow.append(bookLabel);
@@ -72,22 +72,22 @@ export function createBookFactsRow(deps: {
     fileBtn.textContent = '选文件…';
     fileBtn.id = 'nbk-bmpick';
     fileBtn.title = '打开系统文件窗口，挑本机一份书档（不用手打路径）';
-    const where = el('em', 'nbk-count', '');
+    const where = el('em', { class: 'nbk-count' });
     where.id = 'nbk-bmpath';
     bookRow.append(input, fileBtn, where);
 
     // 写作辅助材料那一行：可连点多次累加·chip 点一下就掉。
-    const auxRow = el('div', 'nbk-f nbk-areaf');
-    auxRow.append(el('span', null, '写作辅助材料 '));
+    const auxRow = el('div', { class: 'nbk-f nbk-areaf' });
+    auxRow.append(el('span', { text: '写作辅助材料 ' }));
     const auxBtn = document.createElement('button');
     auxBtn.className = 'act stbtn';
     auxBtn.type = 'button';
     auxBtn.textContent = '选文件…';
     auxBtn.id = 'nbk-auxpick';
     auxBtn.title = '打开系统文件窗口·可连选多本（其他书的抄读件／设定档／大纲这类）';
-    const auxHint = el('em', 'nbk-count', '可不填·选了建书时自动拷进书目录');
+    const auxHint = el('em', { class: 'nbk-count', text: '可不填·选了建书时自动拷进书目录' });
     auxRow.append(auxBtn, auxHint);
-    const auxList = el('div', 'nbk-chips');
+    const auxList = el('div', { class: 'nbk-chips' });
     auxList.id = 'nbk-auxlist';
     auxRow.append(auxList);
 
@@ -102,7 +102,7 @@ export function createBookFactsRow(deps: {
         seg.replaceChildren(
             ...modeOptions.map((key) => {
                 const on = mode === key;
-                const b = el('button', `nbk-sb${on ? ' on' : ''}`, key);
+                const b = el('button', { class: `nbk-sb${on ? ' on' : ''}`, text: key });
                 b.setAttribute('type', 'button');
                 b.dataset.nbmode = key;
                 b.setAttribute('aria-pressed', String(on));
@@ -151,7 +151,7 @@ export function createBookFactsRow(deps: {
     function paintAux(): void {
         auxList.replaceChildren(
             ...aux.map((one, index) => {
-                const chip = el('button', 'nbk-chip on', `${one.title} ✕`);
+                const chip = el('button', { class: 'nbk-chip on', text: `${one.title} ✕` });
                 chip.setAttribute('type', 'button');
                 chip.dataset.auxrm = String(index);
                 chip.title = '点掉这一本辅助材料';

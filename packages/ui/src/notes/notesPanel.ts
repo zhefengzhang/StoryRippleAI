@@ -15,7 +15,7 @@ import { createNoteWrites } from '@ui/common/noteWrites';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
 const panel: PanelModule = {
@@ -39,15 +39,15 @@ const panel: PanelModule = {
         { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-notes');
-        const filterRow = el('div', 'nsel-row');
+        const wrap = el('div', { class: 'panel-notes' });
+        const filterRow = el('div', { class: 'nsel-row' });
         const failure = createFetchFailure('取不到批注', () => void loadNotes());
-        const summary = el('span', 'panel-summary', '');
+        const summary = el('span', { class: 'panel-summary' });
         summary.hidden = true;
         // 原来这一位是「全书 · 批注 31 · 未收口 31 · 已收口 0 · 屏上 31 条」读数胶囊（作者 2026-12-03 提：换成钮）。
-        const delBtn = el('button', 'act-btn ns-del', '删除当前结果') as HTMLButtonElement;
+        const delBtn = el<HTMLButtonElement>('button', { class: 'act-btn ns-del', text: '删除当前结果' });
         delBtn.setAttribute('type', 'button');
-        const body = el('div', 'panel-body');
+        const body = el('div', { class: 'panel-body' });
         // 屏头读数＝旧 `00-core.js:202` 那枚胶囊（id 照旧·面板自己填值·十项③）
         const stat = ctx.statHost();
         let diskNum: HTMLElement | null = null;
@@ -153,15 +153,15 @@ const panel: PanelModule = {
             body.replaceChildren();
             if (shown.length === 0) {
                 body.append(
-                    el(
-                        'div',
-                        'panel-empty',
-                        rows.length === 0
-                            ? scope === 'book'
-                                ? '全书没有批注（各章的批注都算在这一圈里）'
-                                : '这一章没有批注（旧平台划选与插件送进来的都落在这件里）'
-                            : '这一类没有批注——换一个状态／落点，或把范围切到「全书」。'
-                    )
+                    el('div', {
+                        class: 'panel-empty',
+                        text:
+                            rows.length === 0
+                                ? scope === 'book'
+                                    ? '全书没有批注（各章的批注都算在这一圈里）'
+                                    : '这一章没有批注（旧平台划选与插件送进来的都落在这件里）'
+                                : '这一类没有批注——换一个状态／落点，或把范围切到「全书」。',
+                    })
                 );
             } else {
                 for (const row of shown) {
@@ -289,13 +289,13 @@ const panel: PanelModule = {
             if (line.querySelector('.note-edit') !== null) {
                 return;
             }
-            const box = el('div', 'note-edit');
+            const box = el('div', { class: 'note-edit' });
             const area = document.createElement('textarea');
             area.rows = 3;
             area.value = row.comment;
-            const save = el('button', 'act-btn', '保存正文');
+            const save = el('button', { class: 'act-btn', text: '保存正文' });
             save.setAttribute('type', 'button');
-            const cancel = el('button', 'act-btn act-clear', '取消');
+            const cancel = el('button', { class: 'act-btn act-clear', text: '取消' });
             cancel.setAttribute('type', 'button');
             cancel.addEventListener('click', () => box.remove());
             save.addEventListener('click', () => {

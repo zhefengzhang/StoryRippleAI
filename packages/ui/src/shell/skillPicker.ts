@@ -8,7 +8,7 @@
  *  一敲空格面板就关，看上去就是「/ 认不出快捷指令」。
  *  限制：选中快捷指令只把标签词写回输入框（`book`／`chapter` 这类要接建书写回口与命名对话框，
  *        本件不接假动作）；选中技能＝写进输入框上方那枚 skill 芯片，由 `submit()` 拼进发出去的话里。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import { actWords, cardLab, cmdDesc, cmdKinds } from '@ui/shell/skillCards';
 import { group } from '@ui/shell/atTree';
@@ -78,17 +78,17 @@ interface SlashHit {
 
 export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
     const { host, input } = deps;
-    const box = el('div', 'ar-sk off');
+    const box = el('div', { class: 'ar-sk off' });
     box.id = 'ar-sk';
     box.setAttribute('role', 'listbox');
     box.setAttribute('aria-label', '引用 skill');
-    const head = el('div', 'ar-sk-h');
-    head.append(el('span', null, '引用 skill'));
-    const headNote = el('em', null, '.agents/skills');
+    const head = el('div', { class: 'ar-sk-h' });
+    head.append(el('span', { text: '引用 skill' }));
+    const headNote = el('em', { text: '.agents/skills' });
     head.append(headNote);
-    const list = el('div', 'ar-sk-l');
+    const list = el('div', { class: 'ar-sk-l' });
     list.id = 'ar-sk-l';
-    const foot = el('div', 'ar-sk-f');
+    const foot = el('div', { class: 'ar-sk-f' });
     foot.id = 'ar-sk-f';
     foot.textContent = '↑↓ 选择 · ↵ 引用 · Esc 关闭';
     box.append(head, list, foot);
@@ -204,7 +204,7 @@ export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
         headNote.title = loadError;
         list.replaceChildren();
         if (items.length === 0) {
-            const none = el('div', 'ar-sk-none');
+            const none = el('div', { class: 'ar-sk-none' });
             none.textContent = `没有匹配的快捷指令或 skill${query === '' ? '' : `「${query}」`}——回车就把它原样发出去`;
             list.append(none);
             foot.innerHTML = '<span>↵ 原样发出 · Esc 关闭</span>';
@@ -222,9 +222,9 @@ export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
                 event.preventDefault();
                 take(items[index]);
             });
-            row.append(el('span', 'ar-sk-n', item.name));
-            row.append(el('span', 'ar-sk-a', item.alias));
-            row.append(el('span', 'ar-sk-d', item.desc));
+            row.append(el('span', { class: 'ar-sk-n', text: item.name }));
+            row.append(el('span', { class: 'ar-sk-a', text: item.alias }));
+            row.append(el('span', { class: 'ar-sk-d', text: item.desc }));
             list.append(row);
         });
         const total = cmdTotal + (rows.length === 0 ? 8 : rows.length);

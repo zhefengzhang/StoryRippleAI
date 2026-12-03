@@ -14,7 +14,7 @@
 import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
@@ -57,13 +57,13 @@ interface LibraryPanelOptions {
 
 /** 一条标题行（旧 `rows()`：`.kv` ＝ `<b>:行号</b>` ＋ `<span data-open>` ＋ 悬停的 `.ops`）。 */
 function kvNode(path: string, line: number, title: string): HTMLElement {
-    const row = el('div', 'kv');
-    row.append(el('b', null, line > 0 ? `:${line}` : ''));
-    const label = el('span', null, title);
+    const row = el('div', { class: 'kv' });
+    row.append(el('b', { text: line > 0 ? `:${line}` : '' }));
+    const label = el('span', { text: title });
     label.dataset.open = line > 0 ? `${path}|${line}` : path;
     label.style.cursor = 'pointer';
     row.append(label);
-    const ops = el('span', 'ops');
+    const ops = el('span', { class: 'ops' });
     const edit = document.createElement('button');
     edit.className = 'act';
     edit.type = 'button';
@@ -100,7 +100,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     let armedDelete = '';
     let openDocSheet: DocSheet | null = null;
 
-    const cols = el('div', 'cols');
+    const cols = el('div', { class: 'cols' });
     const failure = createFetchFailure('取文库失败', () => {
         void load(false);
     });
@@ -121,9 +121,9 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         cols.replaceChildren();
         const page = rows.slice(0, shown);
         for (const row of page) {
-            const panelBox = el('div', 'panel');
+            const panelBox = el('div', { class: 'panel' });
             const label = panelLabel(row, panelId);
-            const heading = el('h3', null, label);
+            const heading = el('h3', { text: label });
             if (looksLikePath(label)) {
                 heading.style.display = 'none';
             }
@@ -137,13 +137,13 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             if (row.name.endsWith('.json') && ctx !== null) {
                 const context = ctx;
                 panelBox.classList.add('panel-fact');
-                const body = el('div', 'lf-fact-host');
+                const body = el('div', { class: 'lf-fact-host' });
                 panelBox.append(body);
                 void paintFactPanel(body, {
                     ctx: context,
                     path: row.path,
                     onError: (message) => {
-                        body.replaceChildren(el('div', 'empty', message));
+                        body.replaceChildren(el('div', { class: 'empty', text: message }));
                     },
                 });
             } else {
@@ -154,11 +154,11 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             cols.append(panelBox);
         }
         if (shown < rows.length) {
-            const more = el('div', 'panel');
+            const more = el('div', { class: 'panel' });
             more.style.display = 'grid';
             more.style.placeItems = 'center';
             more.style.minHeight = '120px';
-            const btn = el('button', 'stbtn', `加载更多·当前 ${shown}/${rows.length}`);
+            const btn = el('button', { class: 'stbtn', text: `加载更多·当前 ${shown}/${rows.length}` });
             btn.setAttribute('type', 'button');
             btn.id = 'std-more';
             btn.addEventListener('click', () => {
@@ -171,7 +171,10 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         if (rows.length === 0) {
             // 世界观只读 JSON 那一棵（md 不在读链·§5 第 10 条）：空态说清读的是哪里，不再写「没有对得上的 md」。
             cols.append(
-                el('div', 'empty', panelId === 'world' ? '世界观还没有条目' : `这一屏还没有条目（${panelTitle}）`)
+                el('div', {
+                    class: 'empty',
+                    text: panelId === 'world' ? '世界观还没有条目' : `这一屏还没有条目（${panelTitle}）`,
+                })
             );
         }
         // 屏头读数＝旧 `00-core.js:204-206`：world／standards＝「条目 N」（标题行数）·rules＝「本体 N」（份数）。

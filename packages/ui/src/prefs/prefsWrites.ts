@@ -8,7 +8,7 @@
  *  限制：节名查重在界面这一侧先拦一句（同名的两节会让「点开这一节」找不着北）；表格块的行不在这里加（形状太多变·走编辑页签）。 */
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
 import { normalizePrefsFile } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { startInlineEdit } from '@ui/common/inlineEdit';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -209,7 +209,7 @@ export async function addPrefsItem(
 
 /** 抽屉里那一节末尾的「＋ 在这一节加一条」＝就地开一个多行框（`.inl`·样式在逐字节件里）·写成后走上面的追加。 */
 export function wirePrefsAddRow(box: HTMLElement, deps: PrefsWriteDeps, sectionTitle: string): void {
-    const bar = el('div', 'pcf');
+    const bar = el('div', { class: 'pcf' });
     bar.style.marginTop = 'var(--s3)';
     const btn = document.createElement('button');
     btn.className = 'act';
@@ -217,7 +217,7 @@ export function wirePrefsAddRow(box: HTMLElement, deps: PrefsWriteDeps, sectionT
     btn.id = 'ps-additem';
     btn.textContent = '＋ 在这一节加一条';
     btn.title = '在这一节末尾加一条（先点这枚·就地写·Ctrl+Enter 保存·Esc 取消）';
-    const row = el('div', 'pftext', '');
+    const row = el('div', { class: 'pftext' });
     bar.append(btn, row);
     box.append(bar);
     btn.addEventListener('click', () => {

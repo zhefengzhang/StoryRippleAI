@@ -9,7 +9,7 @@
  *  这一屏是 M1 的试点：它不再吃 `styles/*.css` 里的 `.lrow` 一族与 `.act` 皮。 */
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
@@ -71,7 +71,7 @@ export function createForeshadowPanel(): PanelModule {
         ],
 
         mount(host: HTMLElement, ctx: UiContext): void {
-            const scroll = el('div', css.scroll);
+            const scroll = el('div', { class: css.scroll });
             host.append(scroll);
 
             let chapter: string = ctx.chapter.current();
@@ -85,7 +85,7 @@ export function createForeshadowPanel(): PanelModule {
 
             /** 旧基线 `catch` 那一支：整屏换成空态一行报错（没有工具条可挂）。带钮＝缺件这类能就地补的。 */
             function showFailure(message: string, action?: { label: string; tip: string; run: () => void }): void {
-                const box = el('div', css.empty);
+                const box = el('div', { class: css.empty });
                 box.append(document.createTextNode(message));
                 if (action !== undefined) {
                     const button = actButton(action.label, css.actPrimary);
@@ -176,15 +176,24 @@ export function createForeshadowPanel(): PanelModule {
             }
 
             function renderRow(row: ForeshadowRowView): HTMLElement {
-                const card = el('div', css.row);
+                const card = el('div', { class: css.row });
                 card.dataset.fid = row.id;
                 card.tabIndex = 0;
                 const block = el('div', null);
-                const head = el('div', css.head);
+                const head = el('div', { class: css.head });
                 head.append(document.createTextNode(`${row.id} · `));
-                head.append(el('span', chipClass(row.state), row.setup === '' ? stateLabels[row.state] : row.setup));
-                block.append(head, el('div', css.quote, row.content), el('div', css.current, row.progress));
-                const actRow = el('div', css.acts);
+                head.append(
+                    el('span', {
+                        class: chipClass(row.state),
+                        text: row.setup === '' ? stateLabels[row.state] : row.setup,
+                    })
+                );
+                block.append(
+                    head,
+                    el('div', { class: css.quote, text: row.content }),
+                    el('div', { class: css.current, text: row.progress })
+                );
+                const actRow = el('div', { class: css.acts });
                 const flipBtn = actButton('翻状态');
                 flipBtn.title = '按 未回收→推进→已回收 轮转这一条的状态（只换状态·「当前进度」里的说明文字不动）';
                 flipBtn.onclick = () => void submit(row, { op: 'status', state: flipNext(row.state) }, false);
@@ -235,7 +244,7 @@ export function createForeshadowPanel(): PanelModule {
                 // 屏头读数＝旧 `00-core.js:208` 的「条 N」（id 照旧·面板自己填值）。
                 const statBox = ctx.statHost();
                 if (statBox !== null) {
-                    const pill = el('span', 'pill');
+                    const pill = el('span', { class: 'pill' });
                     pill.append(document.createTextNode('条 '));
                     const num = document.createElement('b');
                     num.id = 'fcnt';
@@ -246,7 +255,12 @@ export function createForeshadowPanel(): PanelModule {
                 closeInlineEdit();
                 scroll.replaceChildren();
                 if (slice.rows.length === 0) {
-                    scroll.append(el('div', css.empty, '这一章的伏笔账还是空的：条目由剧情总监落，状态在这一屏翻。'));
+                    scroll.append(
+                        el('div', {
+                            class: css.empty,
+                            text: '这一章的伏笔账还是空的：条目由剧情总监落，状态在这一屏翻。',
+                        })
+                    );
                     return;
                 }
                 for (const row of slice.rows) {
@@ -316,7 +330,7 @@ export function createForeshadowPanel(): PanelModule {
                     closeInlineEdit();
                 }
             };
-            document.addEventListener('keydown', onKey);
+            ctx.scope()?.listen(document, 'keydown', onKey);
 
             const unsubscribe = ctx.store.subscribe('foreshadow', () => {
                 // 失败过就不再自愈重取（那道闸·见文件头）：这一章已经试过且还红着，就停在失败的原话上。
@@ -342,7 +356,6 @@ export function createForeshadowPanel(): PanelModule {
                 closeInlineEdit();
                 unsubscribe();
                 onChapter();
-                document.removeEventListener('keydown', onKey);
             };
         },
     };

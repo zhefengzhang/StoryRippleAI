@@ -4,7 +4,7 @@
  *        与本章未绑定批注落到哪个分区；两处写都只页面同源（AI 会话不得代写·旧基线同口径）；
  *        批注计数由服务端每次现聚（真源在批注档里·这里不落第二份计数）。 */
 import type { SessionRowView, SessionsSlice } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 
@@ -35,15 +35,15 @@ const panel: PanelModule = {
     writes: ['POST /api/sessions/bind', 'POST /api/note/bind'],
     keymap: [{ keys: 'B', action: '把焦点那一行的会话绑成平台当前会话' }],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', 'panel-sessions');
-        const bar = el('div', 'panel-bar');
-        const summary = el('span', 'panel-summary', '加载中…');
+        const wrap = el('div', { class: 'panel-sessions' });
+        const bar = el('div', { class: 'panel-bar' });
+        const summary = el('span', { class: 'panel-summary', text: '加载中…' });
         const search = document.createElement('input');
         search.type = 'search';
         search.className = 'sess-search';
         search.placeholder = '按标题或 id 过滤会话';
         search.title = '会话清单可以很长（插件会把这个工作区历史上报过的会话都登记下来）·先过滤再看';
-        const body = el('div', 'panel-body');
+        const body = el('div', { class: 'panel-body' });
         let last: SessionsSlice | null = null;
         bar.append(search, summary);
         search.addEventListener('input', () => {
@@ -105,37 +105,37 @@ const panel: PanelModule = {
         }
 
         function renderRow(current: SessionsSlice, row: SessionRowView): HTMLElement {
-            const line = el('div', row.archived ? 'sess-row archived' : 'sess-row');
+            const line = el('div', { class: row.archived ? 'sess-row archived' : 'sess-row' });
             line.tabIndex = 0;
             line.dataset.sid = row.sid;
-            const head = el('div', 'sess-head');
+            const head = el('div', { class: 'sess-head' });
             head.append(
-                el('span', 'sess-name', rowTitle(row)),
-                el('span', 'sess-role', row.role === '' ? '没标分工' : row.role),
-                el('span', row.running ? 'sess-run' : 'sess-idle', row.running ? '在跑' : '空闲'),
-                el('span', 'sess-count', countsText(row.counts)),
-                el('span', 'sess-time', row.lastSeen === '' ? '没见过' : `最近 ${row.lastSeen}`)
+                el('span', { class: 'sess-name', text: rowTitle(row) }),
+                el('span', { class: 'sess-role', text: row.role === '' ? '没标分工' : row.role }),
+                el('span', { class: row.running ? 'sess-run' : 'sess-idle', text: row.running ? '在跑' : '空闲' }),
+                el('span', { class: 'sess-count', text: countsText(row.counts) }),
+                el('span', { class: 'sess-time', text: row.lastSeen === '' ? '没见过' : `最近 ${row.lastSeen}` })
             );
             line.append(head);
             const workspace = row.cwd === '' ? '' : ` · ${row.cwd}`;
-            line.append(el('div', 'sess-meta', `${shortSid(row.sid)}${workspace}`));
-            const acts = el('div', 'sess-acts');
+            line.append(el('div', { class: 'sess-meta', text: `${shortSid(row.sid)}${workspace}` }));
+            const acts = el('div', { class: 'sess-acts' });
             if (!row.archived && row.sid !== current.bound) {
-                const bindBtn = el('button', 'act-btn', '绑成当前会话');
+                const bindBtn = el('button', { class: 'act-btn', text: '绑成当前会话' });
                 bindBtn.setAttribute('type', 'button');
                 bindBtn.title = '批注面的「归到绑定会话」跟着这一格走（只页面同源·写进登记件）';
                 bindBtn.addEventListener('click', () => void bind(row.sid, row.title));
                 acts.append(bindBtn);
             }
             if (!row.archived && current.unbound.total > 0) {
-                const gatherBtn = el('button', 'act-btn', '把本章未绑定归到这里');
+                const gatherBtn = el('button', { class: 'act-btn', text: '把本章未绑定归到这里' });
                 gatherBtn.setAttribute('type', 'button');
                 gatherBtn.title = `只归 ${ctx.chapter.current()} 这一章（跨章批量本期不做·一条一条也能在批注面改）`;
                 gatherBtn.addEventListener('click', () => void gather(row));
                 acts.append(gatherBtn);
             }
             if (row.sid === current.bound) {
-                acts.append(el('span', 'sess-flag', '平台现在绑的就是这个'));
+                acts.append(el('span', { class: 'sess-flag', text: '平台现在绑的就是这个' }));
             }
             line.append(acts);
             line.addEventListener('keydown', (event) => {
@@ -150,31 +150,31 @@ const panel: PanelModule = {
         function paint(current: SessionsSlice): void {
             body.replaceChildren();
             const boundRow = current.rows.find((row) => row.sid === current.bound) ?? null;
-            const head = el('div', 'sess-bound');
+            const head = el('div', { class: 'sess-bound' });
             const boundName = boundRow === null ? shortSid(current.bound) : rowTitle(boundRow);
             const wsText = current.ws === '' ? '' : ` · 工作区 ${current.ws}`;
             head.append(
-                el(
-                    'span',
-                    'sess-bound-text',
-                    current.bound === ''
-                        ? '平台没有绑定 AI 会话·批注面的「归到绑定会话」用不了'
-                        : `平台现在绑到「${boundName}」${wsText}`
-                )
+                el('span', {
+                    class: 'sess-bound-text',
+                    text:
+                        current.bound === ''
+                            ? '平台没有绑定 AI 会话·批注面的「归到绑定会话」用不了'
+                            : `平台现在绑到「${boundName}」${wsText}`,
+                })
             );
             if (current.bound !== '') {
-                const unbind = el('button', 'act-btn act-reject', '解除绑定');
+                const unbind = el('button', { class: 'act-btn act-reject', text: '解除绑定' });
                 unbind.setAttribute('type', 'button');
                 unbind.title = '解绑后这一屏回到看全部批注（只改登记件顶层的 bound·不动会话清单）';
                 unbind.addEventListener('click', () => void bind('', ''));
                 head.append(unbind);
             }
             body.append(head);
-            const unbound = el('div', 'sess-row unbound');
+            const unbound = el('div', { class: 'sess-row unbound' });
             unbound.append(
-                el('span', 'sess-name', '未绑定'),
-                el('span', 'sess-count', countsText(current.unbound)),
-                el('span', 'sess-meta', '这些批注没有落到任何会话的分区')
+                el('span', { class: 'sess-name', text: '未绑定' }),
+                el('span', { class: 'sess-count', text: countsText(current.unbound) }),
+                el('span', { class: 'sess-meta', text: '这些批注没有落到任何会话的分区' })
             );
             body.append(unbound);
             const term = search.value.trim().toLowerCase();
@@ -190,8 +190,8 @@ const panel: PanelModule = {
                 body.append(renderRow(current, row));
             }
             if (quiet.length > 0) {
-                const quietBox = el('div', 'sess-quiet');
-                const toggle = el('button', 'act-btn', '');
+                const quietBox = el('div', { class: 'sess-quiet' });
+                const toggle = el('button', { class: 'act-btn' });
                 toggle.setAttribute('type', 'button');
                 toggle.title = '这些会话一条批注都没落在自己分区里·默认收起来（不然清单会长到没法看）';
                 let showQuiet = false;
@@ -215,13 +215,13 @@ const panel: PanelModule = {
             }
             if (matched.length === 0) {
                 body.append(
-                    el(
-                        'div',
-                        'panel-empty',
-                        term === ''
-                            ? '登记件里没有会话（插件还没上报）'
-                            : `没有会话的标题或 id 里有「${search.value.trim()}」`
-                    )
+                    el('div', {
+                        class: 'panel-empty',
+                        text:
+                            term === ''
+                                ? '登记件里没有会话（插件还没上报）'
+                                : `没有会话的标题或 id 里有「${search.value.trim()}」`,
+                    })
                 );
             }
             const archived = current.rows.filter((row) => row.archived).length;

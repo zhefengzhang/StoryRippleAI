@@ -6,7 +6,7 @@
  *  限制：这一行只显示与回填·不自己校验路径（在项目里还是在工作区之外·都由服务端那条建书链判）；
  *        取消＝框里保持原样·不当错误（用户没选就是没选·不是失败）；弹窗起不来＝显性报错·不静默。
  *        macOS 这一版服务端明确回「不支持」（负责人 2026-11-26 判：先不做 macOS）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 
 /** 这一行的外框（与卡片里其它单行输入同一排版：`78px | 输入 | 右侧位`）。 */
@@ -20,10 +20,10 @@ export interface DirRow {
 
 /** 目录这一行：标签＋只读框＋「选择…」钮。`notify`＝把出错的理由说出来（禁静默）。 */
 export function createDirRow(deps: { notify(message: string, level?: 'info' | 'warn' | 'error'): void }): DirRow {
-    const row = el('div', 'nbk-f');
+    const row = el('div', { class: 'nbk-f' });
     const label = document.createElement('span');
     label.textContent = '目录 ';
-    label.append(el('b', 'nbk-req', '*'));
+    label.append(el('b', { class: 'nbk-req', text: '*' }));
     row.append(label);
 
     const input = document.createElement('input');
@@ -42,7 +42,7 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     button.id = 'nbk-dirpick';
     button.textContent = '选择…';
     button.title = '打开系统文件夹窗口挑一个父目录（可以当场新建一个）';
-    const dirHint = el('em', 'nbk-count', '必填');
+    const dirHint = el('em', { class: 'nbk-count', text: '必填' });
     row.append(button, dirHint);
 
     const pick = async (): Promise<void> => {

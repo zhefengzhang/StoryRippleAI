@@ -2,6 +2,7 @@
  *  使用时机：`renderFactDoc`／`renderChapterDoc` 组装内容时调这里。
  *  限制：只建节点与写内联样式（值一律 `var(--x)`），不碰数据、不持状态；类名沿用 `.md` 那一套（零新增 CSS）。 */
 import type { FactVisibility } from '@contracts';
+import { el } from '@ui/runtime/dom';
 
 /** 一行的可见档 → 色条（written 不上色；其余三档取 `tokens.css` 的令牌）。 */
 const visibilityColors: readonly (readonly [FactVisibility, string])[] = [
@@ -33,17 +34,6 @@ export function ensureMd(host: HTMLElement): void {
     }
 }
 
-export function el(tag: string, className: string, text?: string): HTMLElement {
-    const node = document.createElement(tag);
-    if (className !== '') {
-        node.className = className;
-    }
-    if (text !== undefined) {
-        node.textContent = text;
-    }
-    return node;
-}
-
 /** 一条右侧的「改／删」两枚小钮（复用 `.act` 那一套现成样式）。`withDelete=false` 时只出「改」
  *  （自由文本那三段的「清空」在编辑面里给，不在行头上放一枚长得一样的「删」）。 */
 export function appendItemOps(
@@ -52,7 +42,7 @@ export function appendItemOps(
     handler: (index: number, op: 'edit' | 'delete') => void,
     withDelete = true
 ): void {
-    const ops = el('span', 'ops');
+    const ops = el('span', { class: 'ops' });
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'act';
@@ -80,7 +70,7 @@ export function appendItemOps(
 
 /** 末尾那一行「加一条」（一行小字钮·样式走 `.act`）。 */
 export function appendAddRow(host: HTMLElement, label: string, onClick: () => void): void {
-    const row = el('p', '');
+    const row = el('p');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'act';

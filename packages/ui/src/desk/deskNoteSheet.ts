@@ -16,7 +16,7 @@
  *        面板拆掉必须 `destroy()`（监听与节点都摘干净·§硬约束 7）。 */
 import type { NoteRowView } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { expandReplies, renderNoteRow } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
@@ -82,17 +82,17 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
     let opened = false;
     let token = 0;
 
-    const node = el('div', 'pn-sheet');
+    const node = el('div', { class: 'pn-sheet' });
     node.hidden = true;
-    const head = el('div', 'pn-sheet-h');
-    const title = el('b', null, '本章正文的待处理批注');
-    const summary = el('span', 'pn-sheet-c', '');
-    const off = el('button', 'pn-sheet-x', '✕');
+    const head = el('div', { class: 'pn-sheet-h' });
+    const title = el('b', { text: '本章正文的待处理批注' });
+    const summary = el('span', { class: 'pn-sheet-c' });
+    const off = el('button', { class: 'pn-sheet-x', text: '✕' });
     off.setAttribute('type', 'button');
     off.title = '收掉这一窗（Esc 同这一钮）·批注本身不动';
     off.setAttribute('aria-label', '收掉这一窗');
     head.append(title, summary, off);
-    const body = el('div', 'pn-sheet-b');
+    const body = el('div', { class: 'pn-sheet-b' });
     node.append(head, body);
 
     const chapterOf = (row: NoteRowView): string => row.chapter || deps.chapter();
@@ -102,13 +102,13 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         body.replaceChildren();
         if (rows.length === 0) {
             body.append(
-                el(
-                    'div',
-                    'pn-sheet-e',
-                    scope.kind === 'para'
-                        ? '这一段没有待处理批注。'
-                        : '这一章正文上没有待处理批注（划在拍上／骨架候选上的不在这一窗里）。'
-                )
+                el('div', {
+                    class: 'pn-sheet-e',
+                    text:
+                        scope.kind === 'para'
+                            ? '这一段没有待处理批注。'
+                            : '这一章正文上没有待处理批注（划在拍上／骨架候选上的不在这一窗里）。',
+                })
             );
         } else {
             for (const row of rows) {
@@ -165,13 +165,13 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         if (line.querySelector('.note-edit') !== null) {
             return;
         }
-        const box = el('div', 'note-edit');
+        const box = el('div', { class: 'note-edit' });
         const area = document.createElement('textarea');
         area.rows = 3;
         area.value = row.comment;
-        const save = el('button', 'act-btn', '保存正文');
+        const save = el('button', { class: 'act-btn', text: '保存正文' });
         save.setAttribute('type', 'button');
-        const cancel = el('button', 'act-btn act-clear', '取消');
+        const cancel = el('button', { class: 'act-btn act-clear', text: '取消' });
         cancel.setAttribute('type', 'button');
         cancel.addEventListener('click', () => box.remove());
         save.addEventListener('click', () => {
@@ -244,7 +244,7 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
             }
             const message = error instanceof Error ? error.message : String(error);
             rows = [];
-            body.replaceChildren(el('div', 'pn-sheet-e', `取不到本章批注：${message}`));
+            body.replaceChildren(el('div', { class: 'pn-sheet-e', text: `取不到本章批注：${message}` }));
             summary.textContent = '';
             deps.ctx()?.notify(message, 'error');
         }

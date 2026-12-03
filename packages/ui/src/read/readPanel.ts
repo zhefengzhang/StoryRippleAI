@@ -6,7 +6,7 @@
  *  （`common/selectionNotePop.ts`＝旧 `80-selection-notes.js` 的 `.notebox` 那一套·不再出「写批注」浮钮）。
  *  限制：换章按章号顺序走（读者一路往下读·不跟章轨的降序）；没有正文的章给「去读最近有正文的」跳钮（旧同口径）。 */
 import type { ChapterListSlice, ProseRowView, ProseSlice } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
@@ -118,45 +118,45 @@ export function createReadPanel(): PanelModule {
     let onKey: ((event: KeyboardEvent) => void) | null = null;
     let selNote: SelectionNotePop | null = null;
 
-    const panel = el('div', 'panel-read');
+    const panel = el('div', { class: 'panel-read' });
 
-    const bar = el('div', 'rd-bar');
+    const bar = el('div', { class: 'rd-bar' });
     const tocBtn = makeButton('rd-ctl', '目录');
     tocBtn.id = 'rd-tocbtn';
     tocBtn.title = '目录（T）·只列已落笔的章';
-    const crumb = el('div', 'rd-crumb');
+    const crumb = el('div', { class: 'rd-crumb' });
     const navPrev = makeButton('rd-nav', '‹ 上一章');
     const navNext = makeButton('rd-nav', '下一章 ›');
     const aaBtn = makeButton('rd-ctl', 'Aa');
     aaBtn.id = 'rd-aabtn';
     aaBtn.title = '字号·行距·页宽·配色（A）';
-    bar.append(tocBtn, crumb, el('span', 'rd-sp'), navPrev, navNext, aaBtn);
+    bar.append(tocBtn, crumb, el('span', { class: 'rd-sp' }), navPrev, navNext, aaBtn);
 
     // id 与类名照旧 `rdTocPanel()`（`99b-layer.js:5099-5105`）：`.rd-toc#rd-toc`、项 `.rd-toc-i`>`span.rd-toc-n`、空态 `.dempty`。
-    const toc = el('div', 'rd-toc');
+    const toc = el('div', { class: 'rd-toc' });
     toc.id = 'rd-toc';
     toc.hidden = true;
-    const typeset = el('div', 'rd-panel');
+    const typeset = el('div', { class: 'rd-panel' });
     typeset.id = 'rd-panel';
     typeset.hidden = true;
     const failure = createFetchFailure('取正文失败', () => {
         void load(false);
     });
 
-    const scroll = el('div', 'rd-scroll');
+    const scroll = el('div', { class: 'rd-scroll' });
     scroll.id = 'rd-scroll';
-    const page = el('article', 'rd-page');
+    const page = el('article', { class: 'rd-page' });
     page.id = 'rd-page';
     // 阅读页自带字号／行高／栏宽三档（`--rd-fs`）：不再吃顶栏的字号乘子，免得两套控件叠在一起。
     page.setAttribute(fsScopeAttr, Surface.fixed);
     scroll.append(page);
 
-    const foot = el('div', 'rd-foot');
-    const track = el('span', 'rd-track');
+    const foot = el('div', { class: 'rd-foot' });
+    const track = el('span', { class: 'rd-track' });
     const fill = el('i');
     fill.id = 'rd-fill';
     track.append(fill);
-    const pos = el('span', 'rd-pos', '—');
+    const pos = el('span', { class: 'rd-pos', text: '—' });
     pos.id = 'rd-pos';
     foot.append(track, pos);
 
@@ -182,22 +182,22 @@ export function createReadPanel(): PanelModule {
     }
 
     function stepRow(label: string, key: 'fs' | 'lh' | 'wid', mid: string): HTMLElement {
-        const row = el('div', 'rd-p-row');
-        const box = el('div', 'rd-step');
+        const row = el('div', { class: 'rd-p-row' });
+        const box = el('div', { class: 'rd-step' });
         const minus = makeButton(null, '−');
         minus.setAttribute('aria-label', '减小');
         minus.addEventListener('click', () => step(key, -1));
         const plus = makeButton(null, '＋');
         plus.setAttribute('aria-label', '加大');
         plus.addEventListener('click', () => step(key, 1));
-        box.append(minus, el('b', null, mid), plus);
-        row.append(el('span', null, label), box);
+        box.append(minus, el('b', { text: mid }), plus);
+        row.append(el('span', { text: label }), box);
         return row;
     }
 
     function segRow(label: string, opts: readonly { value: string; label: string; on: boolean }[]): HTMLElement {
-        const row = el('div', 'rd-p-row');
-        const box = el('div', 'rd-seg');
+        const row = el('div', { class: 'rd-p-row' });
+        const box = el('div', { class: 'rd-seg' });
         for (const opt of opts) {
             const btn = makeButton(opt.on ? 'on' : null, opt.label);
             btn.addEventListener('click', () => {
@@ -213,12 +213,12 @@ export function createReadPanel(): PanelModule {
             });
             box.append(btn);
         }
-        row.append(el('span', null, label), box);
+        row.append(el('span', { text: label }), box);
         return row;
     }
 
     function paintTypeset(): void {
-        typeset.replaceChildren(el('div', 'rd-p-h', '阅读排版'));
+        typeset.replaceChildren(el('div', { class: 'rd-p-h', text: '阅读排版' }));
         typeset.append(stepRow('字号', 'fs', `${rd.fs} px`));
         typeset.append(stepRow('行距', 'lh', lhLabel(rd.lh)));
         typeset.append(stepRow('每行字数', 'wid', `${rd.wid} 字`));
@@ -245,24 +245,23 @@ export function createReadPanel(): PanelModule {
             )
         );
         typeset.append(
-            el(
-                'div',
-                'rd-p-foot',
-                '阅读页不改正文、不改拍的验收；审查与验收在工作台的「正文」面。划选文字可以写一条批注。'
-            )
+            el('div', {
+                class: 'rd-p-foot',
+                text: '阅读页不改正文、不改拍的验收；审查与验收在工作台的「正文」面。划选文字可以写一条批注。',
+            })
         );
     }
 
     function paintToc(): void {
-        toc.replaceChildren(el('div', 'rd-p-h', '目录'));
+        toc.replaceChildren(el('div', { class: 'rd-p-h', text: '目录' }));
         if (readable.length === 0) {
-            toc.append(el('div', 'dempty', '还没有已落笔的正文。'));
+            toc.append(el('div', { class: 'dempty', text: '还没有已落笔的正文。' }));
             return;
         }
         for (const name of readable) {
             const btn = makeButton(name === chapter ? 'rd-toc-i on' : 'rd-toc-i', '');
             btn.dataset.rch = name;
-            btn.append(el('span', 'rd-toc-n', name));
+            btn.append(el('span', { class: 'rd-toc-n', text: name }));
             btn.addEventListener('click', () => pickChapter(name));
             toc.append(btn);
         }
@@ -326,30 +325,30 @@ export function createReadPanel(): PanelModule {
     function paintPage(): void {
         page.replaceChildren();
         crumb.replaceChildren();
-        crumb.append(el('b', null, chapter));
+        crumb.append(el('b', { text: chapter }));
         // 旧平台的章表读链里没有章标题这一字段（`tools/platform_data.py chapters()` 不带 `title`）→旧阅读页从来不出
         // crumb 后面的那一段与页内 `.rd-cht`。新侧也不补这一行（要显示得先给章表读链补字段·那是数据链的活不是排版的活）。
         const rows: readonly ProseRowView[] = slice?.rows ?? [];
-        page.append(el('h1', 'rd-ch', chapter));
+        page.append(el('h1', { class: 'rd-ch', text: chapter }));
         if (rows.length === 0) {
-            const empty = el('div', 'rd-empty');
-            empty.append(el('div', null, '这一章还没有正文（剧情已排拍·还没执笔）。'));
+            const empty = el('div', { class: 'rd-empty' });
+            empty.append(el('div', { text: '这一章还没有正文（剧情已排拍·还没执笔）。' }));
             const near = readable.find((name) => name !== chapter);
             if (near !== undefined) {
                 const jump = makeButton('rd-jump', `去读最近有正文的：${near}`);
                 jump.addEventListener('click', () => pickChapter(near));
                 empty.append(jump);
             } else {
-                empty.append(el('div', null, '这一本书还没有已落笔的正文。'));
+                empty.append(el('div', { text: '这一本书还没有已落笔的正文。' }));
             }
             page.append(empty);
         } else {
             for (const row of rows) {
-                const node = el('p', 'rd-p', row.text);
+                const node = el('p', { class: 'rd-p', text: row.text });
                 node.dataset['pid'] = row.paraId;
                 page.append(node);
             }
-            page.append(el('div', 'rd-end', `全 ${rows.length} 段`));
+            page.append(el('div', { class: 'rd-end', text: `全 ${rows.length} 段` }));
         }
         const at = readable.indexOf(chapter);
         navPrev.disabled = at <= 0;
@@ -510,7 +509,7 @@ export function createReadPanel(): PanelModule {
                     goNeighbor(1);
                 }
             };
-            document.addEventListener('keydown', onKey);
+            ctx.scope()?.listen(document, 'keydown', onKey);
         },
         unmount() {
             selNote?.destroy();
@@ -522,7 +521,6 @@ export function createReadPanel(): PanelModule {
                 unsubscribe = null;
             }
             if (onKey !== null) {
-                document.removeEventListener('keydown', onKey);
                 onKey = null;
             }
             // 这一屏的条与页结构是建一份常驻的（`.rd-bar`/`.rd-toc`/`.rd-panel`/`.rd-scroll`）：

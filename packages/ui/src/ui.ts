@@ -20,6 +20,9 @@ import type { ChapNav } from '@ui/shell/chapNav';
 import { createAiRail } from '@ui/shell/aiRail';
 import type { AiRail } from '@ui/shell/aiRail';
 import { createDisplayCtl } from '@ui/shell/displayCtl';
+import { createScope } from '@ui/runtime/scope';
+import type { Scope } from '@ui/runtime/scope';
+import { globalListenerCount } from '@ui/runtime/scope';
 import { clearSavedRailWidth, wireRailWidthDrag } from '@ui/shell/railResize';
 import { createStatusLine } from '@ui/shell/statusLine';
 import { createToast, wireRejectionToast } from '@ui/common/toast';
@@ -199,6 +202,8 @@ const ctx: UiContext = {
     chapter: chapterChoice,
     notify,
     statHost: () => statHost,
+    // 当前那一屏的作用域（面板里要挂全局监听／定时器时走它：换屏自动收，不用面板自己记得摘）。
+    scope: () => panelScope,
     // 引用只进本平台的会话框（负责人 2026-11-24：不再转发到 DSH 会话内的批注管理面板）。
     cite: (label) => {
         rail?.cite(label);
@@ -288,6 +293,9 @@ const topBar = createTopBar({
 
 let current: PanelModule | null = null;
 
+/** 当前那一屏的作用域：屏里挂的监听与定时器都归它，换屏时 `dispose()` 一次收完。 */
+let panelScope: Scope | null = null;
+
 let activeId: string = registry.find(panelIdFromUrl())?.id ?? registry.list()[0]?.id ?? '';
 
 function renderStatus(): void {
@@ -331,9 +339,15 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
         notify(`没有这个面板：${id}`, 'error');
         return;
     }
+    if (panelScope !== null) {
+        // 屏作用域：这一屏挂上去的东西（监听、定时器、外部订阅）都由它管，换屏时一次全收。
+        panelScope.dispose();
+        panelScope = null;
+    }
     if (current !== null && current.unmount !== undefined) {
         current.unmount();
     }
+    panelScope = createScope();
     for (const slice of panel.slices) {
         try {
             await store.load(slice, { force });
@@ -466,6 +480,15 @@ const deep = createDeepLink({
 });
 
 async function boot(): Promise<void> {
+    // 验收口子：切屏后全局监听数归 0 是 M2 的硬判据，得有个真读数可查（`tmp/m2/verify-m2.mts` 读它）。
+    // 只读、不控制任何行为；面板自己挂的监听通过 `ctx.scope()` 进来，壳这一层不额外记账。
+    Object.defineProperty(globalThis, '__DSH_SCOPE__', {
+        value: {
+            listeners: () => globalListenerCount(),
+            panelScopeSize: () => panelScope?.size() ?? 0,
+        },
+        configurable: true,
+    });
     document.body.dataset.rail = railOn ? 'on' : 'off';
     // 切书与建书是整页重载：过来一句才看得出刚做了什么（旧 `resetToBook` 那句 toast 的对应物）。
     // 删书不再整页重载（见 `bookSwitch.deleteBook`）·删掉的那一句就地报，不走这一条。

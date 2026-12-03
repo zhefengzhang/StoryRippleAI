@@ -7,7 +7,7 @@
  *        回执对不上号就明说对不上号，绝不落到「最近一条」；
  *        样式全吃逐字节件：`.ch-it`／`.ch-me`／`.ch-ai`／`.ch-who`／`.ch-tx`／`.ch-rf`／`.ch-card-s`／`.ch-card-a`／`.ch-empty`
  *        （`legacy-2.css:176-201`、`:257-261`·不新写一条规则）。 */
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { keepMax, loadSavedChat, saveChat } from '@ui/shell/chatStore';
 import { liveWord, turnEndWord, type LiveInfo } from '@ui/shell/aiRailLive';
 
@@ -77,7 +77,7 @@ function stampOf(ms: number): string {
 }
 
 export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
-    const box = el('div', 'ar-chat off');
+    const box = el('div', { class: 'ar-chat off' });
     box.id = 'ar-chat';
     box.setAttribute('aria-label', 'AI 创作对话');
     /** 接回上一次那份流：存时还在「投递中」的那一笔，它的回执定时器随刷新没了——接回来改成「说不清」
@@ -150,8 +150,8 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
     }
 
     function refChip(ref: ChatRef): HTMLElement {
-        const chip = el('div', 'ch-rf');
-        chip.append(el('i', null, '@'));
+        const chip = el('div', { class: 'ch-rf' });
+        chip.append(el('i', { text: '@' }));
         chip.append(document.createTextNode(ref.label));
         chip.title = ref.path;
         return chip;
@@ -159,26 +159,26 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
 
     function renderEntry(entry: ChatEntry): HTMLElement {
         if (entry.by === 'sys') {
-            const line = el('div', 'ch-sys');
+            const line = el('div', { class: 'ch-sys' });
             line.append(document.createTextNode(entry.text));
-            line.append(el('span', null, entry.at));
+            line.append(el('span', { text: entry.at }));
             return line;
         }
-        const wrap = el('div', 'ch-it');
-        const bubble = el('div', entry.by === 'ai' ? 'ch-ai' : 'ch-me');
-        bubble.append(el('div', 'ch-who', `${entry.who} · ${entry.at}`));
+        const wrap = el('div', { class: 'ch-it' });
+        const bubble = el('div', { class: entry.by === 'ai' ? 'ch-ai' : 'ch-me' });
+        bubble.append(el('div', { class: 'ch-who', text: `${entry.who} · ${entry.at}` }));
         for (const ref of entry.refs) {
             bubble.append(refChip(ref));
         }
-        bubble.append(el('div', 'ch-tx', entry.text));
+        bubble.append(el('div', { class: 'ch-tx', text: entry.text }));
         // 四态只长在「交出去的那一笔」上：回话与系统记录不跟着报状态。
         const word = entry.by === 'me' ? stateWord(entry) : '';
         if (word !== '') {
-            bubble.append(el('div', 'ch-card-s', word));
+            bubble.append(el('div', { class: 'ch-card-s', text: word }));
         }
         if (entry.by === 'me' && entry.state === 'failed') {
             // 明确没发出去才给「再交一次」；没回执那一态不给（重发就是把同一笔投两遍）。
-            const acts = el('div', 'ch-card-a');
+            const acts = el('div', { class: 'ch-card-a' });
             const again = document.createElement('button');
             again.type = 'button';
             again.className = 'act';
@@ -201,8 +201,8 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
             if (word === '') {
                 continue;
             }
-            const line = el('div', 'ch-live');
-            line.append(el('i', 'ch-live-dot'));
+            const line = el('div', { class: 'ch-live' });
+            line.append(el('i', { class: 'ch-live-dot' }));
             line.append(document.createTextNode(word));
             box.append(line);
         }
@@ -213,11 +213,11 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
         saveChat(entries);
         box.replaceChildren();
         if (entries.length === 0) {
-            const empty = el('div', 'ch-empty');
-            empty.append(el('b', null, '说一句要做什么，就交给绑定的那条会话'));
-            empty.append(el('span', null, '点过的引用折成 @ 数据件路径一起带走（只点引用不写字也能发）'));
-            empty.append(el('b', null, '它回话会落回这一栏'));
-            empty.append(el('span', null, '投递中／已送到／没发出去／它已回话·没落地就不写「已送到」'));
+            const empty = el('div', { class: 'ch-empty' });
+            empty.append(el('b', { text: '说一句要做什么，就交给绑定的那条会话' }));
+            empty.append(el('span', { text: '点过的引用折成 @ 数据件路径一起带走（只点引用不写字也能发）' }));
+            empty.append(el('b', { text: '它回话会落回这一栏' }));
+            empty.append(el('span', { text: '投递中／已送到／没发出去／它已回话·没落地就不写「已送到」' }));
             box.append(empty);
             appendLive();
             return;

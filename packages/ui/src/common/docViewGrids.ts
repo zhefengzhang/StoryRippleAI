@@ -4,7 +4,8 @@
  *  限制：零新增 CSS——表用现成的 `.md table`，钮用现成的 `.act`；`data-line` 行号照旧只由游标发。 */
 import type { FactDoc, FactDocRowList } from '@contracts';
 import { factDocRowFields } from '@contracts';
-import { appendAddRow, appendItemOps, el } from '@ui/common/docViewParts';
+import { appendAddRow, appendItemOps } from '@ui/common/docViewParts';
+import { el } from '@ui/runtime/dom';
 import type { LineCursor } from '@ui/common/docView';
 
 /** 一列：`key` 是契约里的字段名，`label` 是屏上的话。 */
@@ -85,10 +86,10 @@ export interface GridWriteHooks {
 }
 
 function gridHeading(host: HTMLElement, cursor: LineCursor, text: string, count: number): void {
-    const head = el('h3', '');
+    const head = el('h3');
     head.dataset.line = String(cursor.take());
     head.append(document.createTextNode(text));
-    head.append(el('span', 'pill', `${count} 条`));
+    head.append(el('span', { class: 'pill', text: `${count} 条` }));
     host.append(head);
 }
 
@@ -105,10 +106,10 @@ export function appendFactGrids(host: HTMLElement, cursor: LineCursor, doc: Fact
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
         for (const column of spec.columns) {
-            headRow.append(el('th', '', column.label));
+            headRow.append(el('th', { text: column.label }));
         }
         if (hooks?.onRowOp !== undefined) {
-            headRow.append(el('th', '', ''));
+            headRow.append(el('th'));
         }
         thead.append(headRow);
         table.append(thead);
@@ -118,7 +119,7 @@ export function appendFactGrids(host: HTMLElement, cursor: LineCursor, doc: Fact
             tr.dataset.line = String(cursor.take());
             for (const column of spec.columns) {
                 const value = row[column.key];
-                tr.append(el('td', '', typeof value === 'string' ? value : ''));
+                tr.append(el('td', { text: typeof value === 'string' ? value : '' }));
             }
             if (hooks?.onRowOp !== undefined) {
                 const cell = document.createElement('td');

@@ -5,6 +5,7 @@
 import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
 import type { SliceStore } from '@ui/common/store';
+import type { Scope } from '@ui/runtime/scope';
 
 /** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。
  *  章的选择归壳（章轨·深链·插件侧半都是它的入口），面板只读与订阅。 */
@@ -44,6 +45,9 @@ export interface UiContext {
     readonly chapter: ChapterChoice;
     /** 屏头读数槽＝旧 `00-core.js:196-213` 的 `.winhead > .stat`：屏自己把这一屏的读数胶囊填进去（没有屏头回 null）。 */
     statHost(): HTMLElement | null;
+    /** 当前这一屏的作用域：`document`／`window` 上的监听与定时器都挂它，换屏时壳自动 `dispose()`。
+     *  面板里写 `ctx.scope().listen(document, 'keydown', onKey)`，`unmount()` 就不用再记得摘（§十七 5 的落法）。 */
+    scope(): Scope | null;
     /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 把一条引用递到右栏会话框（卡上那枚「AI」的落点）：栏在哪、收没收都只壳那一侧知道。 */

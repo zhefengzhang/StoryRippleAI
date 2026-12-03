@@ -11,7 +11,7 @@
  *        自愈只一次：没章／取件失败都不再回头重取（同骨架面 `lastError` 那道闸·缺了它 `render→load→onData→render`
  *        会连成一串微任务死循环·整页卡死·负责人 m12985 报的那条）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -41,15 +41,15 @@ function openEvidenceEditor(
     if (row.querySelector('.flow-edit') !== null) {
         return;
     }
-    const box = el('div', 'flow-edit');
+    const box = el('div', { class: 'flow-edit' });
     const area = document.createElement('textarea');
     area.className = 'flow-edit-area';
     area.value = task.evidence;
     area.placeholder = '证据（写回流程件的 evidence·清空＝去掉这一条的证据）';
     area.setAttribute('aria-label', `事务 ${task.tid} 的证据`);
-    const save = el('button', 'act-btn act-pri', '存进流程件');
+    const save = el('button', { class: 'act-btn act-pri', text: '存进流程件' });
     save.setAttribute('type', 'button');
-    const cancel = el('button', 'act-btn', '取消');
+    const cancel = el('button', { class: 'act-btn', text: '取消' });
     cancel.setAttribute('type', 'button');
     cancel.addEventListener('click', () => box.remove());
     save.addEventListener('click', () => {
@@ -70,12 +70,12 @@ function flowTaskRow(
     onFlip: (task: FlowTaskView, next: FlowState) => void,
     onEvidence: (task: FlowTaskView) => void
 ): HTMLElement {
-    const row = el('div', 'trow');
+    const row = el('div', { class: 'trow' });
     row.tabIndex = 0;
     row.dataset.tid = task.tid;
-    const key = el('span', 'tk');
+    const key = el('span', { class: 'tk' });
     key.append(task.title || task.tid);
-    key.append(el('em', null, task.evidence || '（无 evidence）'));
+    key.append(el('em', { text: task.evidence || '（无 evidence）' }));
     // 配色沿用 `.stbtn.<状态>` 那几张现成规则（`ink.css`／`shell-legacy-1.css`）·下拉自身只在下面 `base.css` 补一条。
     const select = document.createElement('select');
     select.className = `stbtn ${task.state}`;
@@ -116,10 +116,10 @@ function renderFlowCols(
     onEvidence: (task: FlowTaskView) => void
 ): void {
     for (const step of slice.steps) {
-        const col = el('div', 'fcol');
+        const col = el('div', { class: 'fcol' });
         const head = el('h4');
         head.append(`${circ(step.id)} ${step.name}`);
-        head.append(el('em', null, `${step.tasks.length} 项`));
+        head.append(el('em', { text: `${step.tasks.length} 项` }));
         col.append(head);
         for (const task of step.tasks) {
             col.append(flowTaskRow(task, onFlip, onEvidence));
@@ -132,14 +132,14 @@ function renderFlowCols(
 function renderKeys(host: HTMLElement, slice: FlowSlice): void {
     const step = el('span');
     step.append('当前第 ');
-    step.append(el('b', null, String(slice.currentStep)));
+    step.append(el('b', { text: String(slice.currentStep) }));
     step.append(' 步 · ');
     host.append(step);
     const first = el('span');
     first.append('落档清单：');
-    first.append(el('b', null, String(slice.archiveEightCount)));
+    first.append(el('b', { text: String(slice.archiveEightCount) }));
     first.append(' 项 · 断点令牌：');
-    first.append(el('code', null, slice.breakpointPath === '' ? '无状态存档' : slice.breakpointPath));
+    first.append(el('code', { text: slice.breakpointPath === '' ? '无状态存档' : slice.breakpointPath }));
     host.append(first);
     if (slice.tokenMismatch.length > 0) {
         const warn = el('span');
@@ -149,11 +149,11 @@ function renderKeys(host: HTMLElement, slice: FlowSlice): void {
     }
     const tail = el('span');
     tail.append('待你处理 ');
-    tail.append(el('b', null, String(slice.openTasks)));
+    tail.append(el('b', { text: String(slice.openTasks) }));
     tail.append(' 项 · 无证据可举证（待验收） ');
-    tail.append(el('b', null, String(slice.unknownTasks)));
+    tail.append(el('b', { text: String(slice.unknownTasks) }));
     tail.append(' 项 · 不适用 ');
-    tail.append(el('b', null, String(slice.naTasks)));
+    tail.append(el('b', { text: String(slice.naTasks) }));
     tail.append(' 项');
     host.append(tail);
 }
@@ -278,10 +278,10 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
             const want = chapterOf();
             if (want === '') {
                 // 这一本没章（清空内容重写这类状态）：流程面没有可取的对象·摆引导句·一次都不取。
-                const guide = el('div', 'dempty dguide');
+                const guide = el('div', { class: 'dempty dguide' });
                 guide.append(
-                    el('b', null, '这一本还没有章。'),
-                    el('span', null, '流程件跟着章走·先在上方章轨的「＋ 新章」把建章请求交给创作会话。')
+                    el('b', { text: '这一本还没有章。' }),
+                    el('span', { text: '流程件跟着章走·先在上方章轨的「＋ 新章」把建章请求交给创作会话。' })
                 );
                 host.append(failure.node, guide);
                 return;
@@ -298,13 +298,16 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                         : `取「${want}」的流程件中…（十三歩与事务都在流程件里·现读）`;
                 host.append(
                     failure.node,
-                    el('div', `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`, why)
+                    el('div', {
+                        class: `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`,
+                        text: why,
+                    })
                 );
                 return;
             }
-            const cols = el('div', 'flowcols');
+            const cols = el('div', { class: 'flowcols' });
             renderFlowCols(cols, slice, flip, openEditor);
-            const keys = el('div', 'keys');
+            const keys = el('div', { class: 'keys' });
             renderKeys(keys, slice);
             host.append(failure.node, cols, keys);
         },

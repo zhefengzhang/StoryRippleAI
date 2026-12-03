@@ -7,7 +7,8 @@
 import type { ChapterDoc, FactAct, FactDoc, FactDocRowList, FactEntry, FactDocTextField } from '@contracts';
 import { sectionsFor } from '@contracts';
 import { appendFactGrids } from '@ui/common/docViewGrids';
-import { appendAddRow, appendItemOps, colorOf, el, ensureMd, labelOf } from '@ui/common/docViewParts';
+import { appendAddRow, appendItemOps, colorOf, ensureMd, labelOf } from '@ui/common/docViewParts';
+import { el } from '@ui/runtime/dom';
 
 /** 渲染选项。`startLine`＝虚拟行号的起点（默认 1）；`acts`＝章节件的动作表（动作记在事实档里，章节件本体没有）；
  *  `onFactOp`／`onQuestionOp`＝每条事实／未定右侧的改与删（不传就不渲染那两枚钮：图详情、只读场景不需要写入口）。 */
@@ -69,30 +70,30 @@ const factTypeLabels: Record<string, string> = {
 
 function appendTitle(host: HTMLElement, cursor: LineCursor, doc: FactDoc | ChapterDoc): void {
     const isFact = 'type' in doc;
-    const title = isFact ? el('h2', '') : el('h2', '');
+    const title = isFact ? el('h2') : el('h2');
     title.dataset.line = String(cursor.take());
     title.append(document.createTextNode(isFact ? doc.name : doc.title === '' ? doc.chapter : doc.title));
     if (isFact) {
-        title.append(el('span', 'pill', factTypeLabels[doc.type] ?? doc.type));
+        title.append(el('span', { class: 'pill', text: factTypeLabels[doc.type] ?? doc.type }));
         if (doc.firstChapter !== '') {
-            title.append(el('span', 'pill', `首现 ${doc.firstChapter}`));
+            title.append(el('span', { class: 'pill', text: `首现 ${doc.firstChapter}` }));
         }
     } else {
         if (!doc.title.startsWith(doc.chapter)) {
-            title.append(el('span', 'pill', doc.chapter));
+            title.append(el('span', { class: 'pill', text: doc.chapter }));
         }
-        title.append(el('span', 'pill', doc.lifecycle === 'canonical' ? '定稿' : '草稿'));
+        title.append(el('span', { class: 'pill', text: doc.lifecycle === 'canonical' ? '定稿' : '草稿' }));
     }
     host.append(title);
 }
 
 /** 小节标题（`h3`＋计数）：`.md h3` 那一档字号。 */
 function appendSectionTitle(host: HTMLElement, cursor: LineCursor, text: string, count?: number): void {
-    const head = el('h3', '');
+    const head = el('h3');
     head.dataset.line = String(cursor.take());
     head.append(document.createTextNode(text));
     if (count !== undefined) {
-        head.append(el('span', 'pill', `${count} 条`));
+        head.append(el('span', { class: 'pill', text: `${count} 条` }));
     }
     host.append(head);
 }
@@ -106,17 +107,17 @@ function appendFactEntry(
     index: number,
     onOp?: (index: number, op: 'edit' | 'delete') => void
 ): void {
-    const box = el('div', 'fentry');
+    const box = el('div', { class: 'fentry' });
     box.dataset.line = String(cursor.take());
     box.dataset.visibility = entry.visibility;
     const color = colorOf(entry.visibility);
     if (color !== '') {
         box.style.borderLeftColor = color;
     }
-    const head = el('div', 'fentry-head');
-    const key = el('b', 'fentry-key', entry.key);
+    const head = el('div', { class: 'fentry-head' });
+    const key = el('b', { class: 'fentry-key', text: entry.key });
     head.append(key);
-    const badge = el('span', 'pill fentry-tag', labelOf(entry.visibility));
+    const badge = el('span', { class: 'pill fentry-tag', text: labelOf(entry.visibility) });
     if (color !== '') {
         badge.style.color = color;
         badge.style.borderColor = color;
@@ -126,19 +127,18 @@ function appendFactEntry(
         appendItemOps(head, index, onOp);
     }
     box.append(head);
-    box.append(el('div', 'fentry-value', entry.value));
+    box.append(el('div', { class: 'fentry-value', text: entry.value }));
     if (entry.note !== '') {
-        box.append(el('div', 'fentry-cite', `注：${entry.note}`));
+        box.append(el('div', { class: 'fentry-cite', text: `注：${entry.note}` }));
     }
     if (entry.cites.length > 0) {
         box.append(
-            el(
-                'div',
-                'fentry-cite',
-                entry.cites
+            el('div', {
+                class: 'fentry-cite',
+                text: entry.cites
                     .map((one) => [one.chapter, one.line, one.beat].filter((part) => part !== '').join(' '))
-                    .join(' · ')
-            )
+                    .join(' · '),
+            })
         );
     }
     host.append(box);
@@ -146,7 +146,7 @@ function appendFactEntry(
 
 /** 一段事实档的自由文本（`voice`／`limits`／`knowledge`）。 */
 function appendProse(host: HTMLElement, cursor: LineCursor, text: string): void {
-    const para = el('p', '', text);
+    const para = el('p', { text: text });
     para.dataset.line = String(cursor.take());
     host.append(para);
 }
@@ -159,7 +159,7 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
         appendTitle(host, cursor, doc);
     }
     if (opts?.hideTitle !== true && doc.aliases.length > 0) {
-        const aliases = el('p', '');
+        const aliases = el('p');
         aliases.dataset.line = String(cursor.take());
         aliases.style.fontSize = 'var(--fs2)';
         aliases.style.color = 'var(--ink3)';
@@ -187,17 +187,17 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
     for (const spec of plan.sections) {
         const found = byKey.get(spec.key) ?? [];
         if (found.length === 0) {
-            const row = el('div', 'fentry');
+            const row = el('div', { class: 'fentry' });
             row.dataset.line = String(cursor.take());
             row.dataset.visibility = 'undecided';
             row.style.borderLeftColor = 'var(--ink3)';
-            const head = el('div', 'fentry-head');
-            head.append(el('b', 'fentry-key', spec.key));
+            const head = el('div', { class: 'fentry-head' });
+            head.append(el('b', { class: 'fentry-key', text: spec.key }));
             if (opts?.onAddSection !== undefined) {
                 appendItemOps(head, 0, () => opts.onAddSection!(spec.key), false);
             }
             row.append(head);
-            row.append(el('div', 'fentry-value', `（还没写）${spec.hint}`));
+            row.append(el('div', { class: 'fentry-value', text: `（还没写）${spec.hint}` }));
             host.append(row);
             continue;
         }
@@ -219,14 +219,14 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
     if (doc.openQuestions.length > 0 && doc.type !== 'ruleset') {
         appendSectionTitle(host, cursor, '未定', doc.openQuestions.length);
         doc.openQuestions.forEach((line, index) => {
-            const para = el('p', '');
+            const para = el('p');
             para.dataset.line = String(cursor.take());
             para.style.fontStyle = 'italic';
             para.style.color = 'var(--ink3)';
             para.style.display = 'flex';
             para.style.alignItems = 'baseline';
             para.style.gap = 'var(--s2)';
-            const text = el('span', '', `？ ${line}`);
+            const text = el('span', { text: `？ ${line}` });
             text.style.flex = '1';
             para.append(text);
             if (opts?.onQuestionOp !== undefined) {
@@ -255,7 +255,7 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
         if (text === '' && opts?.onTextField === undefined) {
             continue;
         }
-        const head = el('h3', '');
+        const head = el('h3');
         head.dataset.line = String(cursor.take());
         head.style.display = 'flex';
         head.style.alignItems = 'baseline';
@@ -266,7 +266,7 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
         }
         host.append(head);
         if (text === '') {
-            const empty = el('p', '', '（还没写）');
+            const empty = el('p', { text: '（还没写）' });
             empty.dataset.line = String(cursor.take());
             empty.style.color = 'var(--ink3)';
             host.append(empty);
@@ -287,14 +287,14 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
 
     if (doc.appears.length > 0 || doc.acts.length > 0) {
         appendSectionTitle(host, cursor, '图谱摘要');
-        const list = el('ul', '');
+        const list = el('ul');
         for (const appear of doc.appears) {
-            const item = el('li', '', `出场 · ${appear.chapter}（${appear.how}）`);
+            const item = el('li', { text: `出场 · ${appear.chapter}（${appear.how}）` });
             item.dataset.line = String(cursor.take());
             list.append(item);
         }
         for (const act of doc.acts) {
-            const item = el('li', '', `动作 · ${act.from} → ${act.to}：${act.what}（${act.mode}）`);
+            const item = el('li', { text: `动作 · ${act.from} → ${act.to}：${act.what}（${act.mode}）` });
             item.dataset.line = String(cursor.take());
             list.append(item);
         }
@@ -316,11 +316,11 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
     if (doc.paras.length > 0) {
         appendSectionTitle(host, cursor, '正文', doc.paras.length);
         for (const para of doc.paras) {
-            const node = el('p', '');
+            const node = el('p');
             node.dataset.line = String(cursor.take());
             node.dataset.pid = para.pid;
             /* 段 id 右对齐（试点页 `.pid{float:right}` 同形）：`.md .ln` 是现成的小字等宽，不另立一条样式。 */
-            const pid = el('span', 'ln', para.pid);
+            const pid = el('span', { class: 'ln', text: para.pid });
             pid.style.cssFloat = 'right';
             node.append(pid);
             node.append(document.createTextNode(para.t));
@@ -330,9 +330,9 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
 
     if (doc.cast.length > 0) {
         appendSectionTitle(host, cursor, '出场', doc.cast.length);
-        const list = el('ul', '');
+        const list = el('ul');
         for (const one of doc.cast) {
-            const item = el('li', '');
+            const item = el('li');
             item.dataset.line = String(cursor.take());
             const scenes = one.presentScenes.length === 0 ? '' : ` · 场景 ${one.presentScenes.join('/')}`;
             item.textContent = `${one.name} · ${one.kind}${one.role === '' ? '' : ` · ${one.role}`}${scenes}`;
@@ -349,7 +349,7 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
         for (const name of ['从', '到', '事', '线型']) {
-            headRow.append(el('th', '', name));
+            headRow.append(el('th', { text: name }));
         }
         thead.append(headRow);
         table.append(thead);
@@ -357,8 +357,8 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
         for (const act of acts) {
             const row = document.createElement('tr');
             row.dataset.line = String(cursor.take());
-            row.append(el('td', '', act.from), el('td', '', act.to), el('td', '', act.what));
-            const mode = el('td', '', act.mode);
+            row.append(el('td', { text: act.from }), el('td', { text: act.to }), el('td', { text: act.what }));
+            const mode = el('td', { text: act.mode });
             mode.style.color = actModeColor(act.mode);
             mode.style.fontFamily = 'var(--mono)';
             mode.style.fontSize = 'var(--fs1)';
@@ -371,9 +371,9 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
 
     if (doc.scenes.length > 0) {
         appendSectionTitle(host, cursor, '场景', doc.scenes.length);
-        const list = el('ul', '');
+        const list = el('ul');
         for (const scene of doc.scenes) {
-            const item = el('li', '');
+            const item = el('li');
             item.dataset.line = String(cursor.take());
             const beats = scene.beats.length === 0 ? '' : ` · ${scene.beats.map((beat) => beat.id).join(' ')}`;
             item.textContent = `${scene.id} ${scene.name === '' ? scene.label : scene.name}${scene.time === '' ? '' : `（${scene.time}）`}${beats}`;

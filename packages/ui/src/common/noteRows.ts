@@ -6,7 +6,7 @@
  *  限制：这里只画不取数、不写回——三个动作（翻状态／改正文／删除）由调用侧给回调，状态机只有一处；
  *        中文状态串就是数据件里存的值（界面照呈·不另造一套标签）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
-import { el } from '@ui/common/cells';
+import { el } from '@ui/runtime/dom';
 
 /** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
 const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
@@ -54,7 +54,7 @@ export function isSettledRow(row: NoteRowView): boolean {
 
 /** 引文一格：把划选时的前后文也带上（旧基线 `prefix/suffix` 同口径·只在悬停里给全文）。 */
 function quoteCell(row: NoteRowView): HTMLElement {
-    const node = el('div', 'note-quote', `「${row.quote}」`);
+    const node = el('div', { class: 'note-quote', text: `「${row.quote}」` });
     if (row.prefix !== '' || row.suffix !== '') {
         node.title = `划选处上下文：…${row.prefix}【${row.quote}】${row.suffix}…`;
     }
@@ -72,11 +72,11 @@ export function expandReplies(row: NoteRowView): void {
 /** 方案与回复（AI 的回复默认折起来·要看的人自己点开）——头一行是折叠钮，下面才是往来。 */
 function repliesBlock(row: NoteRowView): HTMLElement {
     const key = `${row.chapter}#${row.id}`;
-    const box = el('div', 'note-fold');
+    const box = el('div', { class: 'note-fold' });
     const on = (): boolean => openedReplies.has(key);
-    const head = el('button', 'note-fold-h', '');
+    const head = el('button', { class: 'note-fold-h' });
     head.setAttribute('type', 'button');
-    const list = el('div', 'note-replies');
+    const list = el('div', { class: 'note-replies' });
     list.hidden = !on();
     const paintHead = (): void => {
         head.textContent = `${on() ? '▾' : '▸'} 方案回复 ${row.replies.length}`;
@@ -97,12 +97,12 @@ function repliesBlock(row: NoteRowView): HTMLElement {
     });
     paintHead();
     for (const reply of row.replies) {
-        const line = el('div', 'note-reply');
+        const line = el('div', { class: 'note-reply' });
         const verdict = reply.verdict === undefined || reply.verdict === '' ? '' : ` · 裁定 ${reply.verdict}`;
         line.append(
-            el('span', 'note-reply-by', reply.by),
-            el('span', 'note-reply-text', reply.text),
-            el('span', 'note-reply-at', `${reply.created}${verdict}`)
+            el('span', { class: 'note-reply-by', text: reply.by }),
+            el('span', { class: 'note-reply-text', text: reply.text }),
+            el('span', { class: 'note-reply-at', text: `${reply.created}${verdict}` })
         );
         list.append(line);
     }
@@ -134,52 +134,55 @@ export function renderNoteRow(
     handlers: NoteRowHandlers,
     opts: { showChapter?: boolean } = {}
 ): void {
-    const line = el('div', 'note-row');
+    const line = el('div', { class: 'note-row' });
     line.tabIndex = 0;
     line.dataset.nid = String(row.id);
-    const head = el('div', 'note-head');
+    const head = el('div', { class: 'note-head' });
     if (opts.showChapter === true) {
-        head.append(el('span', 'note-ch', row.chapter));
+        head.append(el('span', { class: 'note-ch', text: row.chapter }));
     }
     head.append(
-        el('span', 'note-id', `#${row.id}`),
-        el('span', 'note-target', targetLabel(row)),
-        el('span', statusChipClass(row.status), row.status),
-        el('span', 'note-sess', row.stit === '' ? '未绑定会话' : row.stit),
-        el('span', 'note-time', row.updated === '' ? row.created : row.updated)
+        el('span', { class: 'note-id', text: `#${row.id}` }),
+        el('span', { class: 'note-target', text: targetLabel(row) }),
+        el('span', { class: statusChipClass(row.status), text: row.status }),
+        el('span', { class: 'note-sess', text: row.stit === '' ? '未绑定会话' : row.stit }),
+        el('span', { class: 'note-time', text: row.updated === '' ? row.created : row.updated })
     );
     line.append(head);
     if (row.quote !== '') {
         line.append(quoteCell(row));
     }
-    line.append(el('div', 'note-comment', row.comment));
+    line.append(el('div', { class: 'note-comment', text: row.comment }));
     if (row.replies.length > 0) {
         line.append(repliesBlock(row));
     }
-    const acts = el('div', 'note-acts');
+    const acts = el('div', { class: 'note-acts' });
     if (!isSettledRow(row)) {
-        const pass = el('button', 'act-btn act-pri', '通过验收');
+        const pass = el('button', { class: 'act-btn act-pri', text: '通过验收' });
         pass.setAttribute('type', 'button');
         pass.title = '这一条按已处理完收口（段与拍的生效态里「已收口批注」那一级由它派生）';
         pass.addEventListener('click', () => handlers.onFlip(row, '☑ 验收'));
         acts.append(pass);
     }
     if (row.status !== '◇ 已改待复核' && !isSettledRow(row)) {
-        const revised = el('button', 'act-btn', '已改待复核');
+        const revised = el('button', { class: 'act-btn', text: '已改待复核' });
         revised.setAttribute('type', 'button');
         revised.title = 'AI 已按这条改过、等你复查';
         revised.addEventListener('click', () => handlers.onFlip(row, '◇ 已改待复核'));
         acts.append(revised);
     }
     if (isSettledRow(row)) {
-        const back = el('button', 'act-btn act-reject', '退回待处理');
+        const back = el('button', { class: 'act-btn act-reject', text: '退回待处理' });
         back.setAttribute('type', 'button');
         back.title = '把已收口的这条打回待处理（旧基线同口径·驳回不是终态）';
         back.addEventListener('click', () => handlers.onFlip(row, '☐ 待处理'));
         acts.append(back);
     }
     const cited = handlers.cited(row);
-    const citeBtn = el('button', 'act-btn', cited ? '已加入会话' : '添加到会话') as HTMLButtonElement;
+    const citeBtn = el<HTMLButtonElement>('button', {
+        class: 'act-btn',
+        text: cited ? '已加入会话' : '添加到会话',
+    });
     citeBtn.setAttribute('type', 'button');
     citeBtn.disabled = cited;
     citeBtn.title = cited
@@ -187,17 +190,17 @@ export function renderNoteRow(
         : '把这一条的引用加到右栏会话框（发出去时折成 @ 批注件路径带着走）';
     citeBtn.addEventListener('click', () => handlers.onCite(row));
     acts.append(citeBtn);
-    const edit = el('button', 'act-btn', '改正文');
+    const edit = el('button', { class: 'act-btn', text: '改正文' });
     edit.setAttribute('type', 'button');
     edit.title = '就地改这条的正文（正文不得清空·要移除走删除·旧基线只页面同源可改）';
     edit.addEventListener('click', () => handlers.onEdit(row, line));
     acts.append(edit);
-    const del = el('button', 'act-btn act-reject', '删除');
+    const del = el('button', { class: 'act-btn act-reject', text: '删除' });
     del.setAttribute('type', 'button');
     del.title = '从件里摘掉这一条（写前备份·可从 `tmp/备份` 拿回）·两下才落盘';
     del.addEventListener('click', () => handlers.onRemove(row));
     acts.append(del);
-    const bindBtn = el('button', 'act-btn', row.sid === '' ? '归到绑定会话' : '解除绑定');
+    const bindBtn = el('button', { class: 'act-btn', text: row.sid === '' ? '归到绑定会话' : '解除绑定' });
     bindBtn.setAttribute('type', 'button');
     bindBtn.title =
         row.sid === ''
@@ -206,7 +209,7 @@ export function renderNoteRow(
     bindBtn.addEventListener('click', () => handlers.onBind(row));
     acts.append(bindBtn);
     let replyForm: HTMLElement | null = null;
-    const replyBtn = el('button', 'act-btn', '回方案');
+    const replyBtn = el('button', { class: 'act-btn', text: '回方案' });
     replyBtn.setAttribute('type', 'button');
     replyBtn.title = '在这条下面追加一条往来（只追加·不盖别人的回复·旧基线 `POST /api/notes/reply` 同口径）';
     replyBtn.addEventListener('click', () => {
@@ -215,7 +218,7 @@ export function renderNoteRow(
             replyForm = null;
             return;
         }
-        const form = el('div', 'note-rf');
+        const form = el('div', { class: 'note-rf' });
         const by = document.createElement('input');
         by.className = 'note-rf-by';
         by.placeholder = '署名';
@@ -224,7 +227,7 @@ export function renderNoteRow(
         const text = document.createElement('textarea');
         text.className = 'note-rf-text';
         text.placeholder = '这条怎么处理／你的方案是什么';
-        const send = el('button', 'act-btn act-pri', '送出去');
+        const send = el('button', { class: 'act-btn act-pri', text: '送出去' });
         send.setAttribute('type', 'button');
         send.addEventListener('click', () => {
             const body = text.value.trim();
