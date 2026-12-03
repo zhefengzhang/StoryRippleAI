@@ -13,6 +13,7 @@
  *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（不动一个字节），编辑态与确认态在自家 `quoteChip.css`。 */
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
+import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { deleteQuoteNote, emptyWord, noteDetailOf, writeNoteComment, type QuoteNoteDetail } from '@ui/shell/quoteNote';
 import { createQuotePopRow } from '@ui/shell/quotePopRow';
 
@@ -44,6 +45,8 @@ export interface QuotePop {
 
 const edgePx = 8; // 浮层夹在视口里留的边距
 const gapPx = 6; // 浮层与芯片之间的缝
+/** 与芯片左缘的历史偏移（旧版就是 `rect.left - 2`，改 0 会差两像素）。 */
+const alignOffsetPx = -2;
 
 export function createQuotePop(deps: QuotePopDeps): QuotePop {
     const { ctx } = deps;
@@ -258,13 +261,27 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         }
         const w = node.offsetWidth;
         const h = node.offsetHeight;
-        const left = Math.max(edgePx, Math.min(window.innerWidth - w - edgePx, rect.left - 2));
-        // 优先压在芯片上方：芯片就贴在输入框上沿，往下摆会盖住输入框和发送键
-        let top = rect.top - h - gapPx;
-        if (top < edgePx) top = rect.bottom + gapPx;
-        top = Math.max(edgePx, Math.min(top, window.innerHeight - h - edgePx));
-        node.style.left = `${left}px`;
-        node.style.top = `${top}px`;
+        const placed = placeAnchor({
+            anchor: rect,
+            size: { width: w, height: h },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            prefer: [
+                { side: 'top', align: 'start' },
+                { side: 'bottom', align: 'start' },
+            ],
+            gap: gapPx,
+            edge: edgePx,
+            offset: alignOffsetPx,
+        });
+        node.style.left = `${placed.left}px`;
+        node.style.top = `${placed.top}px`;
+        // 翻了就留一笔：调用侧（箭头方向、圆角）可以据此改视觉。
+        node.dataset.side = placed.side;
+        if (placed.flipped) {
+            node.dataset.flipped = '1';
+        } else {
+            delete node.dataset.flipped;
+        }
     }
 
     function close(): void {
