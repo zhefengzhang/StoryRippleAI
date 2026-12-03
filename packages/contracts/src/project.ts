@@ -57,8 +57,8 @@ export const projectFileSchema = z.object({
     books: z.array(bookRowSchema).default([]),
     /** 事件与写回留痕目录（本地诊断件·不进版本库）。 */
     events: z.string().default('可视化/事件'),
-    /** 流程模板件＝建书／新章十一歩与事务的兵底来源（当前书没有流程件时按这一份种）。
-     *  路径从登记来（§8.5：不在代码里写死）·件不在盘上＝只摆十一歩不带事务。 */
+    /** 流程模板件＝建书／新章十三歩与事务的兵底来源（当前书没有流程件时按这一份种）。
+     *  路径从登记来（§8.5：不在代码里写死）·件不在盘上＝只摆十三歩不带事务。 */
     flowTemplate: z.string().default('可视化/流程模板.json'),
     /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
     backup: z.string().default('tmp/备份'),
@@ -79,7 +79,8 @@ export const bookProjectFileSchema = z.object({
     name: z.string().min(1),
     /** 书级件的标记（与宿主登记件认亲用·不载信息）。 */
     book: z.boolean().default(true),
-    /** 项目描述信息（笔名／一句话卖点／简介／频道／分类／标签／lead／封面配色）＝建书卡片上填的·原样保留不解释。 */
+    /** 项目描述信息（笔名／一句话卖点（限 20 字）／简介／频道／分类／标签／lead／封面配色／全书篇幅／单章篇幅／叙事节奏）
+     *  ＝建书卡片上填的·原样保留不解释（篇幅与节奏三档＝作者 2026-12-03 提·创作侧写章节奏按它定）。 */
     meta: z.looseObject({}).default({}),
     /** 创作模式（原创／二创／穿越／重生·**中文字符串存**·负责人 2026-11-28 定；旧英文写法只作读侧兼容·补齐处顺手改写）。 */
     creationMode: creationModeInputSchema.default('原创'),

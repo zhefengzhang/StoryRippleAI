@@ -3,7 +3,9 @@
  *        `.nbk-right`·`.nbk-f`·`.nbk-seg`·`.nbk-chips`·`.nbk-f2`·`#nbk-go`）·样式全在逐字节移植件 `legacy-2.css:295-356`，这里只贴类名；
  *        三张表与取色算法在 `common/newBookForm.ts`（照旧一份不改）·封面前景色写进那枚元素的 `--cov-ink`（旧 `:2750`·§4 A 那一条）；
  *        提交走 `POST /api/book`（`op:'create'`·带书目登记件现值指纹做 `rev`·判 2）·成功后的 toast 文案照旧 `:2856`。
- *  限制：「上传封面」旧版就是摆着不实现（原型不传图）·这里照旧给一句显性说明，不做假上传。 */
+ *  限制：「上传封面」旧版就是摆着不实现（原型不传图）·这里照旧给一句显性说明，不做假上传；
+ *        全书篇幅／叙事节奏／单章篇幅三档单选（作者 2026-12-03 提）随 `meta` 原样落进书目那一行与书的 `项目.json`·
+ *        一句话简介限 20 字（同一条提）。 */
 import { el } from '@ui/common/cells';
 import {
     channels,
@@ -19,6 +21,7 @@ import { createBookChips } from '@ui/common/newBookChips';
 import { createDirRow } from '@ui/common/newBookDirRow';
 import { createBookFactsRow } from '@ui/common/newBookFactsRow';
 import { customSwatchEl, fieldRow } from '@ui/common/newBookRows';
+import { createScaleRows } from '@ui/common/newBookScaleRows';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NewBookDeps {
@@ -30,7 +33,18 @@ export interface NewBookDeps {
 }
 
 export function openNewBookCard(deps: NewBookDeps): void {
-    const state = { channel: '男频', genre: '都市', tags: [] as string[], cover: 0, touched: false, custom: '#7a4f80' };
+    const state = {
+        channel: '男频',
+        genre: '都市',
+        tags: [] as string[],
+        cover: 0,
+        touched: false,
+        custom: '#7a4f80',
+        /** 全书篇幅／叙事节奏／单章篇幅（作者 2026-12-03 提）：都有默认·随 `meta` 原样落。 */
+        bookLength: '长篇（50万字）',
+        pace: '适中',
+        chapterLength: '主线支线穿插（3500~4500字）',
+    };
 
     const mask = el('div', 'nbk');
     mask.id = 'nbk';
@@ -112,6 +126,12 @@ export function openNewBookCard(deps: NewBookDeps): void {
     readerRow.append(seg);
     right.append(readerRow);
 
+    // 全书篇幅／叙事节奏／单章篇幅（作者 2026-12-03 提）：一排单选 chip·样式吃分类那一族。
+    const scaleRows = createScaleRows(state, () => paint());
+    for (const row of scaleRows.rows) {
+        right.append(row);
+    }
+
     // 分类与标签两族（含自定义添加·`common/newBookChips.ts`）。
     const tagCount = el('em', 'nbk-count', '已选 0 / 5');
     tagCount.id = 'nbk-tn';
@@ -182,6 +202,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
             })
         );
         chips.paint();
+        scaleRows.paint();
         if (state.cover < 0) {
             cov.style.background = nbGrad(state.custom);
             cov.style.setProperty('--cov-ink', nbInk(state.custom));
@@ -256,6 +277,9 @@ export function openNewBookCard(deps: NewBookDeps): void {
             tags: [...state.tags],
             lead: value('nbk-lead').trim(),
             cover: state.cover < 0 ? state.custom : state.cover,
+            bookLength: state.bookLength,
+            pace: state.pace,
+            chapterLength: state.chapterLength,
         };
         go.disabled = true;
         go.textContent = '正在建…';
@@ -276,7 +300,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
             deps.notify(
                 `《${result.created}》· ${meta.author} · ${meta.channel}·${meta.genre}${
                     meta.tags.length > 0 ? ` · ${meta.tags.join('／')}` : ''
-                } · 自带第1章`
+                } · ${meta.bookLength} · 单章${meta.chapterLength} · 自带第1章`
             );
         } catch (error) {
             err.textContent = error instanceof Error ? error.message : String(error);

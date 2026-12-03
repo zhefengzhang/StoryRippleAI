@@ -1,6 +1,7 @@
-/** 新建作品卡片里的两小块＝「字段行」骨架（标签＋必填星号）与封面色板末尾那枚自定义取色。
+/** 新建作品卡片里的三小块＝「字段行」骨架（标签＋必填星号）、封面色板末尾那枚自定义取色、
+ *  以及一排单选 chip（全书篇幅／叙事节奏／单章篇幅这一族）。
  *  使用时机：`common/newBookCard.ts`（那一件已到 400 行软上限·把可复用的行骨架拆到这里·`ci:arch` 的 warn 不涨）。
- *  限制：只画不判——选中态与校验都留在卡片那一侧（这两个函数只吃现成的值）。 */
+ *  限制：只画不判——选中态与校验都留在卡片那一侧（这几个函数只吃现成的值）。 */
 import { el } from '@ui/common/cells';
 
 /** 旧 `:2704` 那一行的骨架：`<div class="nbk-f"><span>标 <b class="nbk-req">*</b></span>…<em>字数</em></div>`。 */
@@ -29,4 +30,46 @@ export function customSwatchEl(cover: number, custom: string): HTMLElement {
     plus.setAttribute('aria-hidden', 'true');
     label.append(input, plus);
     return label;
+}
+
+/** 一排单选 chip（样式吃分类那一族的 `.nbk-chips`／`.nbk-chip`）：选中就整串存（标签即口径）。
+ *  `dataKey` 是 chip 上的 `data-` 后缀（如 `nblen`）·点击把选中的值交给调用侧。 */
+export function singleChipRow(spec: {
+    label: string;
+    options: readonly string[];
+    dataKey: string;
+    current(): string;
+    pick(value: string): void;
+}): { row: HTMLElement; paint(): void } {
+    const box = el('div', 'nbk-chips');
+    const row = fieldRow(spec.label, false);
+    row.append(box);
+    function paint(): void {
+        box.replaceChildren(
+            ...spec.options.map((name) => {
+                const on = spec.current() === name;
+                const b = el('button', `nbk-chip${on ? ' on' : ''}`, name);
+                b.setAttribute('type', 'button');
+                b.dataset[spec.dataKey] = name;
+                b.setAttribute('aria-pressed', String(on));
+                return b;
+            })
+        );
+    }
+    box.addEventListener('click', (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+        const hit = target.closest<HTMLElement>(`[data-${spec.dataKey}]`);
+        if (hit === null) {
+            return;
+        }
+        const value = hit.dataset[spec.dataKey] ?? '';
+        if (value !== '' && value !== spec.current()) {
+            spec.pick(value);
+        }
+    });
+    paint();
+    return { row, paint };
 }

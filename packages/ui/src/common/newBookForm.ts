@@ -75,7 +75,7 @@ export const nbFields: readonly FieldSpec[] = [
         id: 'nbk-line',
         label: '一句话简介',
         required: false,
-        max: 40,
+        max: 20,
         placeholder: '例：都市里的妖事，都得先过一遍表',
         counter: 'nbk-lc',
     },
@@ -86,6 +86,30 @@ export const nbFields: readonly FieldSpec[] = [
 export const nbCounters: readonly (readonly [string, string, number])[] = [
     ['nbk-name', 'nbk-nc', 20],
     ['nbk-author', 'nbk-ac', 16],
-    ['nbk-line', 'nbk-lc', 40],
+    ['nbk-line', 'nbk-lc', 20],
     ['nbk-intro', 'nbk-ic', 500],
 ];
+
+/** 全书篇幅候选（作者 2026-12-03 提：建书卡片加这一档）·括号里是万字口径·选中就整串存（人读与机器读同一串）。 */
+export const nbBookLengths: readonly string[] = [
+    '短篇（15万字）',
+    '中篇（30万字）',
+    '长篇（50万字）',
+    '超长篇（80万字以上）',
+];
+
+/** 叙事节奏候选（作者同一条提：快／慢／适中）。 */
+export const nbPaces: readonly string[] = ['快', '适中', '慢'];
+
+/** 单章篇幅候选（作者同一条提）·括号里是字数区间。 */
+export const nbChapterLens: readonly string[] = [
+    '主线聚焦（2000~3500字）',
+    '主线支线穿插（3500~4500字）',
+    '多线并进共演（4000~5500字）',
+];
+
+/** 从篇幅档的标签抽出字数口径（给提示与下游用·认不出回空串）。 */
+export function nbWordsOf(label: string): string {
+    const m = /[（(]([^）)]*)[）)]/.exec(label);
+    return m === null ? '' : (m[1] ?? '');
+}
