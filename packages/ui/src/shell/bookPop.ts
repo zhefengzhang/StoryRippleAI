@@ -8,6 +8,7 @@
  *        菜单的样式全在逐字节移植件 `legacy-2.css:95-112`＋`:271-291`；只有 `.bkdel` 是新规则，写在 `base.css`。 */
 import type { BookRowView } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import { placeAnchor } from '@ui/spatial/anchorPopover';
 
 export interface BookPopDeps {
     /** 书目登记里的每一本（含扫盘现算的章数）。 */
@@ -202,9 +203,22 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         });
         document.body.append(box);
         pop = box;
+        // 摆在书钮下方；下边放不下就翻到上方，左右夹回视口（旧版只夹左边）。
         const rect = anchor.getBoundingClientRect();
-        box.style.left = `${Math.max(8, Math.round(rect.left))}px`;
-        box.style.top = `${Math.round(rect.bottom + 6)}px`;
+        const placed = placeAnchor({
+            anchor: rect,
+            size: { width: box.offsetWidth, height: box.offsetHeight },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            prefer: [
+                { side: 'bottom', align: 'start' },
+                { side: 'top', align: 'start' },
+            ],
+            gap: 6,
+            edge: 8,
+        });
+        box.style.left = `${placed.left}px`;
+        box.style.top = `${placed.top}px`;
+        box.dataset.side = placed.side;
         document.addEventListener('click', onOutside, true);
     }
 

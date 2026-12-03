@@ -5,6 +5,7 @@
  *  限制：浮层挂 `document.body`（`position:fixed`·不被滚动容器裁掉），只在打开时才建节点；样式在
  *        `styles/notesScreen.css` 的 `.nsel`／`.nsel-pop` 两条里。 */
 import { el } from '@ui/runtime/dom';
+import { placeAnchor } from '@ui/spatial/anchorPopover';
 
 export interface MenuOption {
     value: string;
@@ -92,9 +93,22 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
         }
         box.append(list);
         document.body.append(box);
+        // 摆在按钮下方；下边放不下就翻到上方，左右夹回视口（旧版只夹左边，窄窗口里右半边会跑出屏幕）。
         const rect = node.getBoundingClientRect();
-        box.style.left = `${Math.max(8, Math.round(rect.left))}px`;
-        box.style.top = `${Math.round(rect.bottom + 6)}px`;
+        const placed = placeAnchor({
+            anchor: rect,
+            size: { width: box.offsetWidth, height: box.offsetHeight },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            prefer: [
+                { side: 'bottom', align: 'start' },
+                { side: 'top', align: 'start' },
+            ],
+            gap: 6,
+            edge: 8,
+        });
+        box.style.left = `${placed.left}px`;
+        box.style.top = `${placed.top}px`;
+        box.dataset.side = placed.side;
         pop = box;
         opened = close;
         node.classList.add('on');
