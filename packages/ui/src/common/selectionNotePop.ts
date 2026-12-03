@@ -11,6 +11,7 @@
  *        挂在 `document`／`window` 上的监听只在 `destroy()` 里注销（面板 `unmount()` 必须调·§十七 5）。 */
 import type { NoteTarget } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import { placeAnchor } from '@ui/spatial/anchorPopover';
 
 /** 选区矩形（`Range.getBoundingClientRect()`·整页缩放后的视觉坐标·定位时自己折回布局像素）。 */
 export interface SelRect {
@@ -123,24 +124,26 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
     let busy = false;
     let destroyed = false;
 
-    /** 定位：贴选区下方 8px·放不下翻到选区上方·最后夹在视口里（旧 `repositionNoteBox()` 那三行）。
-     *  坐标直接就是布局像素：页面缩放交给浏览器（Ctrl±）后不再有 `zoom` 折算层。 */
+    /** 定位：贴选区下方 8px，放不下翻到选区上方，最后夹在视口里（旧 `repositionNoteBox()`）。
+     *  坐标直接就是布局像素：页面缩放交给浏览器（Ctrl±）后不再有 `zoom` 折算层。
+     *  翻与夹交给 `spatial/anchorPopover.ts`：批注框宽度固定，但选区可能在屏幕最右或最下。 */
     function place(rect: SelRect): void {
         if (parts === null) {
             return;
         }
-        const w = parts.node.offsetWidth;
-        const h = parts.node.offsetHeight;
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const left = Math.max(10, Math.min(vw - w - 10, rect.left));
-        let top = rect.bottom + 8;
-        if (top + h > vh - 10) {
-            top = rect.top - h - 8;
-        }
-        top = Math.max(10, Math.min(top, vh - h - 10));
-        parts.node.style.left = `${left}px`;
-        parts.node.style.top = `${top}px`;
+        const placed = placeAnchor({
+            anchor: { left: rect.left, top: rect.top, width: 0, height: rect.bottom - rect.top },
+            size: { width: parts.node.offsetWidth, height: parts.node.offsetHeight },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            prefer: [
+                { side: 'bottom', align: 'start' },
+                { side: 'top', align: 'start' },
+            ],
+            gap: 8,
+            edge: 10,
+        });
+        parts.node.style.left = `${placed.left}px`;
+        parts.node.style.top = `${placed.top}px`;
     }
 
     /** 量一次当前选区的矩形（选区被 DOM 重画拆掉＝回 null·按上一次的位置摆）。 */

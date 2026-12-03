@@ -17,6 +17,7 @@
 import type { NoteRowView } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
+import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { expandReplies, renderNoteRow } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
@@ -277,15 +278,20 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
             close(); // 连位置都拿不到（面板拆了）才收
             return;
         }
-        const w = node.offsetWidth;
-        const h = node.offsetHeight;
-        const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.x + rect.width - w));
-        let top = rect.y + rect.height + 6;
-        if (top + h > window.innerHeight - 8) {
-            top = Math.max(8, rect.y - h - 6);
-        }
-        node.style.left = `${left}px`;
-        node.style.top = `${top}px`;
+        const placed = placeAnchor({
+            anchor: { left: rect.x, top: rect.y, width: rect.width, height: rect.height },
+            size: { width: node.offsetWidth, height: node.offsetHeight },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            // 旧版的默认对齐是「右对齐锚点右缘」（`rect.x + rect.width - w`），用 `align: 'end'` 表达。
+            prefer: [
+                { side: 'bottom', align: 'end' },
+                { side: 'top', align: 'end' },
+            ],
+            gap: 6,
+            edge: 8,
+        });
+        node.style.left = `${placed.left}px`;
+        node.style.top = `${placed.top}px`;
     }
 
     /** 点外面收窗。判「在不在窗里」用 `composedPath()` 不用 `contains(target)`：窗里的「添加到会话」会在自己的
