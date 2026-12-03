@@ -6,6 +6,7 @@
  *        这里只管选择与绑定，投递闸门（没嵌／没绑定）仍在 `aiRailAsk.ts` 一处。 */
 import type { SessionsSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import { wireDismiss } from '@ui/spatial/dismiss';
 import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { ungroupedName, workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
@@ -90,17 +91,8 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
     let open = false;
     let boundSid = '';
 
-    /** 点外面就收（capture·不让外部菜单先吃掉这一下）。 */
-    const onOutside = (event: MouseEvent): void => {
-        const target = event.target;
-        if (!(target instanceof Element)) {
-            return;
-        }
-        if (target.closest('#ar-setpop') !== null || target.closest('#ar-set') !== null) {
-            return;
-        }
-        close();
-    };
+    /** 收掉「点外面收」（打开时由 `wireDismiss` 给）。 */
+    let offDismiss: (() => void) | null = null;
 
     function close(): void {
         if (!open) {
@@ -110,7 +102,8 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         pop.hidden = true;
         button.classList.remove('on');
         button.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('click', onOutside, true);
+        offDismiss?.();
+        offDismiss = null;
     }
 
     function toggle(): void {
@@ -122,7 +115,16 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         pop.hidden = false;
         button.classList.add('on');
         button.setAttribute('aria-expanded', 'true');
-        document.addEventListener('click', onOutside, true);
+        // 点浮层与那枚钮以外的地方就收（判身份用 `closest`：里面重画换掉节点也不误判）。
+        offDismiss = wireDismiss({
+            isInside: (target) =>
+                !(target instanceof Element) ||
+                target.closest('#ar-setpop') !== null ||
+                target.closest('#ar-set') !== null,
+            onDismiss: close,
+            // 这一层只听点外面（它里面有自己的 Esc 语义），维持旧行为。
+            escape: false,
+        });
         void paint();
     }
 
