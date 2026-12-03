@@ -37,11 +37,29 @@ body[data-win='notes'] .winhead .stat {
     border-bottom: 1px solid var(--line);
 }
 
+/* 取数中那一句（屏上临时显·画完就收）：贴在钮左边，不被 flex 推到中间悬着。 */
 .panel-notes .panel-summary {
+    margin-left: auto;
     color: var(--ink3);
     font-size: 12px;
-    letter-spacing: 0.02em;
+    margin-right: 4px;
+}
+
+/* 屏头右缘那枚「删除当前结果 N 条」（作者 2026-12-03 提：原来这一位是读数胶囊）：
+   钮本体吃 `base.css` 的 `.act-btn`，这里只管推到右缘与收一档字号。 */
+.panel-notes .ns-del {
     margin-left: auto;
+    font-size: 12px;
+}
+
+.panel-notes .ns-del:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* 上膁态（第一下点过、第二下才落盘）：朱印描边——与删书、其余屏那道「确认删?」同一档。 */
+.panel-notes .ns-del.act-pri:hover {
+    background: var(--seal-soft);
 }
 
 /* 栏头：三枚折叠选择（范围／状态／落点）与计数行同在一行（原来三排筛选片把屏头撑成三行）。 */

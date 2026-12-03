@@ -1,13 +1,15 @@
-/** 批注的五道写回（翻状态／改正文／删／回方案／改绑）＝只发请求、带锁、失败走共用冲突条。
+/** 批注的写回（翻状态／改正文／删／批量删当前结果／回方案／改绑）＝只发请求、带锁、失败走共用冲突条。
  *  使用时机：批注面板（`notes/notesPanel.ts`）与台面正文面的待批注窗（`desk/deskNoteSheet.ts`）上那一排钮都走这一份；
  *            调用侧只管取数、筛与画。
  *  为什么在 `common/`：写回协议（锁、409、两下删除）只该有一把尺，两个屏共用就不能各写一份（§十七 1·面板不引兄弟面板）。
  *  限制：`chapter` 一律由行自己带（`row.chapter`）——批注面板现在能看「全书」，逐行各说各的章，
  *        不能拿工作区选中的那一章当所有行的章（写错章＝写到别人那份件上去）；
  *        写回都带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面）；
- *        删成功之后顺手把右栏会话框里那条引用摘掉（`ctx.uncite()`·不摘就是发出去指到一条不存在的批注）。 */
+ *        删成功之后顺手把右栏会话框里那条引用摘掉（`ctx.uncite()`·不摘就是发出去指到一条不存在的批注）。
+ *        批删逐条串行（每删一条服务端写一次件、备份一次）·中途 409 即停，不拿旧指纹硬删后面的。 */
 import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
+import { handleWriteFailure } from '@ui/common/conflictBar';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NoteWriteDeps {
@@ -27,6 +29,15 @@ export interface NoteWrites {
     edit(row: NoteRowView, text: string, force: boolean): Promise<boolean>;
     /** 删这一条（两下才落盘）。 */
     remove(row: NoteRowView, force: boolean): Promise<void>;
+    /** 批量删当前查询结果里的全部（逐条走同一道删除·锁＝条目指纹）。
+     *  两下确认由调用侧把（钮上膁）；这里只负责落盘：一条被别处改过（409）就停——
+     *  重取之后的「当前结果」可能已不是批的那一圈，不拿旧指纹硬删后面的；
+     *  `anchorFor`＝冲突条插到哪（不给就挂页尾·调用侧一般给屏上列表容器）。 */
+    removeMany(
+        rows: readonly NoteRowView[],
+        force: boolean,
+        anchorFor?: (row: NoteRowView) => Element | null
+    ): Promise<{ done: number; stopped: string }>;
     /** 追加一条方案往来。 */
     reply(row: NoteRowView, by: string, text: string): Promise<void>;
     /** 归到绑定会话／退回未绑定。 */
@@ -103,6 +114,43 @@ export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
         }
     }
 
+    async function removeMany(
+        rows: readonly NoteRowView[],
+        force: boolean,
+        anchorFor?: (row: NoteRowView) => Element | null
+    ): Promise<{ done: number; stopped: string }> {
+        let done = 0;
+        for (const row of rows) {
+            try {
+                await requestApi('POST /api/note/delete', {
+                    chapter: deps.chapterOf(row),
+                    id: row.id,
+                    rev: row.h,
+                    ...(force ? { force: true } : {}),
+                });
+                ctx.uncite?.(labelOf(row));
+                done += 1;
+            } catch (error) {
+                const label = labelOf(row);
+                // 409＝这一条载入后又被别处改过：停在这条，冲突条由共用那一道给（先重取／仍要写入）。
+                const conflicted = handleWriteFailure(error, {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () => void remove(row, true),
+                    reload: () => void deps.reload(),
+                    anchor: () => (anchorFor === undefined ? null : anchorFor(row)),
+                });
+                if (conflicted) {
+                    return { done, stopped: `${label}：这一条被别处改过，先重取再删（已摘掉 ${done} 条）` };
+                }
+                return {
+                    done,
+                    stopped: `${label}：${error instanceof Error ? error.message : String(error)}（已摘掉 ${done} 条）`,
+                };
+            }
+        }
+        return { done, stopped: '' };
+    }
+
     async function reply(row: NoteRowView, by: string, text: string): Promise<void> {
         try {
             const result = await requestApi('POST /api/note/reply', {
@@ -171,5 +219,5 @@ export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
         }
     }
 
-    return { flip, edit, remove, reply, bind };
+    return { flip, edit, remove, removeMany, reply, bind };
 }

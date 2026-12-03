@@ -5,7 +5,8 @@
  *        写回带 `rev`＝这一条当前的内容指纹（服务端比现值·不符＝409 并把现值回给页面），
  *        409 后给「已提醒过·仍要写入」那一道钮（强写也在留痕里记一笔）；
  *        改会话绑定在这一屏做（归到绑定会话／退回未绑定·绑定本身在「会话」那屏）；
- *        范围自己选：「全书」或「本章」（默认全书——不拿工作区选中的那一章当约束），筛的是取到的数据不是屏上这一份。 */
+ *        范围自己选：「全书」或「本章」（默认全书——不拿工作区选中的那一章当约束），筛的是取到的数据不是屏上这一份；
+ *        屏头读数胶囊已换成「删除当前结果」钮（作者 2026-12-03 提）：删的是当前筛选圈里的全部批注，两下确认才落盘。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createFilterMenu } from './filterMenu';
@@ -41,7 +42,11 @@ const panel: PanelModule = {
         const wrap = el('div', 'panel-notes');
         const filterRow = el('div', 'nsel-row');
         const failure = createFetchFailure('取不到批注', () => void loadNotes());
-        const summary = el('span', 'panel-summary', '加载中…');
+        const summary = el('span', 'panel-summary', '');
+        summary.hidden = true;
+        // 原来这一位是「全书 · 批注 31 · 未收口 31 · 已收口 0 · 屏上 31 条」读数胶囊（作者 2026-12-03 提：换成钮）。
+        const delBtn = el('button', 'act-btn ns-del', '删除当前结果') as HTMLButtonElement;
+        delBtn.setAttribute('type', 'button');
         const body = el('div', 'panel-body');
         // 屏头读数＝旧 `00-core.js:202` 那枚胶囊（id 照旧·面板自己填值·十项③）
         const stat = ctx.statHost();
@@ -56,6 +61,15 @@ const panel: PanelModule = {
         /** 范围：全书（默认）／只看工作区当前章。 */
         let scope: 'book' | 'chapter' = 'book';
         let rows: NoteRowView[] = [];
+        /** 屏上这一圈（状态／落点筛过的）：「删除当前结果」删的就是这一串。 */
+        let delSet: NoteRowView[] = [];
+        /** 上膁与否（第一下点过＝true）。切范围／状态／落点与批删跑完都清零——
+         *  不拿「圈＋条数」比对判上膛：切走再切回同一圈会把旧的膁复活（实测：一下点下去就删了）。 */
+        let armed = false;
+        /** 上膁时的那一圈（范围／筛选／条数一变就不对账·只为第二下点下去时删对了那一串）。 */
+        let armedKey = '';
+        /** 批删在跑：切片事件来一阵先压住，跑完统一重取一次（不然每条都拼一遍全书）。 */
+        let batching = false;
 
         /** 这一条属于哪一章（全书范围下逐行各说各的章·本章范围就是工作区的那一章）。 */
         const chapterOf = (row: NoteRowView): string => row.chapter || chapter;
@@ -73,6 +87,8 @@ const panel: PanelModule = {
                 current: () => scope,
                 pick: (next) => {
                     scope = next === 'chapter' ? 'chapter' : 'book';
+                    armed = false;
+                    armedKey = '';
                     paintMenus();
                     void loadNotes();
                 },
@@ -83,6 +99,8 @@ const panel: PanelModule = {
                 current: () => statusFilter,
                 pick: (next) => {
                     statusFilter = next as NoteStatus | '';
+                    armed = false;
+                    armedKey = '';
                     paintMenus();
                     paint();
                 },
@@ -93,6 +111,8 @@ const panel: PanelModule = {
                 current: () => targetFilter,
                 pick: (next) => {
                     targetFilter = next;
+                    armed = false;
+                    armedKey = '';
                     paintMenus();
                     paint();
                 },
@@ -102,6 +122,25 @@ const panel: PanelModule = {
         const paintMenus = (): void => {
             for (const menu of menus) {
                 menu.paint();
+            }
+        };
+
+        const setOf = (where: string, n: number): string => `${where}|${statusFilter}|${targetFilter}|${n}`;
+
+        /** 钮上那一行字：上膁＝「确认删?」（朱印态）·没得删＝disabled（不让人对着没反应的钮白点）。 */
+        const paintDel = (n: number): void => {
+            const onArmed = armed && n > 0 && armedKey === setOf(scope === 'book' ? '全书' : chapter, n);
+            delBtn.classList.toggle('act-pri', onArmed);
+            delBtn.disabled = n === 0;
+            if (n === 0) {
+                delBtn.textContent = '删除当前结果';
+                delBtn.title = '屏上没有批注，没有可删的';
+            } else if (onArmed) {
+                delBtn.textContent = '确认删?';
+                delBtn.title = `再点一次就把屏上这 ${n} 条批注全从件里摘掉（写前逐章备份·可从备份拿回）`;
+            } else {
+                delBtn.textContent = `删除当前结果 ${n} 条`;
+                delBtn.title = '把当前筛选圈里的批注全部从件里摘掉（写前逐章备份·可从备份拿回）';
             }
         };
 
@@ -150,17 +189,64 @@ const panel: PanelModule = {
                     );
                 }
             }
-            const open = rows.filter((row) => row.open).length;
-            const where = scope === 'book' ? '全书' : chapter;
-            summary.textContent = `${where} · 批注 ${rows.length} · 未收口 ${open} · 已收口 ${rows.length - open} · 屏上 ${shown.length} 条`;
+            delSet = shown;
+            summary.hidden = true;
+            summary.textContent = '';
+            paintDel(shown.length);
             if (diskNum !== null) {
                 diskNum.textContent = String(rows.length);
             }
         };
 
+        /** 「删除当前结果」（作者 2026-12-03 提）：两下确认——第一下只上膁（钮换「确认删?」），第二下才落盘。
+         *  逐条走现成 `POST /api/note/delete`（带条目指纹·写前备份·会话引用顺手摘）；中途 409 即停。 */
+        delBtn.addEventListener('click', () => {
+            if (batching || delSet.length === 0) {
+                return;
+            }
+            const key = setOf(scope === 'book' ? '全书' : chapter, delSet.length);
+            if (!armed || armedKey !== key) {
+                armed = true;
+                armedKey = key;
+                paintDel(delSet.length);
+                ctx.notify(
+                    `再点一次「确认删?」就把当前结果里这 ${delSet.length} 条批注全摘掉（写前逐章备份·可从备份拿回）`,
+                    'warn'
+                );
+                return;
+            }
+            armed = false;
+            armedKey = '';
+            void runBatchDelete(delSet);
+        });
+
+        /** 批删：钮上报进度（屏上一排批注连着摘掉·不让人对着没反应的钮白等），跑完统一重取一次。 */
+        async function runBatchDelete(targets: readonly NoteRowView[]): Promise<void> {
+            batching = true;
+            delBtn.disabled = true;
+            delBtn.classList.remove('act-pri');
+            delBtn.textContent = '正在删…';
+            const out = await writes.removeMany(
+                targets,
+                false,
+                (target) => body.querySelector(`.note-row[data-nid="${target.id}"]`) ?? body
+            );
+            if (out.stopped !== '') {
+                ctx.notify(`批删没跑完：${out.stopped}`, 'error');
+            }
+            if (out.done > 0) {
+                ctx.notify(`当前结果里 ${out.done} 条批注已摘掉（写前逐章备份·可从备份拿回）`);
+            }
+            batching = false;
+            await loadNotes();
+        }
+
         /** 取这一圈批注：范围是「全书」就逐章拼一片、是「本章」就只取工作区那一章（范围只在这里生效）。 */
         async function loadNotes(): Promise<void> {
-            summary.textContent = `${scope === 'book' ? '全书' : chapter} · 取批注中…`;
+            summary.hidden = false;
+            summary.textContent = '取批注中…';
+            delBtn.disabled = true;
+            delBtn.textContent = '取批注中…';
             try {
                 const loaded = await Promise.race([
                     scope === 'book'
@@ -178,6 +264,8 @@ const panel: PanelModule = {
                 const message = error instanceof Error ? error.message : String(error);
                 failure.show(message);
                 ctx.notify(message, 'error');
+                delBtn.disabled = false;
+                paintDel(delSet.length);
             }
         }
 
@@ -243,6 +331,9 @@ const panel: PanelModule = {
             }
         })();
         const unsubscribe = ctx.store.subscribe('notes', () => {
+            if (batching) {
+                return; // 批删每摘一条都发一次切片事件：压住，runBatchDelete 跑完统一重取
+            }
             void loadNotes();
         });
         panel.unmount = () => {
@@ -255,7 +346,7 @@ const panel: PanelModule = {
         for (const menu of menus) {
             filterRow.append(menu.node);
         }
-        filterRow.append(failure.node, summary);
+        filterRow.append(failure.node, summary, delBtn);
         wrap.append(filterRow, body);
         paintMenus();
         host.append(wrap);
