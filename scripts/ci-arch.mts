@@ -123,12 +123,13 @@ function runtimeLayerOf(rel: string): RuntimeLayer | null {
 }
 
 /** `packages/ui/src/` 下不属于任何一面屏的共享地基（谁都可以引，不算「兄弟面板」）。
- *  `runtime`：信号／作用域／建 DOM 这一层（M2 起的界面运行内核），与 `design-system` 同一档——
- *  它是「怎样建界面」的地基，不是「哪一面屏的业务」，所以每个面板都可以引。 */
-const uiSharedDirs: readonly string[] = ['common', 'styles', 'design-system', 'runtime'];
+ *  `runtime`：信号／作用域／建 DOM 这一层（M2 起的界面运行内核）。
+ *  `spatial`：空间原语（锚定定位、拖拽把手）——只算矩形与尺寸，与哪一屏无关。
+ *  两者与 `design-system` 同一档：它们是「怎样建界面」的地基，不是「哪一面屏的业务」。 */
+const uiSharedDirs: readonly string[] = ['common', 'styles', 'design-system', 'runtime', 'spatial'];
 
 /** 功能域目录名（`ui/<功能域>/...`）——面板不得引兄弟面板（§十七 1）。
- *  `common`／`styles`／`design-system`／`runtime` 是共享地基（不属于任何一面屏），谁都可以引。 */
+ *  `common`／`styles`／`design-system`／`runtime`／`spatial` 是共享地基（不属于任何一面屏），谁都可以引。 */
 function uiFeatureOf(rel: string): string | null {
     const rest = rel.slice('packages/ui/src/'.length);
     const head = rest.split('/')[0];
