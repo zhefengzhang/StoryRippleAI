@@ -171,12 +171,17 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
         }
     };
 
-    /** 点别处收起：详情层不再因鼠标移出而收，点一下别的地方就是它的出口。编辑态不收（与旧口径那一处不同同一条·框里没落的字不该被一下点击掉）。 */
+    /** 点别处收起：详情层不再因鼠标移出而收，点一下别的地方就是它的出口。编辑态不收（与旧口径那一处不同同一条·框里没落的字不该被一下点击掉）。
+     *  判「在不在浮层里」用 `composedPath()` 不用 `target.closest()`：浮层里的钮（「删除」第一下）会在自己的 click 处理器里
+     *  同步重画换掉节点，事件冒泡到 document 时 `target` 已经离开 DOM，`closest()` 一路认到空——作者报的「点删除没反应」
+     *  就是这一笔：第一下刚把钮换成「确认删?」，同一下的 document 监听又把整层收掉（看着＝没反应）。事件路径里带着换掉之前的
+     *  浮层本身，按路径判不受重画影响。 */
     const onDocClick = (event: MouseEvent): void => {
         if (pop.hidden() || pop.editing() !== '') return;
+        const path = event.composedPath();
+        if (path.some((node) => node instanceof Element && node.id === 'ar-qpop')) return; // 浮层里的钮／框不算「点别处」（重画换掉也算）
         if (event.target instanceof Element) {
             if (host.contains(event.target)) return; // 芯片上的那一下由 `onClick` 管（换条／收起）
-            if (event.target.closest('#ar-qpop') !== null) return; // 浮层里的钮／框不算「点别处」
         }
         pop.close();
     };

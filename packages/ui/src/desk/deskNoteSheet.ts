@@ -288,17 +288,19 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         node.style.top = `${top}px`;
     }
 
+    /** 点外面收窗。判「在不在窗里」用 `composedPath()` 不用 `contains(target)`：窗里的「添加到会话」会在自己的
+     *  click 处理器里同步重画换掉行节点（`onCite → paint()`），冒泡到 document 时 `target` 已离开 DOM，
+     *  `node.contains()` 判成「窗外面」——点一下加一条引用就把整扇窗收掉。事件路径带着换掉之前的窗本身，按路径判不受重画影响
+     *  （与会话引用浮层「点删除没反应」同一条根·见 `shell/quoteChip.ts` 的 `onDocClick`）。 */
     const onDocClick = (event: MouseEvent): void => {
         if (!opened) {
             return;
         }
-        if (event.target instanceof Element) {
-            if (node.contains(event.target)) {
-                return;
-            }
-            if (anchor !== null && anchor.contains(event.target)) {
-                return; // 那枚钮自己管开／收
-            }
+        if (event.composedPath().some((n) => n === node)) {
+            return;
+        }
+        if (anchor !== null && event.target instanceof Element && anchor.contains(event.target)) {
+            return; // 那枚钮自己管开／收
         }
         close();
     };
