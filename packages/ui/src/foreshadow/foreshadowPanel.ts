@@ -330,7 +330,7 @@ export function createForeshadowPanel(): PanelModule {
                     closeInlineEdit();
                 }
             };
-            ctx.scope()?.listen(document, 'keydown', onKey);
+            ctx.scope().listen(document, 'keydown', onKey);
 
             const unsubscribe = ctx.store.subscribe('foreshadow', () => {
                 // 失败过就不再自愈重取（那道闸·见文件头）：这一章已经试过且还红着，就停在失败的原话上。

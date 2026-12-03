@@ -509,7 +509,7 @@ export function createReadPanel(): PanelModule {
                     goNeighbor(1);
                 }
             };
-            ctx.scope()?.listen(document, 'keydown', onKey);
+            ctx.scope().listen(document, 'keydown', onKey);
         },
         unmount() {
             selNote?.destroy();

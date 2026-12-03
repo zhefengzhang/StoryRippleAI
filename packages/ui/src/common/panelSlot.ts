@@ -5,7 +5,6 @@
 import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
 import type { SliceStore } from '@ui/runtime/store';
-import type { Scope } from '@ui/runtime/scope';
 
 /** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。
  *  章的选择归壳（章轨·深链·插件侧半都是它的入口），面板只读与订阅。 */
@@ -37,6 +36,31 @@ export interface AskSessionResult {
     gated: boolean;
 }
 
+/** 面板能拿到的作用域（结构约定，不引 `runtime` 的具体类）。
+ *  为什么在这里重写一份而不直接写 `import type { Scope }`：`panelSlot` 是被三十多个面板文件引的
+ *  **契约层**，它一旦引 `runtime/`，编辑器里只要那一条解析没跟上，整条 `ctx.scope()` 的返回值就退化成 `any`，
+ *  下游每个 `.listen(...)` 都会报 `no-unsafe-call`（命令行能过、编辑器一片红就是这么来的）。
+ *  结构一致即可：`runtime/scope.ts` 的 `Scope` 满足这一份（类型兼容，不需要互相 import）。 */
+export interface PanelScope {
+    /** 挂 DOM 监听（卸载时自动摘）；返回「现在就摘」。 */
+    listen<E extends Event = Event>(
+        target: EventTarget,
+        type: string,
+        handler: (event: E) => void,
+        options?: boolean | AddEventListenerOptions
+    ): () => void;
+    /** 挂定时器（卸载时自动清）。 */
+    timer(handler: () => void, ms: number): unknown;
+    /** 挂重复定时器（卸载时自动清）。 */
+    interval(handler: () => void, ms: number): unknown;
+    /** 挂一个清理动作。 */
+    add(cleanup: () => void): void;
+    /** 把一个带 `dispose()` 的东西交给本作用域管。 */
+    own(disposable: { dispose(): void }): void;
+    /** 建一个从属作用域。 */
+    child(): PanelScope;
+}
+
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
     readonly store: SliceStore;
@@ -46,8 +70,9 @@ export interface UiContext {
     /** 屏头读数槽＝旧 `00-core.js:196-213` 的 `.winhead > .stat`：屏自己把这一屏的读数胶囊填进去（没有屏头回 null）。 */
     statHost(): HTMLElement | null;
     /** 当前这一屏的作用域：`document`／`window` 上的监听与定时器都挂它，换屏时壳自动 `dispose()`。
-     *  面板里写 `ctx.scope().listen(document, 'keydown', onKey)`，`unmount()` 就不用再记得摘（§十七 5 的落法）。 */
-    scope(): Scope | null;
+     *  用法：`ctx.scope().listen(document, 'keydown', onKey)`——`unmount()` 就不用再记得摘（§十七 5 的落法）。
+     *  **不会回 null**：壳在挂屏之前一定先建好作用域（没有屏也就没有 `ctx`）。 */
+    scope(): PanelScope;
     /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 把一条引用递到右栏会话框（卡上那枚「AI」的落点）：栏在哪、收没收都只壳那一侧知道。 */

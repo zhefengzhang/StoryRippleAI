@@ -203,6 +203,8 @@ const ctx: UiContext = {
     notify,
     statHost: () => statHost,
     // 当前那一屏的作用域（面板里要挂全局监听／定时器时走它：换屏自动收，不用面板自己记得摘）。
+    // 挂在屏之前一定先建好（见 `mountPanel`），所以这里不会回 null；万一真没建（壳没走 mountPanel），
+    // 给一个不收集的“空作用域”兜底——面板代码不该因为壳没初始化就炸。
     scope: () => panelScope,
     // 引用只进本平台的会话框（负责人 2026-11-24：不再转发到 DSH 会话内的批注管理面板）。
     cite: (label) => {
@@ -293,8 +295,11 @@ const topBar = createTopBar({
 
 let current: PanelModule | null = null;
 
-/** 当前那一屏的作用域：屏里挂的监听与定时器都归它，换屏时 `dispose()` 一次收完。 */
-let panelScope: Scope | null = null;
+/** 当前那一屏的作用域：屏里挂的监听与定时器都归它，换屏时 `dispose()` 一次收完。
+ *  起手就是一个已经收掉的空作用域：`ctx.scope()` 因此**永远不返 null**（面板代码里不必到处判空），
+ *  而「还没挂屏」与「屏已卸」两种情形下它都是个什么都不收集的空壳——没挂上就没得漏。 */
+let panelScope: Scope = createScope();
+panelScope.dispose();
 
 let activeId: string = registry.find(panelIdFromUrl())?.id ?? registry.list()[0]?.id ?? '';
 
@@ -339,14 +344,12 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
         notify(`没有这个面板：${id}`, 'error');
         return;
     }
-    if (panelScope !== null) {
-        // 屏作用域：这一屏挂上去的东西（监听、定时器、外部订阅）都由它管，换屏时一次全收。
-        panelScope.dispose();
-        panelScope = null;
-    }
+    // 屏作用域：这一屏挂上去的东西（监听、定时器、外部订阅）都由它管，换屏时一次全收。
+    // 先卸旧屏（`unmount` 可能还要用作用域做收尾），再收作用域，最后给新屏建一个新的。
     if (current !== null && current.unmount !== undefined) {
         current.unmount();
     }
+    panelScope.dispose();
     panelScope = createScope();
     for (const slice of panel.slices) {
         try {
@@ -485,7 +488,7 @@ async function boot(): Promise<void> {
     Object.defineProperty(globalThis, '__DSH_SCOPE__', {
         value: {
             listeners: () => globalListenerCount(),
-            panelScopeSize: () => panelScope?.size() ?? 0,
+            panelScopeSize: () => panelScope.size(),
         },
         configurable: true,
     });
