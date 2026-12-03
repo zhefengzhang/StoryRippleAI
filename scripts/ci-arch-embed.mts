@@ -89,7 +89,8 @@ export function checkEmbedProtocol(findings: EmbedFinding[]): void {
             file: path.join(repoRoot, pageProtocol),
             line: 1,
             level: 'error',
-            message: `页面侧协议里一个 \`flow:*\` 都没抠到——名单被改名或搬走了，这条闸门已经失去意义（回来修 \`ci-arch-embed.mts\`）`,
+            message:
+                '页面侧协议里一个 flow:* 都没抠到——名单被改名或搬走了，这条闸门已经失去意义（回来修 ci-arch-embed.mts）',
         });
         return;
     }
