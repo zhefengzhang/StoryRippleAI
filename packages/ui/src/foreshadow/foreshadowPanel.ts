@@ -6,10 +6,13 @@
  *
  *  样式全部在这一屏自己的 `foreshadow.css.ts`（类名是编译期符号，不再拼字符串）：
  *  行／行头／条目／当前进度／动作排／按钮／chip／空态各一个导出，屏幕板里只引名字。
- *  这一屏是 M1 的试点：它不再吃 `styles/*.css` 里的 `.lrow` 一族与 `.act` 皮。 */
+ *  这一屏是 M1 的试点：它不再吃 `styles/*.css` 里的 `.lrow` 一族与 `.act` 皮。
+ *
+ *  建 DOM 走 `createDom(ctx.scope())`：这一屏挂的监听与定时器都归屏作用域，换屏时由壳一次收完
+ *  （M2 起面板不再自己写 `unmount` 的摘监听代码）。 */
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
-import { el } from '@ui/runtime/dom';
+import { createDom } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
@@ -71,6 +74,9 @@ export function createForeshadowPanel(): PanelModule {
         ],
 
         mount(host: HTMLElement, ctx: UiContext): void {
+            // 这一屏的建 DOM 与监听入口：`dom.listen` 挂的监听归屏作用域（换屏自动摘）。
+            const dom = createDom(ctx.scope());
+            const el = dom.el;
             const scroll = el('div', { class: css.scroll });
             host.append(scroll);
 

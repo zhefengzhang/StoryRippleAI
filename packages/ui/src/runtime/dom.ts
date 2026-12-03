@@ -32,7 +32,6 @@
  *  不做 HTML 解析、不认 innerHTML（文本一律走 `textContent`，中文与尖括号都安全）。
  *  需要富文本的地方（Markdown 渲染）走 `common/markdown.ts`，不在这里开口子。
  */
-import type { Scope, TimerId } from '@ui/runtime/scope';
 
 /** 单个属性的值（字符串／数字／布尔／内联样式表）。 */
 export type AttrValue = string | number | boolean | null | undefined | Record<string, string>;
@@ -119,6 +118,20 @@ export function el<T extends HTMLElement = HTMLElement>(
     return node;
 }
 
+/** `createDom` 对作用域的全部要求：就两件事（挂监听、挂定时器）。
+ *  为什么不用 `Scope` 整型：面板拿到的是 `UiContext` 里的**结构型** `PanelScope`（契约层不引 `runtime`），
+ *  两边只靠这两条方法对齐就够——作用域的信号、子域、尺寸那些是壳那一侧的事，建 DOM 用不到。 */
+export interface ScopeBinding {
+    listen<E extends Event = Event>(
+        target: EventTarget,
+        type: string,
+        handler: (event: E) => void,
+        options?: boolean | AddEventListenerOptions
+    ): () => void;
+    /** 定时器句柄的类型随平台（浏览器 `number`·Node `Timeout`），这一层不承诺具体类型。 */
+    timer(handler: () => void, ms: number): unknown;
+}
+
 /** 带作用域的一组构造器（建出来的监听／定时器都归这个 `scope`）。 */
 export interface Dom {
     /** 同 `el`。 */
@@ -131,13 +144,13 @@ export interface Dom {
         options?: boolean | AddEventListenerOptions
     ): () => void;
     /** 挂定时器（卸载时由 `scope` 清）。 */
-    timer(handler: () => void, ms: number): TimerId;
+    timer(handler: () => void, ms: number): unknown;
     /** 这个作用域本身（要登记别的清理动作时用）。 */
-    readonly scope: Scope;
+    readonly scope: ScopeBinding;
 }
 
 /** 建一组绑了作用域的构造器。 */
-export function createDom(scope: Scope): Dom {
+export function createDom(scope: ScopeBinding): Dom {
     return {
         el,
         listen: (target, type, handler, options) => scope.listen(target, type, handler, options),
