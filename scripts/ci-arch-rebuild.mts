@@ -31,15 +31,12 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 /** ① 现有 `.css` 清单＝欠账基线（只减不增）。加一份就报错。 */
 const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/base.css',
-    'packages/ui/src/styles/bridge.css',
     'packages/ui/src/styles/ink.css',
     'packages/ui/src/styles/legacy-1.css',
     'packages/ui/src/styles/legacy-2.css',
     'packages/ui/src/styles/legacy-3.css',
-    'packages/ui/src/styles/review.css',
     'packages/ui/src/styles/shell-legacy-1.css',
     'packages/ui/src/styles/shell-legacy-2.css',
-    'packages/ui/src/styles/shellChrome.css',
     'packages/ui/src/styles/tokens.css',
 ];
 
