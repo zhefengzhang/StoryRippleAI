@@ -92,6 +92,10 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     // M5-4 换符号：面板栏的公共子结构（只换有声明的两个：`panel-body`／`panel-empty`／`panel-label` 无声明·不换）
     { prefix: 'panel-bar', screen: '共用', target: 'packages/ui/src/common/panelParts.css.ts' },
     { prefix: 'panel-summary', screen: '共用', target: 'packages/ui/src/common/panelParts.css.ts' },
+    // M5-4 换符号：世界观屏（工具条、结构化档面、新建弹窗）
+    { prefix: 'lf-', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
+    { prefix: 'ne-', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
+    { prefix: 'panel-fact', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

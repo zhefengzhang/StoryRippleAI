@@ -10,6 +10,7 @@ import { openFactEditNear, type FactEditDeps } from '@ui/common/factEdits';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { openNewEntryDialog } from '@ui/library/newEntryDialog';
+import * as view from '@ui/library/libraryView.css';
 
 export interface FactPanelDeps {
     ctx: UiContext;
@@ -64,7 +65,7 @@ export async function paintFactPanel(host: HTMLElement, deps: FactPanelDeps): Pr
     function paint(): void {
         host.replaceChildren();
         const bar = document.createElement('div');
-        bar.className = 'lf-bar';
+        bar.className = view.bar;
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'act pri';
@@ -89,7 +90,7 @@ export async function paintFactPanel(host: HTMLElement, deps: FactPanelDeps): Pr
         host.append(bar);
 
         const md = document.createElement('div');
-        md.className = 'md lf-fact';
+        md.className = `md ${view.factDoc}`;
         renderFactDoc(md, doc ?? current, {
             onFactOp: (index, op) => openFactEditNear(md, doc ?? current, 'facts', index, op, editDeps, paint),
             onAdd: (list) => openFactEditNear(md, doc ?? current, list, -1, 'edit', editDeps, paint),

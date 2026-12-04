@@ -3,6 +3,7 @@
  *  限制：弹窗只管收三样（标题／内容／可见档）并调 `onSubmit`，不自己发请求；
  *        提交失败把错显示在弹窗里（不关窗、不丢已填的字）。 */
 import type { UiContext } from '@ui/common/panelSlot';
+import * as view from '@ui/library/libraryView.css';
 
 export interface NewEntryValues {
     key: string;
@@ -23,14 +24,14 @@ export interface NewEntryOptions {
 /** 打开弹窗（挂在 `document.body`·`Esc` 关·点遮罩关）。 */
 export function openNewEntryDialog(ctx: UiContext, options: NewEntryOptions): void {
     const mask = document.createElement('div');
-    mask.className = 'ne-mask';
+    mask.className = view.dialogMask;
     const box = document.createElement('div');
-    box.className = 'ne-box';
+    box.className = view.dialogBox;
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
 
     const head = document.createElement('div');
-    head.className = 'ne-head';
+    head.className = view.dialogHead;
     head.textContent = options.title ?? '新建一条';
     const close = document.createElement('button');
     close.type = 'button';
@@ -41,7 +42,7 @@ export function openNewEntryDialog(ctx: UiContext, options: NewEntryOptions): vo
 
     const field = (label: string, placeholder: string, multiline: boolean): HTMLInputElement | HTMLTextAreaElement => {
         const wrap = document.createElement('label');
-        wrap.className = 'ne-row';
+        wrap.className = view.dialogRow;
         const name = document.createElement('span');
         name.textContent = label;
         const input = multiline ? document.createElement('textarea') : document.createElement('input');
@@ -60,7 +61,7 @@ export function openNewEntryDialog(ctx: UiContext, options: NewEntryOptions): vo
     const valueInput = field('内容', options.valuePlaceholder ?? '这一条讲什么', true) as HTMLTextAreaElement;
 
     const visWrap = document.createElement('label');
-    visWrap.className = 'ne-row';
+    visWrap.className = view.dialogRow;
     const visName = document.createElement('span');
     visName.textContent = '可见档';
     const visSelect = document.createElement('select');
@@ -79,12 +80,12 @@ export function openNewEntryDialog(ctx: UiContext, options: NewEntryOptions): vo
     box.append(visWrap);
 
     const error = document.createElement('div');
-    error.className = 'ne-error';
+    error.className = view.dialogError;
     error.hidden = true;
     box.append(error);
 
     const foot = document.createElement('div');
-    foot.className = 'ne-foot';
+    foot.className = view.dialogFoot;
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'act';

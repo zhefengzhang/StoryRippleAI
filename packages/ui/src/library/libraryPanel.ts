@@ -19,6 +19,7 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
 import { paintFactPanel } from '@ui/library/libraryFactPanel';
+import * as view from '@ui/library/libraryView.css';
 
 /** 旧 `platform_data.py:1115-1116`：规则库那五份根文档的固定序（四份本体在前·规则索引速查表在最后）。 */
 const rulesOrder: readonly string[] = [
@@ -136,8 +137,8 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
              *  其余两类（规则本体／规则索引／写作标准库）仍是 md，照旧列标题行。 */
             if (row.name.endsWith('.json') && ctx !== null) {
                 const context = ctx;
-                panelBox.classList.add('panel-fact');
-                const body = el('div', { class: 'lf-fact-host' });
+                panelBox.classList.add(view.factPanel);
+                const body = el('div', { class: view.factHost });
                 panelBox.append(body);
                 void paintFactPanel(body, {
                     ctx: context,
