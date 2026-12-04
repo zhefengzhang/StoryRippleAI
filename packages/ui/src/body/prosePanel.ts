@@ -58,7 +58,7 @@ const prosePanel: PanelModule = {
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', { class: 'panel-prose' });
+        const wrap = el('div', { class: css.panel });
         const bar = el('div', { class: 'panel-bar' });
         const summary = el('span', { class: 'panel-summary' });
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
@@ -229,7 +229,7 @@ const prosePanel: PanelModule = {
 
         /** 就地改这一段：展开一个 textarea·送出走 `POST /api/para`（带这一段的内容指纹做 `rev`）。 */
         function editPara(row: ProseRowView, rowNode: HTMLElement): void {
-            if (rowNode.querySelector('.prose-edit') !== null) {
+            if (rowNode.querySelector(`.${css.edit}`) !== null) {
                 return;
             }
             const box = el('div', { class: css.edit });

@@ -21,6 +21,9 @@ import { style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 import { tokens } from '@ui/design-system/tokens.css';
 
+/** 屏容器（旧件里 `panel-prose` 没有规则·只为面板有个符号可用）。 */
+export const panel = style({});
+
 /** 一段一行：外层框。 */
 export const row = style({
     '@layer': {

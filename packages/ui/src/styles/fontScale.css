@@ -92,10 +92,6 @@
     font-size: var(--fs-ui-sm);
 }
 
-body:not([data-win='desk']):not([data-win='read']) .lrow .acts .act {
-    font-size: var(--fs-ui-sm);
-}
-
 body:not([data-win='desk']):not([data-win='read']) .chip {
     font-size: var(--fs-ui-xs);
 }
