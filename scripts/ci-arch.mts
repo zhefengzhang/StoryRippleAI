@@ -361,6 +361,41 @@ function checkForbiddenComments(file: string, rel: string, text: string, finding
     }
 }
 
+const wrappedGlobalStyleRe = /\bfunction\s+[A-Za-z0-9_$]+\s*\([^)]*\)[^{;]{0,120}\{[\s\S]{0,400}?\bglobalStyle\s*\(/g;
+const wrappedArrowRe =
+    /\bconst\s+[A-Za-z0-9_$]+\s*=\s*(?:async\s*)?\([^)]*\)\s*(?::[^={]{0,80})?=>\s*\{?[\s\S]{0,240}?\bglobalStyle\s*\(/g;
+
+/** 屏件里的 `globalStyle` 必须**在顶层直接调用**：把它包进本地函数再调，可能不进产物
+ *  （实测 `shell/bookPop.css.ts` 里 16 条规则静默丢失，顶栏胶囊点开的书库菜单跑到左下角）。
+ *  注意：`for` 循环里的直接调用不算（`read.css.ts` 的配色行、`plot.css.ts` 的列宽表都是这种写法）。
+ *  过渡件（`packages/ui/src/styles/`）不受这一条：那里的 `atLegacy` 包装实测出码，
+ *  而且那一层 M5-4／M5-5 要整体清空，不在这里加约束。 */
+function checkGlobalStyleAtTopLevel(file: string, rel: string, text: string, findings: Finding[]): void {
+    if (!rel.endsWith('.css.ts') || rel.startsWith('packages/ui/src/styles/')) {
+        return;
+    }
+    for (const match of text.matchAll(wrappedGlobalStyleRe)) {
+        findings.push({
+            file,
+            line: text.slice(0, match.index).split('\n').length,
+            level: 'error',
+            message:
+                '把 `globalStyle` 包在本地函数里调用——它可能不进产物（实测 16 条规则静默丢失）。' +
+                '改成顶层直接调用（口径见 AGENTS.md）。',
+        });
+    }
+    for (const match of text.matchAll(wrappedArrowRe)) {
+        findings.push({
+            file,
+            line: text.slice(0, match.index).split('\n').length,
+            level: 'error',
+            message:
+                '把 `globalStyle` 包在本地箭头函数里调用——它可能不进产物（实测 16 条规则静默丢失）。' +
+                '改成顶层直接调用（口径见 AGENTS.md）。',
+        });
+    }
+}
+
 function main(): void {
     const findings: Finding[] = [];
     const files = collectFiles();
@@ -370,6 +405,7 @@ function main(): void {
         checkDependencies(file, rel, text, findings);
         checkLineCounts(file, rel, text, findings);
         checkForbiddenComments(file, rel, text, findings);
+        checkGlobalStyleAtTopLevel(file, rel, text, findings);
     }
     checkDependenciesField(findings);
     checkContractHandlers(findings);
