@@ -40,6 +40,7 @@ export interface CascadeSource {
 export interface SrcMark {
     rel: string;
     markLine: number;
+    endLine: number;
 }
 
 /** 样式源清单：还没迁的 `.css`（按交付顺序）＋已迁的 `*.css.ts`＋拼装件本身。 */
@@ -62,11 +63,12 @@ function styleSources(): string[] {
 
 function readMarks(text: string): SrcMark[] {
     const out: SrcMark[] = [];
-    for (const m of text.matchAll(/\/\*# src=(\S+) line=(\d+)/g)) {
+    for (const m of text.matchAll(/\/\*# src=(\S+) line=(\d+) end=(\d+)/g)) {
         const rel = m[1];
         const markLine = Number(m[2]);
-        if (rel !== undefined && Number.isFinite(markLine)) {
-            out.push({ rel, markLine });
+        const endLine = Number(m[3]);
+        if (rel !== undefined && Number.isFinite(markLine) && Number.isFinite(endLine)) {
+            out.push({ rel, markLine, endLine });
         }
     }
     return out;
@@ -103,7 +105,8 @@ export function readCascade(): CascadeSource {
 export function locate(marks: readonly SrcMark[], prodLine: number): { file: string; line: number } {
     let hit: SrcMark | null = null;
     for (const one of marks) {
-        if (one.markLine <= prodLine && (hit === null || one.markLine > hit.markLine)) {
+        // 只认落在该件区间里的行：拼接区之后的规则出自已迁进 TS 的件，不能归给最后一个标记件。
+        if (one.markLine <= prodLine && prodLine <= one.endLine && (hit === null || one.markLine > hit.markLine)) {
             hit = one;
         }
     }

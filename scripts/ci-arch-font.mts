@@ -194,7 +194,7 @@ export function checkFontScale(findings: StyleFinding[]): void {
         });
     }
     // ② 反向：自家件里的内容族选择器不许写死字号／行高（已被覆盖表压回来的不算·无单位行高放行）。
-    for (const rule of rules) {
+    for (const [index, rule] of rules.entries()) {
         if (
             isPortedPiece(rule.file) ||
             !inContentFamily(rule.sel) ||
@@ -203,8 +203,11 @@ export function checkFontScale(findings: StyleFinding[]): void {
         ) {
             continue;
         }
+        // 「被压回来了」＝级联里在它**之后**还有一条同选择器、且引标尺的 `font-size`。
+        // 不比「出自不同文件」：已迁进 TS 的件在产物里都归到 `dist/app/ui.css`，按文件区分就失效了。
         const covered = rules.some(
-            (other) => other.sel === rule.sel && other.file !== rule.file && /font-size:\s*[^;]*--/.test(other.decl)
+            (other, otherIndex) =>
+                otherIndex > index && other.sel === rule.sel && /font-size:\s*[^;]*--/.test(other.decl)
         );
         if (covered) {
             continue;

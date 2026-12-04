@@ -51,8 +51,8 @@ const legacyLayerClose = '}';
  *  唯一真源），但报违规时要指回**源文件与源行号**，不能指到产物里的第几千行。映射关系很简单：
  *  标记自己占一行、老件第一行就在它下一行 → `源行号 = 产物行号 - 标记行号`。
  *  老件是原样读进来拼接的（不经 esbuild）·所以这行注释不会被剥掉。 */
-export function sourceMark(rel: string, markLine: number): string {
-    return `/*# src=${rel} line=${markLine} */`;
+export function sourceMark(rel: string, markLine: number, endLine: number): string {
+    return `/*# src=${rel} line=${markLine} end=${endLine} */`;
 }
 
 /** 一段文本占几行（末尾那个换行不算多一行）。 */
@@ -74,7 +74,8 @@ export async function assembleUiCss(root: string, legacyFiles: readonly string[]
     for (const rel of legacyFiles) {
         const css = await readFile(path.join(root, rel), 'utf8');
         const markLine = lineCount(head) + lineCount(body) + 1;
-        body += `${sourceMark(rel, markLine)}\n${css}\n`;
+        const endLine = markLine + lineCount(css);
+        body += `${sourceMark(rel, markLine, endLine)}\n${css}\n`;
     }
     const fenced = `${head}${body}${legacyLayerClose}`;
     const stripped = esbuildCss.split(layerOrderLine).join('').trim();
