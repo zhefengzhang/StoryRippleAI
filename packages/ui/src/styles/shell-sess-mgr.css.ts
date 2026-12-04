@@ -272,51 +272,8 @@ atLegacy('.pcard .pch', {
     padding: '8px 10px',
     borderBottom: '1px solid var(--line)',
 });
-atLegacy('.pcard .pfnum', {
-    flex: '0 0 auto',
-    width: '22px',
-    height: '22px',
-    borderRadius: '6px',
-    background: 'var(--layer3)',
-    color: 'var(--accent)',
-    display: 'grid',
-    placeItems: 'center',
-    fontSize: 'var(--fs1)',
-    fontWeight: '600',
-});
-atLegacy('.pcard .pch b', {
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.pcard .pcb', {
-    flex: '1',
-    minHeight: '0',
-    overflow: 'hidden',
-    padding: '6px 10px',
-});
-atLegacy('.pcard .pfrow', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    padding: '2px 0',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-atLegacy('.pcard .pfmore', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    paddingTop: '2px',
-});
-atLegacy('.pcard .pcf', {
-    padding: '5px 10px',
-    borderTop: '1px solid var(--line)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
+/* 旧平台里「偏好卡」在这一层的尺寸补阀（`.pcard .pfnum`／`.pch b`／`.pcb`／`.pfrow`／`.pfmore`／`.pcf`）
+   已随 M5-4 换符号退出：卡墙现在全部在 `prefs/prefsView.css.ts` 里写定，界面代码没有别的产出者。 */
 atLegacy('.panel h3', {
     margin: '0 0 var(--s2)',
     fontSize: 'var(--fs3)',

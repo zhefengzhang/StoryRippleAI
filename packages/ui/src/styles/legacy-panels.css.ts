@@ -163,25 +163,9 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .stbtn.unknown', {
 atLegacy('body:not([data-win="desk"]) .ar-scope', {
     display: 'none',
 });
-/* 偏好卡：固定高的一节，靠上下墨痕站住；序号徽标留着当这一节的标记 */
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .pcard', {
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .pcard:hover', {
-    background: 'var(--wash)',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .pcard .pch', {
-    padding: '10px 18px 8px',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .pcard .pcb', {
-    padding: '6px 18px',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .pcard .pcf', {
-    padding: '5px 18px',
-    borderTop: '0',
-    color: 'var(--ink3)',
-});
+/* 偏好卡那一族（`body:not(…) .pcard` 五条）已随 M5-4 换符号退出：卡墙现在在
+   `prefs/prefsView.css.ts`（`components` 层）里按生效值写，旧外壳那套「固定高一节、靠上下墨痕站住」的
+   补阀规则再也命不到（界面代码里没有别的产出者·已核对）。 */
 /* 伏笔行：动作钮收起来（悬停才出），行内以小字为主 */
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .lrow .acts', {
     display: 'flex',
