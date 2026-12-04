@@ -17,3 +17,5 @@
     过的时候读数是 `ci:schemas 对平通过：<N> 份对照件与契约一致`（N 随端点与 schema 增减·2026-12 现值 171）。
 
 - **改到编译期常量要重启服务**：`packages/contracts/src/flow.ts` 的 `stepNames` 兜底名单、`planBookCreate.ts` 里 `flowSeedValue` 的 `schemaVersion` 这类都编进 `dist/server.mjs`。页面侧（`dist/app/`）与「现读盘的模板件」（`templates/流程模板.json`）刷新即生效，不用重启。
+- **屏件里的 `globalStyle` 不要转手给本地 helper**：`packages/ui/src/<屏>/*.css.ts` 里把 `globalStyle` 包进本地函数（`at(...)`／`inLayer(...)` 这类）后，那些调用可能**一条都不进 `dist/app/ui.css`**（同件的 `style()` 正常出码），表现是浮层与联动态静默失去样式。实测（2026-12-04）：`shell/bookPop.css.ts` 里 16 条规则全丢，顶栏胶囊点开的书库菜单跑到左下角。做法：屏件里直接调 `globalStyle`；过渡件（`styles/*.css.ts`）里的 `atLegacy` 包装是出码的，但别照搬到屏件。查法：`grep -c "<选择器>" dist/app/ui.css`。
+- **换符号的验收不能只看 33 屏基线**：基线截图里浮层／抽屉／弹窗都是收起状态，“点开才有”的界面不在截图路径上。每换一屏要真人点开那一屏的浮层与抽屉（这次的静默失效就是负责人点出来的）。
