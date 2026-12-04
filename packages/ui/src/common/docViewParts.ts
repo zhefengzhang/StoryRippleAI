@@ -27,7 +27,9 @@ export function labelOf(visibility: FactVisibility): string {
     return visibilityLabels.find(([name]) => name === visibility)?.[1] ?? visibility;
 }
 
-/** 容器：`host` 已经是 `.md` 时不动它（调用方已经建好那一层），否则补上（同一套排版）。 */
+/** 容器：`host` 已经是 `.md` 时不动它（调用方已经建好那一层），否则补上（同一套档面排版）。
+ *  类名不改、层也不挪：这一族在 `legacy-old` 里与档面细化、字号覆盖之间有按先后的胜负关系，
+ *  改名或换层会跨层压制（实测 33 屏翻盘·见 `styles/shell-markdown.css.ts` 件头）。 */
 export function ensureMd(host: HTMLElement): void {
     if (!host.classList.contains('md')) {
         host.classList.add('md');

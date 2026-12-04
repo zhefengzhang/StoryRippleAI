@@ -150,10 +150,7 @@ fs('.bi-batch, .bi-fold b, .bi-fold span', '--fs-meta');
 fs('.note-head, .note-reply', '--fs-meta');
 fs('.note-rf-text, .note-rf-by, .nchd-note', '--fs-syn-sm');
 
-/* 文档抽屉（契约／AGENTS／事实档的 markdown 正文）。 */
-fs('.md-body', '--fs-lead');
-fs('.md-body code, .md-code', '--fs2');
-fs('.md-table', '--fs-syn-sm');
+/* 档面标题（旧外壳件里写死 19/17/15/13.5px）：跟顶栏字号档。 */
 fs('.md h1', '--fs-doc-h1');
 fs('.md h2', '--fs-syn');
 fs('.md h3', '--fs-body');

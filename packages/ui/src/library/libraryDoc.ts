@@ -4,7 +4,7 @@
  *  限制：这一张只读——md 写回（`POST /api/mdedit`）已退役（§5 第 10／13 条），就地改与编辑页签一并摘了；
  *        整份删除走 `POST /api/fileop`（在屏上那一排 🗑 那一侧）；
  *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
-import { renderMarkdown } from '@ui/common/markdown';
+import { renderPlainDoc } from '@ui/common/plainTextDoc';
 import { makeResizable } from '@ui/common/sheetResize';
 
 type DocTab = 'read' | 'raw';
@@ -101,7 +101,7 @@ export function createDocSheet(): DocSheet {
         if (tab === 'read') {
             const md = div('md');
             md.style.maxHeight = 'none';
-            renderMarkdown(md, text);
+            renderPlainDoc(md, text);
             body.append(md);
             if (line > 0) {
                 const target = md.querySelector(`[data-line="${line}"]`);

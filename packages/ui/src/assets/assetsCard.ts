@@ -9,7 +9,7 @@
 import type { AssetCardView, ChapterDoc, FactDoc, RetypeableFactType } from '@contracts';
 import { chapterDocSchema, docTypeOf, factDocSchema, retypeableTypeLabels } from '@contracts';
 import { renderChapterDoc, renderFactDoc } from '@ui/common/docView';
-import { renderMarkdown } from '@ui/common/markdown';
+import { renderPlainDoc } from '@ui/common/plainTextDoc';
 import {
     loadCardHistory,
     cardName,
@@ -194,7 +194,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
              * 只给一句说明，不再把整份 JSON 摊在屏上。 */
             md.append(div('empty', '这份档还是旧写法，逐条看不了。'));
         } else {
-            renderMarkdown(md, text);
+            renderPlainDoc(md, text);
         }
         body.append(md);
     }

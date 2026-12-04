@@ -15,6 +15,6 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    而且它只截不涨——窗口再宽也停在同一个字数上，行数与块高就成了常数的函数。
    生成件里的同类上限（platform.css 的 .para .tx 84ch、.md p 84ch）在这一层一并放开；
    原型定稿后回写 tools/platform_page.py 的 CSS 常量。 */
-atLegacy('.md p,.para .tx', {
+atLegacy('.para .tx', {
     maxWidth: 'none',
 });

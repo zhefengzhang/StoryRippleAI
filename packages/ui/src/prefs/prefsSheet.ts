@@ -9,7 +9,7 @@
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
-import { renderInline } from '@ui/common/markdown';
+import { renderPlainInline } from '@ui/common/plainTextDoc';
 import type { UiContext } from '@ui/common/panelSlot';
 import type { PrefsWriteDeps } from '@ui/prefs/prefsWrites';
 import { toSections, wirePrefsAddRow } from '@ui/prefs/prefsWrites';
@@ -21,7 +21,7 @@ type PrefsTab = 'read' | 'edit' | 'hist';
 /** 旧 `prefsCell`：块里的文本只走行内（`**粗**` 与受控词标记）。 */
 function inlineNode(tag: string, value: string): HTMLElement {
     const node = document.createElement(tag);
-    renderInline(node, value);
+    renderPlainInline(node, value);
     return node;
 }
 
@@ -61,14 +61,14 @@ function blockNode(block: PrefBlockView): HTMLElement {
             const line = document.createElement('div');
             line.className = 'pftext';
             line.append(document.createTextNode('· '));
-            renderInline(line, item);
+            renderPlainInline(line, item);
             listWrap.append(line);
         }
         return listWrap;
     }
     const text = document.createElement('div');
     text.className = 'pftext';
-    renderInline(text, block.text);
+    renderPlainInline(text, block.text);
     return text;
 }
 

@@ -65,17 +65,13 @@ const contentSelectors: readonly string[] = [
     '.ch-me',
     '.ch-ai',
     '.ch-live',
-    '.md-body',
-    '.md-body code',
-    '.md-code',
-    '.md-table',
+    '.mkdlg textarea.mk-in',
+    '.mkdlg .mk-in',
+    '.mkdlg h3',
     '.md h1',
     '.md h2',
     '.md h3',
     '.md h4',
-    '.mkdlg textarea.mk-in',
-    '.mkdlg .mk-in',
-    '.mkdlg h3',
     '.ck-excerpt',
     '.ck-label',
     '.ck-section',
@@ -200,9 +196,10 @@ const legacyFontDebt: readonly string[] = [
     '.sbk2-tens>em',
     '.sbk2-tens>i',
     '.sbk2-terms>span',
-    // 旧外壳件（`shell-legacy-*`）里的存量
+    // 旧外壳件里的档面族（`shell-markdown`）：渲染器退出后仍有命中面（结构化档面产 `.ln` 与行内 `code`）
     '.md .ln',
     '.md code',
+    // 旧外壳件（`shell-legacy-*`）里的存量
     '.para .no',
 ];
 
@@ -231,12 +228,6 @@ const fontScaleDebt: readonly string[] = [
     '.flow-task-evidence',
     '.flow-task-meta',
     '.flow-chip',
-    '.md-h1',
-    '.md-h2',
-    '.md-h3',
-    '.md-h4',
-    '.md-h5',
-    '.md-h6',
 ];
 
 /** 选择器开头落在内容族里就算（只认段首的类名·避开 `.act` 这种被包在内容里的微件）。 */

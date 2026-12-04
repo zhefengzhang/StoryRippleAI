@@ -10,7 +10,7 @@
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
 import { mkDialog } from '@ui/common/mkDialog';
 import { timeoutAfter } from '@ui/common/fetchFailure';
-import { renderInline } from '@ui/common/markdown';
+import { renderPlainInline } from '@ui/common/plainTextDoc';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
@@ -31,7 +31,7 @@ function sectionCount(blocks: readonly PrefBlockView[]): number {
 }
 
 /** 一段卡面预览文字：去掉块首那些排版记号（`>` 引用、`- ` 列表、`#` 标题），把换行折成空格。
- *  卡面只到行内那一层（`renderInline` 认 `**粗**`），块首的记号留着只会让卡面读成“源码”。 */
+ *  卡面只到行内那一层（记号按字面显示、不再解析），块首的记号留着只会让卡面读成“源码”。 */
 function previewText(raw: string): string {
     return raw
         .split('\n')
@@ -105,7 +105,7 @@ function cardNode(section: PrefSectionView, index: number, onOpen: () => void): 
     const prev = previewRows(section.blocks, 3);
     for (const line of prev) {
         const row = Object.assign(document.createElement('div'), { className: 'pfrow' });
-        renderInline(row, line);
+        renderPlainInline(row, line);
         pcb.append(row);
     }
     if (n > prev.length) {
