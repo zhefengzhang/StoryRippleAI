@@ -10,6 +10,7 @@
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createFilterMenu } from './filterMenu';
+import * as css from '@ui/notes/notes.css';
 import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -39,15 +40,15 @@ const panel: PanelModule = {
         { keys: 'N', action: '开／关批注录入表单' },
     ],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', { class: 'panel-notes' });
-        const filterRow = el('div', { class: 'nsel-row' });
+        const wrap = el('div', { class: css.panel });
+        const filterRow = el('div', { class: css.filterRow });
         const failure = createFetchFailure('取不到批注', () => void loadNotes());
-        const summary = el('span', { class: 'panel-summary' });
+        const summary = el('span', { class: css.summary });
         summary.hidden = true;
         // 原来这一位是「全书 · 批注 31 · 未收口 31 · 已收口 0 · 屏上 31 条」读数胶囊（作者 2026-12-03 提：换成钮）。
-        const delBtn = el<HTMLButtonElement>('button', { class: 'act-btn ns-del', text: '删除当前结果' });
+        const delBtn = el<HTMLButtonElement>('button', { class: `act-btn ${css.delBtn}`, text: '删除当前结果' });
         delBtn.setAttribute('type', 'button');
-        const body = el('div', { class: 'panel-body' });
+        const body = el('div', { class: css.body });
         // 屏头读数＝旧 `00-core.js:202` 那枚胶囊（id 照旧·面板自己填值·十项③）
         const stat = ctx.statHost();
         let diskNum: HTMLElement | null = null;
@@ -154,7 +155,7 @@ const panel: PanelModule = {
             if (shown.length === 0) {
                 body.append(
                     el('div', {
-                        class: 'panel-empty',
+                        class: css.empty,
                         text:
                             rows.length === 0
                                 ? scope === 'book'

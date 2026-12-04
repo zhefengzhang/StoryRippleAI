@@ -5,6 +5,7 @@
  *  限制：浮层挂 `document.body`（`position:fixed`·不被滚动容器裁掉），只在打开时才建节点；样式在
  *        `styles/notesScreen.css` 的 `.nsel`／`.nsel-pop` 两条里。 */
 import { el } from '@ui/runtime/dom';
+import * as css from '@ui/notes/notes.css';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { wireDismiss } from '@ui/spatial/dismiss';
 
@@ -35,11 +36,15 @@ let opened: (() => void) | null = null;
 export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'nsel';
+    node.className = css.nsel;
     node.setAttribute('aria-haspopup', 'listbox');
     node.setAttribute('aria-expanded', 'false');
-    const value = el('b', { class: 'nsel-v' });
-    node.append(el('span', { class: 'nsel-k', text: deps.head }), value, el('i', { class: 'nsel-c', text: '▾' }));
+    const value = el('b', { class: css.nselValue });
+    node.append(
+        el('span', { class: css.nselKey, text: deps.head }),
+        value,
+        el('i', { class: css.nselCaret, text: '▾' })
+    );
     let pop: HTMLElement | null = null;
 
     function close(): void {
@@ -63,13 +68,13 @@ export function createFilterMenu(deps: FilterMenuDeps): FilterMenu {
         if (opened !== null) {
             opened();
         }
-        const box = el('div', { class: 'nsel-pop' });
-        box.append(el('div', { class: 'nsel-ph', text: deps.head }));
-        const list = el('div', { class: 'nsel-list' });
+        const box = el('div', { class: css.pop });
+        box.append(el('div', { class: css.popHead, text: deps.head }));
+        const list = el('div', { class: css.popList });
         for (const option of deps.options()) {
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = option.value === deps.current() ? 'nsel-o on' : 'nsel-o';
+            item.className = option.value === deps.current() ? `${css.popOption} on` : css.popOption;
             item.setAttribute('aria-current', option.value === deps.current() ? 'true' : 'false');
             item.textContent = option.label;
             item.addEventListener('click', () => {

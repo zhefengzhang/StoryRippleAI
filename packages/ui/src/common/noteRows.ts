@@ -7,6 +7,7 @@
  *        中文状态串就是数据件里存的值（界面照呈·不另造一套标签）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import * as css from '@ui/notes/notes.css';
 
 /** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
 const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
@@ -72,9 +73,9 @@ export function expandReplies(row: NoteRowView): void {
 /** 方案与回复（AI 的回复默认折起来·要看的人自己点开）——头一行是折叠钮，下面才是往来。 */
 function repliesBlock(row: NoteRowView): HTMLElement {
     const key = `${row.chapter}#${row.id}`;
-    const box = el('div', { class: 'note-fold' });
+    const box = el('div', { class: css.fold });
     const on = (): boolean => openedReplies.has(key);
-    const head = el('button', { class: 'note-fold-h' });
+    const head = el('button', { class: css.foldHead });
     head.setAttribute('type', 'button');
     const list = el('div', { class: 'note-replies' });
     list.hidden = !on();
