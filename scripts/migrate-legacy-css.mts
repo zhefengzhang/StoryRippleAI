@@ -178,7 +178,7 @@ function propKey(raw: string): string {
         return `Moz${cap(nameOf.slice(5))}`;
     }
     if (nameOf.startsWith('-ms-')) {
-        return `ms${tail(nameOf.slice(4))}`;
+        return `ms${cap(nameOf.slice(4))}`;
     }
     if (nameOf.startsWith('-')) {
         return nameOf;
@@ -203,10 +203,20 @@ function takeNotes(piece: string): { notes: string[]; decl: string } {
  *  at-rule 用 vanilla-extract 的查询写法：`'@media': { '(条件)': { … } }`、`'@container': { … }`——
  *  不是把整条 `@media (条件)` 当键（那种写法过不了类型）。所以 `@container` 也能直接进 TS。 */
 function emitStyle(body: string, indent: string): string {
-    const props: string[] = [];
+    const propMap = new Map<string, string>();
+    let lastKey = '';
     const vars: string[] = [];
     const pad = indent;
     let pending: string[] = [];
+    // 同一规则里重复写的属性：后者胜（与浏览器一致）·但前一条上挂的注释要留到新的那一行。
+    const putProp = (name: string, line: string): void => {
+        const prev = propMap.get(name);
+        if (prev !== undefined && prev.includes('\n') && !line.includes('\n')) {
+            line = `${prev.split('\n').slice(0, -1).join('\n')}\n${line}`;
+        }
+        propMap.set(name, line);
+        lastKey = name;
+    };
     for (const piece of splitDecls(body)) {
         if (piece.includes('{')) {
             throw new Error(`这一份里有没处理的结构：${piece.slice(0, 60)}…`);
@@ -230,15 +240,16 @@ function emitStyle(body: string, indent: string): string {
             vars.push(`${pad}${JSON.stringify(key)}: ${JSON.stringify(value)}`);
             continue;
         }
-        const line = `${pad}${propKey(key)}: ${JSON.stringify(value)}`;
-        props.push(pending.length > 0 ? `${pending.join('\n')}\n${line}` : line);
+        const name = propKey(key);
+        const line = `${pad}${name}: ${JSON.stringify(value)}`;
+        putProp(name, pending.length > 0 ? `${pending.join('\n')}\n${line}` : line);
         pending = [];
     }
     if (pending.length > 0) {
-        if (props.length > 0) {
-            props[props.length - 1] = `${props[props.length - 1] ?? ''}\n${pending.join('\n')}`;
+        if (lastKey !== '') {
+            propMap.set(lastKey, `${propMap.get(lastKey) ?? ''}\n${pending.join('\n')}`);
         } else {
-            props.push(pending.join('\n'));
+            propMap.set('@tail-comment', pending.join('\n'));
         }
     }
     const nested: string[] = [];
@@ -257,7 +268,7 @@ ${pad}    `
             `${pad}${at}: {\n${pad}    ${lead}${JSON.stringify(cond)}: {\n${emitStyle(one.body, `${pad}        `)}\n${pad}    },\n${pad}}`
         );
     }
-    const lines = [...props, ...nested];
+    const lines = [...propMap.values(), ...nested];
     if (vars.length > 0) {
         lines.unshift(`${pad}vars: {\n${vars.join(',\n')}\n${pad}}`);
     }
@@ -361,5 +372,34 @@ head.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
 head.push('}');
 head.push('');
 
-writeFileSync(path.join(root, outRel), `${head.join('\n')}\n${rules.join('\n\n')}\n`, 'utf8');
-console.log(`生成 ${outRel}：${rules.length} 条顶层规则（原文件 ${text.split('\n').length} 行）`);
+// 一份 `.css` 展开成 TS 会比原文件长很多（旧件习惯一行塞好几条声明·摊开了就涨）：
+// 超过硬上限就按**原文件内的规则顺序**切成几段，段与段按同一顺序副作用导入 → 层内先后不变。
+const limit = Number(process.argv[process.argv.indexOf('--split-at') + 1] ?? '560');
+const parts: string[][] = [];
+let current: string[] = [];
+let used = 0;
+for (const rule of rules) {
+    const size = rule.split('\n').length + 1;
+    if (used + size > limit && current.length > 0) {
+        parts.push(current);
+        current = [];
+        used = 0;
+    }
+    current.push(rule);
+    used += size;
+}
+if (current.length > 0) {
+    parts.push(current);
+}
+const written: string[] = [];
+parts.forEach((part, index) => {
+    const suffix = index === 0 ? '' : `-part${String(index + 1)}`;
+    const rel = `packages/ui/src/styles/${name}${suffix}.css.ts`;
+    const lead =
+        index === 0
+            ? parsed.lead
+            : [`/** ${name}.css 拆分的第 ${String(index + 1)} 段：按原文件内的规则顺序接着排。 */`];
+    writeFileSync(path.join(root, rel), `${[...lead, ...head].join('\n')}\n${part.join('\n\n')}\n`, 'utf8');
+    written.push(rel);
+});
+console.log(`生成 ${written.join(' + ')}：${rules.length} 条顶层规则（原文件 ${text.split('\n').length} 行）`);
