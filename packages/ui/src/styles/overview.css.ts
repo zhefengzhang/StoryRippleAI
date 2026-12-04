@@ -33,11 +33,7 @@ atLegacy('.cs-search:focus-visible', {
 });
 
 /* 汇总行的读数各自成块：窄屏下换行落在读数之间 */
-atLegacy('.panel-chapterstatus .panel-summary', {
-    display: 'inline-flex',
-    flexWrap: 'wrap',
-    gap: '2px 12px',
-});
+/* `.panel-chapterstatus .panel-summary` 已删：容器类 `panel-chapterstatus` 在界面代码里没有产出者（旧屏遗留）。 */
 
 atLegacy('.cs-stat', {
     whiteSpace: 'nowrap',

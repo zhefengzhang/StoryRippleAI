@@ -89,6 +89,9 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'bkdel', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
     { prefix: 'bknew', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
     { prefix: 'bkpop', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    // M5-4 换符号：面板栏的公共子结构（只换有声明的两个：`panel-body`／`panel-empty`／`panel-label` 无声明·不换）
+    { prefix: 'panel-bar', screen: '共用', target: 'packages/ui/src/common/panelParts.css.ts' },
+    { prefix: 'panel-summary', screen: '共用', target: 'packages/ui/src/common/panelParts.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

@@ -17,11 +17,7 @@ atLegacy('.panel-sessreq', {
 });
 
 /* 汇总行的读数各自成块：窄屏下换行落在读数之间（不把「队列指纹 3f2a…」拆到两行） */
-atLegacy('.panel-sessreq .panel-summary', {
-    display: 'inline-flex',
-    flexWrap: 'wrap',
-    gap: '2px 12px',
-});
+/* `.panel-sessreq .panel-summary` 已删：容器类 `panel-sessreq` 在界面代码里没有产出者（旧屏遗留）。 */
 
 atLegacy('.sq-stat', {
     whiteSpace: 'nowrap',

@@ -8,6 +8,7 @@ import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/sessions/sessions.css';
+import * as parts from '@ui/common/panelParts.css';
 
 /** 会话 id 的短显示（旧基线 `sessShortId` 同口径：取 id 里第一段十六进制）。 */
 function shortSid(sid: string): string {
@@ -37,8 +38,8 @@ const panel: PanelModule = {
     keymap: [{ keys: 'B', action: '把焦点那一行的会话绑成平台当前会话' }],
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', { class: css.wrap });
-        const bar = el('div', { class: 'panel-bar' });
-        const summary = el('span', { class: 'panel-summary', text: '加载中…' });
+        const bar = el('div', { class: parts.bar });
+        const summary = el('span', { class: parts.summary, text: '加载中…' });
         const search = document.createElement('input');
         search.type = 'search';
         search.className = css.search;

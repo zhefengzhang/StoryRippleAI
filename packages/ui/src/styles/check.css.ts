@@ -39,11 +39,7 @@ atLegacy('.ck-body', {
 });
 
 /* 汇总行的读数各自成块：窄屏下换行落在读数之间（不把「设计件归档 25」拆到两行） */
-atLegacy('.panel-check .panel-summary', {
-    display: 'inline-flex',
-    flexWrap: 'wrap',
-    gap: '2px 12px',
-});
+/* `.panel-check .panel-summary` 已删：容器类 `panel-check` 在界面代码里没有产出者（旧屏遗留）。 */
 
 atLegacy('.ck-stat', {
     whiteSpace: 'nowrap',

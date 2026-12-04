@@ -260,13 +260,6 @@ atLegacy('.act-clear', {
     color: 'var(--ink-soft)',
 });
 
-atLegacy('.panel-bar', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    marginBottom: '14px',
-});
-
 atLegacy('.bar-label', {
     color: 'var(--ink-soft)',
     fontSize: '13px',
@@ -280,13 +273,6 @@ atLegacy('.chapter-picker', {
     color: 'var(--ink)',
     font: 'inherit',
     padding: '6px 10px',
-});
-
-atLegacy('.panel-summary', {
-    marginLeft: 'auto',
-    color: 'var(--ink-soft)',
-    fontSize: '13px',
-    fontVariantNumeric: 'tabular-nums',
 });
 
 atLegacy('.cell-ok', {

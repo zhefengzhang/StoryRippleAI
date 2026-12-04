@@ -13,6 +13,7 @@ import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/plot/plot.css';
+import * as parts from '@ui/common/panelParts.css';
 
 function judgeTitle(row: BeatRowView): string {
     return `现在生效＝${stateLabels[row.reviewState] ?? row.reviewState}（${
@@ -102,8 +103,8 @@ const beatsPanel: PanelModule = {
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', { class: css.panel });
-        const bar = el('div', { class: 'panel-bar' });
-        const summary = el('span', { class: 'panel-summary' });
+        const bar = el('div', { class: parts.bar });
+        const summary = el('span', { class: parts.summary });
         const body = el('div', { class: `panel-body ${css.body}` });
         const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
         const detail = createBeatDetail(ctx, () => void loadBeats());

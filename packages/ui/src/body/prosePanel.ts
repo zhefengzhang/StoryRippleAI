@@ -14,6 +14,7 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/body/prose.css';
+import * as parts from '@ui/common/panelParts.css';
 
 /** 一行的「指纹」读数：段指纹一律现算（正文件不再存 `h`）；这一格只摆现算值，写回守卫的 `rev` 就是它。 */
 function hashCell(row: ProseRowView): HTMLElement {
@@ -59,8 +60,8 @@ const prosePanel: PanelModule = {
 
     mount(host: HTMLElement, ctx: UiContext): void {
         const wrap = el('div', { class: css.panel });
-        const bar = el('div', { class: 'panel-bar' });
-        const summary = el('span', { class: 'panel-summary' });
+        const bar = el('div', { class: parts.bar });
+        const summary = el('span', { class: parts.summary });
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
         bar.append(failure.node, summary);
         const hint = el('div', {
