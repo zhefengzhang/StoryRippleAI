@@ -12,6 +12,7 @@ import { el } from '@ui/runtime/dom';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { startInlineEdit } from '@ui/common/inlineEdit';
 import type { UiContext } from '@ui/common/panelSlot';
+import * as view from '@ui/prefs/prefsView.css';
 import { requestApi } from '@ui/common/requestApi';
 
 /** 一个字段值只取标量可读部分（对象不拼 `[object Object]`）。 */
@@ -209,7 +210,7 @@ export async function addPrefsItem(
 
 /** 抽屉里那一节末尾的「＋ 在这一节加一条」＝就地开一个多行框（`.inl`·样式在逐字节件里）·写成后走上面的追加。 */
 export function wirePrefsAddRow(box: HTMLElement, deps: PrefsWriteDeps, sectionTitle: string): void {
-    const bar = el('div', { class: 'pcf' });
+    const bar = el('div', { class: view.cardFoot });
     bar.style.marginTop = 'var(--s3)';
     const btn = document.createElement('button');
     btn.className = 'act';

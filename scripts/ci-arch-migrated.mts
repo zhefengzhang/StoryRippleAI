@@ -71,6 +71,13 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'vgrid', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
     { prefix: 'vrow', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
     { prefix: 'vwrap', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
+    // M5-4 换符号：偏好屏的卡片墙（`pch` 不登记：它还是「待形成面」的容器类·那边未迁）
+    { prefix: 'pcard', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
+    { prefix: 'pcb', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
+    { prefix: 'pfnum', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
+    { prefix: 'pfrow', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
+    { prefix: 'pfmore', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
+    { prefix: 'pcf', screen: '偏好', target: 'packages/ui/src/prefs/prefsView.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

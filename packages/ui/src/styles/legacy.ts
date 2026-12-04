@@ -73,7 +73,6 @@ import '@ui/styles/railSettings.css';
 import '@ui/styles/graph.css';
 import '@ui/styles/assetsCard.css';
 import '@ui/styles/newBookChips.css';
-import '@ui/styles/prefs.css';
 import '@ui/styles/quoteChip.css';
 import '@ui/styles/chatLive.css';
 import '@ui/styles/deskNotes.css';

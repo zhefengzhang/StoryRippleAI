@@ -14,6 +14,7 @@ import { renderPlainInline } from '@ui/common/plainTextDoc';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
+import * as view from '@ui/prefs/prefsView.css';
 
 /** 一块里的条目数（旧 `drawPrefs` 里那一串 reduce 的对应：表格按行、列表按项、其余按一块一条）。 */
 function blockCount(block: PrefBlockView): number {
@@ -80,7 +81,7 @@ function cardNode(section: PrefSectionView, index: number, onOpen: () => void): 
     const num = found?.[1] ?? String(index + 1);
     const name = found?.[2] ?? section.title;
     const card = document.createElement('div');
-    card.className = 'panel pcard';
+    card.className = `panel ${view.card}`;
     card.dataset.sec = String(index);
     card.title = '点开看全文';
     // 可点就得能键盘到（卡面不是一个原生钮，得自己把语义补上）。
@@ -94,27 +95,29 @@ function cardNode(section: PrefSectionView, index: number, onOpen: () => void): 
         }
     });
     const pch = document.createElement('div');
-    pch.className = 'pch';
+    pch.className = view.cardHead;
     pch.append(
-        Object.assign(document.createElement('span'), { className: 'pfnum', textContent: num }),
+        Object.assign(document.createElement('span'), { className: view.cardNum, textContent: num }),
         Object.assign(document.createElement('b'), { textContent: name }),
         Object.assign(document.createElement('span'), { className: 'chip', textContent: `${n} 条` })
     );
     const pcb = document.createElement('div');
-    pcb.className = 'pcb';
+    pcb.className = view.cardBody;
     const prev = previewRows(section.blocks, 3);
     for (const line of prev) {
-        const row = Object.assign(document.createElement('div'), { className: 'pfrow' });
+        const row = Object.assign(document.createElement('div'), { className: view.cardRow });
         renderPlainInline(row, line);
         pcb.append(row);
     }
     if (n > prev.length) {
-        pcb.append(Object.assign(document.createElement('div'), { className: 'pfmore', textContent: `… 共 ${n} 条` }));
+        pcb.append(
+            Object.assign(document.createElement('div'), { className: view.cardMore, textContent: `… 共 ${n} 条` })
+        );
     }
     card.append(
         pch,
         pcb,
-        Object.assign(document.createElement('div'), { className: 'pcf', textContent: '点开看全文 ›' })
+        Object.assign(document.createElement('div'), { className: view.cardFoot, textContent: '点开看全文 ›' })
     );
     card.addEventListener('click', onOpen);
     return card;
@@ -194,7 +197,7 @@ export function createPrefsPanel(): PanelModule {
                     return;
                 }
                 const cols = document.createElement('div');
-                cols.className = 'cols prefs';
+                cols.className = `cols ${view.wall}`;
                 const file = { raw: slice.raw, rev: slice.rev, path: slice.file };
                 slice.sections.forEach((section, index) => {
                     cols.append(
