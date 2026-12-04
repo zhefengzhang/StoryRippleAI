@@ -19,16 +19,7 @@ atLegacy('.sheet', {
     top: 'var(--topbar-h)',
 });
 
-/* 阅读屏那一层：旧阅读页没有 `.panel` 卡片（`tools/web/99b-layer.js:5147` 直接把 `.rd-bar`/`.rd-panel`/`.rd-scroll` 摆进窗口），
-   所以这一层只做高度传递，不带内边距与边框。 */
-atLegacy('.panel-read', {
-    display: 'flex',
-    flexDirection: 'column',
-    flex: '1',
-    minHeight: '0',
-    overflow: 'hidden',
-});
-
+/* 阅读屏那一层：`.panel-read` 已换符号迁进 `read/read.css.ts`（M5-4）——旧字面量在这里没用了。 */
 atLegacy('*', {
     boxSizing: 'border-box',
     /* 不显示滚动条（旧平台同口径：`layer.css:22-23`）·滑动照常·不给屏上占一条； 位置提示由页签、章轨与底栏读数给。 */

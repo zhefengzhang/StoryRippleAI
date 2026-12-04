@@ -63,6 +63,9 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'beat-detail', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
     { prefix: 'bd-', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
     { prefix: 'panel-beats', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
+    // M5-4 换符号：阅读屏（`.rd-*` 一族与屏容器 `.panel-read`）
+    { prefix: 'rd-', screen: '阅读', target: 'packages/ui/src/read/read.css.ts' },
+    { prefix: 'panel-read', screen: '阅读', target: 'packages/ui/src/read/read.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */
@@ -87,6 +90,13 @@ function walkTs(dir: string, into: string[] = []): string[] {
 /** 这一行是不是纯注释（块注释的续行号行、行注释）。 */
 function isCommentLine(trimmed: string): boolean {
     return trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith('//');
+}
+
+/** 这一行是在写／取 **id** 而不是类名（`x.id = 'rd-toc'`／`getElementById('rd-toc')`／`querySelector('#rd-toc')`）。
+ *  换符号只换类名，id 照旧（旧平台靠 id 找节点的那一套不动）→ 不算旧类名引用。
+ *  限制：只看整行，同一行里既写 id 又写类名的看不出来（实测没有这种写法）。 */
+function isIdRef(text: string): boolean {
+    return /\bid\s*=|getElementById\(|querySelector\(\s*['"]#/.test(text);
 }
 
 /** 类名前缀后面的「边界」。
@@ -114,9 +124,11 @@ function literalRe(prefix: string): RegExp {
     return new RegExp(`['"${tick}]\\.?${escaped}${boundaryOf(prefix)}`);
 }
 
-/** 逐字节移植件＝旧平台 CSS 原样搬的（批注⑧：M5 整层清空，中途不改它）。 */
+/** 过渡件＝`src/styles/` 里那些还没按屏拆散的件（由 `styles/legacy.ts` barrel 按交付顺序导入·M5-4 逐屏搬走）。
+ *  它们里面的旧选择器在对应屏换符号后就是死规则（不报错也没有害处）→ warn，随 M5-5 清 `legacy-old` 一起退出。
+ *  屏自己的件（`ui/<屏>/*.css.ts`）里再出现旧字面量＝error：那条规则已经静默失效。 */
 function isPortedPiece(rel: string): boolean {
-    return rel.includes('/styles/legacy-') || rel.includes('/styles/shell-legacy-');
+    return rel.includes('/src/styles/');
 }
 
 /** 查样式件：还有谁按旧字面量选这些类名。
@@ -129,7 +141,7 @@ function checkStyles(findings: MigratedFinding[]): void {
     const stylesDir = path.join(repoRoot, 'packages/ui/src/styles');
     let names: string[];
     try {
-        names = readdirSync(stylesDir).filter((one) => one.endsWith('.css'));
+        names = readdirSync(stylesDir).filter((one) => one.endsWith('.css.ts'));
     } catch {
         return;
     }
@@ -188,7 +200,7 @@ function literalsInFile(file: string, findings: MigratedFinding[]): void {
     const lines = readFileSync(file, 'utf8').split('\n');
     for (let index = 0; index < lines.length; index += 1) {
         const text = lines[index] ?? '';
-        if (isCommentLine(text.trim())) {
+        if (isCommentLine(text.trim()) || isIdRef(text)) {
             continue;
         }
         const row = migrated.find((one) => literalRe(one.prefix).test(text));
