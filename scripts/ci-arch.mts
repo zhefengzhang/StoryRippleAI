@@ -329,47 +329,13 @@ function checkDependencies(file: string, rel: string, text: string, findings: Fi
     }
 }
 
-/** 过渡期老样式件的清单真源＝`packages/ui/src/styles/legacy.ts` 的副作用导入。
- *  这些件是「`legacy-old` 整层清空」的对象：逐字节搬进来的声明式清单，终局是被拆散重写或删掉。
- *  所以行数红线对它们只提醒——按行数把它们切成 `-part2`… 只是把「文件太大」换成「文件很多」，
- *  既没解决可维护性，又打断「一件 `.css` ↔ 一件 `.css.ts`」的可核对性（`docs/ui-rebuild-m5-plan.md` §2）。
- *  退出条件：barrel 清空（`legacy-old` 层归零）→ 这个集合自然为空，豁免随之消失、不会留后门。 */
-let legacyBarrelCache: Set<string> | null = null;
-
-function legacyBarrelRows(): Set<string> {
-    if (legacyBarrelCache !== null) {
-        return legacyBarrelCache;
-    }
-    const out = new Set<string>();
-    const barrel = path.join(repoRoot, 'packages/ui/src/styles/legacy.ts');
-    if (existsSync(barrel)) {
-        for (const one of readFileSync(barrel, 'utf8').matchAll(/^import '@ui\/styles\/([A-Za-z0-9-]+)\.css';$/gm)) {
-            const name = one[1];
-            if (name !== undefined) {
-                out.add(`packages/ui/src/styles/${name}.css.ts`);
-            }
-        }
-    }
-    legacyBarrelCache = out;
-    return out;
-}
-
+/** 行数红线不开豁免：过渡期的老样式件同样要守——超标的按界面族切开（`scripts/split-legacy-css.mts`），
+ *  而不是按行数机械分段、把「文件太大」换成「文件很多」（`docs/ui-rebuild-m5-plan.md` §2.2）。 */
 function checkLineCounts(file: string, rel: string, text: string, findings: Finding[]): void {
     const lines = text.split('\n').length;
     const isCss = rel.endsWith('.css');
     const soft = isCss ? cssSoftLineLimit : softLineLimit;
     const hard = isCss ? cssHardLineLimit : hardLineLimit;
-    if (legacyBarrelRows().has(rel)) {
-        if (lines > soft) {
-            findings.push({
-                file,
-                line: lines,
-                level: 'warn',
-                message: `${rel} ${lines} 行 > 软上限 ${soft}（过渡期老样式件·M5 清 \`legacy-old\` 层时拆散或删掉·不拦硬上限）`,
-            });
-        }
-        return;
-    }
     if (lines > hard) {
         findings.push({ file, line: lines, level: 'error', message: `${rel} ${lines} 行 > 硬上限 ${hard}` });
     } else if (lines > soft) {

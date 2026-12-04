@@ -11,7 +11,7 @@
  *  用法：`node scripts/split-legacy-css.mts [--check]`（`--check` 只校验不写文件）
  *  迁完一份要做的三件事：① 删掉原件；② 在 `styles/legacy.ts` 里按原顺序换成新件的 import；
  *  ③ `npm run build` → 对账 → 33 屏基线 → `npm run ci`。 */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -28,6 +28,8 @@ interface Part {
 
 interface Plan {
     src: string;
+    /** 这一族规则的来历（写进新件的表头注释）。 */
+    origin: string;
     parts: readonly Part[];
 }
 
@@ -35,6 +37,7 @@ interface Plan {
 const plans: readonly Plan[] = [
     {
         src: 'packages/ui/src/styles/legacy-1.css.ts',
+        origin: '旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）',
         parts: [
             {
                 rel: 'packages/ui/src/styles/legacy-layout.css.ts',
@@ -95,6 +98,7 @@ const plans: readonly Plan[] = [
     },
     {
         src: 'packages/ui/src/styles/legacy-2.css.ts',
+        origin: '旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）',
         parts: [
             { rel: 'packages/ui/src/styles/legacy-badges.css.ts', fromLine: 14, label: '原型角标' },
             {
@@ -136,6 +140,7 @@ const plans: readonly Plan[] = [
     },
     {
         src: 'packages/ui/src/styles/legacy-3.css.ts',
+        origin: '旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）',
         parts: [
             { rel: 'packages/ui/src/styles/legacy-chapter-dialog.css.ts', fromLine: 14, label: '建章对话框' },
             {
@@ -155,14 +160,84 @@ const plans: readonly Plan[] = [
             },
         ],
     },
+    {
+        src: 'packages/ui/src/styles/shell-legacy-1.css.ts',
+        origin: '旧平台外壳基础 CSS（旧 `tools/platform_page.py` 里的样式串·逐字节搬进来）',
+        parts: [
+            {
+                rel: 'packages/ui/src/styles/shell-base.css.ts',
+                fromLine: 14,
+                label: '外壳基础：根元素令牌与底色、盒模型、html/body、滞动条隐藏、body 网格骶架',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-sess-bind.css.ts',
+                fromLine: 155,
+                label: '会话绑定控件：顶栏绑定钮、会话 chip、批注框里的绑定行',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-sess-mgr.css.ts',
+                fromLine: 261,
+                label: '会话管理窗：分区行、行内标题与计数、动作钮',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-prefs.css.ts',
+                fromLine: 598,
+                label: '偏好页：字段与标签列（`.prefs .kv`／`.pfld` 一族）',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-feedback.css.ts',
+                fromLine: 902,
+                label: '外部改动落到实体时的闪烁提示，与卡头、键位提示',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-vlist.css.ts',
+                fromLine: 1068,
+                label: '虚拟列表的滞动锚定、栅格与资产卡',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-check-cols.css.ts',
+                fromLine: 1220,
+                label: '逐拍兑现核对（正文窗第四视图）的列与头',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-prose-view.css.ts',
+                fromLine: 1338,
+                label: '工作台正文面与阅读预览的层条（`.pv-*` 一族）',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-drawer.css.ts',
+                fromLine: 1667,
+                label: '抽屉（`.det`）与台本行的四格（含 M0 撤掉 `!important` 那一条）',
+            },
+        ],
+    },
+    {
+        src: 'packages/ui/src/styles/ink.css.ts',
+        origin: '旧平台「纸墨」层（手写件·令牌与纸面·逐字节搬进来）',
+        parts: [
+            {
+                rel: 'packages/ui/src/styles/ink-paper.css.ts',
+                fromLine: 12,
+                label: '纸与墨：底色与暖光、字体分工、去框线改墨痕、控件方角、墨点状态与折叠计数',
+            },
+            {
+                rel: 'packages/ui/src/styles/ink-desk.css.ts',
+                fromLine: 329,
+                label: '工作台留白、台本段的斜体与主题色淡底、曲线下方暖墨面与选中拍',
+            },
+            {
+                rel: 'packages/ui/src/styles/ink-rail.css.ts',
+                fromLine: 558,
+                label: '右侧常驻栏（只留你写的那一句）、书签式收起入口、浮层与抽屉、状态条与角标',
+            },
+        ],
+    },
 ];
 
 /** 一段的表头：来源说明＋这一段真正用到的 import＋挂层 helper。 */
-function makeHead(part: string, srcName: string, label: string): string {
+function makeHead(part: string, srcName: string, label: string, origin: string): string {
     const lines: string[] = [];
-    lines.push(
-        `/** 旧平台改版层手写件（旧 \`layer.css\`·拆成 \`legacy-1/2/3\` 三段逐字节搬进来）里**${label}**这一段。`
-    );
+    lines.push(`/** ${origin}——这一段装的是**${label}**。`);
     lines.push(` *  由 \`${srcName}\` 按界面族切出（\`scripts/split-legacy-css.mts\`）：规则顺序与原文完全一致，`);
     lines.push(' *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。');
     lines.push(' *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */');
@@ -184,7 +259,12 @@ function makeHead(part: string, srcName: string, label: string): string {
 }
 
 for (const plan of plans) {
-    const text = readFileSync(path.join(root, plan.src), 'utf8');
+    const srcAbs = path.join(root, plan.src);
+    if (!existsSync(srcAbs)) {
+        console.log(`跳过 ${plan.src}（已经切过了）`);
+        continue;
+    }
+    const text = readFileSync(srcAbs, 'utf8');
     const lines = text.split('\n');
     const srcName = path.basename(plan.src);
 
@@ -221,7 +301,7 @@ for (const plan of plans) {
         const chunk = chunks[index] ?? '';
         // 切点落在注释起点：这一段的第一行注释是上一段还是本段？按「注释属于它下面那条规则」算，
         // 起始行就是本段第一行 → 上一段末尾不留悬空注释（拼接校验已保证整体不丢字）。
-        const head = makeHead(chunk, srcName, part.label);
+        const head = makeHead(chunk, srcName, part.label, plan.origin);
         if (index === 0) {
             // 第一段带上原文件的表头注释（旧件的文件头说明·只有第一段需要）。
             const originalHead = lines.slice(0, bodyStart).join('\n');

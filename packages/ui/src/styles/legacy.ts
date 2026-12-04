@@ -9,7 +9,16 @@
  *  限制：这份只做副作用导入，不导出任何东西；加件要按交付顺序插，不要按字母序。 */
 
 // ── 逐字节移植件（M5 整层清退的对象）──
-import '@ui/styles/shell-legacy-1.css';
+// 旧外壳基础 CSS（旧 `platform_page.py` 的样式串）也已按界面族切开：
+import '@ui/styles/shell-base.css';
+import '@ui/styles/shell-sess-bind.css';
+import '@ui/styles/shell-sess-mgr.css';
+import '@ui/styles/shell-prefs.css';
+import '@ui/styles/shell-feedback.css';
+import '@ui/styles/shell-vlist.css';
+import '@ui/styles/shell-check-cols.css';
+import '@ui/styles/shell-prose-view.css';
+import '@ui/styles/shell-drawer.css';
 import '@ui/styles/shell-legacy-2.css';
 import '@ui/styles/tokens.css';
 // 旧平台改版层手写件（旧 `layer.css`）拆的三段已按界面族切开（`scripts/split-legacy-css.mts`）：
@@ -39,7 +48,10 @@ import '@ui/styles/legacy-skel-table.css';
 import '@ui/styles/legacy-skel-fine-print.css';
 
 // ── 自家功能件（按交付顺序）──
-import '@ui/styles/ink.css';
+// 旧「纸墨」层同样按界面族切开（纸与墨／工作台与曲线／右侧栏与浮层）：
+import '@ui/styles/ink-paper.css';
+import '@ui/styles/ink-desk.css';
+import '@ui/styles/ink-rail.css';
 import '@ui/styles/base.css';
 import '@ui/styles/shellChrome.css';
 import '@ui/styles/bridge.css';
