@@ -201,7 +201,7 @@ function takeNotes(piece: string): { notes: string[]; decl: string } {
 function emitStyle(body: string, indent: string): string {
     const props: string[] = [];
     const vars: string[] = [];
-    const pad = `${indent}    `;
+    const pad = indent;
     let pending: string[] = [];
     for (const piece of splitDecls(body)) {
         if (piece.includes('{')) {
@@ -327,8 +327,8 @@ for (const block of parsed.blocks) {
             const innerPrefix = innerComments === '' ? '' : `${innerComments}\n`;
             const cond = norm(header).slice('@media'.length + 1);
             rules.push(
-                `${innerPrefix}globalStyle(${JSON.stringify(inner.header)}, {\n` +
-                    `    '@layer': {\n        [legacyOld]: {\n            '@media': {\n                ${JSON.stringify(cond)}: {\n${emitStyle(inner.body, '                    ')}\n                },\n            },\n        },\n    },\n});`
+                `${innerPrefix}atLegacy(${JSON.stringify(inner.header)}, {\n` +
+                    `    '@media': {\n        ${JSON.stringify(cond)}: {\n${emitStyle(inner.body, '            ')}\n        },\n    },\n});`
             );
         }
         continue;
@@ -336,10 +336,7 @@ for (const block of parsed.blocks) {
     if (header.startsWith('@')) {
         throw new Error(`没处理的 at-rule：${header}`);
     }
-    rules.push(
-        `${prefix}globalStyle(${JSON.stringify(header)}, {\n` +
-            `    '@layer': {\n        [legacyOld]: {\n${emitStyle(block.body, '        ')}\n        },\n    },\n});`
-    );
+    rules.push(`${prefix}atLegacy(${JSON.stringify(header)}, {\n${emitStyle(block.body, '    ')}\n});`);
 }
 
 const head: string[] = [...parsed.lead];
@@ -354,6 +351,10 @@ if (usesGlobalVar) {
     head.push("import { createGlobalVar } from '@vanilla-extract/css';");
 }
 head.push("import { legacyOld } from '@ui/design-system/layers.css';");
+head.push('/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */');
+head.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
+head.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
+head.push('}');
 head.push('');
 
 writeFileSync(path.join(root, outRel), `${head.join('\n')}\n${rules.join('\n\n')}\n`, 'utf8');

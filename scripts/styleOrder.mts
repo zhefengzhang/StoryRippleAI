@@ -21,10 +21,6 @@ export const styleOrder: readonly string[] = [
     'packages/ui/src/styles/check.css',
     'packages/ui/src/styles/overview.css',
     'packages/ui/src/styles/queue.css',
-    'packages/ui/src/styles/desk.css',
-    'packages/ui/src/styles/railSettings.css',
-    'packages/ui/src/styles/graph.css',
-    'packages/ui/src/styles/assetsCard.css',
     // 内容文字的字号档与覆盖表已迁进 `styles/fontScale.css.ts`（M5 从末尾往前迁的第一件·挂 `legacy-old` 层）：
     // 它靠「排在逐字节件之后」取胜，已迁件的层内顺序由 `ui.ts` 顶部的 legacy 段按本表正序决定。
 ];
