@@ -2,6 +2,7 @@
  *  使用时机：面板取切片失败时 `show(message)`，取到了 `clear()`；条上带「重试」。
  *  限制：这里只呈服务端回的原话与一次重试入口，不猜原因、不静默吞错。 */
 import { el } from '@ui/runtime/dom';
+import * as styles from './fetchFailure.css';
 
 export interface FetchFailure {
     /** 挂进面板栏里的节点（没有错误时不占位）。 */
@@ -19,9 +20,9 @@ export function timeoutAfter(ms: number, message: string): Promise<never> {
 }
 
 export function createFetchFailure(label: string, onRetry: () => void): FetchFailure {
-    const node = el('div', { class: 'fetch-fail' });
+    const node = el('div', { class: styles.failBar });
     node.hidden = true;
-    const text = el('span', { class: 'fetch-fail-text' });
+    const text = el('span', { class: styles.failText });
     const retry = el('button', { class: 'act-btn', text: '重试' });
     retry.setAttribute('type', 'button');
     retry.addEventListener('click', () => {

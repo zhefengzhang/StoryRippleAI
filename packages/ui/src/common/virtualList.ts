@@ -4,6 +4,8 @@
  *        宿主元素自己滚动（`overflow-y: auto`＋有界高度）；行内交互只靠真实节点自己的事件（不代理、不缓存节点）；
  *        卸载时注销滚动监听与未执行的帧（不留悬挂回调）。 */
 
+import * as styles from './virtualList.css';
+
 /** 一行的渲染函数：给一条数据回一个真实节点（不要求复用·只要求等高）。 */
 export type RowRenderer<T> = (item: T) => HTMLElement;
 
@@ -45,9 +47,9 @@ export function createVirtualList<T>(host: HTMLElement, options: VirtualListOpti
     let rendered = 0;
 
     const topPad = document.createElement('div');
-    topPad.className = 'vlist-pad';
+    topPad.className = styles.pad;
     const bottomPad = document.createElement('div');
-    bottomPad.className = 'vlist-pad';
+    bottomPad.className = styles.pad;
 
     function gapPx(): number {
         const raw = window.getComputedStyle(host).rowGap;
