@@ -19,7 +19,15 @@ import '@ui/styles/shell-vlist.css';
 import '@ui/styles/shell-check-cols.css';
 import '@ui/styles/shell-prose-view.css';
 import '@ui/styles/shell-drawer.css';
-import '@ui/styles/shell-legacy-2.css';
+// 旧外壳 CSS 拆的第二件同样按界面族切开：
+import '@ui/styles/shell-detail-cells.css';
+import '@ui/styles/shell-toast.css';
+import '@ui/styles/shell-markdown.css';
+import '@ui/styles/shell-sheet.css';
+import '@ui/styles/shell-editgrid.css';
+import '@ui/styles/shell-misc.css';
+import '@ui/styles/shell-notebox.css';
+import '@ui/styles/shell-empty.css';
 import '@ui/styles/tokens.css';
 // 旧平台改版层手写件（旧 `layer.css`）拆的三段已按界面族切开（`scripts/split-legacy-css.mts`）：
 // 下面的顺序就是原文件里的规则顺序——一件接一件地导，层内先后才不变。

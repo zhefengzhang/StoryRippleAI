@@ -232,6 +232,48 @@ const plans: readonly Plan[] = [
             },
         ],
     },
+    {
+        src: 'packages/ui/src/styles/shell-legacy-2.css.ts',
+        origin: '旧平台外壳基础 CSS（旧 `tools/platform_page.py` 里的样式串·逐字节搬进来）拆成的第二件',
+        parts: [
+            {
+                rel: 'packages/ui/src/styles/shell-detail-cells.css.ts',
+                fromLine: 13,
+                label: '抽屉里的取值格（说话人／说给谁／怎么说／台词）与梗概字号乘子',
+            },
+            { rel: 'packages/ui/src/styles/shell-toast.css.ts', fromLine: 38, label: '一条提示（`.toast`）' },
+            {
+                rel: 'packages/ui/src/styles/shell-markdown.css.ts',
+                fromLine: 56,
+                label: 'markdown 排版：标题、段落、列表、代码、表格、批注标记',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-sheet.css.ts',
+                fromLine: 157,
+                label: '弹出面板（`.sheet`：尺寸把手、头、体、脚）',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-editgrid.css.ts',
+                fromLine: 222,
+                label: '就地编辑栅格（`.editgrid`：textarea 与预览对照）',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-misc.css.ts',
+                fromLine: 266,
+                label: '上下文条、曲线画布、内联输入与一条 `.det .kv`',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-notebox.css.ts',
+                fromLine: 296,
+                label: '划词批注卡（`.notebox`：引文、绑定行、动作、键位）',
+            },
+            {
+                rel: 'packages/ui/src/styles/shell-empty.css.ts',
+                fromLine: 355,
+                label: '空态与外层包裹（`.empty`／`.wrap`）',
+            },
+        ],
+    },
 ];
 
 /** 一段的表头：来源说明＋这一段真正用到的 import＋挂层 helper。 */
