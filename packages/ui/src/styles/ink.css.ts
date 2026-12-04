@@ -1,6 +1,6 @@
-/** M5 从 `tmp/m5/orig/ink.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·搬迁判据见对账）：
- *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系
- *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 旧平台的「纸墨」层（手写件）——逐字节移植：令牌与纸面底色都在这一份里。
+ *  M5 由 `scripts/migrate-legacy-css.mts` 从旧件机械搬进 TS（选择器与声明值原样·只做属性名驼峰化·注释原样带过去）；
+ *  挂 `legacy-old` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { legacyOld } from '@ui/design-system/layers.css';
 
