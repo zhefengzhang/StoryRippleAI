@@ -1,38 +1,43 @@
-/** M5 一次性迁移件：把 `packages/ui/src/styles/<名>.css` 生成同名 `<名>.css.ts`（挂 `legacy-old` 层）。
+/** M5 一次性迁移件：把 `packages/ui/src/styles/<名>.css` 生成挂在 `legacy-old` 层里的 `*.css.ts`。
  *
- *  用法：`node scripts/migrate-legacy-css.mts deskNotes`（不带扩展名·一份一次）
+ *  用法：`node scripts/migrate-legacy-css.mts deskNotes [--from <源路径>] [--split-at <行上限>]`
  *
  *  口径：**逐字节保真优先**——选择器原样、声明值原样，只做「属性名驼峰化」与「值内空白归一」两层机械映射；
  *  注释原样带过去（那些注释是口径真源，丢了等于把「为什么这么定」扔掉）。
- *  at-rule 里：`@media` 走 vanilla-extract 的嵌套键；`@keyframes` 走 `globalKeyframes()`（保名·所以
- *  `animation:` 里的引用不用改）；`@property` 走 `createGlobalVar()`（会出同一条 `@property`）；
- *  `@container` **停手报错**——vanilla-extract 没有对应 API，那两块要走原样兜底通道（单独处理）。
+ *  at-rule：`@media`／`@container` 用 vanilla-extract 的查询写法（`'@media': { '(条件)': {…} }`，
+ *  不是把整条 at-rule 当键）；`@keyframes` 走 `globalKeyframes()`（保名·`animation:` 里的引用不用改）；
+ *  `@property` 走 `createGlobalVar()`（出同一条）。碰到没覆盖的 at-rule 一律**停手报错**，
+ *  不让它偷偷产出错的代码。
+ *  同一规则里把同一属性写两遍：JS 对象天然后者胜（与浏览器一致）·前一条上挂的注释保留。
+ *  展开成 TS 会比原文件长很多（旧件习惯一行塞好几条声明），超过行上限就按**原文件内的规则顺序**切成
+ *  `<名>.css.ts` + `<名>-part2.css.ts`…；段与段按同一顺序副作用导入 → 层内先后不变。
  *
  *  迁完一份要做的四件事（顺序不能换·`docs/ui-rebuild-m5-plan.md` §2）：
- *   ① `packages/ui/src/ui.ts` 顶部的 legacy 段按 `styleOrder` **正序**加一行副作用 import；
+ *   ① `packages/ui/src/ui.ts` 顶部的 legacy 段按 `styleOrder` **正序**加副作用 import（拆分的段接着排）；
  *   ② `scripts/styleOrder.mts` 与 `scripts/ci-arch-rebuild.mts` 的清单里删掉那一份；
  *   ③ 删掉 `.css` 源文件；
- *   ④ `npm run build` 后跑 `node tmp/m5/diff-ui.mts tmp/m5/ui-before.css dist/app/ui.css`
- *      对账规则三元组（期望「一致」），再跑 33 屏基线与 `npm run ci`。
+ *   ④ `npm run build` 后 `node tmp/m5/diff-ui.mts tmp/m5/ui-before.css dist/app/ui.css` 对账三元组，
+ *      再跑 33 屏基线与 `npm run ci`。
  *  迁移顺序＝`styleOrder` 的**倒序**：每次只迁「剩余拼接区里最靠后」的那一件，层内相对顺序才不变。
  *
- *  这份脚本 M5 收口后就没对象了（全部 `.css` 归零），届时可以删；留着的唯一价值是留档这次搬迁的口径。 */
+ *  这份脚本 M5 收口后就没对象了（全部 `.css` 归零），届时可以删；留着的唯一价值是留档搬迁口径。 */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const name = process.argv[2] ?? '';
+const argv = process.argv.slice(2);
+const name = argv[0] ?? '';
 if (name === '') {
     throw new Error('用法：node scripts/migrate-legacy-css.mts <件名·不含扩展，如 deskNotes>');
 }
-const fromAt = process.argv.indexOf('--from');
-const srcRel = fromAt >= 0 ? (process.argv[fromAt + 1] ?? '') : `packages/ui/src/styles/${name}.css`;
-const outRel = `packages/ui/src/styles/${name}.css.ts`;
+const flagValue = (flag: string, fallback: string): string => {
+    const at = argv.indexOf(flag);
+    return at >= 0 ? (argv[at + 1] ?? fallback) : fallback;
+};
+const srcRel = flagValue('--from', `packages/ui/src/styles/${name}.css`);
+const splitAt = Number(flagValue('--split-at', '480'));
 if (!existsSync(path.join(root, srcRel))) {
     throw new Error(`没有 ${srcRel}`);
-}
-if (existsSync(path.join(root, outRel))) {
-    throw new Error(`${outRel} 已存在·不覆盖`);
 }
 const text = readFileSync(path.join(root, srcRel), 'utf8');
 
@@ -43,7 +48,7 @@ interface Block {
     lead: string[];
 }
 
-/** 选择器与值的规范形：压掉换行与多余空白（跨行写法在 JS 字符串键里会变成带换行的串）。 */
+/** 规范形：压空白、组合符两侧不留空格（跨行写法在 JS 字符串里会变成带换行的串）。 */
 function norm(text: string): string {
     return text
         .replace(/\s+/g, ' ')
@@ -127,15 +132,9 @@ function splitDecls(body: string): string[] {
     while (i < body.length) {
         const c = body[i] ?? '';
         if (c === '"' || c === "'") {
-            const quote = c;
-            buf += c;
-            i += 1;
-            while (i < body.length && (body[i] ?? '') !== quote) {
-                buf += body[i] ?? '';
-                i += 1;
-            }
-            buf += body[i] ?? '';
-            i += 1;
+            const stop = skipQuoted(body, i);
+            buf += body.slice(i, stop);
+            i = stop;
             continue;
         }
         if (c === '{') {
@@ -200,29 +199,27 @@ function takeNotes(piece: string): { notes: string[]; decl: string } {
 }
 
 /** 一个块的 body → 样式对象内部的文本（不含外层花括号）。
- *  at-rule 用 vanilla-extract 的查询写法：`'@media': { '(条件)': { … } }`、`'@container': { … }`——
- *  不是把整条 `@media (条件)` 当键（那种写法过不了类型）。所以 `@container` 也能直接进 TS。 */
+ *  `@media`／`@container` 在这里嵌成查询键；同名属性写两遍按后者胜（与浏览器一致）。 */
 function emitStyle(body: string, indent: string): string {
     const propMap = new Map<string, string>();
-    let lastKey = '';
     const vars: string[] = [];
-    const pad = indent;
+    const nested: string[] = [];
+    let lastKey = '';
     let pending: string[] = [];
-    // 同一规则里重复写的属性：后者胜（与浏览器一致）·但前一条上挂的注释要留到新的那一行。
-    const putProp = (name: string, line: string): void => {
-        const prev = propMap.get(name);
+    const putProp = (keyName: string, line: string): void => {
+        const prev = propMap.get(keyName);
         if (prev !== undefined && prev.includes('\n') && !line.includes('\n')) {
             line = `${prev.split('\n').slice(0, -1).join('\n')}\n${line}`;
         }
-        propMap.set(name, line);
-        lastKey = name;
+        propMap.set(keyName, line);
+        lastKey = keyName;
     };
     for (const piece of splitDecls(body)) {
         if (piece.includes('{')) {
             throw new Error(`这一份里有没处理的结构：${piece.slice(0, 60)}…`);
         }
         const { notes, decl } = takeNotes(piece);
-        pending.push(...notes.map((one) => pad + one));
+        pending.push(...notes.map((one) => indent + one));
         if (decl === '') {
             continue;
         }
@@ -237,12 +234,12 @@ function emitStyle(body: string, indent: string): string {
             .replace(/;$/, '')
             .replace(/\s+/g, ' ');
         if (key.startsWith('--')) {
-            vars.push(`${pad}${JSON.stringify(key)}: ${JSON.stringify(value)}`);
+            vars.push(`${indent}${JSON.stringify(key)}: ${JSON.stringify(value)}`);
             continue;
         }
-        const name = propKey(key);
-        const line = `${pad}${name}: ${JSON.stringify(value)}`;
-        putProp(name, pending.length > 0 ? `${pending.join('\n')}\n${line}` : line);
+        const keyName = propKey(key);
+        const line = `${indent}${keyName}: ${JSON.stringify(value)}`;
+        putProp(keyName, pending.length > 0 ? `${pending.join('\n')}\n${line}` : line);
         pending = [];
     }
     if (pending.length > 0) {
@@ -252,25 +249,24 @@ function emitStyle(body: string, indent: string): string {
             propMap.set('@tail-comment', pending.join('\n'));
         }
     }
-    const nested: string[] = [];
     for (const one of splitBlocks(body).blocks) {
-        const at = one.header.startsWith('@media') ? '@media' : one.header.startsWith('@container') ? '@container' : '';
-        if (at === '') {
+        const query = one.header.startsWith('@media')
+            ? '@media'
+            : one.header.startsWith('@container')
+              ? '@container'
+              : '';
+        if (query === '') {
             throw new Error(`body 里出现没处理的块：${one.header}`);
         }
-        const cond = norm(one.header).slice(at.length + 1);
-        const lead =
-            one.lead.length > 0
-                ? `${one.lead.join('\n')}
-${pad}    `
-                : '';
+        const cond = norm(one.header).slice(query.length).trim();
+        const lead = one.lead.length > 0 ? `${one.lead.join('\n')}\n${indent}    ` : '';
         nested.push(
-            `${pad}${at}: {\n${pad}    ${lead}${JSON.stringify(cond)}: {\n${emitStyle(one.body, `${pad}        `)}\n${pad}    },\n${pad}}`
+            `${indent}${JSON.stringify(query)}: {\n${indent}    ${lead}${JSON.stringify(cond)}: {\n${emitStyle(one.body, `${indent}        `)}\n${indent}    },\n${indent}}`
         );
     }
     const lines = [...propMap.values(), ...nested];
     if (vars.length > 0) {
-        lines.unshift(`${pad}vars: {\n${vars.join(',\n')}\n${pad}}`);
+        lines.unshift(`${indent}vars: {\n${vars.join(',\n')}\n${indent}}`);
     }
     return lines.join(',\n');
 }
@@ -280,70 +276,70 @@ function emitKeyframesBody(body: string, indent: string): string {
     const parts: string[] = [];
     for (const one of splitBlocks(body).blocks) {
         parts.push(
-            `${indent}    ${JSON.stringify(norm(one.header))}: {\n${emitStyle(one.body, `${indent}    `)}\n${indent}    }`
+            `${indent}    ${JSON.stringify(norm(one.header))}: {\n${emitStyle(one.body, `${indent}        `)}\n${indent}    }`
         );
     }
     return parts.join(',\n');
 }
 
+/** `@property --x{syntax:'<angle>';initial-value:0deg;inherits:false}` → `createGlobalVar` 出同一条。 */
+function emitProperty(header: string, body: string): string {
+    const varName = header.slice('@property '.length).trim();
+    const attrs = new Map<string, string>();
+    for (const decl of splitDecls(body)) {
+        const at = decl.indexOf(':');
+        if (at < 0) {
+            continue;
+        }
+        attrs.set(
+            decl.slice(0, at).trim(),
+            decl
+                .slice(at + 1)
+                .trim()
+                .replace(/^'|'$/g, '')
+        );
+    }
+    const syntax = attrs.get('syntax') ?? '*';
+    const inherits = attrs.get('inherits') === 'true';
+    const initialValue = attrs.get('initial-value');
+    const opts =
+        initialValue === undefined
+            ? `{ syntax: ${JSON.stringify(syntax)}, inherits: ${String(inherits)} }`
+            : `{ syntax: ${JSON.stringify(syntax)}, inherits: ${String(inherits)}, initialValue: ${JSON.stringify(initialValue)} }`;
+    return `createGlobalVar(${JSON.stringify(varName)}, ${opts});`;
+}
+
 // ── 顶层：逐块产出 ──
 const parsed = splitBlocks(text);
 const rules: string[] = [];
-let usesKeyframes = false;
-let usesGlobalVar = false;
 
 for (const block of parsed.blocks) {
     const header = block.header;
     const comments = block.lead.join('\n');
     const prefix = comments === '' ? '' : `${comments}\n`;
     if (header.startsWith('@keyframes ')) {
-        usesKeyframes = true;
-        const kfName = header.slice('@keyframes '.length).trim();
         rules.push(
-            `${prefix}globalKeyframes(${JSON.stringify(kfName)}, {\n${emitKeyframesBody(block.body, '    ')}\n});`
+            `${prefix}globalKeyframes(${JSON.stringify(header.slice('@keyframes '.length).trim())}, {\n${emitKeyframesBody(block.body, '    ')}\n});`
         );
         continue;
     }
     if (header.startsWith('@property ')) {
-        usesGlobalVar = true;
-        // `@property --x{syntax:'<angle>';initial-value:0deg;inherits:false}` → createGlobalVar 出同一条。
-        const varName = header.slice('@property '.length).trim();
-        const attrs = new Map<string, string>();
-        for (const decl of splitDecls(block.body)) {
-            const at = decl.indexOf(':');
-            if (at < 0) {
-                continue;
-            }
-            attrs.set(
-                decl.slice(0, at).trim(),
-                decl
-                    .slice(at + 1)
-                    .trim()
-                    .replace(/^'|'$/g, '')
-            );
-        }
-        const syntax = attrs.get('syntax') ?? '*';
-        const inherits = attrs.get('inherits') === 'true';
-        const initialValue = attrs.get('initial-value');
-        const opts =
-            initialValue === undefined
-                ? `{ syntax: ${JSON.stringify(syntax)}, inherits: ${String(inherits)} }`
-                : `{ syntax: ${JSON.stringify(syntax)}, inherits: ${String(inherits)}, initialValue: ${JSON.stringify(initialValue)} }`;
-        rules.push(`${prefix}createGlobalVar(${JSON.stringify(varName)}, ${opts});`);
+        rules.push(`${prefix}${emitProperty(header, block.body)}`);
         continue;
     }
-    if (header.startsWith('@media')) {
-        // 顶层的 `@media { 一堆规则 }`：拆成带 media 嵌套键的若干条。
+    const query = header.startsWith('@media') ? '@media' : header.startsWith('@container') ? '@container' : '';
+    if (query !== '') {
+        // 顶层的 `@media {…}`／`@container {…}`：拆成带查询嵌套键的若干条。
         for (const inner of splitBlocks(block.body).blocks) {
             if (inner.header.startsWith('@')) {
-                throw new Error(`@media 里还有 at-rule：${inner.header}`);
+                throw new Error(`${query} 里还有 at-rule：${inner.header}`);
             }
             const innerComments = inner.lead.join('\n');
             const innerPrefix = innerComments === '' ? '' : `${innerComments}\n`;
-            const cond = norm(header).slice('@media'.length + 1);
+            const cond = norm(header).slice(query.length).trim();
             rules.push(
                 `${innerPrefix}atLegacy(${JSON.stringify(inner.header)}, {\n` +
-                    `    '@media': {\n        ${JSON.stringify(cond)}: {\n${emitStyle(inner.body, '            ')}\n        },\n    },\n});`
+                    `    ${JSON.stringify(query)}: {\n        ${JSON.stringify(cond)}: {\n${emitStyle(inner.body, '            ')}\n        },\n    },\n});`
             );
         }
         continue;
@@ -354,33 +350,35 @@ for (const block of parsed.blocks) {
     rules.push(`${prefix}atLegacy(${JSON.stringify(header)}, {\n${emitStyle(block.body, '    ')}\n});`);
 }
 
-const head: string[] = [...parsed.lead];
-head.push(`/** M5 从 \`styles/${name}.css\` 机械搬进 TS（\`scripts/migrate-legacy-css.mts\` 出码·对账见搬迁判据）：`);
-head.push(' *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系');
-head.push(' *  （`docs/ui-rebuild-m5-plan.md` §2）。 */');
-head.push("import { globalStyle } from '@vanilla-extract/css';");
-if (usesKeyframes) {
-    head.push("import { globalKeyframes } from '@vanilla-extract/css';");
+/** 一段的表头：原文件头注释（只有第一段带）＋**这一段真正用到的** import ＋挂层 helper。 */
+function makeHead(part: readonly string[], lead: readonly string[]): string[] {
+    const out: string[] = [...lead];
+    out.push(`/** M5 从 \`${srcRel}\` 机械搬进 TS（\`scripts/migrate-legacy-css.mts\` 出码·搬迁判据见对账）：`);
+    out.push(' *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系');
+    out.push(' *  （`docs/ui-rebuild-m5-plan.md` §2）。 */');
+    out.push("import { globalStyle } from '@vanilla-extract/css';");
+    if (part.some((one) => one.includes('globalKeyframes('))) {
+        out.push("import { globalKeyframes } from '@vanilla-extract/css';");
+    }
+    if (part.some((one) => one.includes('createGlobalVar('))) {
+        out.push("import { createGlobalVar } from '@vanilla-extract/css';");
+    }
+    out.push("import { legacyOld } from '@ui/design-system/layers.css';");
+    out.push('');
+    out.push('/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */');
+    out.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
+    out.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
+    out.push('}');
+    out.push('');
+    return out;
 }
-if (usesGlobalVar) {
-    head.push("import { createGlobalVar } from '@vanilla-extract/css';");
-}
-head.push("import { legacyOld } from '@ui/design-system/layers.css';");
-head.push('/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */');
-head.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
-head.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
-head.push('}');
-head.push('');
 
-// 一份 `.css` 展开成 TS 会比原文件长很多（旧件习惯一行塞好几条声明·摊开了就涨）：
-// 超过硬上限就按**原文件内的规则顺序**切成几段，段与段按同一顺序副作用导入 → 层内先后不变。
-const limit = Number(process.argv[process.argv.indexOf('--split-at') + 1] ?? '560');
 const parts: string[][] = [];
 let current: string[] = [];
 let used = 0;
 for (const rule of rules) {
     const size = rule.split('\n').length + 1;
-    if (used + size > limit && current.length > 0) {
+    if (used + size > splitAt && current.length > 0) {
         parts.push(current);
         current = [];
         used = 0;
@@ -391,15 +389,19 @@ for (const rule of rules) {
 if (current.length > 0) {
     parts.push(current);
 }
+
 const written: string[] = [];
 parts.forEach((part, index) => {
     const suffix = index === 0 ? '' : `-part${String(index + 1)}`;
     const rel = `packages/ui/src/styles/${name}${suffix}.css.ts`;
+    if (existsSync(path.join(root, rel))) {
+        throw new Error(`${rel} 已存在·先删再生成`);
+    }
     const lead =
         index === 0
             ? parsed.lead
-            : [`/** ${name}.css 拆分的第 ${String(index + 1)} 段：按原文件内的规则顺序接着排。 */`];
-    writeFileSync(path.join(root, rel), `${[...lead, ...head].join('\n')}\n${part.join('\n\n')}\n`, 'utf8');
+            : [`/** ${name}.css 拆分的第 ${String(index + 1)} 段：按原文件内的规则顺序接着排（同一层内先后不变）。 */`];
+    writeFileSync(path.join(root, rel), `${[...makeHead(part, lead), ...part].join('\n')}\n`, 'utf8');
     written.push(rel);
 });
 console.log(`生成 ${written.join(' + ')}：${rules.length} 条顶层规则（原文件 ${text.split('\n').length} 行）`);

@@ -3,6 +3,7 @@
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { legacyOld } from '@ui/design-system/layers.css';
+
 /** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });

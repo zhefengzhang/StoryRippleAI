@@ -120,6 +120,89 @@ const contentFamilies: readonly string[] = [
     '.dempty',
 ];
 
+/** 逐字节移植件里写死字号的内容族选择器（M5 搬迁带进来的存量·`fontScale` 覆盖表没盖到它们）。
+ *  这些规则出自 `packages/ui/src/styles/legacy.ts` 那份 barrel 里的过渡件：搬进 TS 之前它们靠
+ *  「文件是移植件」免检，搬进来之后产物里分不出文件形态（出码器会并块、重排），只能按选择器挂账。
+ *  只减不增：新写的不在表里、照样拦红。M5-4 按屏符号化、M5-5 清覆盖表时逐条摘掉，
+ *  过渡件清空后这张表应当一起归零。 */
+const legacyFontDebt: readonly string[] = [
+    // 会话面（右栏与卡片）
+    '.ch-card-h b',
+    '.ch-card-s',
+    '.ch-card-t',
+    '.ch-egs span',
+    '.ch-empty',
+    '.ch-empty b',
+    '.ch-empty code',
+    '.ch-empty span',
+    '.ch-rf',
+    '.ch-rf em',
+    '.ch-rf i',
+    '.ch-sk',
+    '.ch-sk i',
+    '.ch-who',
+    // 快捷键说明行
+    '.keys b',
+    '.keys code',
+    // 新书建章芯片
+    '.nchd-l',
+    '.nchd-out',
+    '.nchd-out code',
+    '.nchd-out>i',
+    '.nchd-to',
+    '.nchd-to>i',
+    '.nchd-warn',
+    // 台面批注行
+    '.ni-af-f',
+    '.ni-af-h',
+    '.ni-look',
+    '.ni-rc em',
+    '.ni-st',
+    // 阅读预览
+    '.pv-acc',
+    '.pv-bt',
+    '.pv-layer-k',
+    '.pv-layer-v',
+    '.pv-no',
+    '.pv-nt',
+    '.pv-st',
+    // 骨架评审台
+    '.sbk2-badge',
+    '.sbk2-beats .tq.none',
+    '.sbk2-beats>li>b',
+    '.sbk2-c>.mt',
+    '.sbk2-c>.tt',
+    '.sbk2-card>b',
+    '.sbk2-card>p',
+    '.sbk2-cmpsel>em',
+    '.sbk2-confirm>b',
+    '.sbk2-confirm>span',
+    '.sbk2-dh>.pk',
+    '.sbk2-done',
+    '.sbk2-err',
+    '.sbk2-fb .inl',
+    '.sbk2-nobeat',
+    '.sbk2-note',
+    '.sbk2-nw code',
+    '.sbk2-nw>b',
+    '.sbk2-nw>span',
+    '.sbk2-paste',
+    '.sbk2-prevh',
+    '.sbk2-prow',
+    '.sbk2-prow>b',
+    '.sbk2-prow>em',
+    '.sbk2-ro',
+    '.sbk2-side .sbk2-note',
+    '.sbk2-t',
+    '.sbk2-table',
+    '.sbk2-table tbody th',
+    '.sbk2-table thead th',
+    '.sbk2-table thead th>b',
+    '.sbk2-tens>em',
+    '.sbk2-tens>i',
+    '.sbk2-terms>span',
+];
+
 /** 内容族里其实是微件的尾段（按钮、chip、图标、跳转小钮）：按口径不跟字号，不算违规。 */
 const chromeTail: readonly string[] = [
     '.act',
@@ -199,7 +282,8 @@ export function checkFontScale(findings: StyleFinding[]): void {
             isPortedPiece(rule.file) ||
             !inContentFamily(rule.sel) ||
             isChromeTail(rule.sel) ||
-            fontScaleDebt.includes(rule.sel)
+            fontScaleDebt.includes(rule.sel) ||
+            legacyFontDebt.includes(rule.sel)
         ) {
             continue;
         }
