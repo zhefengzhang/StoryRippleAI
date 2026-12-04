@@ -46,7 +46,6 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/library.css',
     'packages/ui/src/styles/newBookChips.css',
     'packages/ui/src/styles/overview.css',
-    'packages/ui/src/styles/plot.css',
     'packages/ui/src/styles/prefs.css',
     'packages/ui/src/styles/queue.css',
     'packages/ui/src/styles/quoteChip.css',
@@ -59,11 +58,12 @@ const legacyCssDebt: readonly string[] = [
 ];
 
 /** ③ 手写裸类名的欠账上限（只减不增）。四种形态合计。
- *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490；迁走批注屏后 490 → 476；迁走正文面后 476 → 468。
+ *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490；迁走批注屏后 490 → 476；
+ *  迁走正文面后 476 → 468；迁走剧情屏后 468 → 446。
  *  闸门现在数四种形态（赋值式／旧签名／新签名字面量／新签名拼接）——M2 改 `el` 签名时只数前两种，
  *  会看不见 `{ class: '…' }` 那 300 多处。
  */
-const bareClassNameBudget = 468;
+const bareClassNameBudget = 446;
 
 function walk(dirAbs: string, into: string[] = []): string[] {
     let names: string[];

@@ -12,6 +12,7 @@ import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, s
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import * as css from '@ui/plot/plot.css';
 
 function judgeTitle(row: BeatRowView): string {
     return `现在生效＝${stateLabels[row.reviewState] ?? row.reviewState}（${
@@ -25,7 +26,7 @@ function renderRows(
     onJudge: (row: BeatRowView, state: 'ok' | 'no' | '') => void,
     onDetail: (row: BeatRowView) => void
 ): void {
-    const table = el('table', { class: 'grid' });
+    const table = el('table', { class: `grid ${css.table}` });
     const head = el('tr');
     head.append(
         el('th', null, '拍'),
@@ -69,7 +70,7 @@ function renderRows(
             detailCellNode,
             noteCellNode,
             reviewCellNode,
-            el('td', { class: 'cell-text', text: row.syn.slice(0, 30) })
+            el('td', { class: css.synopsisCell, text: row.syn.slice(0, 30) })
         );
         tr.addEventListener('keydown', (event: KeyboardEvent) => {
             if (event.code === 'Space') {
@@ -100,10 +101,10 @@ const beatsPanel: PanelModule = {
     ],
 
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', { class: 'panel-beats' });
+        const wrap = el('div', { class: css.panel });
         const bar = el('div', { class: 'panel-bar' });
         const summary = el('span', { class: 'panel-summary' });
-        const body = el('div', { class: 'panel-body' });
+        const body = el('div', { class: `panel-body ${css.body}` });
         const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
         const detail = createBeatDetail(ctx, () => void loadBeats());
         bar.append(failure.node, summary);

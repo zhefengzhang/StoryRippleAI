@@ -21,7 +21,6 @@ export const styleOrder: readonly string[] = [
     'packages/ui/src/styles/check.css',
     'packages/ui/src/styles/overview.css',
     'packages/ui/src/styles/queue.css',
-    'packages/ui/src/styles/plot.css',
     'packages/ui/src/styles/desk.css',
     'packages/ui/src/styles/railSettings.css',
     'packages/ui/src/styles/graph.css',

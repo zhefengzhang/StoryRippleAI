@@ -59,6 +59,10 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'panel-notes', screen: '批注', target: 'packages/ui/src/notes/notes.css.ts' },
     { prefix: 'prose-', screen: '正文', target: 'packages/ui/src/body/prose.css.ts' },
     { prefix: 'panel-prose', screen: '正文', target: 'packages/ui/src/body/prose.css.ts' },
+    // M4 剧情屏
+    { prefix: 'beat-detail', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
+    { prefix: 'bd-', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
+    { prefix: 'panel-beats', screen: '剧情', target: 'packages/ui/src/plot/plot.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */
