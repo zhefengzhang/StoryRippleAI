@@ -39,9 +39,6 @@ atLegacy('.ar-ai-h,.ar-ai-h span,#ar-bound,.ar-sess .act,.ar-hint', {
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill', {
     fontSize: '12px',
 });
-atLegacy('.bkic', {
-    fontSize: '12px',
-});
 atLegacy('#agridinfo,.keys,.keys b,.keys code', {
     fontSize: '12px',
 });

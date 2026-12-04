@@ -81,6 +81,14 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     // M5-4 换符号：共用件（与产出者同名同目录）
     { prefix: 'fetch-fail', screen: '共用', target: 'packages/ui/src/common/fetchFailure.css.ts' },
     { prefix: 'vlist-pad', screen: '共用', target: 'packages/ui/src/common/virtualList.css.ts' },
+    // M5-4 换符号：书库菜单一族（行、圆点、标记、删钮、新建作品入口）——胶囊本体 `.bkbtn` 不在列：
+    // 它的类名写在 HTML 骨架里，属外壳那一刀（见 `styles/legacy-book-btn.css.ts`）。
+    { prefix: 'bkrow', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    { prefix: 'bkdot', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    { prefix: 'bkflag', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    { prefix: 'bkdel', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    { prefix: 'bknew', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
+    { prefix: 'bkpop', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

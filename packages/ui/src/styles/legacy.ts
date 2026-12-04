@@ -44,7 +44,7 @@ import '@ui/styles/legacy-read-page.css';
 import '@ui/styles/legacy-fine-print.css';
 import '@ui/styles/legacy-badges.css';
 import '@ui/styles/legacy-panels.css';
-import '@ui/styles/legacy-book-switcher.css';
+import '@ui/styles/legacy-book-btn.css';
 import '@ui/styles/legacy-mini-dialogs.css';
 import '@ui/styles/legacy-ask-tab.css';
 import '@ui/styles/legacy-ask-refs.css';

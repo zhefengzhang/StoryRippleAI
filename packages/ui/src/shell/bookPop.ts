@@ -10,6 +10,7 @@ import type { BookRowView } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { wireDismiss } from '@ui/spatial/dismiss';
+import * as styles from './bookPop.css';
 
 export interface BookPopDeps {
     /** 书目登记里的每一本（含扫盘现算的章数）。 */
@@ -78,11 +79,11 @@ export function createBookPop(deps: BookPopDeps): BookPop {
             armedDelete = '';
             return;
         }
-        for (const node of pop.querySelectorAll<HTMLElement>('.bkdel.armed')) {
+        for (const node of pop.querySelectorAll<HTMLElement>(`.${styles.del}.armed`)) {
             node.classList.remove('armed');
             node.textContent = '🗑';
             node.title = delHint;
-            node.closest<HTMLElement>('.bkrow')?.classList.remove('armed');
+            node.closest<HTMLElement>(`.${styles.row}`)?.classList.remove('armed');
         }
         armedDelete = '';
     }
@@ -91,22 +92,22 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         const cur = row.id === deps.cur();
         const fresh = isFresh(row);
         const line = el('div', {
-            class: `bkrow${cur ? ' on' : ''}${fresh ? ' fresh' : ''}${removable ? ' bkrow-del' : ''}`,
+            class: `${styles.row}${cur ? ' on' : ''}${fresh ? ' fresh' : ''}${removable ? ' bkrow-del' : ''}`,
         });
         line.setAttribute('role', 'button');
         line.setAttribute('tabindex', '0');
         line.dataset.bk = row.id;
-        const dot = el('i', { class: 'bkdot' });
+        const dot = el('i', { class: styles.dot });
         dot.setAttribute('aria-hidden', 'true');
         line.append(dot, el('b', { text: row.title === '' ? row.id : row.title }), el('span', { text: subText(row) }));
         if (cur) {
-            line.append(el('em', { class: 'bkflag cur', text: '在写' }));
+            line.append(el('em', { class: `${styles.flag} cur`, text: '在写' }));
         }
         if (fresh) {
-            line.append(el('em', { class: 'bkflag new', text: '新' }));
+            line.append(el('em', { class: `${styles.flag} new`, text: '新' }));
         }
         if (removable) {
-            const del = el('button', { class: 'bkdel', text: '🗑' });
+            const del = el('button', { class: styles.del, text: '🗑' });
             del.setAttribute('type', 'button');
             del.dataset.bkdel = row.id;
             del.title = delHint;
@@ -117,14 +118,14 @@ export function createBookPop(deps: BookPopDeps): BookPop {
     }
 
     function newGoRow(): HTMLElement {
-        const button = el('button', { class: 'bknewgo' });
+        const button = el('button', { class: styles.newGo });
         button.id = 'bk-newgo';
         button.setAttribute('type', 'button');
         const plus = el('i', { text: '＋' });
         plus.setAttribute('aria-hidden', 'true');
-        const texts = el('span', { class: 'bknewtx' });
+        const texts = el('span', { class: styles.newText });
         texts.append(el('b', { text: '新建作品' }), el('em', { text: '填作品信息 · 自带第1章' }));
-        const arrow = el('span', { class: 'bknewar', text: '→' });
+        const arrow = el('span', { class: styles.newArrow, text: '→' });
         arrow.setAttribute('aria-hidden', 'true');
         button.append(plus, texts, arrow);
         return button;
@@ -138,7 +139,7 @@ export function createBookPop(deps: BookPopDeps): BookPop {
         close();
         const box = el('div', null);
         box.id = 'bkpop';
-        box.append(el('div', { class: 'bkpop-h', text: '书库' }));
+        box.append(el('div', { class: styles.popHead, text: '书库' }));
         const rows = deps.rows();
         for (const row of rows) {
             box.append(bookRow(row, deletable(row)));
@@ -163,7 +164,7 @@ export function createBookPop(deps: BookPopDeps): BookPop {
                     armedDelete = id;
                     del.textContent = '确认删?';
                     del.classList.add('armed');
-                    del.closest<HTMLElement>('.bkrow')?.classList.add('armed');
+                    del.closest<HTMLElement>(`.${styles.row}`)?.classList.add('armed');
                     del.title = delArmedHint;
                     return;
                 }
