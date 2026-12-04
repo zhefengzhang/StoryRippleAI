@@ -50,7 +50,7 @@ export const panel = style({
  *  `.stat` 那条**要搬**：
  *  它是 `body[data-win='notes'] .winhead .stat`（特异性 0,3,1），与 `legacy-2.css` 的
  *  `body:not([data-win="desk"]):not([data-win="read"]) .winhead .stat`（也是 0,3,1）同级，
- *  而 `notesScreen.css` 在 `styleOrder` 里排在 `legacy-2.css` 之后——所以它**是生效的**。
+ *  而 `notesScreen.css` 在交付顺序里排在 `legacy-2.css` 之后（当时两份都还按交付顺序拼进 `ui.css`）——所以它**是生效的**。
  *  实测：删掉它之后 `.stat` 宽度从 1066px 塔到 35px、胶囊跑到左缘（330 像素差）。
  */
 globalStyle("body[data-win='notes'] .winhead .stat", {

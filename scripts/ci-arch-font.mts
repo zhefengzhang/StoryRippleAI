@@ -11,7 +11,6 @@
 import path from 'node:path';
 import { cascadeRules, normSel } from './css-cascade.mts';
 import type { StyleFinding } from './ci-arch-css.mts';
-import { isPortedPiece } from './styleOrder.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -277,13 +276,12 @@ export function checkFontScale(findings: StyleFinding[]): void {
             message:
                 `内容文字「${want}」的字号写死了（${value}）——顶栏字号档位管不到它。` +
                 '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …·见 docs/font-scale-plan.md）',
-            level: isPortedPiece(last.file) ? 'warn' : 'error',
+            level: 'error',
         });
     }
     // ② 反向：自家件里的内容族选择器不许写死字号／行高（已被覆盖表压回来的不算·无单位行高放行）。
     for (const [index, rule] of rules.entries()) {
         if (
-            isPortedPiece(rule.file) ||
             !inContentFamily(rule.sel) ||
             isChromeTail(rule.sel) ||
             fontScaleDebt.includes(rule.sel) ||

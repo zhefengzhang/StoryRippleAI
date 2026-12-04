@@ -14,11 +14,10 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { replaceWithRetry, walkFiles } from './fsOps.mts';
-import { styleOrder } from './styleOrder.mts';
 import { vanillaExtractPlugin } from '@vanilla-extract/esbuild-plugin';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
 import { initHomeOptionsOf } from './initHomeCli.mts';
-import { assembleUiCss } from './buildCss.mts';
+import { finalizeUiCss } from './buildCss.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
@@ -113,18 +112,14 @@ function aliasPlugin(external: readonly string[] = []): { name: string; setup(bu
     };
 }
 
-/** 静态件拷贝表：`from` 可以给一份，也可以给多份（多份按声明顺序拼成一份交付件）。
- *  样式顺序：`ink`＝旧平台纸墨令牌与纸面（逐像素移植·与旧件逐字节相同）→`tokens`＝新平台侧别名与补齐→
- *  `legacy-1/2/3`＝旧 `layer.css` 的三段（逐像素移植·拼回与旧件逐字节相同·拆件不重排不改一个字节）→
- *  再往后才是新平台自己写的几件（过渡期里它们还盖在旧样式上面·每一屏对照完就把那一屏的自家规则摘掉）。
- *  交付仍是一份 `ui.css`——中心文件不随功能增长（§十七 1）·拼接顺序照旧平台那一份的层叠次序
- *  （外壳 CSS → `layer.css` 三段 → `ink.css`·ink 在后压住前两组·自家功能件排最后）。 */
-const staticRows: readonly { from: string | readonly string[]; to: string }[] = [
+/** 静态件拷贝表：原样拷到交付位置（壳页要加资源戳·见 `writeStampedHtml`）。
+ *  `dist/app/ui.css` 不在这里——它由 esbuild（含 `vanilla-extract` 插件）直接产出，
+ *  只在 `runStaticCopy()` 里原地定稿一次（层声明去重·见 `./buildCss.mts`）。
+ *  老样式的先后不再靠拼接顺序：它们全在 `packages/ui/src/styles/legacy.ts` 那份 barrel 里按交付顺序导入。 */
+const staticRows: readonly { from: string; to: string }[] = [
     { from: 'packages/ui/index.html', to: 'dist/index.html' },
     // 书侧 StoryGraph CLI 的命令壳：原样拷到 `dist/tools/`（建书注入书目录时从这里取；引擎单件见 `bookCliOptions`）。
     { from: bookCliScript, to: 'dist/tools/storygraph.mjs' },
-    // 样式拼接顺序＝单一事实 `scripts/styleOrder.mts`（字号闸门按同一顺序解算级联）。
-    { to: 'dist/app/ui.css', from: styleOrder },
 ];
 
 /** 壳页写出去之前给 `./app/*` 与 `./vendor/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·
@@ -155,38 +150,28 @@ async function stampSourceMaps(): Promise<void> {
     }
 }
 
-/** esbuild（含 `vanilla-extract` 插件）给这一次构建出的 `ui.css`——只含 `*.css.ts` 编出来的规则与层声明。
- *  为什么要存一份：`copyStatic()` 要把老件拼在它前面再整体写出，而写出的是**同一个路径**，
- *  所以第二次跑（`oneShot` 在 `onEnd` 之后又显式调一次）若再读盘就会读到自己刚拼好的成品、双重包裹（M1 实测踩到）。
- *  存一份「这一代 esbuild 出了什么」就幂等了：`watch` 每次重建都由 `onEnd` 刷新它。 */
-let esbuildCss = '';
-
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
         const to = outPath(row.to);
         await mkdir(path.dirname(to), { recursive: true });
-        if (typeof row.from === 'string') {
-            if (row.to.endsWith('.html')) {
-                await writeStampedHtml(path.join(root, row.from), to);
-                continue;
-            }
-            await copyFile(path.join(root, row.from), to);
+        if (row.to.endsWith('.html')) {
+            await writeStampedHtml(path.join(root, row.from), to);
             continue;
         }
-        const joinAsLayer = row.to === 'dist/app/ui.css';
-        if (!joinAsLayer) {
-            const parts: string[] = [];
-            for (const rel of row.from) {
-                parts.push(await readFile(path.join(root, rel), 'utf8'));
-            }
-            await writeFile(to, parts.join('\n'), 'utf8');
-            continue;
-        }
-        // 样式拼装（层序＋老件套层＋新系统规则去重）在 `./buildCss.mts` 一处。
-        await writeFile(to, await assembleUiCss(root, row.from, esbuildCss), 'utf8');
-        // esbuild 给它自己那份（只含层声明的）ui.css 配了一张 map；整份替代后那张 map 已无意义，删掉免得误导。
-        await rm(`${to}.map`, { force: true });
+        await copyFile(path.join(root, row.from), to);
     }
+}
+
+/** `ui.css` 定稿：esbuild 已经把它写到交付位置，这里只做「层声明去重＋层头补在最前」。
+ *  这一步幂等（处理过的再处理一次结果相同），所以 `watch` 反复触发与 `oneShot` 的二次调用都安全。
+ *  esbuild 给这张产物配了 sourcemap，定稿后行号对不上，删掉免得误导。 */
+async function finalizeUiCssFile(): Promise<void> {
+    const target = outPath('dist/app/ui.css');
+    if (!existsSync(target)) {
+        return;
+    }
+    await writeFile(target, finalizeUiCss(await readFile(target, 'utf8')), 'utf8');
+    await rm(`${target}.map`, { force: true });
 }
 
 /** 静态件拷贝的串行闸：`onEnd` 是多个入口各自触发的，并发跑会互相覆盖／抢在 ui.css 出码前跑。
@@ -196,6 +181,7 @@ let staticCopyChain: Promise<void> = Promise.resolve();
 function runStaticCopy(): Promise<void> {
     staticCopyChain = staticCopyChain.then(async () => {
         await copyStatic();
+        await finalizeUiCssFile();
         await stampSourceMaps();
     });
     return staticCopyChain;
@@ -211,9 +197,6 @@ function staticCopyPlugin(): { name: string; setup(build: PluginBuild): void } {
                 if (result.errors.length > 0) {
                     return;
                 }
-                // 接住这一代 esbuild 出的 `ui.css`（vanilla-extract 的规则与层声明），再拼老件。
-                const cssOut = outPath('dist/app/ui.css');
-                esbuildCss = existsSync(cssOut) ? await readFile(cssOut, 'utf8') : '';
                 await runStaticCopy();
             });
         },

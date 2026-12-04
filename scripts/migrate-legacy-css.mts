@@ -13,12 +13,12 @@
  *  `<名>.css.ts` + `<名>-part2.css.ts`…；段与段按同一顺序副作用导入 → 层内先后不变。
  *
  *  迁完一份要做的四件事（顺序不能换·`docs/ui-rebuild-m5-plan.md` §2）：
- *   ① `packages/ui/src/ui.ts` 顶部的 legacy 段按 `styleOrder` **正序**加副作用 import（拆分的段接着排）；
- *   ② `scripts/styleOrder.mts` 与 `scripts/ci-arch-rebuild.mts` 的清单里删掉那一份；
+ *   ① `packages/ui/src/styles/legacy.ts` 里按交付顺序插一行副作用 import；
+ *   ② `scripts/ci-arch-rebuild.mts` 的 `legacyCssDebt` 清单里删掉那一份；
  *   ③ 删掉 `.css` 源文件；
  *   ④ `npm run build` 后 `node tmp/m5/diff-ui.mts tmp/m5/ui-before.css dist/app/ui.css` 对账三元组，
  *      再跑 33 屏基线与 `npm run ci`。
- *  迁移顺序＝`styleOrder` 的**倒序**：每次只迁「剩余拼接区里最靠后」的那一件，层内相对顺序才不变。
+ *  迁移顺序＝交付顺序的**倒序**：每次只迁「剩余拼接区里最靠后」的那一件，层内相对顺序才不变。
  *
  *  这份脚本 M5 收口后就没对象了（全部 `.css` 归零），届时可以删；留着的唯一价值是留档搬迁口径。 */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

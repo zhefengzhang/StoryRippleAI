@@ -3,16 +3,15 @@
  *  为什么要有这道：写错一个变量名不会报错、也不会 visibly 崩——边框／描边／颜色会静默消失，
  *  只有肉眼看屏才发现（实测：`--line-strong`、`--accent-soft` 根本不存在，样式照写、界面无感）。
  *  字号那一半（内容文字必须引用标尺、自家件不许写死）在 `./ci-arch-font.mts`。
- *  M5 起两件都改读装配产物 `dist/app/ui.css`（`./css-cascade.mts`）：样式同时来自 `.css`（还没迁的）与
- *  `*.css.ts`（已迁的），只有产物这一份能说清「哪些变量真的被声明了」——已迁件里的令牌在源文件里扫不到，
- *  继续只扫 `styleOrder` 清单就会把 `--fs-syn` 这类真存在的声明报成缺失。
+ *  M5 起两件都改读装配产物 `dist/app/ui.css`（`./css-cascade.mts`）：样式同时来自还没迁的 `.css` 与
+ *  已迁的 `*.css.ts`，只有产物这一份能说清「哪些变量真的被声明了」——已迁件里的令牌在源文件里扫不到，
+ *  继续只扫源码清单就会把 `--fs-syn` 这类真存在的声明报成缺失。
  *  逐字节移植件（`legacy-*`＝旧 `layer.css` 原样搬进来·改一个字节就破坏像素一致）里的未声明变量记 warn：
  *  它不是写错的变量名，而是对应行为还没迁过来（那一屏对照时补 JS 设值·靠像素比对追，不靠这里拦）。
  *  使用时机：`ci-arch.mts` 调 `checkStyleTokens(findings)`（＋ `ci-arch-font.mts` 的 `checkFontScale`）。 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { isPortedPiece, styleOrder } from './styleOrder.mts';
-import { locate, readCascade, uiCssRel } from './css-cascade.mts';
+import { readCascade, uiCssRel } from './css-cascade.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -45,12 +44,6 @@ const deadInNewForm: readonly { token: string; why: string }[] = [
         why: '旧正文面台词标记的说话人配色（`.mk.dlg`／`.mk.inner` 的下划线色·旧 `20-prose.js:190` 按 `cast[].color` 上色）。负责人 2026-11-28 定：正文面不画台词／心理下划线，正文件也不再存 `dlg` 标记——那两条规则在新界面里没有产出者，配色也就无数据可撑。',
     },
 ];
-
-/** 样式件清单＝交付顺序（单一事实 `./styleOrder.mts`·不在这里的 `.css` 不会被交付，也不该被扫）。
- *  注意这里不能按文件名排序：字号闸门要解算级联（同一选择器最后一条才算生效），顺序拿错判据就是假的。 */
-function styleFiles(): readonly string[] {
-    return styleOrder;
-}
 
 /** 级联真源里声明过的自定义属性（声明与使用可以跨件·令牌也可以在还没迁的 `base.css` 里）。 */
 function declaredTokens(text: string): Set<string> {
@@ -104,7 +97,6 @@ function runtimeTokens(): Set<string> {
 
 /** 扫每份样式件里用到的 `var(--x)`：没声明过＝错（静默失效的样式只能靠对平拦）。 */
 export function checkStyleTokens(findings: StyleFinding[]): void {
-    const files = styleFiles();
     const cascade = readCascade();
     if (cascade.text === null) {
         findings.push({ file: path.join(ROOT, uiCssRel), line: 1, message: cascade.problem, level: 'error' });
@@ -126,34 +118,22 @@ export function checkStyleTokens(findings: StyleFinding[]): void {
         }
         declared.add(dead.token);
     }
-    for (const rel of files) {
-        const text = readFileSync(path.join(ROOT, rel), 'utf8');
-        const opened = (text.match(/\{/g) ?? []).length;
-        const closed = (text.match(/\}/g) ?? []).length;
-        if (opened !== closed) {
-            findings.push({
-                file: path.join(ROOT, rel),
-                line: 1,
-                message: `样式件括号不平衡：{ ${opened} 个、} ${closed} 个——后面所有规则会被浏览器丢到一边`,
-                level: 'error',
-            });
-        }
-    }
-    // 使用扫描：按产物逐行找 `var(--x)`，行号经源标记映射回源文件（映射不到＝出自已迁进 TS 的件）。
+    // 括号平衡不再扫：`.css` 归零之后，样式件的括号由 `tsc` 与 `eslint` 管（TS 源码里括号不配就出不了码）。
+    // 使用扫描：按产物逐行找 `var(--x)`。行号＝产物坐标（出码器会并块、会重排，映射回源行号不可靠），
+    // finding 里带上变量名：按变量名 grep `styles/*.css.ts` 就能找到写它的那一行。
     const lines = cascade.text.split('\n');
     for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index] ?? '';
         for (const match of line.matchAll(usedRe)) {
             const name = match[1] ?? '';
             if (name !== '' && !declared.has(name)) {
-                const at = locate(cascade.marks, index + 1);
                 findings.push({
-                    file: path.join(ROOT, at.file),
-                    line: at.line,
-                    message: isPortedPiece(at.file)
-                        ? `逐字节移植件里用了还没声明的自定义属性「${name}」——对应行为还没迁过来（迁那一屏时在 TS 里用 setProperty 补上）`
-                        : `样式用了没声明过的自定义属性「${name}」——这条样式会静默失效（补令牌或改用已有令牌）`,
-                    level: isPortedPiece(at.file) ? 'warn' : 'error',
+                    file: path.join(ROOT, uiCssRel),
+                    line: index + 1,
+                    message:
+                        `样式用了没声明过的自定义属性「${name}」——这条样式会静默失效` +
+                        `（补令牌或改用已有令牌·按「${name}」grep 样式件就能定位）`,
+                    level: 'error',
                 });
             }
         }
