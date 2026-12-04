@@ -59,9 +59,12 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/tokens.css',
 ];
 
-/** ③ 手写裸类名的欠账上限（只减不增）。两处形态合计。
- *  M1 迁走伏笔屏后从 509 降到 499（那一屏的 10 处裸类名换成了 `foreshadow.css.ts` 的导出符号）。 */
-const bareClassNameBudget = 499;
+/** ③ 手写裸类名的欠账上限（只减不增）。四种形态合计。
+ *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490。
+ *  闸门现在数四种形态（赋值式／旧签名／新签名字面量／新签名拼接）——M2 改 `el` 签名时只数前两种，
+ *  会看不见 `{ class: '…' }` 那 329 处。数字与 `tmp/m4/count-bare.mts` 的口径一致。
+ */
+const bareClassNameBudget = 490;
 
 function walk(dirAbs: string, into: string[] = []): string[] {
     let names: string[];
@@ -129,7 +132,17 @@ function checkNoDynamicImport(files: readonly string[], findings: RebuildFinding
     }
 }
 
-/** ③ 禁新增手写裸类名：`className = '…'` 与 `el('tag', '…')` 两处形态，合计不许超过欠账上限。 */
+/** ③ 禁新增手写裸类名：`className = '…'` 与 `el(tag, …)` 的类名位置，合计不许超过欠账上限。
+ *
+ *  四种形态都要数（M2 把 `el` 改成 `el(tag, attrs, children)` 之后，只数前两种会漏掉大半）：
+ *  ① `.className = 'cls'`（赋值式）
+ *  ② `el('tag', 'cls', …)`（M2 之前的旧签名）
+ *  ③ `el('tag', { class: 'cls' }, …)`（M2 之后的新签名）
+ *  ④ `el('tag', { class: `a ${css.x}` }, …)`（拼接）——只数**含字面量段**的（全符号拼接不算裸类名）。
+ *
+ *  为什么要数 ③④：M2 迁完 503 处后，仓里裸类名是 152（`.className=`）＋ 329（`{class: '…'}`），
+ *  只数前两种的话闸门会以为只剩 152、实际还有 481 处没走符号——欠账数失真就拦不住新增。
+ */
 function checkBareClassNames(files: readonly string[], findings: RebuildFinding[]): void {
     const uiPrefix = path.join(repoRoot, 'packages/ui/src') + path.sep;
     let total = 0;
@@ -138,8 +151,14 @@ function checkBareClassNames(files: readonly string[], findings: RebuildFinding[
             continue;
         }
         const text = readFileSync(file, 'utf8');
+        // ① 赋值式。
         total += (text.match(/\.className\s*=\s*'[a-zA-Z][^']*'/g) ?? []).length;
+        // ② 旧签名：第二个参是字符串。
         total += (text.match(/\bel\(\s*'[a-z][a-z0-9]*'\s*,\s*'[a-zA-Z][^']*'/g) ?? []).length;
+        // ③ 新签名：第二个参是对象、`class` 值以字母开头的字符串。
+        total += (text.match(/\bel\(\s*'[a-z][a-z0-9]*'\s*,\s*\{\s*class:\s*'[a-zA-Z][^']*'/g) ?? []).length;
+        // ④ 新签名拼接：`class: `a ${css.x}``——只数开头带字面量段的。
+        total += (text.match(/\bel\(\s*'[a-z][a-z0-9]*'\s*,\s*\{\s*class:\s*`[a-zA-Z][^`]*`/g) ?? []).length;
     }
     if (total > bareClassNameBudget) {
         findings.push({

@@ -7,6 +7,7 @@ import type { SessionRowView, SessionsSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import * as css from '@ui/sessions/sessions.css';
 
 /** 会话 id 的短显示（旧基线 `sessShortId` 同口径：取 id 里第一段十六进制）。 */
 function shortSid(sid: string): string {
@@ -35,12 +36,12 @@ const panel: PanelModule = {
     writes: ['POST /api/sessions/bind', 'POST /api/note/bind'],
     keymap: [{ keys: 'B', action: '把焦点那一行的会话绑成平台当前会话' }],
     mount(host: HTMLElement, ctx: UiContext): void {
-        const wrap = el('div', { class: 'panel-sessions' });
+        const wrap = el('div', { class: css.wrap });
         const bar = el('div', { class: 'panel-bar' });
         const summary = el('span', { class: 'panel-summary', text: '加载中…' });
         const search = document.createElement('input');
         search.type = 'search';
-        search.className = 'sess-search';
+        search.className = css.search;
         search.placeholder = '按标题或 id 过滤会话';
         search.title = '会话清单可以很长（插件会把这个工作区历史上报过的会话都登记下来）·先过滤再看';
         const body = el('div', { class: 'panel-body' });
@@ -105,21 +106,21 @@ const panel: PanelModule = {
         }
 
         function renderRow(current: SessionsSlice, row: SessionRowView): HTMLElement {
-            const line = el('div', { class: row.archived ? 'sess-row archived' : 'sess-row' });
+            const line = el('div', { class: row.archived ? `${css.row} ${css.archived}` : css.row });
             line.tabIndex = 0;
             line.dataset.sid = row.sid;
-            const head = el('div', { class: 'sess-head' });
+            const head = el('div', { class: css.head });
             head.append(
-                el('span', { class: 'sess-name', text: rowTitle(row) }),
-                el('span', { class: 'sess-role', text: row.role === '' ? '没标分工' : row.role }),
-                el('span', { class: row.running ? 'sess-run' : 'sess-idle', text: row.running ? '在跑' : '空闲' }),
-                el('span', { class: 'sess-count', text: countsText(row.counts) }),
-                el('span', { class: 'sess-time', text: row.lastSeen === '' ? '没见过' : `最近 ${row.lastSeen}` })
+                el('span', { class: css.name, text: rowTitle(row) }),
+                el('span', { class: css.role, text: row.role === '' ? '没标分工' : row.role }),
+                el('span', { class: row.running ? css.run : css.idle, text: row.running ? '在跑' : '空闲' }),
+                el('span', { class: css.count, text: countsText(row.counts) }),
+                el('span', { class: css.time, text: row.lastSeen === '' ? '没见过' : `最近 ${row.lastSeen}` })
             );
             line.append(head);
             const workspace = row.cwd === '' ? '' : ` · ${row.cwd}`;
-            line.append(el('div', { class: 'sess-meta', text: `${shortSid(row.sid)}${workspace}` }));
-            const acts = el('div', { class: 'sess-acts' });
+            line.append(el('div', { class: css.meta, text: `${shortSid(row.sid)}${workspace}` }));
+            const acts = el('div', { class: css.acts });
             if (!row.archived && row.sid !== current.bound) {
                 const bindBtn = el('button', { class: 'act-btn', text: '绑成当前会话' });
                 bindBtn.setAttribute('type', 'button');
@@ -135,7 +136,7 @@ const panel: PanelModule = {
                 acts.append(gatherBtn);
             }
             if (row.sid === current.bound) {
-                acts.append(el('span', { class: 'sess-flag', text: '平台现在绑的就是这个' }));
+                acts.append(el('span', { class: css.flag, text: '平台现在绑的就是这个' }));
             }
             line.append(acts);
             line.addEventListener('keydown', (event) => {
@@ -150,12 +151,12 @@ const panel: PanelModule = {
         function paint(current: SessionsSlice): void {
             body.replaceChildren();
             const boundRow = current.rows.find((row) => row.sid === current.bound) ?? null;
-            const head = el('div', { class: 'sess-bound' });
+            const head = el('div', { class: css.bound });
             const boundName = boundRow === null ? shortSid(current.bound) : rowTitle(boundRow);
             const wsText = current.ws === '' ? '' : ` · 工作区 ${current.ws}`;
             head.append(
                 el('span', {
-                    class: 'sess-bound-text',
+                    class: css.boundText,
                     text:
                         current.bound === ''
                             ? '平台没有绑定 AI 会话·批注面的「归到绑定会话」用不了'
@@ -170,11 +171,11 @@ const panel: PanelModule = {
                 head.append(unbind);
             }
             body.append(head);
-            const unbound = el('div', { class: 'sess-row unbound' });
+            const unbound = el('div', { class: `${css.row} ${css.unbound}` });
             unbound.append(
-                el('span', { class: 'sess-name', text: '未绑定' }),
-                el('span', { class: 'sess-count', text: countsText(current.unbound) }),
-                el('span', { class: 'sess-meta', text: '这些批注没有落到任何会话的分区' })
+                el('span', { class: css.name, text: '未绑定' }),
+                el('span', { class: css.count, text: countsText(current.unbound) }),
+                el('span', { class: css.meta, text: '这些批注没有落到任何会话的分区' })
             );
             body.append(unbound);
             const term = search.value.trim().toLowerCase();
@@ -190,7 +191,7 @@ const panel: PanelModule = {
                 body.append(renderRow(current, row));
             }
             if (quiet.length > 0) {
-                const quietBox = el('div', { class: 'sess-quiet' });
+                const quietBox = el('div', { class: css.quiet });
                 const toggle = el('button', { class: 'act-btn' });
                 toggle.setAttribute('type', 'button');
                 toggle.title = '这些会话一条批注都没落在自己分区里·默认收起来（不然清单会长到没法看）';
