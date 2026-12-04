@@ -18,7 +18,6 @@ import '@ui/styles/legacy-3.css';
 
 // ── 自家功能件（按交付顺序）──
 import '@ui/styles/ink.css';
-import '@ui/styles/ink-part2.css';
 import '@ui/styles/base.css';
 import '@ui/styles/shellChrome.css';
 import '@ui/styles/bridge.css';
