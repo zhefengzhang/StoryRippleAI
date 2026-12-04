@@ -18,6 +18,7 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
+import * as aview from '@ui/assets/assetsView.css';
 import { createAssetSheet } from '@ui/assets/assetsCard';
 import { mkDialog } from '@ui/common/mkDialog';
 
@@ -57,7 +58,7 @@ const panel: PanelModule = {
         info.textContent = '网格';
 
         const list = document.createElement('div');
-        list.className = view === 'card' ? 'vwrap' : 'scroll';
+        list.className = view === 'card' ? aview.wrap : 'scroll';
         list.id = 'alist';
 
         const failure = createFetchFailure('取不到资产清单', () => void load(false));
@@ -152,7 +153,7 @@ const panel: PanelModule = {
                 node.onclick = () => {
                     if (label === '卡片' || label === '列表') {
                         view = label === '卡片' ? 'card' : 'list';
-                        list.className = view === 'card' ? 'vwrap' : 'scroll';
+                        list.className = view === 'card' ? aview.wrap : 'scroll';
                         grid.reset();
                         paintChips();
                         paintPills();

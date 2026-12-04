@@ -111,23 +111,9 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .chip', {
     fontSize: '11px',
     letterSpacing: '.02em',
 });
-/* 资产卡：留着块状（封面格），但去掉框线与圆角，改成一层很淡的纸渍；
-   卡底那行 md 路径不再显示（负责人 2026-11-18：界面上不露文件路径） */
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .acard', {
-    border: '0',
-    borderRadius: '0',
-    background: 'var(--wash)',
-    padding: '14px 16px',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .acard:hover', {
-    background: 'var(--wash2)',
-});
-atLegacy('body[data-win="assets"] .acard .m', {
-    display: 'none',
-});
-atLegacy('body[data-win="assets"] .acard', {
-    minHeight: '0',
-});
+/* 资产卡的块状口径（去框线去圆角、一层很淡的纸渍、卡底路径行隐藏）已并进 `assets/assetsView.css.ts`
+   的生效值里（M5-4 换符号）——这四条靠 `body:not(…)`／`body[data-win=…]` 前缀压过旧外壳的基础值，
+   现在基础值与压制值合成一份写在屏件里，不再需要前缀。 */
 /* 创作流程：九列比任何一档版面都宽（可用 ~1100px）——换行排，编号①…⑨ 自己在序里；
    单行＋横向滚在滚动条全局隐藏的口径下等于一半事务看不见也没有线索。 */
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .flowcols', {

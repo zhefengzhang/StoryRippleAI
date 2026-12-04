@@ -66,6 +66,11 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     // M5-4 换符号：阅读屏（`.rd-*` 一族与屏容器 `.panel-read`）
     { prefix: 'rd-', screen: '阅读', target: 'packages/ui/src/read/read.css.ts' },
     { prefix: 'panel-read', screen: '阅读', target: 'packages/ui/src/read/read.css.ts' },
+    // M5-4 换符号：资产窗（卡面与虚拟列表）
+    { prefix: 'acard', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
+    { prefix: 'vgrid', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
+    { prefix: 'vrow', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
+    { prefix: 'vwrap', screen: '资产', target: 'packages/ui/src/assets/assetsView.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

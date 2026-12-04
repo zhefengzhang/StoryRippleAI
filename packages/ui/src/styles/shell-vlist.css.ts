@@ -11,58 +11,12 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 虚拟列表的滚动锚定会让顶部行在补高变化时回跳（上滞时一行位置闪动）·所有可滚盒关掉锚定 */
-atLegacy('#body,.vwrap,.scroll,.scroller,.proselist,.match,.ckscroll,.nav,.sb,.pv,.md', {
+atLegacy('#body,.scroll,.scroller,.proselist,.match,.ckscroll,.nav,.sb,.pv,.md', {
     overflowAnchor: 'none',
 });
-atLegacy('.vgrid', {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill,minmax(268px,1fr))',
-    gap: 'var(--s3)',
-    alignItems: 'start',
-});
-atLegacy('.acard', {
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r3)',
-    background: 'var(--layer2)',
-    padding: 'var(--s3)',
-    cursor: 'pointer',
-    position: 'relative',
-    minHeight: '112px',
-    overflow: 'hidden',
-});
-atLegacy('.acard:hover', {
-    borderColor: 'var(--line2)',
-});
-atLegacy('.acard .t', {
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-atLegacy('.acard .s', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    marginTop: '4px',
-});
-atLegacy('.acard .m', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    marginTop: '8px',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-atLegacy('.acard .ops', {
-    position: 'absolute',
-    right: '8px',
-    top: '8px',
-    display: 'flex',
-    gap: '4px',
-    opacity: '0',
-});
-atLegacy('.acard:hover .ops,.lrow:hover .ops,.kv:hover .ops', {
+/* `.vgrid`／`.acard` 一族已迁进 `assets/assetsView.css.ts`（M5-4 换符号）：旧外壳给基础值、
+   `legacy-panels` 用 `body:not([data-win=…])` 前缀改成「去框线去圆角＋纸渍」，屏件里按生效值合成一份。 */
+atLegacy('.lrow:hover .ops,.kv:hover .ops', {
     opacity: '1',
 });
 atLegacy('.lrow .ops', {
@@ -72,26 +26,7 @@ atLegacy('.kv .ops', {
     opacity: '0',
     marginLeft: 'auto',
 });
-atLegacy('.vrow', {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1fr) auto',
-    gap: 'var(--s3)',
-    height: '34px',
-    alignItems: 'center',
-    borderBottom: '1px dashed var(--line)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    padding: '0 4px',
-});
-atLegacy('.vrow .nm', {
-    color: 'var(--ink)',
-});
-atLegacy('.vrow .ops', {
-    opacity: '0',
-});
-atLegacy('.vrow:hover .ops', {
-    opacity: '1',
-});
+/* `.vrow` 一族已迁进 `assets/assetsView.css.ts`（同上）。 */
 atLegacy('.proselist.fs1', {
     fontSize: '13px',
 });

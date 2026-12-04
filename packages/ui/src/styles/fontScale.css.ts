@@ -162,8 +162,8 @@ fs('.mkdlg .mk-in', '--fs-lead');
 fs('.mkdlg h3', '--fs4');
 
 /* 其余几屏的内容行（查重结果、资产卡、世界观条目、阅读预览、书库正文摘要、批注屏其余行）。 */
-fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at, .acard .s, .fentry-cite', '--fs-syn-sm');
-fs('.ck-meta, .ck-none, .acard .h .bacc', '--fs-meta');
+fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at, .fentry-cite', '--fs-syn-sm');
+fs('.ck-meta, .ck-none', '--fs-meta');
 fs('.pv-tx', '--fs-body');
 fs('.books-prose', '--fs-syn-sm');
 fs('.note-form-hint, .note-form-keys', '--fs-meta');

@@ -5,6 +5,7 @@
  *  否则新容器是空壳而键没变，画出来一片空白（旧 `99b-layer.js:33-40` 踩过的坑）。
  *  限制：卡片高度按旧 ink 层的读数（`99b-layer.js:29` 把 `AV.CARDH` 从 118 改成 94·卡底路径行不显示）。 */
 import type { AssetIndexRow } from '@contracts';
+import * as aview from './assetsView.css';
 
 export type AssetView = 'card' | 'list';
 
@@ -16,7 +17,7 @@ const minCardWidth = 268;
 /** 卡面与行面的 DOM（旧 `assetCardHtml`／`assetRowHtml`＋`opsHtml('asset', …)`）。 */
 function cardNode(row: AssetIndexRow): HTMLElement {
     const card = document.createElement('div');
-    card.className = 'acard';
+    card.className = aview.card;
     card.dataset.apath = row.path;
     card.dataset.area = row.area;
     card.style.height = `${cardHeight}px`;
@@ -31,7 +32,7 @@ function cardNode(row: AssetIndexRow): HTMLElement {
 
 function rowNode(row: AssetIndexRow): HTMLElement {
     const line = document.createElement('div');
-    line.className = 'vrow';
+    line.className = aview.row;
     line.dataset.apath = row.path;
     line.style.height = `${rowHeight}px`;
     const name = Object.assign(document.createElement('span'), { className: 'nm' });
@@ -108,7 +109,7 @@ export function createAssetGrid(box: HTMLElement, viewOf: () => AssetView): Asse
             return;
         }
         windowKey = key;
-        const grid = Object.assign(document.createElement('div'), { className: 'vgrid' });
+        const grid = Object.assign(document.createElement('div'), { className: aview.grid });
         grid.style.paddingTop = `${topPad}px`;
         grid.style.paddingBottom = `${botPad}px`;
         for (const item of items.slice(from, to)) {

@@ -42,10 +42,7 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill', {
 atLegacy('.bkic', {
     fontSize: '12px',
 });
-atLegacy('body[data-win="assets"] .acard .s', {
-    color: '#5c5344',
-});
-atLegacy('#agridinfo,.acard .s,.keys,.keys b,.keys code', {
+atLegacy('#agridinfo,.keys,.keys b,.keys code', {
     fontSize: '12px',
 });
 /* 看图判的三处版面（都不是行为）：
