@@ -89,12 +89,14 @@ export const summary = style({
     },
 });
 
-/** 屏头右缘那枚「删除当前结果 N 条」（钮本体吃 `.act-btn`，这里只管推到右缘）。 */
+/** 屏头右缘那枚「删除当前结果 N 条」（钮本体吃 `.act-btn`，这里只管推到右缘）。
+ *  字号走 `--fs-ui-sm`（跟字号档）：原本是 `fontScale.css` 里 `.panel-notes .ns-del` 那条覆盖表的活；
+ *  类名换成哈希后那条匹配不上了，所以在这里直接引用标尺（与覆盖表同一个值）。 */
 export const delBtn = style({
     '@layer': {
         [componentsLayer]: {
             marginLeft: 'auto',
-            fontSize: '12px',
+            fontSize: 'var(--fs-ui-sm)',
         },
     },
     selectors: {
@@ -139,7 +141,8 @@ export const nsel = style({
             color: tokens.color.ink2,
             borderRadius: '999px',
             padding: '4px 11px',
-            fontSize: '12px',
+            // 原本由 `fontScale.css` 的 `.panel-notes .nsel` 覆盖表给 `--fs-ui-sm`；类名换哈希后要在这里直引。
+            fontSize: 'var(--fs-ui-sm)',
             cursor: 'pointer',
         },
     },
@@ -303,7 +306,8 @@ export const foldHead = style({
             color: tokens.color.ink2,
             borderRadius: '999px',
             padding: '2px 10px',
-            fontSize: '11px',
+            // 原本由 `fontScale.css` 的 `.note-fold-h` 给 `--fs-meta`（它确实生效：100% 档下 12px）。
+            fontSize: 'var(--fs-meta)',
             cursor: 'pointer',
         },
     },

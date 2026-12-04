@@ -59,11 +59,11 @@ const legacyCssDebt: readonly string[] = [
 ];
 
 /** ③ 手写裸类名的欠账上限（只减不增）。四种形态合计。
- *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490；迁走批注屏后 490 → 476。
+ *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490；迁走批注屏后 490 → 476；迁走正文面后 476 → 468。
  *  闸门现在数四种形态（赋值式／旧签名／新签名字面量／新签名拼接）——M2 改 `el` 签名时只数前两种，
  *  会看不见 `{ class: '…' }` 那 300 多处。
  */
-const bareClassNameBudget = 476;
+const bareClassNameBudget = 468;
 
 function walk(dirAbs: string, into: string[] = []): string[] {
     let names: string[];

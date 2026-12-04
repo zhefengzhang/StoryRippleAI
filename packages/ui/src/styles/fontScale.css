@@ -106,11 +106,11 @@ body:not([data-win='desk']):not([data-win='read']) .chip {
 
 /* 自家件里写死 px 的控件（不在逐字节件里、不用绕到覆盖表）：直接改成标尺。
    原有的 12px 底与 `sm` 同值（100% 档逐像素不变）。带屏名前缀的那一条特异性更高，一并写上。
-   `.dtbar .dnote` 也在这里：`desk.css:180` 把它压在 `--fs1`（11px），与同一行旁的按钮不同高。 */
+   `.dtbar .dnote` 也在这里：`desk.css:180` 把它压在 `--fs1`（11px），与同一行旁的按钮不同高。
+ * 注：`.panel-notes .nsel`／`.ns-del` 与 `.note-fold-h` 三条已在 M4 随屏迁到 `notes/notes.css.ts`
+ * （那边直接引 `--fs-ui-sm`／`--fs-meta`）——类名换成编译期哈希后，这里的字面量选择器匹配不上了。 */
 .sbtn,
 .act-btn,
-.panel-notes .nsel,
-.panel-notes .ns-del,
 .dtbar .dnote {
     font-size: var(--fs-ui-sm);
 }
@@ -259,8 +259,7 @@ body:not([data-win='desk']):not([data-win='read']) .chip {
     font-size: var(--fs-syn-sm);
 }
 .note-form-hint,
-.note-form-keys,
-.note-fold-h {
+.note-form-keys {
     font-size: var(--fs-meta);
 }
 .ch-live {

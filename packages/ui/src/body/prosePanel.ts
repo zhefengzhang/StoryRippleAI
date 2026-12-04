@@ -13,6 +13,7 @@ import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import * as css from '@ui/body/prose.css';
 
 /** 一行的「指纹」读数：段指纹一律现算（正文件不再存 `h`）；这一格只摆现算值，写回守卫的 `rev` 就是它。 */
 function hashCell(row: ProseRowView): HTMLElement {
@@ -32,7 +33,7 @@ function judgeTitle(row: ProseRowView): string {
 function rowOfNode(node: Node | null): HTMLElement | null {
     let current: Node | null = node;
     while (current !== null) {
-        if (current instanceof HTMLElement && current.classList.contains('prose-row')) {
+        if (current instanceof HTMLElement && current.classList.contains(css.row)) {
             return current;
         }
         current = current.parentElement;
@@ -63,7 +64,7 @@ const prosePanel: PanelModule = {
         const failure = createFetchFailure('取不到这一章的正文', () => void loadProse());
         bar.append(failure.node, summary);
         const hint = el('div', {
-            class: 'prose-hint',
+            class: css.hint,
             text: '划选段里的文字就能起批注；点一段后按 Space 翻这一段的判定。',
         });
         const body = el('div', { class: 'panel-body' });
@@ -135,7 +136,7 @@ const prosePanel: PanelModule = {
             }
         }
 
-        /** 认面：选区落在哪一段（旧 `selTarget()` 的正文支路认 `.para[data-pi]`·新侧认 `.prose-row[data-pid]`）。 */
+        /** 认面：选区落在哪一段（旧 `selTarget()` 的正文支路认 `.para[data-pi]`；新侧认正文行 `.${css.row}[data-pid]`）。 */
         function selHit(sel: Selection): SelNoteHit | null {
             const rowNode = rowOfNode(sel.anchorNode);
             if (rowNode === null) {
@@ -145,7 +146,7 @@ const prosePanel: PanelModule = {
             if (pid === '') {
                 return null;
             }
-            const block = rowNode.querySelector<HTMLElement>('.prose-text') ?? rowNode;
+            const block = rowNode.querySelector<HTMLElement>(`.${css.text}`) ?? rowNode;
             return { target: 'para', where: pid, block, placeholder: '写批注…（只页面同源·这一段多了这一条）' };
         }
 
@@ -174,13 +175,13 @@ const prosePanel: PanelModule = {
                 return;
             }
             for (const row of slice.rows) {
-                const rowNode = el('div', { class: 'prose-row' });
+                const rowNode = el('div', { class: css.row });
                 rowNode.tabIndex = 0;
                 rowNode.dataset.pid = row.paraId;
-                const meta = el('div', { class: 'prose-meta' });
+                const meta = el('div', { class: css.meta });
                 meta.append(
                     el('span', {
-                        class: 'prose-no',
+                        class: css.no,
                         text: `第${row.paraIndex}段 · ${row.paraId} · ${row.text.length} 字`,
                     }),
                     hashCell(row),
@@ -188,7 +189,7 @@ const prosePanel: PanelModule = {
                     noteCountCell(row.openNoteCount, row.closedNoteCount),
                     el('span', { class: 'cell-note', text: row.beatId === null ? '无拍锚' : `锚 ${row.beatId}` })
                 );
-                const acts = el('div', { class: 'prose-acts' });
+                const acts = el('div', { class: css.acts });
                 acts.append(judgeButton(row.ownState, '这一段', judgeTitle(row), (state) => judge(row, state)));
                 const editBtn = el('button', { class: 'act-btn', text: '改正文' });
                 editBtn.setAttribute('type', 'button');
@@ -209,7 +210,7 @@ const prosePanel: PanelModule = {
                 });
                 acts.append(editBtn, delBtn);
                 meta.append(acts);
-                rowNode.append(meta, el('div', { class: 'prose-text', text: row.text }));
+                rowNode.append(meta, el('div', { class: css.text, text: row.text }));
                 rowNode.addEventListener('keydown', (event) => {
                     if (event.code === 'Space') {
                         event.preventDefault();
@@ -231,9 +232,9 @@ const prosePanel: PanelModule = {
             if (rowNode.querySelector('.prose-edit') !== null) {
                 return;
             }
-            const box = el('div', { class: 'prose-edit' });
+            const box = el('div', { class: css.edit });
             const area = document.createElement('textarea');
-            area.className = 'prose-edit-area';
+            area.className = css.editArea;
             area.value = row.text;
             area.spellcheck = false;
             const save = el('button', { class: 'act-btn act-pri', text: '写回这一段' });
@@ -298,7 +299,7 @@ const prosePanel: PanelModule = {
                         notify: (message, level) => ctx.notify(message, level),
                         forceRetry: () => removePara(row, true),
                         reload: () => void loadProse(),
-                        anchor: () => document.querySelector(`.prose-row[data-pid="${row.paraId}"]`),
+                        anchor: () => document.querySelector(`.${css.row}[data-pid="${row.paraId}"]`),
                     });
                 });
         }
