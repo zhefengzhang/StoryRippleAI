@@ -31,7 +31,7 @@
 
 **成立的解法＝按交付顺序从末尾往前逐件迁**，靠这条不变量保住顺序：esbuild 出的 `*.css.ts` 规则拼在拼接区**之后**（同一层内＝后写胜），所以每次只迁「剩余拼接区里最靠后」的那一件——已迁的落到尾部、未迁的留在前部，两批各自相对顺序不变，且已迁的原本就排在未迁的之后 → 层内先后与特异性关系都不变（严格等价）。
 
-- 迁移顺序＝`styleOrder` **倒序**：`fontScale` → `deskNotes` → `chatLive` → `quoteChip` → `newBookChips` → `assetsCard` → `graph` → `railSettings` → `desk` → `queue` → `overview` → `check` → `library` → `review` → `bridge` → `shellChrome` → `base` → `ink` → `legacy-3` → `legacy-2` → `legacy-1` → `tokens` → `shell-legacy-2` → `shell-legacy-1`；
+- 迁移顺序＝`styleOrder` **倒序**：`fontScale` → `deskNotes` → `chatLive` → `quoteChip` → `prefs` → `newBookChips` → `assetsCard` → `graph` → `railSettings` → `desk` → `queue` → `overview` → `check` → `library` → `review` → `bridge` → `shellChrome` → `base` → `ink` → `legacy-3` → `legacy-2` → `legacy-1` → `tokens` → `shell-legacy-2` → `shell-legacy-1`；
 - 已迁的挂 `layer: 'legacy-old'`（一个层出现多个块合法，层内按出现先后定胜负）；
 - 顺序真源在 M5-3 之前仍是 `styleOrder.mts`（它同时是拼接清单与倒序迁移清单），删它时信息不丢——那时全部规则已在 TS 里，层内顺序改由 `ui.ts` 的导入次序决定，需在收口批把这份次序显式固定下来。〔待裁定：M5-3 里用 barrel 固化还是靠模块图自然序〕
 

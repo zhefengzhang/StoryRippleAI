@@ -36,7 +36,6 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/chatLive.css',
     'packages/ui/src/styles/check.css',
     'packages/ui/src/styles/desk.css',
-    'packages/ui/src/styles/deskNotes.css',
     'packages/ui/src/styles/graph.css',
     'packages/ui/src/styles/ink.css',
     'packages/ui/src/styles/legacy-1.css',
