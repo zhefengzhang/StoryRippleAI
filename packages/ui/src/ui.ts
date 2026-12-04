@@ -11,6 +11,10 @@ import { Surface, fsScopeAttr } from '@ui/design-system/surface.css';
 /* M5：已进 TS 的老样式件，按 `scripts/styleOrder.mts` 的**正序**在这里副作用导入（它们自己挂 `legacy-old` 层）。
  *  为什么是正序：同一层内按出现先后定胜负，esbuild 按模块图求值顺序出规则 → 这一段必须与交付顺序一致；
  *  还没迁的老件由 `buildCss.mts` 拼在它们前面（口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+import '@ui/styles/library.css';
+import '@ui/styles/check.css';
+import '@ui/styles/overview.css';
+import '@ui/styles/queue.css';
 import '@ui/styles/desk.css';
 import '@ui/styles/railSettings.css';
 import '@ui/styles/graph.css';

@@ -167,11 +167,15 @@ function propKey(raw: string): string {
             .filter((one) => one !== '')
             .map((one, index) => (index === 0 ? one : one.slice(0, 1).toUpperCase() + one.slice(1)))
             .join('');
+    const cap = (rest: string): string => {
+        const head = tail(rest);
+        return `${head.slice(0, 1).toUpperCase()}${head.slice(1)}`;
+    };
     if (nameOf.startsWith('-webkit-')) {
-        return `Webkit${tail(nameOf.slice(8))}`;
+        return `Webkit${cap(nameOf.slice(8))}`;
     }
     if (nameOf.startsWith('-moz-')) {
-        return `Moz${tail(nameOf.slice(5))}`;
+        return `Moz${cap(nameOf.slice(5))}`;
     }
     if (nameOf.startsWith('-ms-')) {
         return `ms${tail(nameOf.slice(4))}`;
