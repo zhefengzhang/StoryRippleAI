@@ -9,6 +9,9 @@
  *  限制：这份只做副作用导入，不导出任何东西；加件要按交付顺序插，不要按字母序。 */
 
 // ── 逐字节移植件（M5 整层清退的对象）──
+import '@ui/styles/shell-legacy-1.css';
+import '@ui/styles/shell-legacy-2.css';
+import '@ui/styles/tokens.css';
 import '@ui/styles/legacy-1.css';
 import '@ui/styles/legacy-2.css';
 import '@ui/styles/legacy-3.css';

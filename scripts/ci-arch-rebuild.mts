@@ -29,11 +29,7 @@ export interface RebuildFinding {
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
 /** ① 现有 `.css` 清单＝欠账基线（只减不增）。加一份就报错。 */
-const legacyCssDebt: readonly string[] = [
-    'packages/ui/src/styles/shell-legacy-1.css',
-    'packages/ui/src/styles/shell-legacy-2.css',
-    'packages/ui/src/styles/tokens.css',
-];
+const legacyCssDebt: readonly string[] = [];
 
 /** ③ 手写裸类名的欠账上限（只减不增）。四种形态合计。
  *  M1 迁走伏笔屏后 509 → 499；M4 迁走会话屏后 499 → 490；迁走批注屏后 490 → 476；

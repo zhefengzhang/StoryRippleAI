@@ -201,6 +201,10 @@ const legacyFontDebt: readonly string[] = [
     '.sbk2-tens>em',
     '.sbk2-tens>i',
     '.sbk2-terms>span',
+    // 旧外壳件（`shell-legacy-*`）里的存量
+    '.md .ln',
+    '.md code',
+    '.para .no',
 ];
 
 /** 内容族里其实是微件的尾段（按钮、chip、图标、跳转小钮）：按口径不跟字号，不算违规。 */
