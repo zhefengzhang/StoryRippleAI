@@ -12,9 +12,31 @@
 import '@ui/styles/shell-legacy-1.css';
 import '@ui/styles/shell-legacy-2.css';
 import '@ui/styles/tokens.css';
-import '@ui/styles/legacy-1.css';
-import '@ui/styles/legacy-2.css';
-import '@ui/styles/legacy-3.css';
+// 旧平台改版层手写件（旧 `layer.css`）拆的三段已按界面族切开（`scripts/split-legacy-css.mts`）：
+// 下面的顺序就是原文件里的规则顺序——一件接一件地导，层内先后才不变。
+import '@ui/styles/legacy-layout.css';
+import '@ui/styles/legacy-reading-width.css';
+import '@ui/styles/legacy-topbar.css';
+import '@ui/styles/legacy-chapnav.css';
+import '@ui/styles/legacy-airail-rail.css';
+import '@ui/styles/legacy-airail-notes.css';
+import '@ui/styles/legacy-airail-ask.css';
+import '@ui/styles/legacy-desk-strip.css';
+import '@ui/styles/legacy-review-faces.css';
+import '@ui/styles/legacy-read-page.css';
+import '@ui/styles/legacy-fine-print.css';
+import '@ui/styles/legacy-badges.css';
+import '@ui/styles/legacy-panels.css';
+import '@ui/styles/legacy-book-switcher.css';
+import '@ui/styles/legacy-mini-dialogs.css';
+import '@ui/styles/legacy-ask-tab.css';
+import '@ui/styles/legacy-ask-refs.css';
+import '@ui/styles/legacy-newbook-form.css';
+import '@ui/styles/legacy-pending-chapter.css';
+import '@ui/styles/legacy-chapter-dialog.css';
+import '@ui/styles/legacy-skel-review.css';
+import '@ui/styles/legacy-skel-table.css';
+import '@ui/styles/legacy-skel-fine-print.css';
 
 // ── 自家功能件（按交付顺序）──
 import '@ui/styles/ink.css';
