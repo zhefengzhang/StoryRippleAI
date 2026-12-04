@@ -2,14 +2,17 @@
  *  要么在界面代码里由 JS 现设（`style.setProperty('--x', …)` 与内联 `style="--x:…"` 这两类排版／几何量）。
  *  为什么要有这道：写错一个变量名不会报错、也不会 visibly 崩——边框／描边／颜色会静默消失，
  *  只有肉眼看屏才发现（实测：`--line-strong`、`--accent-soft` 根本不存在，样式照写、界面无感）。
- *  字号那一半（内容文字必须引用标尺、自家件不许写死）在 `./ci-arch-font.mts`，两件都只扫
- *  `packages/ui/src/styles/*.css`，且共用交付顺序 `./styleOrder.mts`。
+ *  字号那一半（内容文字必须引用标尺、自家件不许写死）在 `./ci-arch-font.mts`。
+ *  M5 起两件都改读装配产物 `dist/app/ui.css`（`./css-cascade.mts`）：样式同时来自 `.css`（还没迁的）与
+ *  `*.css.ts`（已迁的），只有产物这一份能说清「哪些变量真的被声明了」——已迁件里的令牌在源文件里扫不到，
+ *  继续只扫 `styleOrder` 清单就会把 `--fs-syn` 这类真存在的声明报成缺失。
  *  逐字节移植件（`legacy-*`＝旧 `layer.css` 原样搬进来·改一个字节就破坏像素一致）里的未声明变量记 warn：
  *  它不是写错的变量名，而是对应行为还没迁过来（那一屏对照时补 JS 设值·靠像素比对追，不靠这里拦）。
  *  使用时机：`ci-arch.mts` 调 `checkStyleTokens(findings)`（＋ `ci-arch-font.mts` 的 `checkFontScale`）。 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isPortedPiece, styleOrder } from './styleOrder.mts';
+import { locate, readCascade, uiCssRel } from './css-cascade.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -49,16 +52,13 @@ function styleFiles(): readonly string[] {
     return styleOrder;
 }
 
-/** 收集 `:root` 块里声明的自定义属性（声明与使用可以跨件·令牌都在 `base.css`）。 */
-function declaredTokens(files: readonly string[]): Set<string> {
+/** 级联真源里声明过的自定义属性（声明与使用可以跨件·令牌也可以在还没迁的 `base.css` 里）。 */
+function declaredTokens(text: string): Set<string> {
     const tokens = new Set<string>();
-    for (const rel of files) {
-        const text = readFileSync(path.join(ROOT, rel), 'utf8');
-        for (const match of text.matchAll(declaredRe)) {
-            const name = match[1] ?? '';
-            if (name !== '') {
-                tokens.add(name);
-            }
+    for (const match of text.matchAll(declaredRe)) {
+        const name = match[1] ?? '';
+        if (name !== '') {
+            tokens.add(name);
         }
     }
     return tokens;
@@ -105,7 +105,12 @@ function runtimeTokens(): Set<string> {
 /** 扫每份样式件里用到的 `var(--x)`：没声明过＝错（静默失效的样式只能靠对平拦）。 */
 export function checkStyleTokens(findings: StyleFinding[]): void {
     const files = styleFiles();
-    const declared = declaredTokens(files);
+    const cascade = readCascade();
+    if (cascade.text === null) {
+        findings.push({ file: path.join(ROOT, uiCssRel), line: 1, message: cascade.problem, level: 'error' });
+        return;
+    }
+    const declared = declaredTokens(cascade.text);
     const runtime = runtimeTokens();
     for (const name of runtime) {
         declared.add(name);
@@ -134,22 +139,22 @@ export function checkStyleTokens(findings: StyleFinding[]): void {
             });
         }
     }
-    for (const rel of files) {
-        const lines = readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
-        for (let index = 0; index < lines.length; index += 1) {
-            const line = lines[index] ?? '';
-            for (const match of line.matchAll(usedRe)) {
-                const name = match[1] ?? '';
-                if (name !== '' && !declared.has(name)) {
-                    findings.push({
-                        file: path.join(ROOT, rel),
-                        line: index + 1,
-                        message: isPortedPiece(rel)
-                            ? `逐字节移植件里用了还没声明的自定义属性「${name}」——对应行为还没迁过来（迁那一屏时在 TS 里用 setProperty 补上）`
-                            : `样式用了没声明过的自定义属性「${name}」——这条样式会静默失效（在 :root 里补令牌或改用已有令牌）`,
-                        level: isPortedPiece(rel) ? 'warn' : 'error',
-                    });
-                }
+    // 使用扫描：按产物逐行找 `var(--x)`，行号经源标记映射回源文件（映射不到＝出自已迁进 TS 的件）。
+    const lines = cascade.text.split('\n');
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index] ?? '';
+        for (const match of line.matchAll(usedRe)) {
+            const name = match[1] ?? '';
+            if (name !== '' && !declared.has(name)) {
+                const at = locate(cascade.marks, index + 1);
+                findings.push({
+                    file: path.join(ROOT, at.file),
+                    line: at.line,
+                    message: isPortedPiece(at.file)
+                        ? `逐字节移植件里用了还没声明的自定义属性「${name}」——对应行为还没迁过来（迁那一屏时在 TS 里用 setProperty 补上）`
+                        : `样式用了没声明过的自定义属性「${name}」——这条样式会静默失效（补令牌或改用已有令牌）`,
+                    level: isPortedPiece(at.file) ? 'warn' : 'error',
+                });
             }
         }
     }

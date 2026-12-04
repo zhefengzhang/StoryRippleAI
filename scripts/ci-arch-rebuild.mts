@@ -1,7 +1,7 @@
 /** `ci:arch` 的「换代期三道闸」（M0 上）：只增不减，从加上那天起数字只能降。
  *
  *  三道分别拦什么、为什么现在加：
- *   ① **禁新增 `.css`**：样式要逐步全部进 TS（`*.css.ts`）。现在仓里有 28 份，一份也不许再加——
+ *   ① **禁新增 `.css`**：样式要逐步全部进 TS（`*.css.ts`）。清单里现有的份数就是欠账基线，一份也不许再加——
  *      新增样式只能写 `design-system/` 或组件旁的 `*.css.ts`。M5 结束时这份清单清零。
  *   ② **禁动态 `import()`**：`vanilla-extract` 的 esbuild 插件在**多入口**下会把层声明复制进每份 CSS，
  *      而层序只有一份是对的（实测：双入口出了 `a.css` + `b.css`，两份都含完整的 `@layer …` 六行）。
@@ -37,7 +37,6 @@ const legacyCssDebt: readonly string[] = [
     'packages/ui/src/styles/check.css',
     'packages/ui/src/styles/desk.css',
     'packages/ui/src/styles/deskNotes.css',
-    'packages/ui/src/styles/fontScale.css',
     'packages/ui/src/styles/graph.css',
     'packages/ui/src/styles/ink.css',
     'packages/ui/src/styles/legacy-1.css',

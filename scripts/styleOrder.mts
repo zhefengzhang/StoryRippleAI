@@ -30,8 +30,8 @@ export const styleOrder: readonly string[] = [
     'packages/ui/src/styles/quoteChip.css',
     'packages/ui/src/styles/chatLive.css',
     'packages/ui/src/styles/deskNotes.css',
-    // 内容文字的字号档与覆盖表：排末尾才能压住逐字节件与各家功能件里写死 px 的内容文字。
-    'packages/ui/src/styles/fontScale.css',
+    // 内容文字的字号档与覆盖表已迁进 `styles/fontScale.css.ts`（M5 从末尾往前迁的第一件·挂 `legacy-old` 层）：
+    // 它靠「排在逐字节件之后」取胜，已迁件的层内顺序由 `ui.ts` 顶部的 legacy 段按本表正序决定。
 ];
 
 /** 逐字节移植件的名字前缀（旧样式原样搬·不在这里追自家写错的变量名与写死的字号）。 */
