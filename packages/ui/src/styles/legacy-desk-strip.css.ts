@@ -53,17 +53,7 @@ atLegacy('.cchip.newchap:hover', {
     borderColor: 'var(--ink3)',
     background: 'transparent',
 });
-atLegacy('.cchip .ccnt', {
-    display: 'inline-block',
-    marginLeft: '6px',
-    minWidth: '14px',
-    padding: '0 4px',
-    borderRadius: '99px',
-    background: 'var(--warn)',
-    color: '#1b1206',
-    fontSize: '10px',
-    fontFamily: 'var(--mono)',
-});
+/* `.cchip .ccnt` 已删（`ccnt` 零产出者·页面上实测 0）。 */
 /* 工作台：曲线是一条自己的带·不盖列表·列表在带下面自己滚 */
 atLegacy('body[data-win="desk"] #body', {
     overflow: 'hidden',
