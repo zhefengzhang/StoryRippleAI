@@ -129,9 +129,6 @@ atLegacy('.dtbar .dnote b', {
     fontWeight: '600',
     color: 'var(--warn)',
 });
-atLegacy('.dtbar .dnote .dnote-h', {
-    opacity: '.72',
-});
 atLegacy('.dtbar .dnote:hover', {
     color: 'var(--ink2)',
 });
