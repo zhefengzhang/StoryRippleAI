@@ -146,9 +146,13 @@
    ＋ `.bi-*` 里挂在 `.bitem.fill` 下的那几条。它们六条以上共享组合选择器、代码侧引用最多
    （`deskClick`／`deskNoteJump`／`deskSelNote` 按 `.pv-row[data-pid]`、`.pv-no`、`.pv-tx`、`.pv-nt-btn` 查询）。
    那一刀拆两步提交：先改查询点、再换样式。
-6. `.nbk-*`（**50** 条）：产出者跨 `common/newBook*` 与 `shell/topBar`、`shell/bookSwitch` 两个功能域·
-   单独一刀（先定归属：建书卡片＝共用弹层·归 `common/` 还是 `shell/`〔待裁定〕）。
-7. `.ar-*` 右栏族（~21）→ `shell/`（外壳那一刀）。
+6. `.nbk-*`（**50** 条）：产出者跨 `common/newBook*` 与 `shell/topBar`、`shell/bookSwitch` 两个功能域。
+   〔负责人 2026-12-05 已裁定：归 **`common/`**——建书卡片是跳屏共用的弹层·
+   顶栏（`topBar`／`bookSwitch`）只是触发方·样式不跟着入口走。〕
+7. `.ar-*` 右栏族（实测 **~40** 条·不是 ~21：`legacy-airail-ask` 16／`legacy-airail-notes` 12／
+   `legacy-airail-rail` 2／`ink-rail` 5／`ink-paper` 1）→ `shell/`（外壳那一刀）。
+   〔实测更正：引用面不止 `shell/aiRail*`·还有 `common/askEntries`、`common/sessReqQueue`、
+   `desk/deskSelNote` 等·要做先逐条定归属·不比 `.nbk-*` 容易。〕
 
 **收口形态（负责人 2026-12-05 已裁定：走 C1）**：“M5-5 判据＝`legacy-old` 为空”与“288 条按口径不换”直接矛盾。
 已定：拆清之后 `legacy-old` 这个名字本来就不该再用 → **改名**（C1），而不是拆层（C2）。
