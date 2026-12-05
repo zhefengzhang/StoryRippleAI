@@ -10,39 +10,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* M0：去掉 `!important`。理由三条——① 全仓 `.det` 自身从不设 `height`，这条 `height:auto` 没有对手，`!important` 从来是空转；
-   ② 层内 `!important` 的优先级是**反的**（先声明的层更强），留在 `legacy-old` 里会反过来压过新系统同选择器；
-   ③ `.min` 类在新形态里还没有产出者（抽屉是 M3 才做）。去掉后值不变，层级语义变干净。 */
-atLegacy('.det.min', {
-    height: 'auto',
-});
-atLegacy('.det.min .rz', {
-    display: 'none',
-});
-atLegacy('.det .dnav', {
-    display: 'flex',
-    gap: '4px',
-    alignItems: 'center',
-    padding: '6px var(--s3)',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer)',
-    flexWrap: 'wrap',
-});
-atLegacy('.det .dnav select', {
-    maxWidth: '150px',
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r2)',
-    font: 'inherit',
-    fontSize: 'var(--fs1)',
-    padding: '3px 6px',
-});
-atLegacy('.det .db', {
-    padding: 'var(--s3)',
-    maxHeight: '56vh',
-    overflow: 'auto',
-});
+/* 旧抽屉的「最小化」与内部结构（`.det.min`、`.det.min .rz`、`.det .dnav` 及 `select`、`.det .db`）已删：
+   代码与页面两侧都零命中——实测把抽屉打开后（`.det`／`.sheet` 各命中 1）里面并没有 `.db`／`.dnav`／`.min`
+   这些子结构；新平台的抽屉在 `desk/deskEditSheet.ts`·不做最小化、也没有导航行。 */
 atLegacy('.det .line', {
     borderLeft: '2px solid var(--info)',
     padding: '6px var(--s2)',
