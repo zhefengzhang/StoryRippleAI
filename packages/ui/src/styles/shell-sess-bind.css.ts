@@ -17,65 +17,10 @@ atLegacy('.sess', {
     alignItems: 'center',
     gap: '8px',
 });
-atLegacy('.sessbtn', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '8px',
-    height: '26px',
-    padding: '0 11px',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    background: 'var(--layer3)',
-    color: 'var(--ink2)',
-    fontSize: 'var(--fs1)',
-    maxWidth: 'min(470px,56vw)',
-});
-atLegacy('.sessbtn .ic', {
-    flex: 'none',
-    color: 'var(--ink3)',
-});
-atLegacy('.sessbtn .lab', {
-    flex: 'none',
-    fontSize: '10px',
-    letterSpacing: '.16em',
-    color: 'var(--ink3)',
-});
-atLegacy('.sessbtn .nm', {
-    fontWeight: '600',
-    color: 'var(--ink)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    maxWidth: 'min(230px,32vw)',
-});
-atLegacy('.sessbtn .rl', {
-    flex: 'none',
-    fontSize: '10px',
-    color: 'var(--accent)',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    padding: '1px 7px',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.sessbtn.on', {
-    borderColor: 'var(--accent)',
-    background: 'var(--accent-soft)',
-    color: 'var(--ink)',
-});
-atLegacy('.sessbtn.on .ic', {
-    color: 'var(--accent)',
-});
-atLegacy('.sessbtn.need', {
-    borderColor: 'var(--warn)',
-    background: 'rgba(217,155,54,.12)',
-    color: 'var(--ink)',
-});
-atLegacy('.sessbtn.need .lab', {
-    color: '#f0c37a',
-});
-atLegacy('.sessbtn.need .ic', {
-    color: '#f0c37a',
-});
+/* 旧顶栏的「会话绑定」钮一族已删（`.sessbtn` 及 `.ic`／`.lab`／`.nm`／`.rl`／`.on`／`.on .ic`／`.need`／
+   `.need .lab`／`.need .ic`）：按挂法搜（现在也扫 `apps/` 与 `templates/`）与页面实测都是 0。
+   `.needbind` 与 `.noteadd .nbind` 同族也删（`needbind`／`noteadd` 零产出者）。保留 `.schip` 与 `.nbind`：
+   本轮没逐个核过它们的产出者，不动。 */
 atLegacy('.schip', {
     fontSize: '10px',
     padding: '1px 8px',
@@ -94,11 +39,6 @@ atLegacy('.schip.me', {
 atLegacy('.schip.none', {
     borderStyle: 'dashed',
 });
-atLegacy('.needbind', {
-    fontSize: 'var(--fs1)',
-    color: '#f0c37a',
-    whiteSpace: 'nowrap',
-});
 atLegacy('.nbind', {
     display: 'inline-flex',
     gap: '7px',
@@ -111,8 +51,4 @@ atLegacy('.nbind .lab', {
     fontSize: '10px',
     letterSpacing: '.16em',
     color: 'var(--ink3)',
-});
-atLegacy('.noteadd .nbind', {
-    width: '100%',
-    margin: '2px 0 7px',
 });
