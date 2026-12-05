@@ -31,10 +31,9 @@ atLegacy('.bi-batch,.bi-fold span,.bi-fold b', {
 atLegacy('.fcol h4,.fcol h4 em,.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
     fontSize: '12px',
 });
-atLegacy('.ar-cnt,.ar-cnt b', {
-    fontSize: '12px',
-});
-atLegacy('.ar-ai-h,.ar-ai-h span,#ar-bound,.ar-sess .act,.ar-hint', {
+/* `.ar-cnt` 两条已删（零产出者）；下面那条只摘掉死成员 `.ar-sess .act`、留下活着的
+   `.ar-ai-h`／`#ar-bound`／`.ar-hint`。 */
+atLegacy('.ar-ai-h,.ar-ai-h span,#ar-bound,.ar-hint', {
     fontSize: '12px',
 });
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill', {
