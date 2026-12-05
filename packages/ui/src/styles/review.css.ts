@@ -46,33 +46,8 @@ atLegacy('table.grid.table-mech', {
     tableLayout: 'auto',
 });
 
-/* 偏好屏的抽屉（`.sheet#prefsheet` 里的 `.prefs`）：`shell-legacy-1.css` 里的 `.pcard` 一族负画卡墙，
-   块内字段的这两族在旧基线 `platform_page.py:125-128`·逐字节件里还没带过来，照原值补在这里。 */
-atLegacy('.prefs .pfld', {
-    margin: '3px 0',
-    lineHeight: '1.55',
-});
-
-atLegacy('.prefs .pfld i', {
-    fontStyle: 'normal',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-    marginRight: '6px',
-});
-
-atLegacy('.prefs .pftext', {
-    padding: '4px 0',
-    borderBottom: '1px dashed var(--line)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    whiteSpace: 'pre-wrap',
-});
-
-atLegacy('.prefs .pftext b', {
-    display: 'inline',
-    fontWeight: '600',
-    color: 'var(--ink)',
-});
+/* 偏好抽屉里 `.prefs .pfld`／`.pftext` 这四条已删：它们是**第二真源**——`styles/shell-prefs.css.ts` 里已有
+   逐字同值的一组（那一族按口径属 M5-4「外壳那一刀」·见 `prefs/prefsView.css.ts` 头注）。本件不再写它。 */
 
 atLegacy('.desk', {
     '@media': {

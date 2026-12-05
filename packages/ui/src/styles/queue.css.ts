@@ -131,34 +131,8 @@ atLegacy('.sq-title', {
     fontWeight: '600',
 });
 
-atLegacy('.sq-chip', {
-    flex: '0 0 auto',
-    padding: '1px 6px',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--radius)',
-    color: 'var(--ink-soft)',
-    fontSize: '12px',
-});
-
-atLegacy('.chip-sent', {
-    borderColor: 'var(--accent)',
-    color: 'var(--accent)',
-});
-
-atLegacy('.chip-manual', {
-    borderColor: 'var(--warn)',
-    color: 'var(--warn)',
-});
-
-atLegacy('.chip-bad', {
-    borderColor: 'var(--error)',
-    color: 'var(--error)',
-});
-
-atLegacy('.chip-met', {
-    borderColor: 'var(--ok)',
-    color: 'var(--ok)',
-});
+/* `.sq-chip` 与它的四种状态配色（`.chip-sent`／`.chip-manual`／`.chip-bad`／`.chip-met`）已删：
+   全仓零产出者（按挂法搜与直接 grep 两种口径都核过）——会话队列面的行不用胶囊标状态。 */
 
 atLegacy('.sq-at', {
     flex: '0 0 auto',
