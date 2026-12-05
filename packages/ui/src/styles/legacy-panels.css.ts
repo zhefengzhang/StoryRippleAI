@@ -166,21 +166,6 @@ atLegacy('body:not([data-win="desk"]) .ar-scope', {
 /* 偏好卡那一族（`body:not(…) .pcard` 五条）已随 M5-4 换符号退出：卡墙现在在
    `prefs/prefsView.css.ts`（`components` 层）里按生效值写，旧外壳那套「固定高一节、靠上下墨痕站住」的
    补阀规则再也命不到（界面代码里没有别的产出者·已核对）。 */
-/* 伏笔行：动作钮收起来（悬停才出），行内以小字为主 */
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .lrow .acts', {
-    display: 'flex',
-    gap: '4px',
-    opacity: '0',
-    transition: 'opacity .12s',
-});
-atLegacy(
-    'body:not([data-win="desk"]):not([data-win="read"]) .lrow:hover .acts,body:not([data-win="desk"]):not([data-win="read"]) .lrow:focus-within .acts',
-    {
-        opacity: '1',
-    }
-);
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .lrow .acts .act', {
-    padding: '4px 6px',
-    fontSize: '11px',
-    lineHeight: '1.3',
-});
+/* 伏笔行那一族（`.lrow .acts` 及 `:hover`／`:focus-within`、`.acts .act`）已删：「伏笔」屏已迁进屏件
+   （`foreshadow/` 用另一套符号），`lrow` 在全仓零产出者·页面上实测命中 0——这三条带
+   `body:not([data-win=…])` 前缀也永远命不到（闸门当时只给 warn·现按实测删）。 */

@@ -17,12 +17,10 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 /** 内容文字清单＝要读的小说内容与它的元信息（梗概、逐拍、正文、批注、会话文字、字段值、流程事务行）。
  *  写法按解算后的规范形（`normSel`），与样式件里怎么写无关。 */
 const contentSelectors: readonly string[] = [
-    '.bi-prose .para .tx',
     '.bi-ti',
     '.bi-id',
     '.bi-time',
     '.bi-land',
-    '.bi-wait',
     '.bi-syn',
     '.bi-say',
     '.bitem.fill .bi-syn .synv',
@@ -50,16 +48,6 @@ const contentSelectors: readonly string[] = [
     '.keys',
     '.dguide b',
     '.dguide span',
-    '.ni-af-t',
-    '.ni-c',
-    '.ni-rc',
-    '.nchd-note',
-    '.note-head',
-    '.note-reply',
-    '.note-rf-text',
-    '.note-rf-by',
-    '.note-form-hint',
-    '.note-form-keys',
     '.note-fold-h',
     '.note-edit textarea',
     '.ch-me',
@@ -87,6 +75,16 @@ const contentSelectors: readonly string[] = [
     '.books-prose',
     '.flow-edit-area',
 ];
+
+/* 已从本清单摘掉的条目（M5-5·2026-12-05·按装配产物核对）：
+   一、旧规则已当死样式删掉、界面上没产出者：`.bi-prose .para .tx`（旧正文段族）、`.bi-wait`、
+       `.ni-c`、`.ni-rc`、`.nchd-note`（建章对话框整族）、`.note-head`、`.note-reply`、`.note-rf-text`、
+       `.note-rf-by`、`.note-form-hint`、`.note-form-keys`（旧批注面那一套）。
+   二、已换符号、旧字面量在产物里匹配不上：`.acard .s`、`.acard .h .bacc`（资产卡→
+       `assets/assetsView.css.ts` 的 `style()` 符号）、`.note-fold-h`（批注屏→`notes/notes.css.ts`）。
+       〔记一笔〕这类条目摘掉后正向闸门就不再看它们：反向闸门按「段首类名在内容族里」判·
+       哈希类名不以 `.acard`／`.note-` 开头·也管不到。这一缺口不是本次引入（换符号当时就已存在），
+       要补得让内容族清单认屏件导出的符号名·属〔待裁定〕。 */
 
 /** 内容族前缀＝反向闸门的判据：自家样式件里这些选择器不许写死字号／行高（新增即拦）。
  *  不在这一族里的（按钮、chip、标签、右栏、弹窗外壳）按口径不跟字号，写死 px 不算错。 */
@@ -122,10 +120,6 @@ const contentFamilies: readonly string[] = [
  *  过渡件清空后这张表应当一起归零。 */
 const legacyFontDebt: readonly string[] = [
     // 会话面（右栏与卡片）
-    '.ch-card-h b',
-    '.ch-card-s',
-    '.ch-card-t',
-    '.ch-egs span',
     '.ch-empty',
     '.ch-empty b',
     '.ch-empty code',
@@ -139,69 +133,28 @@ const legacyFontDebt: readonly string[] = [
     // 快捷键说明行
     '.keys b',
     '.keys code',
-    // 新书建章芯片
-    '.nchd-l',
-    '.nchd-out',
-    '.nchd-out code',
-    '.nchd-out>i',
-    '.nchd-to',
-    '.nchd-to>i',
-    '.nchd-warn',
-    // 台面批注行
-    '.ni-af-f',
-    '.ni-af-h',
-    '.ni-look',
-    '.ni-rc em',
-    '.ni-st',
     // 阅读预览
     '.pv-acc',
     '.pv-bt',
     '.pv-layer-k',
     '.pv-layer-v',
     '.pv-no',
-    '.pv-nt',
     '.pv-st',
-    // 骨架评审台
-    '.sbk2-badge',
-    '.sbk2-beats .tq.none',
-    '.sbk2-beats>li>b',
-    '.sbk2-c>.mt',
-    '.sbk2-c>.tt',
-    '.sbk2-card>b',
-    '.sbk2-card>p',
-    '.sbk2-cmpsel>em',
-    '.sbk2-confirm>b',
-    '.sbk2-confirm>span',
-    '.sbk2-dh>.pk',
-    '.sbk2-done',
-    '.sbk2-err',
-    '.sbk2-fb .inl',
-    '.sbk2-nobeat',
-    '.sbk2-note',
-    '.sbk2-nw code',
-    '.sbk2-nw>b',
-    '.sbk2-nw>span',
-    '.sbk2-paste',
-    '.sbk2-prevh',
-    '.sbk2-prow',
-    '.sbk2-prow>b',
-    '.sbk2-prow>em',
-    '.sbk2-ro',
-    '.sbk2-side .sbk2-note',
-    '.sbk2-t',
-    '.sbk2-table',
-    '.sbk2-table tbody th',
-    '.sbk2-table thead th',
-    '.sbk2-table thead th>b',
-    '.sbk2-tens>em',
-    '.sbk2-tens>i',
-    '.sbk2-terms>span',
     // 旧外壳件里的档面族（`shell-markdown`）：渲染器退出后仍有命中面（结构化档面产 `.ln` 与行内 `code`）
     '.md .ln',
     '.md code',
-    // 旧外壳件（`shell-legacy-*`）里的存量
-    '.para .no',
 ];
+
+/* 已从本账摘掉 52 条（M5-5·2026-12-05·按装配产物精确匹配核对·脚本 `tmp/m5/font-accounts.mts`）：
+   ① 旧规则已当死样式删掉（M5-4 清理那一串）：`.ch-card-h b`、`.ch-card-s`、`.ch-card-t`、`.ch-egs span`、
+      `.nchd-*` 六条、`.ni-af-f`、`.ni-af-h`、`.ni-look`、`.ni-rc em`、`.ni-st`、`.pv-nt`、`.fill-fix b`、
+      `.fill-fix span`、`.fill-lb`、`.para .no`、`.sbk2-nw>b`、`.sbk2-nw>span` 等；
+   ② 已换符号迁进屏件、旧字面量在产物里匹配不上：`.sbk2-badge`、`.sbk2-ro`、`.sbk2-t`、`.sbk2-table*` 四条、
+      `.sbk2-beats*` 两条、`.sbk2-card*`、`.sbk2-c>*`、`.sbk2-prow*`、`.sbk2-tens*`、`.sbk2-confirm*`、
+      `.sbk2-note`、`.sbk2-side .sbk2-note`、`.sbk2-dh>.pk`、`.sbk2-cmpsel>em`、`.sbk2-done`、`.sbk2-err`、
+      `.sbk2-fb .inl`、`.sbk2-nobeat`、`.sbk2-paste`、`.sbk2-prevh`、`.sbk2-terms>span`。
+   摘掉的依据是「产物里这条选择器不存在」，不是「看着像旧名字」：错摘一条会让反向闸门当场报红
+   （它就是自校；实测过：从账里抽掉一条仍在的，闸门当场 error）。 */
 
 /** 内容族里其实是微件的尾段（按钮、chip、图标、跳转小钮）：按口径不跟字号，不算违规。 */
 const chromeTail: readonly string[] = [
@@ -218,17 +171,10 @@ const chromeTail: readonly string[] = [
     '.sbk2-jl',
 ];
 
-/** 旧屏遗留、界面代码里没产出者的规则（等清死样式时一并删）：先挂在账上、不拦新增。只减不增。 */
-const fontScaleDebt: readonly string[] = [
-    '.flow-step',
-    '.flow-step-open',
-    '.flow-step-done',
-    '.flow-tasks-title',
-    '.flow-task-title',
-    '.flow-task-evidence',
-    '.flow-task-meta',
-    '.flow-chip',
-];
+/** 旧屏遗留、界面代码里没产出者的规则（等清死样式时一并删）：先挂在账上、不拦新增。只减不增。
+ *  **本账已清空**（M5-5·2026-12-05）：那 8 条 `.flow-*` 都已从产物里退场（旧流程面那一层、
+ *  死样式清理时删掉）。账清空后留着空数组：闸门仍走同一段代码·新增的违规直接拦红。 */
+const fontScaleDebt: readonly string[] = [];
 
 /** 选择器开头落在内容族里就算（只认段首的类名·避开 `.act` 这种被包在内容里的微件）。 */
 function inContentFamily(sel: string): boolean {

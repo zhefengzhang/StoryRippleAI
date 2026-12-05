@@ -21,7 +21,7 @@ atLegacy('.ctxbar', {
     flexWrap: 'wrap',
 });
 /* `.curve canvas` 已删（`curve` 零产出者·页面上实测 0）。 */
-atLegacy('.det .kv,.lrow .kv', {
+atLegacy('.det .kv', {
     position: 'relative',
 });
 atLegacy('.inl', {
