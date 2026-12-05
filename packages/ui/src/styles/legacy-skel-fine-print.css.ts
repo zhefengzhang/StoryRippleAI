@@ -87,51 +87,10 @@ atLegacy('.sbk2-tabs', {
     gap: '8px',
     margin: '14px 0 16px',
 });
-atLegacy('.sbk2-t', {
-    minWidth: '46px',
-    height: '30px',
-    padding: '0 12px',
-    border: '1px solid var(--line)',
-    borderRadius: '8px',
-    background: 'var(--on)',
-    color: 'var(--ink2)',
-    fontSize: '12.5px',
-    fontWeight: '600',
-    cursor: 'pointer',
-});
-atLegacy('.sbk2-t:hover', {
-    borderColor: 'var(--seal)',
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-t.on', {
-    background: 'var(--seal)',
-    borderColor: 'var(--seal)',
-    color: '#fff',
-});
-atLegacy('.sbk2-t.picked', {
-    borderColor: 'var(--seal)',
-    color: 'var(--seal)',
-});
-atLegacy('.sbk2-t.on.picked', {
-    color: '#fff',
-});
-/* 详情拉宽后行宽要收住：正文类区块按阅读带约束，表格与逐拍行可以铺满 */
-atLegacy('.sbk2-angle', {
-    maxWidth: '66ch',
-});
-atLegacy('.sbk2-f>span', {
-    display: 'block',
-    maxWidth: '74ch',
-});
-atLegacy('.sbk2-c>.tt', {
-    fontSize: '13.5px',
-    whiteSpace: 'normal',
-    overflow: 'visible',
-    textOverflow: 'clip',
-});
-atLegacy('.sbk2-c>.mt', {
-    fontSize: '11px',
-});
+/* 候选页签族（`.sbk2-t` 含 `:hover`／`.on`／`.picked`／`.on.picked`）已迁进 `desk/deskSkel.css.ts`（`tab`）：
+   本件就是当时赢的那一组（`--seal` 那套选中色）。`on`／`picked` 是共用状态短名·保持字面量。 */
+/* 行宽收敛那两条（`.sbk2-angle`／`.sbk2-f>span`）已并进屏件：`max-width` 取当时赢的那一组
+   （立论 78ch、事实值那一格 74ch·本件里早先那条 66ch 被后面的 78ch 压过）。 */
 atLegacy('.sbk2-dh>h4', {
     fontSize: '19px',
 });
@@ -152,9 +111,6 @@ atLegacy('.sbk2-beats .bt', {
 atLegacy('.sbk2-beats .bs', {
     fontSize: '12.5px',
     lineHeight: '1.85',
-});
-atLegacy('.tq>i.on', {
-    background: 'var(--seal)',
 });
 atLegacy('.sbk2-nobeat', {
     fontSize: '12.5px',

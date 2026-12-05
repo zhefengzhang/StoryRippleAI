@@ -92,6 +92,18 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'sbk2-terms', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
     { prefix: 'sbk2-tens', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
     // `.sbk2-f`（一行事实）已换符号但不登记：登记表的 `-` 算边界，`sbk2-f` 会误伤 `sbk2-fb`／`sbk2-facts`。
+    { prefix: 'sbk2-tabs', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-none', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-nw', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-two', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-card', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-paste', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-pacts', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-prev', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-fb', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-cmp', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'tq', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    // `.sbk2-t`（候选页签）已换符号但不登记：`sbk2-t` 会误伤 `sbk2-tabs`／`sbk2-tens`／`sbk2-two`。
     // M5-4 换符号：书库菜单一族（行、圆点、标记、删钮、新建作品入口）——胶囊本体 `.bkbtn` 不在列：
     // 它的类名写在 HTML 骨架里，属外壳那一刀（见 `styles/legacy-book-btn.css.ts`）。
     { prefix: 'bkrow', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },

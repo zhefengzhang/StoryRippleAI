@@ -59,13 +59,13 @@ function skelOptionId(host: HTMLElement): string {
     if (cell !== null) {
         const row = cell.parentElement;
         const at = row ? Array.from(row.children).indexOf(cell) : -1;
-        const th = document.querySelectorAll<HTMLElement>('.sbk2-cmp thead th[data-sbsel]')[Math.max(0, at - 1)];
+        const th = document.querySelectorAll<HTMLElement>(`.${sk.cmp} thead th[data-sbsel]`)[Math.max(0, at - 1)];
         const fromCol = th?.dataset['sbsel'] ?? '';
         if (fromCol !== '') {
             return fromCol;
         }
     }
-    const tab = document.querySelector<HTMLElement>('.sbk2-t.on[data-sbsel]');
+    const tab = document.querySelector<HTMLElement>(`.${sk.tab}.on[data-sbsel]`);
     const fromTab = tab?.dataset['sbsel'] ?? '';
     if (fromTab !== '') {
         return fromTab;
@@ -94,7 +94,7 @@ function skelFieldHit(host: HTMLElement): { field: string; label: string; block:
         // 引文所在那一块＝值那一格（标签「胜负来源」不混进上下文）
         return { field, label: named?.label ?? field, block: fact.querySelector<HTMLElement>('span') ?? fact };
     }
-    const cell = host.closest<HTMLElement>('.sbk2-cmp td');
+    const cell = host.closest<HTMLElement>(`.${sk.cmp} td`);
     if (cell !== null) {
         const row = cell.parentElement;
         const field = skelFieldOfLabel(row?.querySelector('th')?.textContent ?? '');

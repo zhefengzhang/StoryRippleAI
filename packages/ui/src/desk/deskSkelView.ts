@@ -205,16 +205,16 @@ export function emptyHtml(state: SkelState): string {
             ? `这一章已选定 ${chosen.id}，但候选记录没落进骨架件——落账后这里就能比。`
             : '这一章还没有骨架候选。候选由剧情总监出、只由负责人判接受与选型。';
     return (
-        '<div class="sbk2-none"><div class="sbk2-nw"><b>骨架件里没有候选</b><span>' +
+        `<div class="${sk.emptyWrap}"><div class="${sk.emptyNote}"><b>骨架件里没有候选</b><span>` +
         esc(note) +
-        '</span></div><div class="sbk2-two">' +
-        '<div class="sbk2-card"><h4>让它自己落件</h4><p>把「请出骨架候选」这条请求交回会话·剧情总监按字段写进骨架件后这里自动出。</p>' +
+        `</span></div><div class="${sk.twoCol}">` +
+        `<div class="${sk.pathCard}"><h4>让它自己落件</h4><p>把「请出骨架候选」这条请求交回会话·剧情总监按字段写进骨架件后这里自动出。</p>` +
         '<button class="act pri" data-sbreq="1" type="button">请它落候选</button></div>' +
-        '<div class="sbk2-card"><h4>你把会话里的候选贴进来</h4><p>贴文本落件的通道这一版没接（要不要留这条双写入口等负责人定）。</p>' +
-        '<textarea class="inl sbk2-paste" id="sb-paste" rows="3" placeholder="A1｜标题｜立论｜胜负来源｜断法｜代价" disabled></textarea>' +
-        '<div class="sbk2-pacts"><button class="act" data-sbparse="1" type="button" disabled>解析预览</button>' +
+        `<div class="${sk.pathCard}"><h4>你把会话里的候选贴进来</h4><p>贴文本落件的通道这一版没接（要不要留这条双写入口等负责人定）。</p>` +
+        `<textarea class="inl ${sk.paste}" id="sb-paste" rows="3" placeholder="A1｜标题｜立论｜胜负来源｜断法｜代价" disabled></textarea>` +
+        `<div class="${sk.pasteActs}"><button class="act" data-sbparse="1" type="button" disabled>解析预览</button>` +
         '<button class="act" data-sbfile="1" type="button" disabled>落进骨架件</button></div>' +
-        '<div class="sbk2-prev"></div></div></div></div>'
+        `<div class="${sk.pastePrev}"></div></div></div></div>`
     );
 }
 
@@ -234,7 +234,7 @@ export function bodyHtml(state: SkelState): string {
     const tabs = slice.options
         .map(
             (item) =>
-                `<button class="sbk2-t${item.id === option.id ? ' on' : ''}${
+                `<button class="${sk.tab}${item.id === option.id ? ' on' : ''}${
                     item.id === cid ? ' picked' : ''
                 }" data-sbsel="${esc(item.id)}" type="button" role="tab" aria-selected="${
                     item.id === option.id
@@ -259,8 +259,8 @@ export function bodyHtml(state: SkelState): string {
                       (beat.syn === '' ? '' : `<span class="bs">${esc(beat.syn)}</span>`) +
                       '</div>' +
                       (n > 0
-                          ? `<span class="tq" title="张力 ${n}/5"><i style="--w:${Math.round((n / 5) * 100)}%"></i></span>`
-                          : '<span class="tq none" title="这份候选没给这一拍的张力">—</span>') +
+                          ? `<span class="${sk.tensionDots}" title="张力 ${n}/5"><i style="--w:${Math.round((n / 5) * 100)}%"></i></span>`
+                          : `<span class="${sk.tensionDots} none" title="这份候选没给这一拍的张力">—</span>`) +
                       (did === ''
                           ? ''
                           : `<button class="sbk2-jl" data-jb="${esc(did)}" type="button" title="这一拍已落成设计件里的 ${esc(did)}·点去剧情面看">去剧情面</button>`) +
@@ -290,7 +290,7 @@ export function bodyHtml(state: SkelState): string {
                 `<button class="act" data-sbfocus="${esc(option.id)}" type="button">对这份提意见</button></div>`;
     return (
         `<div class="${sk.body}"><div class="${sk.main}">` +
-        `<nav class="sbk2-tabs" role="tablist" aria-label="候选切换">${tabs}</nav>` +
+        `<nav class="${sk.tabBar}" role="tablist" aria-label="候选切换">${tabs}</nav>` +
         '<section class="sbk2-d" aria-label="候选详情">' +
         `<div class="sbk2-dh"><b class="oid">${esc(option.id)}</b><h4>${esc(option.title || '（未给标题）')}</h4>` +
         `<span class="met">${st.n} 拍${st.peak > 0 ? ` · 峰值 ${st.peak}` : ''}${
@@ -312,7 +312,7 @@ export function bodyHtml(state: SkelState): string {
         beats +
         acts +
         '</section></div></div>' +
-        '<div class="sbk2-fb"><textarea class="inl" id="sb-fb" rows="2" placeholder="对这一份骨架提意见（交回剧情总监改·不改信息层）"></textarea>' +
+        `<div class="${sk.feedback}"><textarea class="inl" id="sb-fb" rows="2" placeholder="对这一份骨架提意见（交回剧情总监改·不改信息层）"></textarea>` +
         `<button class="act" data-sbfback="${esc(option.id)}" type="button">提意见交回</button></div>`
     );
 }
@@ -382,7 +382,7 @@ export function cmpHtml(state: SkelState): string {
     const line = (label: string, cell: (item: SkeletonOptionView) => string): string =>
         `<tr><th>${esc(label)}</th>${slice.options.map((item) => `<td>${cell(item)}</td>`).join('')}</tr>`;
     return (
-        '<div class="sbk2-cmp"><table><thead><tr><th>看什么</th>' +
+        `<div class="${sk.cmp}"><table><thead><tr><th>看什么</th>` +
         head +
         '</tr></thead><tbody>' +
         line('拍数', (item) => String(item.beats.length)) +

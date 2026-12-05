@@ -150,7 +150,15 @@ globalStyle(`${factRow} > i`, {
     },
 });
 globalStyle(`${factRow} > span`, {
-    '@layer': { [componentsLayer]: { color: 'var(--ink)', minWidth: '0', wordBreak: 'break-word' } },
+    '@layer': {
+        [componentsLayer]: {
+            color: 'var(--ink)',
+            display: 'block',
+            maxWidth: '74ch',
+            minWidth: '0',
+            wordBreak: 'break-word',
+        },
+    },
 });
 
 /** 新术语那一排胶囊（旧 `.sbk2-terms`）。 */
@@ -201,6 +209,181 @@ globalStyle(`${tension} > em`, {
             fontSize: '11px',
             color: 'var(--ink3)',
             marginLeft: 'auto',
+            whiteSpace: 'nowrap',
         },
     },
 });
+
+// ── 第三批：候选切换页签、候选未落件的「两条路」、贴文本那一块、对比表、拍行张力。
+// 同样按生效值：`.tq>i.on` 在 `legacy-skel-table` 里写的是 `--amber`，但 `legacy-skel-fine-print` 在后面
+// 压成 `--seal`（逐拍张力改用同一条朱红）→ 屏件取 `--seal`。
+
+/** 候选切换页签一行（旧 `.sbk2-tabs`）。 */
+export const tabBar = style({
+    '@layer': { [componentsLayer]: { display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '14px 0 16px' } },
+});
+
+/** 一枚候选页签（旧 `.sbk2-t`）。`on`／`picked` 是共用状态短名，保持字面量。 */
+export const tab = style({
+    '@layer': {
+        [componentsLayer]: {
+            minWidth: '46px',
+            height: '30px',
+            padding: '0 12px',
+            border: '1px solid var(--line)',
+            borderRadius: '8px',
+            background: 'var(--on)',
+            color: 'var(--ink2)',
+            fontSize: '12.5px',
+            fontWeight: '600',
+            cursor: 'pointer',
+        },
+    },
+    selectors: {
+        '&:hover': { borderColor: 'var(--seal)', color: 'var(--ink)' },
+        '&.on': { background: 'var(--seal)', borderColor: 'var(--seal)', color: '#fff' },
+        '&.picked': { borderColor: 'var(--seal)', color: 'var(--seal)' },
+        '&.on.picked': { color: '#fff' },
+    },
+});
+
+/** 候选未落件那一块（旧 `.sbk2-none`／`.sbk2-nw`）。 */
+export const emptyWrap = style({ '@layer': { [componentsLayer]: { marginTop: '13px' } } });
+export const emptyNote = style({
+    '@layer': {
+        [componentsLayer]: {
+            padding: '11px 13px',
+            border: '1px dashed var(--line2)',
+            borderRadius: '9px',
+            background: 'var(--layer)',
+        },
+    },
+});
+globalStyle(`${emptyNote} > b`, {
+    '@layer': {
+        [componentsLayer]: { display: 'block', fontFamily: 'var(--serif)', fontSize: '13px', color: 'var(--ink)' },
+    },
+});
+globalStyle(`${emptyNote} > span`, {
+    '@layer': {
+        [componentsLayer]: {
+            display: 'block',
+            marginTop: '4px',
+            fontSize: '11px',
+            lineHeight: '1.8',
+            color: 'var(--ink2)',
+        },
+    },
+});
+globalStyle(`${emptyNote} code`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--mono)',
+            fontSize: '10.5px',
+            background: 'var(--layer2)',
+            padding: '1px 4px',
+            borderRadius: '4px',
+        },
+    },
+});
+
+/** 「两条路」那一栅（旧 `.sbk2-two`）：窄栅单列。 */
+export const twoCol = style({
+    '@layer': {
+        [componentsLayer]: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' },
+    },
+    '@media': { '(max-width: 840px)': { gridTemplateColumns: 'minmax(0,1fr)' } },
+});
+
+/** 一条路一张卡（旧 `.sbk2-card`）。 */
+export const pathCard = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '1px solid var(--line)',
+            borderRadius: '9px',
+            padding: '11px 12px',
+            background: 'var(--layer)',
+        },
+    },
+});
+globalStyle(`${pathCard} > b`, {
+    '@layer': {
+        [componentsLayer]: { display: 'block', fontSize: '12px', color: 'var(--ink)', letterSpacing: '.02em' },
+    },
+});
+globalStyle(`${pathCard} > p`, {
+    '@layer': { [componentsLayer]: { margin: '5px 0 9px', fontSize: '11px', lineHeight: '1.8', color: 'var(--ink2)' } },
+});
+
+/** 贴文本落件那一块（旧 `.sbk2-paste`／`.sbk2-pacts`／`.sbk2-prev`）。这一条通道本版未接·控件只禁点。 */
+export const paste = style({
+    '@layer': {
+        [componentsLayer]: {
+            width: '100%',
+            boxSizing: 'border-box',
+            resize: 'vertical',
+            minHeight: '104px',
+            fontSize: '11.5px',
+            fontFamily: 'var(--mono)',
+            lineHeight: '1.7',
+        },
+    },
+});
+export const pasteActs = style({
+    '@layer': { [componentsLayer]: { display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' } },
+});
+export const pastePrev = style({
+    '@layer': { [componentsLayer]: { marginTop: '10px', borderTop: '1px dashed var(--line)', paddingTop: '9px' } },
+});
+
+/** 「对这一份骨架提意见」那一行（旧 `.sbk2-fb`）。 */
+export const feedback = style({
+    '@layer': {
+        [componentsLayer]: {
+            marginTop: '13px',
+            borderTop: '1px solid var(--line)',
+            paddingTop: '11px',
+            display: 'flex',
+            gap: '8px',
+            alignItems: 'flex-start',
+        },
+    },
+});
+globalStyle(`${feedback} .inl`, {
+    '@layer': {
+        [componentsLayer]: { flex: '1', minWidth: '0', resize: 'vertical', minHeight: '40px', fontSize: '12px' },
+    },
+});
+
+/** 对比表（旧 `.sbk2-cmp`：表格本体已随旧版死规则退出，只剩这一段间距）。 */
+export const cmp = style({ '@layer': { [componentsLayer]: { marginTop: '13px' } } });
+
+/** 拍行上的张力读数（旧 `.tq`）。本件里它写了两组：五段小条（`gap:2px`）与后面改成的「一条 34px 墨轨」
+ *  ·后者胜（`legacy-skel-table` 里排在后面），所以屏件按墨轨写：`gap`／`padding-top` 没被改过、保留。 */
+export const tensionDots = style({
+    '@layer': {
+        [componentsLayer]: {
+            gap: '2px',
+            paddingTop: '8px',
+            display: 'inline-block',
+            width: '34px',
+            height: '4px',
+            borderRadius: '2px',
+            background: 'var(--line2)',
+            overflow: 'hidden',
+            marginTop: '9px',
+        },
+    },
+});
+globalStyle(`${tensionDots} > i`, {
+    '@layer': {
+        [componentsLayer]: {
+            display: 'block',
+            height: '100%',
+            width: 'var(--w,0)',
+            borderRadius: '2px',
+            background: 'var(--amber)',
+        },
+    },
+});
+globalStyle(`${tensionDots} > i.on`, { '@layer': { [componentsLayer]: { background: 'var(--seal)' } } });

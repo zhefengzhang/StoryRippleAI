@@ -10,110 +10,16 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* 对比表 */
-atLegacy('.sbk2-cmp', {
-    marginTop: '13px',
-});
+/* 对比表：表格本体（`.sbk2-table` 一族）已随旧版死规则退出；`.sbk2-cmp` 只剩那段间距，已迁进
+   `desk/deskSkel.css.ts`（`cmp`）。 */
 /* `.sbk2-cmpsel` 三条已删（全仓零产出者·候选对比选择面未接）。 */ /* `.sbk2-table` 一族（8 条）已删：新平台的候选面不出表格形态·全仓零产出者（见计划 §5）。 */
-/* 候选未落件：两条路 */
-atLegacy('.sbk2-none', {
-    marginTop: '13px',
-});
-atLegacy('.sbk2-nw', {
-    padding: '11px 13px',
-    border: '1px dashed var(--line2)',
-    borderRadius: '9px',
-    background: 'var(--layer)',
-});
-atLegacy('.sbk2-nw>b', {
-    display: 'block',
-    fontFamily: 'var(--serif)',
-    fontSize: '13px',
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-nw>span', {
-    display: 'block',
-    marginTop: '4px',
-    fontSize: '11px',
-    lineHeight: '1.8',
-    color: 'var(--ink2)',
-});
-atLegacy('.sbk2-nw code', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10.5px',
-    background: 'var(--layer2)',
-    padding: '1px 4px',
-    borderRadius: '4px',
-});
-atLegacy('.sbk2-two', {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '12px',
-    marginTop: '12px',
-});
-atLegacy('.sbk2-two', {
-    '@media': {
-        '(max-width:840px)': {
-            gridTemplateColumns: 'minmax(0,1fr)',
-        },
-    },
-});
-atLegacy('.sbk2-card', {
-    border: '1px solid var(--line)',
-    borderRadius: '9px',
-    padding: '11px 12px',
-    background: 'var(--layer)',
-});
-atLegacy('.sbk2-card>b', {
-    display: 'block',
-    fontSize: '12px',
-    color: 'var(--ink)',
-    letterSpacing: '.02em',
-});
-atLegacy('.sbk2-card>p', {
-    margin: '5px 0 9px',
-    fontSize: '11px',
-    lineHeight: '1.8',
-    color: 'var(--ink2)',
-});
-atLegacy('.sbk2-paste', {
-    width: '100%',
-    boxSizing: 'border-box',
-    resize: 'vertical',
-    minHeight: '104px',
-    fontSize: '11.5px',
-    fontFamily: 'var(--mono)',
-    lineHeight: '1.7',
-});
-atLegacy('.sbk2-pacts', {
-    display: 'flex',
-    gap: '8px',
-    marginTop: '8px',
-    flexWrap: 'wrap',
-});
-atLegacy('.sbk2-prev', {
-    marginTop: '10px',
-    borderTop: '1px dashed var(--line)',
-    paddingTop: '9px',
-});
+/* 候选未落件那一块（`.sbk2-none`／`.sbk2-nw` 含 `>b`／`>span`／`code`、“两条路”那一栅 `.sbk2-two`、
+   一张路一卡 `.sbk2-card`、贴文本那一块 `.sbk2-paste`／`.sbk2-pacts`／`.sbk2-prev`、意见行 `.sbk2-fb`）
+   已迁进 `desk/deskSkel.css.ts`（`emptyWrap`／`emptyNote`／`twoCol`／`pathCard`／`paste`／`pasteActs`／
+   `pastePrev`／`feedback`）。 */
 /* `.sbk2-prevh`／`.sbk2-prow`（含 `>b`／`>span`／`>em`）／`.sbk2-err` 已删：这一族是「贴会话候选→解析预览」那条通道的
    预览行与报错行·而那条双写入口本版未接（`desk/deskSkelView.ts` 里只出禁点的 textarea／按钮·不产预览行）·
    全仓零产出者（口径见计划 §5）。`sbk2-paste`／`sbk2-pacts`／`sbk2-prev` 有产出者·归换符号那一刀。 */
-atLegacy('.sbk2-fb', {
-    marginTop: '13px',
-    borderTop: '1px solid var(--line)',
-    paddingTop: '11px',
-    display: 'flex',
-    gap: '8px',
-    alignItems: 'flex-start',
-});
-atLegacy('.sbk2-fb .inl', {
-    flex: '1',
-    minWidth: '0',
-    resize: 'vertical',
-    minHeight: '40px',
-    fontSize: '12px',
-});
 /* 待形成面：发出的原文（折叠） */
 atLegacy('.pch-sent', {
     marginTop: '12px',
@@ -142,45 +48,8 @@ atLegacy('.pch-sent[open]>summary', {
 atLegacy('.pch-sent>.pch-pre', {
     maxHeight: '180px',
 });
-/* 拍行的张力：五段小条（不是小圆点——圆点在 4px 下看起来像省略号） */
-atLegacy('.tq', {
-    gap: '2px',
-    paddingTop: '8px',
-});
-atLegacy('.tq>i', {
-    width: '9px',
-    height: '3px',
-    borderRadius: '2px',
-    background: 'var(--line2)',
-});
-atLegacy('.tq>i.on', {
-    background: 'var(--amber)',
-});
-/* 对比表：标签列收窄，候选列均分 */
-atLegacy('.sbk2-table thead th:first-child', {
-    width: '104px',
-});
-/* 拍行张力：一条 34px 的墨轨（填充比例＝张力/5）。五段小条在 3px 高下会连成虚线，读不出量。 */
-atLegacy('.tq', {
-    display: 'inline-block',
-    width: '34px',
-    height: '4px',
-    borderRadius: '2px',
-    background: 'var(--line2)',
-    overflow: 'hidden',
-    marginTop: '9px',
-});
-atLegacy('.tq>i', {
-    display: 'block',
-    height: '100%',
-    width: 'var(--w,0)',
-    background: 'var(--amber)',
-    borderRadius: '2px',
-});
-/* 张力摘要不换行：峰／均 被挤到两行会跟小图抢位 */
-atLegacy('.sbk2-tens>em', {
-    whiteSpace: 'nowrap',
-});
+/* 张力读数 `.tq` 已迁进屏件（`tensionDots`）：本件里它写了两组——五段小条与后面改成的「一条 34px 墨轨」
+   ·后者胜，所以屏件按墨轨写（`>i` 的填充宽＝`var(--w)`·底色 `--amber`·命中那一档改用 `--seal`）。 */
 atLegacy('.sbk2-tens>.spark', {
     minWidth: '0',
     flex: '1 1 auto',
