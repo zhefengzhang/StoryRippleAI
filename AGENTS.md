@@ -26,6 +26,16 @@
 - **提交信息里的读数（产物字节、像素差这类）一律从命令里取变量填**、不要手抄：我连错两次（写成 221,987／217,091·实际 220,406／214,054）。模板：`SZ=$(wc -c < dist/app/ui.css) && git commit -q -m "… 产物 $SZ 字节 …"`。
 - **`vanilla-extract` 的 `selectors` 键不接受「复合后再接东西」**：`'& b'`、`'&.stale b'`、`'&.arch .cdot'` 这类都会被拒（build 当场报 `Invalid selector`）。要写「符号类＋元素/另一符号类」的组合，用 `globalStyle` 插值符号类名（符号仍是编译期绑定）。状态短名（on／stale／arch／design／written／none／newchap）仍按口径保持字面量。实测（2026-12-05）连踩三次。
 - **出码（`npm run build`）失败时，同数据态自比的结果一律作废**：`ui-baseline --check` 跑的是 `dist/app` 里的**旧产物**，“33 屏全一致”只是假绿。自比前必须确认 `build-exit=0`：已经两次靠这一条才没让坏改动混过闸门。
+- **`tmp/m5/effective.mts` 的读数不能直接当「最终生效值」用**：它按属性名收集后者胜·但**不认 CSS 简写展开**——
+  `border-bottom: 1px solid var(--line)`（简写）会重置 `border-color`·而它把两者当不同属性·于是把早就被重置掉的
+  `border-color: transparent` 仍列为“生效”。实测（2026-12-05·右栏栏头）：按它的读数写了 borderColor＋渐隐墨痕那一组·
+  desk/notes/prose/beats 各屏差 0.057%～0.079%（差异全在 y=92-93 那条底线上）；两版 `getComputedStyle` 实测旧版是
+  `bb=1px solid oklch(… /0.16)`、`bgImg=none`。同理它也不展开 `background` 简写对 `background-image` 的重置。
+  **口径**：涉及 `border-*`／`background*`／`font-*`／`padding-*` 这类简写与长写共存时·别只读 effective·
+  要用两版 `getComputedStyle` 实测对比（`tmp/m5/eval.mts`·stash 回退旧版各量一次）·或先按产物顺序把同一选择器的
+  声明块按先后看全（`grep -n -A12` 产物）。
+- **定位小屏差用 `tmp/m5/diffbox.mts`**：它算差异像素的包围盒＋输出旧/新并排裁块·并能按行统计差异落在哪些 y·
+  0.0x% 级的屏差靠它才能定到具体元素（`diffpng` 整图缩略看不出来）。
 - **换符号那一刀必做两个动作，漏一个就是现场缺陷**（M5-4 第一刀实测·负责人两次截图指出）：
   ① **搜旧字面量的“查询/监听”而不只是样式**：面板栏换成哈希类后，`deskBar.ts` 里挂点击监听的
   `querySelectorAll('.dseg-b')` 查到空集合·监听静默挂不上·页签点了没反应（我只改了重画那一处）。
