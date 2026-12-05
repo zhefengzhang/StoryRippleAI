@@ -10,106 +10,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* 会话管理窗口：分区行 */
-atLegacy('.sgrp', {
-    position: 'sticky',
-    top: '0',
-    zIndex: '3',
-    background: 'var(--layer2)',
-    borderBottom: '1px solid var(--line)',
-    padding: '7px var(--s4)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.14em',
-});
-atLegacy('.srow', {
-    display: 'grid',
-    gridTemplateColumns: '14px minmax(0,1fr) auto auto',
-    gap: '14px',
-    alignItems: 'center',
-    padding: '12px var(--s4)',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.srow:hover', {
-    background: 'var(--layer)',
-});
-atLegacy('.srow.on', {
-    background: 'var(--accent-soft)',
-});
-atLegacy('.srow.arch', {
-    opacity: '.72',
-});
-atLegacy('.srow.arch .t', {
-    fontWeight: '500',
-});
-atLegacy('.srow .dot', {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    background: 'var(--ink3)',
-});
-atLegacy('.srow .dot.none', {
-    background: 'transparent',
-    border: '1px dashed var(--line2)',
-});
-atLegacy('.srow.on .dot', {
-    background: 'var(--accent)',
-});
-atLegacy('.srow .main', {
-    minWidth: '0',
-});
-atLegacy('.srow .t', {
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.srow .t .rl', {
-    fontSize: '10px',
-    fontWeight: '600',
-    color: 'var(--accent)',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    padding: '1px 8px',
-    marginLeft: '8px',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.srow .t .rl.run', {
-    color: 'var(--ink2)',
-    borderStyle: 'dashed',
-});
-atLegacy('.srow .s', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    marginTop: '4px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.mono', {
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.srow .ct', {
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink2)',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.srow .ct b', {
-    color: 'var(--ink)',
-});
-atLegacy('.srow .ct em', {
-    fontStyle: 'normal',
-    color: '#f0c37a',
-});
-atLegacy('.srow .acts', {
-    display: 'flex',
-    gap: '6px',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-});
+/* 旧「会话管理窗口」那一整族已删（`.sgrp`、`.srow` 及其 `:hover`／`.on`／`.arch`／`.dot`／`.main`／`.t`／`.rl`／`.s`／
+   `.ct`／`.acts`，加上 `.mono`）：代码里搜不到、**页面上实测命中也为 0**——新平台的会话分区在右栏
+   （`sessions/sessionsPanel.ts` 与 `shell/aiRail.ts`）·用另一套类名。 */
 atLegacy('.srcbar .hint', {
     color: 'var(--ink2)',
     fontSize: 'var(--fs1)',
@@ -250,28 +153,9 @@ atLegacy('.panel', {
     background: 'var(--layer)',
     padding: 'var(--s3)',
 });
-atLegacy('.pcard', {
-    cursor: 'pointer',
-    display: 'flex',
-    flexDirection: 'column',
-    padding: '0',
-    height: '196px',
-    overflow: 'hidden',
-});
-atLegacy('.cols.prefs', {
-    alignContent: 'start',
-});
-atLegacy('.pcard:hover', {
-    borderColor: 'var(--line2)',
-    background: 'var(--layer2)',
-});
-atLegacy('.pcard .pch', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '8px 10px',
-    borderBottom: '1px solid var(--line)',
-});
+/* 旧「偏好卡」在这一层的尺寸补阀（`.pcard` 及其 `:hover`／`.pch`、`.cols.prefs`）已随 M5-4 换符号退出：
+   卡墙现在全在 `prefs/prefsView.css.ts` 里写定·界面代码没有别的产出者（页面上实测 `.pcard`／`.cols.prefs`／
+   `.pcard .pch` 命中均为 0）。 */
 /* 旧平台里「偏好卡」在这一层的尺寸补阀（`.pcard .pfnum`／`.pch b`／`.pcb`／`.pfrow`／`.pfmore`／`.pcf`）
    已随 M5-4 换符号退出：卡墙现在全部在 `prefs/prefsView.css.ts` 里写定，界面代码没有别的产出者。 */
 atLegacy('.panel h3', {
