@@ -96,45 +96,9 @@ atLegacy('.sbk2-prev', {
     borderTop: '1px dashed var(--line)',
     paddingTop: '9px',
 });
-atLegacy('.sbk2-prevh', {
-    fontSize: '10.5px',
-    color: 'var(--ink3)',
-    marginBottom: '5px',
-});
-atLegacy('.sbk2-prow', {
-    display: 'flex',
-    gap: '8px',
-    alignItems: 'baseline',
-    padding: '3px 0',
-    fontSize: '11px',
-    color: 'var(--ink2)',
-});
-atLegacy('.sbk2-prow>b', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--on)',
-    background: 'var(--ink3)',
-    borderRadius: '4px',
-    padding: '0 5px',
-    fontWeight: '400',
-});
-atLegacy('.sbk2-prow>span', {
-    minWidth: '0',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.sbk2-prow>em', {
-    fontStyle: 'normal',
-    marginLeft: 'auto',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-});
-atLegacy('.sbk2-err', {
-    fontSize: '11px',
-    lineHeight: '1.75',
-    color: 'var(--todo)',
-});
+/* `.sbk2-prevh`／`.sbk2-prow`（含 `>b`／`>span`／`>em`）／`.sbk2-err` 已删：这一族是「贴会话候选→解析预览」那条通道的
+   预览行与报错行·而那条双写入口本版未接（`desk/deskSkelView.ts` 里只出禁点的 textarea／按钮·不产预览行）·
+   全仓零产出者（口径见计划 §5）。`sbk2-paste`／`sbk2-pacts`／`sbk2-prev` 有产出者·归换符号那一刀。 */
 atLegacy('.sbk2-fb', {
     marginTop: '13px',
     borderTop: '1px solid var(--line)',
