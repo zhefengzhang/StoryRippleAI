@@ -15,10 +15,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('.wrap', {
     transition: 'grid-template-columns .2s cubic-bezier(.4,0,.2,1)',
 });
-/* 开／收栏的过渡里栏宽是中间值，栏里的字会竖排：这一段先压住栏内容，宽度到位再出现 */
-atLegacy('body.rail-anim #airail>*', {
-    visibility: 'hidden',
-});
+/* `body.rail-anim` 已删（`rail-anim` 零产出者：开／收栏的过渡现在不加这个类）。 */
 atLegacy('body[data-rail="on"] .wrap', {
     gridTemplateColumns: '186px minmax(0,1fr) var(--railw)',
 });
@@ -104,9 +101,8 @@ atLegacy('#ai-btn.on', {
     color: 'var(--accent)',
     borderColor: 'var(--accent)',
 });
-atLegacy('#ai-btn.pulse', {
-    animation: 'aipop 1s ease-out 2',
-});
+/* `#ai-btn.pulse` 已删（`pulse` 零产出者）；下面那条 `prefers-reduced-motion` 里去掉 pulse 成员、
+   保留活着的 `#ai-btn.st-todo svg`。 */
 globalKeyframes('aitodo', {
     '0%,100%': {
         color: 'var(--ink2)',
@@ -115,7 +111,7 @@ globalKeyframes('aitodo', {
         color: 'var(--warn)',
     },
 });
-atLegacy('#ai-btn.st-todo svg,#ai-btn.pulse', {
+atLegacy('#ai-btn.st-todo svg', {
     '@media': {
         '(prefers-reduced-motion: reduce)': {
             animation: 'none',
@@ -167,36 +163,8 @@ atLegacy('.ar-h b', {
     fontSize: 'var(--fs2)',
     letterSpacing: '.1em',
 });
-atLegacy('.ar-scope', {
-    display: 'inline-flex',
-    gap: '2px',
-    flex: 'none',
-});
-atLegacy('.ar-metaline', {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '7px 10px 0',
-});
-atLegacy('.ar-metaline .ar-meta', {
-    flex: '0 1 auto',
-    minWidth: '0',
-    maxWidth: '100%',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    borderBottom: '0',
-    padding: '0',
-});
-atLegacy('.ar-scope .sbtn', {
-    padding: '3px 8px',
-    whiteSpace: 'nowrap',
-    flex: 'none',
-});
-atLegacy('.ar-scope .sbtn:disabled', {
-    opacity: '.42',
-    cursor: 'default',
-});
+/* 旧 AI 栏头部那一族（`.ar-scope`、`.ar-metaline` 及 `.ar-metaline .ar-meta`、`.ar-scope .sbtn` 及 `:disabled`）
+   已删：`ar-scope`／`ar-metaline`／`ar-meta` 零产出者、页面实测 0（栏头现在在 `shell/aiRail.ts` 里另画）。 */
 atLegacy('.ar-fold', {
     flex: '0 0 auto',
     marginLeft: 'auto',
@@ -266,56 +234,5 @@ globalKeyframes('clrarm', {
         opacity: '1',
     },
 });
-atLegacy('.ch-cleared', {
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'center',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink2)',
-    padding: '2px 2px 9px',
-});
-atLegacy('.ch-cleared .lnk', {
-    background: 'none',
-    border: 'none',
-    padding: '0',
-    font: 'inherit',
-    color: 'var(--accent)',
-    cursor: 'pointer',
-    textDecoration: 'underline',
-});
-/* 三组计数＝开关（点一下收掉／放回来）：已收口默认收起·不让那几十条收口的把待处理顶下去 */
-atLegacy('.ar-meta', {
-    display: 'flex',
-    gap: '6px',
-    padding: '7px 10px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.ar-cnt', {
-    font: 'inherit',
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.06em',
-    color: 'var(--ink2)',
-    background: 'var(--layer2)',
-    whiteSpace: 'nowrap',
-    flex: 'none',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    padding: '2px 7px',
-    cursor: 'pointer',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-});
-atLegacy('.ar-cnt::before', {
-    content: "''",
-    flex: 'none',
-    width: '10px',
-    height: '10px',
-    boxSizing: 'border-box',
-    borderRadius: '50%',
-});
-atLegacy('.ar-cnt.todo::before', {
-    border: '1.5px solid var(--warn)',
-});
+/* 旧栏底的「已清空」行（`.ch-cleared` 及 `.lnk`）与三组计数开关（`.ar-meta`、`.ar-cnt` 及 `::before`／
+   `.todo::before`）已删：零产出者、页面实测 0——新平台的栏底在 `shell/railSettings.ts`·计数开关这一形态没接。 */
