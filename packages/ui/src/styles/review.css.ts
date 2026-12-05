@@ -41,10 +41,7 @@ atLegacy('.flow-edit-area:focus-visible', {
    `state-grid`／`state-lines`含 `li`／`state-item`／`-text`／`-where`／`state-note`／`-name`）：全仓零产出者（按挂法搜与
    全仓字符串两种口径都核过）。新平台的状态读数在创作事实屏与自检面里、用另一套类名。 */
 
-atLegacy('table.grid.table-mech', {
-    width: '100%',
-    tableLayout: 'auto',
-});
+/* 旧自检面的机械核对表（`table.grid.table-mech`）已删：零产出者、页面实测 0。 */
 
 /* 偏好抽屉里 `.prefs .pfld`／`.pftext` 这四条已删：它们是**第二真源**——`styles/shell-prefs.css.ts` 里已有
    逐字同值的一组（那一族按口径属 M5-4「外壳那一刀」·见 `prefs/prefsView.css.ts` 头注）。本件不再写它。 */
@@ -64,23 +61,8 @@ atLegacy('.desk', {
 /* `.flow-body` 的响应式已删（零产出者·旧版流程面那一层）。 */
 
 /* 批注面＝审查留痕与状态账（旧「批注管理窗」在新壳上的对应面·第四条写回链）。 */
-/* `.filter-group` 已删（零产出者）。批注面的筛选在 `notes/filterMenu.ts`·用的是 `.filter-chip` 那一套（保留）。 */
-
-atLegacy('.filter-chip', {
-    border: '1px solid var(--line)',
-    background: 'var(--surface)',
-    color: 'var(--ink-soft)',
-    borderRadius: '999px',
-    padding: '3px 10px',
-    fontSize: '12px',
-    cursor: 'pointer',
-});
-
-atLegacy('.filter-chip.active', {
-    borderColor: 'var(--accent)',
-    color: 'var(--accent)',
-    background: 'var(--wash)',
-});
+/* 旧批注面的筛选胶囊（`.filter-chip` 及 `.active`）已删：`filter-chip` 现在只出现在 `notes/filterMenu.ts` 的
+ **注释**里（那句「原来是三排 `.filter-chip`」），代码里没有产出者、批注屏上实测也为 0。 */
 
 atLegacy('.note-row', {
     border: '1px solid var(--line)',
