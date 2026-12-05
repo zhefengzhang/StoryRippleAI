@@ -20,12 +20,5 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('.det .line:hover .dlgpen', {
     opacity: '1',
 });
-/* 详情面板的梗概那一格：默认比全局字号大 30%（--detsyn 乘子·面板里 A−/A＋ 调它·档位落 ncp:detsyn） */
-atLegacy('.det .kv-syn>span', {
-    fontSize: 'calc(var(--fs2)*var(--detsyn,1.3))',
-    lineHeight: '1.75',
-});
-atLegacy('.det .kv-syn .inl', {
-    fontSize: 'calc(var(--fs2)*var(--detsyn,1.3))',
-    lineHeight: '1.6',
-});
+/* 详情面板梗概那一格（`.det .kv-syn>span` 与 `.kv-syn .inl`）已删：抽屉打开状态下实测 `.kv-syn` 命中 0、
+   代码也零产出者——梗概字号乘子现在在屏件里按哈希类写。 */
