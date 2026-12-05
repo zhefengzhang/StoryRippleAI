@@ -28,8 +28,4 @@ atLegacy('.det .line span', {
     fontSize: 'var(--fs3)',
     color: 'var(--ink)',
 });
-/* 台本行：四格（说话人／说给谁／怎么说／台词）都是就地改的取值格 */
-atLegacy('.det .line b .dlgval', {
-    fontSize: 'inherit',
-    color: 'inherit',
-});
+/* 台本行里那一格取值（`.det .line b .dlgval`）同族已删（`dlgval` 零产出者·抽屉打开状态下实测 0）。 */
