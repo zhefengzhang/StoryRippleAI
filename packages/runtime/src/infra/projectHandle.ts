@@ -4,7 +4,7 @@
  *        任何越出项目根（或当前书目录）的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。
  *        登记件的住处（负责人 2026-11-29 定）：它住在**平台仓自己的根**（`novel-platform/平台登记.json`·不进创作内容目录），
  *        `--project` 就指那一处；书目按绝对目录登记，平台自己的账（事件／会话分区／会话请求／备份）落仓内 `tmp/` 下。 */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
     bookProjectFileSchema,
@@ -241,6 +241,38 @@ export function openProject(rootArg: string): ProjectHandle {
      *  `bookAbsRoot`＝当前书的绝对目录（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
     let bookRel = '.';
     let bookAbsRoot = rootAbs;
+    /** 登记件在盘上的指纹（mtime＋字节数）：走平台写回路径会更新它，手工修档／外部工具写回也会。
+     *  实测到的坑：手工改了 `平台登记.json` 的 `cur`／`books` 后，`GET /api/books`（现读盘）显示新值，
+     *  而数据层读的是句柄里的 `fileSnapshot`·还是旧那本·于是章列表回空——两边不一致、现场看不出来。 */
+    const registryStamp = (): string => {
+        const st = statSync(projectFileAbs);
+        return `${st.mtimeMs}|${st.size}`;
+    };
+    let lastStamp = registryStamp();
+    /** 登记件在库外被改过就重读一份：`file` 快照、按 kind 的索引、还有 `cur` 指到的那一本（目录＋自述）
+     *  都跟着盘上走。不合契约当场抛错（不静默沿用旧快照·§11.5）。 */
+    function syncRegistryFromDisk(): void {
+        let stamp: string;
+        try {
+            stamp = registryStamp();
+        } catch {
+            return; // 件这一刻读不到（正在被写）：留着上一份，下一次读再试。
+        }
+        if (stamp === lastStamp) {
+            return;
+        }
+        lastStamp = stamp;
+        const again = projectFileSchema.safeParse(JSON.parse(readFileSync(projectFileAbs, 'utf8')));
+        if (!again.success) {
+            const issues = again.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；');
+            throw new ProjectHandleError(`${projectFileName} 在库外被改过·重读不合契约：${issues}`);
+        }
+        fileSnapshot = again.data;
+        indexFile(fileSnapshot);
+        // `cur` 换了书就把那一本的目录与自述一起换读（与切书走同一个 `openBook` 口径）。
+        const row = fileSnapshot.books.find((book) => book.id === fileSnapshot.cur);
+        openBook(row?.dir ?? '.');
+    }
     const isAbsDir = (dir: string): boolean => /^[A-Za-z]:[\\/]/.test(dir) || dir.startsWith('/');
     const bookPrefix = (): string => {
         if (bookRel === '' || bookRel === '.') {
@@ -317,16 +349,20 @@ export function openProject(rootArg: string): ProjectHandle {
 
     return {
         get id(): string {
+            syncRegistryFromDisk();
             return bookFile?.id ?? parsed.data.id;
         },
         get name(): string {
+            syncRegistryFromDisk();
             return bookFile?.name ?? parsed.data.name;
         },
         rootAbs,
         get file(): ProjectFile {
+            syncRegistryFromDisk();
             return fileSnapshot;
         },
         reloadRegistry(): void {
+            lastStamp = registryStamp();
             const again = projectFileSchema.safeParse(JSON.parse(readFileSync(projectFileAbs, 'utf8')));
             if (!again.success) {
                 const issues = again.error.issues
@@ -350,8 +386,12 @@ export function openProject(rootArg: string): ProjectHandle {
             }
             return toPosix(path.relative(rootAbs, abs));
         },
-        entriesOf: (kind: DataFileKind): readonly DataFileEntry[] => byKind.get(kind) ?? [],
+        entriesOf: (kind: DataFileKind): readonly DataFileEntry[] => {
+            syncRegistryFromDisk();
+            return byKind.get(kind) ?? [];
+        },
         dataFileOf: (kind: DataFileKind, chapter?: string): string => {
+            syncRegistryFromDisk();
             const entries = byKind.get(kind);
             if (!entries || entries.length === 0) {
                 throw new ProjectHandleError(`数据件未登记：${kind}`);
@@ -362,8 +402,14 @@ export function openProject(rootArg: string): ProjectHandle {
         },
         dataDirAbs,
         bookFileOf,
-        bookDir: (): string => bookRel,
-        bookDirAbs: (): string => bookAbsRoot,
+        bookDir: (): string => {
+            syncRegistryFromDisk();
+            return bookRel;
+        },
+        bookDirAbs: (): string => {
+            syncRegistryFromDisk();
+            return bookAbsRoot;
+        },
         useBook,
         openBook,
     };
