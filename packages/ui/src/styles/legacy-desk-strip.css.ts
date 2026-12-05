@@ -24,35 +24,9 @@ atLegacy('.chapstrip', {
     minWidth: '0',
     padding: '2px 0',
 });
-atLegacy('.cchip', {
-    position: 'relative',
-    flex: '0 0 auto',
-    padding: '5px 11px',
-    borderRadius: '99px',
-    border: '1px solid var(--line2)',
-    background: 'var(--layer2)',
-    color: 'var(--ink2)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.cchip:hover', {
-    color: 'var(--ink)',
-    borderColor: 'var(--line2)',
-});
-atLegacy('.cchip.none', {
-    color: 'var(--ink3)',
-});
-atLegacy('.cchip.newchap', {
-    color: 'var(--ink3)',
-    border: '1px dashed var(--line2)',
-});
-atLegacy('.cchip.newchap:hover', {
-    color: 'var(--ink)',
-    borderColor: 'var(--ink3)',
-    background: 'transparent',
-});
+/* 选章条上的章胶囊一族（旧 `.cchip` 及 `:hover`／`.none`／`.newchap`／`.newchap:hover`）已随 M5-4 换符号
+   迁进 `desk/deskChaps.css.ts`：屏件按三份过渡件叠完的最终生效值写（本件那套胶囊形 5px 11px／99px／
+   `--layer2` 已被后面的 `ink-desk` 压成方角 2px 9px／2px／transparent）。 */
 /* `.cchip .ccnt` 已删（`ccnt` 零产出者·页面上实测 0）。 */
 /* 工作台：曲线是一条自己的带·不盖列表·列表在带下面自己滚 */
 atLegacy('body[data-win="desk"] #body', {

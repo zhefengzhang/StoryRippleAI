@@ -189,43 +189,7 @@ atLegacy('.cv-key', {
 });
 /* `.dtbar` 的 `padding:10px 26px` 已删：换符号后旧字面量不再命中（屏件 `desk/deskBar.css.ts` 按生效值写
    `5px 14px`——本件那一条在层内被后面的 `desk.css` 压过、从来没落到过台面上）。 */
-atLegacy('.cchip', {
-    padding: '4px 11px',
-    fontSize: 'var(--fs2)',
-    borderColor: 'transparent',
-    background: 'transparent',
-    color: 'var(--ink3)',
-    position: 'relative',
-    borderRadius: '2px',
-});
-atLegacy('.cchip:hover', {
-    color: 'var(--ink)',
-    background: 'var(--wash)',
-});
-atLegacy('.cchip .cdot', {
-    display: 'inline-block',
-    width: '6px',
-    height: '6px',
-    borderRadius: '50%',
-    marginRight: '7px',
-    verticalAlign: '1px',
-});
-atLegacy('.cchip.arch .cdot', {
-    background: 'var(--ok)',
-});
-atLegacy('.cchip.design .cdot', {
-    background: 'var(--warn)',
-});
-atLegacy('.cchip.written .cdot', {
-    background: 'var(--info)',
-});
-atLegacy('.cchip.none .cdot', {
-    background: 'transparent',
-    border: '1px solid var(--ink3)',
-});
-atLegacy('.cchip.on', {
-    background: 'transparent',
-    color: 'var(--ink)',
-    borderColor: 'var(--seal)',
-});
+/* 选章条胶囊一族（旧 `.cchip` 及 `:hover`／`.cdot`／四个章态小点／`.on`）已随 M5-4 换符号迁进
+   `desk/deskChaps.css.ts`：屏件按叠完的最终生效值写（小点尺寸取 `desk.css` 在后头压过的 5px／marginRight 6px·
+   不是本件的 6px／7px）。 */
 /* `.cchip .ccnt` 已删（`ccnt` 零产出者、页面实测 0）。 */

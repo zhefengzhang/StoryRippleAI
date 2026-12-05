@@ -5,6 +5,8 @@
  *        竖轮当横轮用（旧版同一处理·滚到头交回页面）；
  *        「＋ 新章」直建（`POST /api/chapter`·落章级五件·章名自动排下一个号）——旧「把建章请求交给创作会话」那条已删（负责人 2026-11-26 定）。 */
 import type { ChapterStatusRow } from '@contracts';
+// 局部变量里本来就有 `chip` 这个名字（closest 回来的那一枚），所以导入用别名避开。
+import { chip as chipClass, chipDot as chipDotClass } from '@ui/desk/deskChaps.css';
 import type { PanelModule } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { showToast } from '@ui/common/toast';
@@ -61,7 +63,7 @@ export function createChapStrip(
         wired = true;
         host.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
-            const chip = target.closest<HTMLElement>('.cchip');
+            const chip = target.closest<HTMLElement>(`.${chipClass}`);
             if (chip === null) {
                 return;
             }
@@ -113,13 +115,13 @@ export function createChapStrip(
         wire();
         const parts: string[] = ordered(rows).map((row) => {
             return (
-                `<button class="cchip ${stageClass(row)}${row.chapter === current ? ' on' : ''}" data-ch="${row.chapter}" type="button" ` +
-                `title="${row.chapter} · ${stageWord(row)}"><span class="cdot"></span>${shortName(row.chapter)}</button>`
+                `<button class="${chipClass} ${stageClass(row)}${row.chapter === current ? ' on' : ''}" data-ch="${row.chapter}" type="button" ` +
+                `title="${row.chapter} · ${stageWord(row)}"><span class="${chipDotClass}"></span>${shortName(row.chapter)}</button>`
             );
         });
         const nextName = nextChapterName(rows);
         parts.push(
-            `<button class="cchip newchap" id="d-newchap" type="button" title="新建 ${nextName}">＋ 新章</button>`
+            `<button class="${chipClass} newchap" id="d-newchap" type="button" title="新建 ${nextName}">＋ 新章</button>`
         );
         host.innerHTML = parts.join('');
         center();
@@ -131,7 +133,7 @@ export function createChapStrip(
 
     /** 把当前章那枚居中（只滚这条自己·不用 `scrollIntoView`·它会把祖先也横向滚走·旧 `99b-layer.js:1364` 同口径）。 */
     function center(): void {
-        const on = host.querySelector<HTMLElement>('.cchip.on');
+        const on = host.querySelector<HTMLElement>(`.${chipClass}.on`);
         if (on === null || host.clientWidth === 0) {
             return;
         }

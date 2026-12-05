@@ -124,16 +124,8 @@ atLegacy('.chapstrip', {
     padding: '1px 0',
 });
 
-atLegacy('.cchip', {
-    padding: '2px 9px',
-    fontSize: 'var(--fs1)',
-});
-
-atLegacy('.cchip .cdot', {
-    width: '5px',
-    height: '5px',
-    marginRight: '6px',
-});
+/* 选章条胶囊那一族的补充项（旧 `.cchip`、`.cchip .cdot`）已随 M5-4 换符号迁进
+   `desk/deskChaps.css.ts`：屏件按三份过渡件叠完的最终生效值写。 */
 
 /* 面板栏那一族全部迁进 `desk/deskBar.css.ts` 了（旧 `.dtbar`、`.dtbar .dseg`、`.dtbar .dseg-b`、
    `.dtbar .act.ic` 及 `svg`、`.dtbar .dnote`）：按生效值写。

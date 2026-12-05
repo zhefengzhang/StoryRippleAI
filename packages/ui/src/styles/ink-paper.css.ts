@@ -149,7 +149,7 @@ atLegacy('.bitem.gstart::before', {
 /* `.para` 已删：旧正文段那一族零产出者——新平台的正文段在 `read/` 屏件里按哈希类写
    （实测读屏上挂的是 `read_seg__…`·旧名 `.para` 命中 0）。 */
 /* ---------- 控件：方角·细墨边·不堆阴影 ---------- */
-atLegacy('.act,.sbtn,.tab,.cchip,.stbtn', {
+atLegacy('.act,.sbtn,.tab,.stbtn', {
     borderRadius: '2px',
     fontFamily: 'var(--sans)',
     letterSpacing: '.04em',
