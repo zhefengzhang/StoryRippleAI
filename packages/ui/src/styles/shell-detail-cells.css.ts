@@ -15,19 +15,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-atLegacy('.det .line .dlgval', {
-    cursor: 'pointer',
-    borderBottom: '1px dashed transparent',
-});
-atLegacy('.det .line .dlgval:hover', {
-    borderBottomColor: 'var(--line2)',
-});
-atLegacy('.det .line .dlgpen', {
-    opacity: '0',
-    marginLeft: '2px',
-    padding: '0 5px',
-    fontSize: 'var(--fs1)',
-});
+/* 旧抽屉里的「取值格」（`.det .line .dlgval` 及 `:hover`、`.det .line .dlgpen`）已删：把抽屉真正打开后这些
+   子结构命中为 0（代码口径也零产出者）——台词的改字现在在 `desk/deskEditSheet.ts` 里、用另一套类名。 */
 atLegacy('.det .line:hover .dlgpen', {
     opacity: '1',
 });
