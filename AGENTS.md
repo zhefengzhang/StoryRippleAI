@@ -21,4 +21,5 @@
 - **换符号的验收不能只看 33 屏基线**：基线截图里浮层／抽屉／弹窗都是收起状态，“点开才有”的界面不在截图路径上。每换一屏要真人点开那一屏的浮层与抽屉（这次的静默失效就是负责人点出来的）。
 - **端口分工**：`:8766`＝负责人正式环境（插件拉起的安装副本·`--project C:\Users\Administrator\.dsh\novel-platform`·正式书「全球超能危机」）；`:8767`＝架构实验（`node dist/server.mjs --project <本仓根> --port 8767 --ui-dist dist/app`·实验书「全球超能危机（架构实验）」·登记件是本仓根那份 `平台登记.json`）。基线与探针只打 8767。
 - **`--project` 只准传平台仓根**：传成书目录会让服务按自己的启动迁移把书级自述 `项目.json` 改名成 `平台登记.json`，那一本的书级自述当场失效（2026-12-05 实测）。
+- **起服务必须显式把工作目录定在本仓**：`node dist/server.mjs --project <仓根> --port 8767 --ui-dist dist/app` 里 `dist/server.mjs` 与 `--ui-dist` 都按**当前工作目录**解析——在别的目录跑就会服务那份目录的产物（实测：会话默认目录是老仓 `D:/Work/Git/novel-platform`，于是 8767 返的是老架构 `ui.css`＝250,385 字节、0 处编译期哈希类，而本仓那份是 230,673 字节、30 处 `graphView_`）。写法：命令前带 `cd /d/Work/Git/novel-platform-arch &&`，或给工具的 `workdir`。自查：`curl -s http://127.0.0.1:8767/app/ui.css | grep -c graphView_`（应该 >0），字节数跟 `wc -c dist/app/ui.css` 对上。
 - **登记件里 `cur`／`books` 改了，服务不会重开句柄**：`GET /api/books` 现读文件（看得到书与章数），数据层还用启动时那个旧句柄 → 页面表现是「书在、章没了」（`GET /api/chapters` 回空）。修法：页面上切一次书（切书＝整页重载＋句柄重开），或者重启服务。
