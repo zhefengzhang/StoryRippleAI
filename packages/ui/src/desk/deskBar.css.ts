@@ -9,8 +9,9 @@
  *    → 这里取叠完之后的最终值（`border-bottom` 的宽度与线型仍来自前者、颜色被后者改成 transparent）。
  *  - `.dseg-b`：`legacy-review-faces` 给全套（含 `border:0`、`background:transparent`、`font-size:var(--fs2)`），
  *    `desk.css` 在后头补 `padding:3px 12px`／`min-width:46px`，`legacy-skel-table` 又改过一次 → 取最终。
- *  - `.dnote`：`legacy-desk-strip` 给全套，`desk.css` 在后头补 `min-height:22px`／`gap:5px`／`font-size:var(--fs1)`
- *    → 取最终（`font-size` 以 `desk.css` 那份为准）。
+ *  - `.dnote`：`legacy-desk-strip` 给全套，`desk.css` 在后头补 `min-height:22px`／`gap:5px`／`font-size:var(--fs1)`，
+ *    再往后的字号覆盖那一段又把它压成 `var(--fs-ui-sm)` → 取**最末生效的那一个**（先错写成 `--fs1`·
+ *    实测 desk 三屏差 0.045%～0.074%·差异热图只亮在右上那枚胶囊上）。
  *  跨件同名同属性的先后覆盖都已合入，所以搬进 `components` 层不再依赖层内排后。
  *
  *  ## 什么没换
@@ -95,7 +96,7 @@ export const note = style({
             border: '0',
             background: 'none',
             color: 'var(--ink3)',
-            fontSize: 'var(--fs1)',
+            fontSize: 'var(--fs-ui-sm)',
             letterSpacing: '.02em',
             whiteSpace: 'nowrap',
             cursor: 'pointer',
