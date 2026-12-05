@@ -146,9 +146,8 @@ atLegacy('.bitem.gstart::before', {
     opacity: '.9',
     background: 'linear-gradient(90deg,transparent,var(--line2) 20%,var(--line2) 70%,transparent)',
 });
-atLegacy('.para', {
-    borderBottom: '1px dashed var(--line)',
-});
+/* `.para` 已删：旧正文段那一族零产出者——新平台的正文段在 `read/` 屏件里按哈希类写
+   （实测读屏上挂的是 `read_seg__…`·旧名 `.para` 命中 0）。 */
 /* ---------- 控件：方角·细墨边·不堆阴影 ---------- */
 atLegacy('.act,.sbtn,.tab,.cchip,.stbtn', {
     borderRadius: '2px',
