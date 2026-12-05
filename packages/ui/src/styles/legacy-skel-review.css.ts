@@ -61,20 +61,6 @@ atLegacy('.sbk2-switch .act.on', {
     color: 'var(--ink)',
     fontWeight: '600',
 });
-atLegacy('.sbk2-note', {
-    marginTop: '9px',
-    padding: '7px 10px',
-    borderLeft: '3px solid var(--seal)',
-    borderRadius: '0 6px 6px 0',
-    background: 'var(--wash)',
-    fontSize: '11px',
-    lineHeight: '1.75',
-    color: 'var(--ink2)',
-    overflow: 'hidden',
-    display: '-webkit-box',
-    WebkitLineClamp: '2',
-    WebkitBoxOrient: 'vertical',
-});
 atLegacy('.sbk2-body', {
     display: 'grid',
     gridTemplateColumns: '238px minmax(0,1fr)',
@@ -88,56 +74,8 @@ atLegacy('.sbk2-body', {
         },
     },
 });
-atLegacy('.sbk2-list', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    minWidth: '0',
-});
-atLegacy('.sbk2-c', {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0,1fr)',
-    gap: '5px 8px',
-    alignItems: 'center',
-    padding: '9px 10px',
-    border: '1px solid var(--line)',
-    borderRadius: '9px',
-    background: 'var(--layer)',
-    textAlign: 'left',
-    font: 'inherit',
-    color: 'var(--ink2)',
-    cursor: 'pointer',
-});
-atLegacy('.sbk2-c:hover', {
-    borderColor: 'var(--line2)',
-});
-atLegacy('.sbk2-c.on', {
-    borderColor: 'var(--seal)',
-    background: 'var(--on)',
-    boxShadow: '0 0 0 1.5px var(--accent-soft)',
-});
-atLegacy('.sbk2-c>.tt', {
-    gridColumn: '2',
-    fontSize: '12px',
-    color: 'var(--ink)',
-    lineHeight: '1.5',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.sbk2-c>.mt', {
-    gridColumn: '1/-1',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-});
-atLegacy('.sbk2-c>.mt b', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink2)',
-    fontWeight: '600',
-});
-atLegacy('.sbk2-c>.spark', {
-    gridColumn: '1/-1',
-});
+/* `.sbk2-list`／`.sbk2-c` 一族已删（零产出者）：旧版那一列候选卡（带 `.tt`／`.mt`／`.spark` 子段）在新平台
+   换成了 `.sbk2-card`／`.sbk2-t`／`.sbk2-beats` 那一套（`desk/deskSkelView.ts` 里挂）。 */
 atLegacy('.oid', {
     display: 'inline-block',
     minWidth: '22px',
@@ -151,11 +89,8 @@ atLegacy('.oid', {
     background: 'var(--ink3)',
     color: 'var(--on)',
 });
-atLegacy('.sbk2-c.on .oid,.sbk2-dh .oid', {
+atLegacy('.sbk2-dh .oid', {
     background: 'var(--seal)',
-});
-atLegacy('.sbk2-c.picked .oid', {
-    background: 'var(--ok)',
 });
 atLegacy('.spark', {
     display: 'flex',
@@ -175,15 +110,7 @@ atLegacy('.spark>i', {
     opacity: '.45',
     borderRadius: '1px',
 });
-atLegacy('.spark.big', {
-    height: '32px',
-    gap: '3px',
-});
-atLegacy('.spark.big>i', {
-    maxWidth: '11px',
-    opacity: '.6',
-    background: 'var(--seal)',
-});
+/* `.spark.big` 两条已删（`big` 零产出者·旧候选卡里拉高的那一枚张力条）。 */
 atLegacy('.spark.none', {
     height: '16px',
 });
