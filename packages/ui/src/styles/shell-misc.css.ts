@@ -20,9 +20,7 @@ atLegacy('.ctxbar', {
     color: 'var(--ink3)',
     flexWrap: 'wrap',
 });
-atLegacy('.curve canvas', {
-    cursor: 'crosshair',
-});
+/* `.curve canvas` 已删（`curve` 零产出者·页面上实测 0）。 */
 atLegacy('.det .kv,.lrow .kv', {
     position: 'relative',
 });
