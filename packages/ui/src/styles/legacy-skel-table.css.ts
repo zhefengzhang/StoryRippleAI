@@ -20,34 +20,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* `.sbk2-prevh`／`.sbk2-prow`（含 `>b`／`>span`／`>em`）／`.sbk2-err` 已删：这一族是「贴会话候选→解析预览」那条通道的
    预览行与报错行·而那条双写入口本版未接（`desk/deskSkelView.ts` 里只出禁点的 textarea／按钮·不产预览行）·
    全仓零产出者（口径见计划 §5）。`sbk2-paste`／`sbk2-pacts`／`sbk2-prev` 有产出者·归换符号那一刀。 */
-/* 待形成面：发出的原文（折叠） */
-atLegacy('.pch-sent', {
-    marginTop: '12px',
-    border: '1px solid var(--line)',
-    borderRadius: '9px',
-    background: 'var(--layer)',
-    overflow: 'hidden',
-});
-atLegacy('.pch-sent>summary', {
-    cursor: 'pointer',
-    listStyle: 'none',
-    padding: '8px 12px',
-    fontSize: '10.5px',
-    letterSpacing: '.04em',
-    color: 'var(--ink3)',
-});
-atLegacy('.pch-sent>summary::-webkit-details-marker', {
-    display: 'none',
-});
-atLegacy('.pch-sent>summary:hover', {
-    color: 'var(--ink2)',
-});
-atLegacy('.pch-sent[open]>summary', {
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.pch-sent>.pch-pre', {
-    maxHeight: '180px',
-});
+/* 待形成面那一族（`.pch-sent` 及其 `>summary`／`::-webkit-details-marker`／`:hover`／`[open]>summary`／`>.pch-pre`）已删：
+   与 `legacy-pending-chapter.css.ts` 同族·全仓零产出者（新平台没有「待形成章」那一面）。 */
 /* 张力读数 `.tq` 已迁进屏件（`tensionDots`）：本件里它写了两组——五段小条与后面改成的「一条 34px 墨轨」
    ·后者胜，所以屏件按墨轨写（`>i` 的填充宽＝`var(--w)`·底色 `--amber`·命中那一档改用 `--seal`）。 */
 /* `.sbk2-tens>.spark` 已迁进 `desk/deskSkel.css.ts`（张力行里那枚小图：`min-width:0`＋`flex:1 1 auto`）。 */
