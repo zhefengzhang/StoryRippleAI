@@ -358,13 +358,12 @@ globalStyle(`${feedback} .inl`, {
 /** 对比表（旧 `.sbk2-cmp`：表格本体已随旧版死规则退出，只剩这一段间距）。 */
 export const cmp = style({ '@layer': { [componentsLayer]: { marginTop: '13px' } } });
 
-/** 拍行上的张力读数（旧 `.tq`）。本件里它写了两组：五段小条（`gap:2px`）与后面改成的「一条 34px 墨轨」
- *  ·后者胜（`legacy-skel-table` 里排在后面），所以屏件按墨轨写：`gap`／`padding-top` 没被改过、保留。 */
+/** 拍行上的张力读数（旧 `.tq`）：旧版生效的就是「一条 34px 墨轨」那一组，**没有 `gap`、也没有
+ *  `padding-top`**（旧版实测 `padding-top:0`）。带上 `padding-top:8px` 后轨道变 34×8、`>i` 的
+ *  `height:100%` 在 `overflow:hidden` 下算出内容高 0 → 只剩灰轨、朱红填充画不出来（负责人指出）。 */
 export const tensionDots = style({
     '@layer': {
         [componentsLayer]: {
-            gap: '2px',
-            paddingTop: '8px',
             display: 'inline-block',
             width: '34px',
             height: '4px',
