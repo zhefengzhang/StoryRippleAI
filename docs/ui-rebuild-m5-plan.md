@@ -137,10 +137,18 @@
    → 迁进 **`desk/`**（产出者全在 `desk/deskProse.ts`、`deskClick.ts`、`deskSelect.ts`、`deskWrites.ts`、
    `deskNoteJump.ts`、`deskSelNote.ts`）。〔更正：本表早先写“→ `read/`”与“16 条”·都不对——
    `read/` 屏自己那一套是 `read_seg__…` 哈希类·与 `.pv-*` 无关。〕
-3. `.bi-*` 批注行族（~30）→ `notes/`；
-4. `.bitem*`（18）与 `.cchip`（7）→ `desk/`；
-5. `.nbk-*`（~12）→ 建书面；`.sbk2-*` 残余 → `desk/deskSkel*`（已迁大半）；
-6. `.ar-*` 右栏族（~21）→ `shell/`（外壳那一刀）。
+3. `.cchip` 选章条胶囊（13）→ `desk/deskChaps.css.ts`。〔完·`b804441`·产出者只有 `deskChaps.ts`、不与 `.bitem` 混组〕
+4. `.bi-*` 批注行族（~45：`ink-desk` 16／`legacy-fine-print` 16／`ink-paper` 5／`legacy-mini-dialogs` 4＋／`desk.css` 1）
+   → **`desk/`**（不是 `notes/`·产出者＝剧情面 `deskBeats.ts` 与骨架面 `deskSkelView.ts`）。
+   〔更正：本表早先写“→ `notes/`”不对。这一族有四条挂在 `.bitem.fill` 前缀下·与 `.bitem` 混组·
+   应当并入下面那片一起拆。〕
+5. **混组那一整片（最后做）**：`.bitem*`（18）＋ `.pv-row`／`.pv-gut`／`.pv-no`／`.pv-st`／`.pv-acc`／`.pv-bt`／`.pv-tx`
+   ＋ `.bi-*` 里挂在 `.bitem.fill` 下的那几条。它们六条以上共享组合选择器、代码侧引用最多
+   （`deskClick`／`deskNoteJump`／`deskSelNote` 按 `.pv-row[data-pid]`、`.pv-no`、`.pv-tx`、`.pv-nt-btn` 查询）。
+   那一刀拆两步提交：先改查询点、再换样式。
+6. `.nbk-*`（**50** 条）：产出者跨 `common/newBook*` 与 `shell/topBar`、`shell/bookSwitch` 两个功能域·
+   单独一刀（先定归属：建书卡片＝共用弹层·归 `common/` 还是 `shell/`〔待裁定〕）。
+7. `.ar-*` 右栏族（~21）→ `shell/`（外壳那一刀）。
 
 **收口形态（负责人 2026-12-05 已裁定：走 C1）**：“M5-5 判据＝`legacy-old` 为空”与“288 条按口径不换”直接矛盾。
 已定：拆清之后 `legacy-old` 这个名字本来就不该再用 → **改名**（C1），而不是拆层（C2）。
