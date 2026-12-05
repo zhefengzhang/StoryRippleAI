@@ -130,6 +130,22 @@ atLegacy('.bitem::after', {
     background: 'linear-gradient(90deg,transparent,var(--line) 18%,var(--line2) 55%,transparent)',
 });
 
+/* 注：`gstart` 不是死类名——它是**条件拼接**挂上去的（章首那一块），不在按挂法搜索的五种模式里，
+   差点被误删（实测 desk 页上 `.bitem.gstart` 有 2 个·删后 desk 三屏差 5.5%～5.7%）。教训：定性除了
+   按挂法搜与字符串口径，还要看页面上该选择器到底命中几个元素。 */
+atLegacy('.bitem.gstart', {
+    borderTop: 'none',
+});
+atLegacy('.bitem.gstart::before', {
+    content: "''",
+    position: 'absolute',
+    left: '0',
+    right: '0',
+    top: '0',
+    height: '1px',
+    opacity: '.9',
+    background: 'linear-gradient(90deg,transparent,var(--line2) 20%,var(--line2) 70%,transparent)',
+});
 atLegacy('.para', {
     borderBottom: '1px dashed var(--line)',
 });
@@ -286,10 +302,11 @@ atLegacy('.sec', {
 atLegacy('.sec.on', {
     display: 'block',
 });
-/* 纸墨主题里挂在旧类名上的覆盖已拆掉死成员：`gstart`（章首那一块的顶边）、`allopen`（全展开）、
+/* 纸墨主题里挂在旧类名上的覆盖已拆掉死成员：`allopen`（全展开）、
    `.bi-dlg`／`.bi-prose`（旧对话与正文块）、`ni-tog`／`ni-recs`／`ni-rec`（旧 AI 栏批注行）、`vbtn`、
-   `.para .tx`／`.dsyn .p`／`.ni-c`、`.bi-lab`／`.ar-meta`——这些类名全仓零产出者（两种口径核过）。
-   同一组里的活成员（`.act`／`.sbtn`／`.tab`／`.cchip`／`.stbtn`／`.chip`／`.kbd`／`.dcurve-h`／`.cv-lab` 等）保留。 */
+   `.para .tx`／`.dsyn .p`／`.ni-c`、`.bi-lab`／`.ar-meta`——这些类名全仓零产出者（两种口径搜过、
+   且在 desk 页面上实测命中数也确为 0）。同一组里的活成员（`.act`／`.sbtn`／`.tab`／`.cchip`／`.stbtn`／
+   `.chip`／`.kbd`／`.dcurve-h`／`.cv-lab`／`.bitem.gstart` 等）保留。 */
 atLegacy('.cv-key i', {
     width: '7px',
     height: '7px',
