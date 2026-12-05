@@ -14,68 +14,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('.sbk2-cmp', {
     marginTop: '13px',
 });
-atLegacy('.sbk2-cmpsel', {
-    display: 'flex',
-    gap: '6px',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    marginBottom: '9px',
-});
-atLegacy('.sbk2-cmpsel .act.on', {
-    borderColor: 'var(--seal)',
-    background: 'var(--accent-soft)',
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-cmpsel>em', {
-    fontStyle: 'normal',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    marginLeft: 'auto',
-});
-atLegacy('.sbk2-table', {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '11.5px',
-    tableLayout: 'fixed',
-});
-atLegacy('.sbk2-table th,.sbk2-table td', {
-    borderBottom: '1px solid var(--line)',
-    padding: '8px 10px',
-    textAlign: 'left',
-    verticalAlign: 'top',
-    wordBreak: 'break-word',
-});
-atLegacy('.sbk2-table thead th', {
-    fontSize: '10.5px',
-    color: 'var(--ink3)',
-    fontWeight: '400',
-    borderBottom: '1px solid var(--line2)',
-});
-atLegacy('.sbk2-table thead th>b', {
-    display: 'block',
-    fontFamily: 'var(--mono)',
-    fontSize: '10.5px',
-    color: 'var(--ink)',
-    marginBottom: '1px',
-});
-atLegacy('.sbk2-table thead th.pk>b', {
-    color: 'var(--ok)',
-});
-atLegacy('.sbk2-table tbody th', {
-    width: '74px',
-    color: 'var(--ink3)',
-    fontWeight: '400',
-    fontSize: '10px',
-    letterSpacing: '.04em',
-});
-atLegacy('.sbk2-table tbody td', {
-    color: 'var(--ink2)',
-    lineHeight: '1.7',
-});
-atLegacy('.sbk2-table tbody tr:last-child th,.sbk2-table tbody tr:last-child td', {
-    borderBottom: '0',
-    paddingTop: '10px',
-});
+/* `.sbk2-cmpsel` 三条已删（全仓零产出者·候选对比选择面未接）。 */ /* `.sbk2-table` 一族（8 条）已删：新平台的候选面不出表格形态·全仓零产出者（见计划 §5）。 */
 /* 候选未落件：两条路 */
 atLegacy('.sbk2-none', {
     marginTop: '13px',

@@ -1,9 +1,10 @@
-/** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**小字债收尾、版面微调、详情行宽、AI 回话弹窗、草稿位**这一段。
+/** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**小字债收尾、版面微调、详情行宽**这一段。
  *  由 `legacy-3.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。
+ *  其中「AI 回话弹窗」（`#aipops`／`.aip*` 与 keyframes）与「草稿位回执态」（`has-draft`／`.dchip`／`.plg-warn`）
+ *  两族已删：全仓零产出者（口径见计划 §5）。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { globalKeyframes } from '@vanilla-extract/css';
 import { legacyOld } from '@ui/design-system/layers.css';
 
 /** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
@@ -85,17 +86,6 @@ atLegacy('.sbk2-badge', {
     fontSize: '11.5px',
     padding: '2px 10px',
 });
-atLegacy('.sbk2-note', {
-    display: 'block',
-    WebkitLineClamp: '0',
-    lineClamp: '0',
-    overflow: 'visible',
-    maxHeight: 'none',
-    maxWidth: '88ch',
-    fontSize: '13.5px',
-    lineHeight: '1.9',
-    color: 'var(--ink)',
-});
 atLegacy('.sbk2-ro', {
     fontSize: '12.5px',
 });
@@ -111,14 +101,6 @@ atLegacy('.sbk2-body', {
             alignItems: 'start',
         },
     },
-});
-atLegacy('.sbk2-side', {
-    minWidth: '0',
-});
-atLegacy('.sbk2-side .sbk2-note', {
-    maxWidth: 'none',
-    fontSize: '13px',
-    lineHeight: '1.85',
 });
 atLegacy('.sbk2-main', {
     minWidth: '0',
@@ -234,21 +216,6 @@ atLegacy('.sbk2-confirm>span', {
     fontSize: '12.5px',
     lineHeight: '1.85',
 });
-atLegacy('.sbk2-table', {
-    fontSize: '13px',
-});
-atLegacy('.sbk2-table thead th', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-table thead th>b', {
-    fontSize: '11.5px',
-});
-atLegacy('.sbk2-table tbody th', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-table tbody td', {
-    lineHeight: '1.85',
-});
 atLegacy('.sbk2-nw>b', {
     fontSize: '14px',
 });
@@ -263,149 +230,19 @@ atLegacy('.sbk2-card>p', {
     fontSize: '12.5px',
     lineHeight: '1.85',
 });
-atLegacy('.sbk2-prevh', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-prow', {
-    fontSize: '12.5px',
-});
-atLegacy('.sbk2-prow>b,.sbk2-prow>em', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-prow>span', {
-    whiteSpace: 'normal',
-    overflow: 'visible',
-    textOverflow: 'clip',
-});
 atLegacy('.sbk2-paste', {
     fontSize: '12.5px',
 });
 atLegacy('.sbk2-fb .inl', {
     fontSize: '13px',
 });
-atLegacy('.sbk2-err', {
-    fontSize: '12.5px',
-});
 atLegacy('.bi-batch', {
     color: 'var(--ink2)',
     fontWeight: '600',
     borderBottom: '1px solid var(--line2)',
 });
-/* AI 回话的弹窗提醒（负责人 m03695）：只报谁回的、什么时候回的、回了一小段；不报改了什么 */
-atLegacy('#aipops', {
-    position: 'fixed',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    bottom: '16px',
-    zIndex: '88',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    width: 'min(430px,86vw)',
-    pointerEvents: 'none',
-});
-atLegacy('.aip', {
-    pointerEvents: 'auto',
-    background: 'var(--layer)',
-    border: '1px solid var(--line2)',
-    borderLeft: '3px solid var(--accent)',
-    borderRadius: 'var(--r2)',
-    boxShadow: '0 6px 22px rgba(0,0,0,.16)',
-    padding: '9px 12px',
-    color: 'var(--ink)',
-    fontFamily: 'var(--sans)',
-    fontSize: 'var(--fs3)',
-    animation: 'aipin .22s cubic-bezier(.2,.8,.2,1)',
-});
-atLegacy('.aip.out', {
-    animation: 'aipout .22s forwards',
-});
-atLegacy('.aip-h', {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '8px',
-});
-atLegacy('.aip-h b', {
-    flex: 'none',
-    fontSize: 'var(--fs2)',
-    letterSpacing: '.06em',
-});
-atLegacy('.aip-h span', {
-    flex: '1',
-    minWidth: '0',
-    color: 'var(--ink2)',
-    fontSize: 'var(--fs4)',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-atLegacy('.aip-x', {
-    flex: 'none',
-    background: 'none',
-    border: 'none',
-    padding: '0 2px',
-    color: 'var(--ink3)',
-    fontSize: '15px',
-    lineHeight: '1',
-    cursor: 'pointer',
-});
-atLegacy('.aip-x:hover', {
-    color: 'var(--ink)',
-});
-atLegacy('.aip-t', {
-    marginTop: '5px',
-    lineHeight: '1.6',
-    maxHeight: '5.2em',
-    overflow: 'hidden',
-});
-atLegacy('.aip-f', {
-    marginTop: '7px',
-});
-atLegacy('.aip-go', {
-    background: 'none',
-    border: 'none',
-    padding: '0',
-    color: 'var(--accent)',
-    cursor: 'pointer',
-    font: 'inherit',
-    textDecoration: 'underline',
-});
-atLegacy('#aipops', {
-    '@media': {
-        '(max-width:860px)': {
-            left: 'auto',
-            right: '8px',
-            top: '182px',
-            bottom: 'auto',
-            transform: 'none',
-            width: 'min(320px,var(--railw))',
-        },
-    },
-});
-atLegacy('.aip-t', {
-    '@media': {
-        '(max-width:860px)': {
-            maxHeight: '3.2em',
-        },
-    },
-});
-/* 窄一档：右栏窄、输入框占下半，弹窗改贴在栏顶上不压输入框 */
-globalKeyframes('aipin', {
-    from: {
-        opacity: '0',
-        transform: 'translateY(10px)',
-    },
-    to: {
-        opacity: '1',
-        transform: 'none',
-    },
-});
-globalKeyframes('aipout', {
-    to: {
-        opacity: '0',
-        transform: 'translateY(6px)',
-    },
-});
+/* 「AI 回话弹窗」（旧 `#aipops`／`.aip*` 与 keyframes `aipin`／`aipout`）已删：这一族在全仓零产出者
+   （`packages`／`apps`／`templates` 都搜过·只有出码产物里有），新平台没接这个提醒面·与 `docs/ui-rebuild-m5-plan.md` §5 同一口径。 */
 atLegacy('.ch-sys', {
     display: 'flex',
     gap: '8px',
@@ -416,65 +253,16 @@ atLegacy('.ch-sys', {
     fontSize: 'var(--fs4)',
     color: 'var(--ink3)',
 });
-atLegacy('.ch-sys-a', {
-    background: 'none',
-    border: 'none',
-    padding: '0',
-    color: 'var(--accent)',
-    cursor: 'pointer',
-    font: 'inherit',
-    textDecoration: 'underline',
-});
 atLegacy('.ch-sys span', {
     flex: 'none',
     opacity: '.72',
 });
-atLegacy('.aip,.aip.out', {
-    '@media': {
-        '(prefers-reduced-motion: reduce)': {
-            animation: 'none',
-        },
-    },
-});
 /* 草稿位与「交给会话」的回执态（改版层 JS 在用、样式在这一块补齐）：
    有草稿的输入框＝底边一条朱砂细线；「接回上次草稿」＝一枚胶囊钮。
    等待项三种状态分开上色：中性＝已送到等它开始处理，warn＝真没发出去/没见它跑。 */
-atLegacy('textarea.has-draft,input.has-draft', {
-    boxShadow: 'inset 0 -2px 0 -1px var(--seal)',
-});
-atLegacy('.dchip', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    margin: '0 0 6px',
-    padding: '3px 10px',
-    fontSize: '11px',
-    color: 'var(--ink2)',
-    background: 'var(--wash)',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    cursor: 'pointer',
-});
-atLegacy('.dchip:hover', {
-    color: 'var(--ink)',
-    borderColor: 'var(--seal)',
-});
 atLegacy('.bi-wait.bad', {
     color: 'var(--warn)',
 });
 atLegacy('#ar-bound.dead', {
-    color: 'var(--warn)',
-});
-atLegacy('.plg-warn', {
-    margin: '0 0 10px',
-    padding: '8px 10px',
-    borderRadius: '10px',
-    fontSize: '12px',
-    lineHeight: '1.7',
-    color: 'var(--ink2)',
-    background: 'var(--wash)',
-    border: '1px solid var(--line2)',
-});
-atLegacy('.plg-warn b', {
     color: 'var(--warn)',
 });
