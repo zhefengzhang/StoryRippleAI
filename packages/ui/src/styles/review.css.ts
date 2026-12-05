@@ -314,25 +314,7 @@ atLegacy('.desk', {
     },
 });
 
-atLegacy('.desk-nav', {
-    '@media': {
-        '(max-width: 900px)': {
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            borderRight: 'none',
-            borderBottom: '1px solid var(--line)',
-        },
-    },
-});
-
-atLegacy('.desk-nav button', {
-    '@media': {
-        '(max-width: 900px)': {
-            flex: '0 0 auto',
-        },
-    },
-});
+/* `.desk-nav` 的两条响应式规则已随工作台壳一族删除（零产出者·见 `styles/base.css.ts`）。 */
 
 atLegacy('.flow-body', {
     '@media': {

@@ -52,100 +52,10 @@ atLegacy('.desk', {
     minHeight: '100vh',
 });
 
-atLegacy('.desk-header', {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '12px',
-    padding: '14px 20px',
-    background: 'var(--surface)',
-    borderBottom: '1px solid var(--line)',
-});
-
-atLegacy('.desk-header h1', {
-    margin: '0',
-    fontSize: '17px',
-    fontWeight: '600',
-});
-
-atLegacy('.desk-header .meta', {
-    color: 'var(--ink-soft)',
-    fontSize: '12px',
-});
-
-atLegacy('.desk-nav', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    padding: '12px',
-    borderRight: '1px solid var(--line)',
-});
-
-atLegacy('.desk-nav button', {
-    appearance: 'none',
-    border: '1px solid transparent',
-    background: 'transparent',
-    color: 'var(--ink)',
-    textAlign: 'left',
-    padding: '8px 10px',
-    borderRadius: 'var(--radius)',
-    font: 'inherit',
-    cursor: 'pointer',
-});
-
-atLegacy('.desk-nav button:hover', {
-    background: 'var(--layer2)',
-});
-
-atLegacy('.desk-nav button.active', {
-    background: 'var(--surface)',
-    borderColor: 'var(--line)',
-    color: 'var(--accent)',
-    fontWeight: '600',
-});
-
-atLegacy('.desk-main', {
-    padding: '20px',
-    overflow: 'auto',
-});
-
-atLegacy('.desk-status', {
-    padding: '8px 20px',
-    borderTop: '1px solid var(--line)',
-    background: 'var(--surface)',
-    color: 'var(--ink-soft)',
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-});
-
-atLegacy(".desk-status[data-level='warn']", {
-    color: 'var(--warn)',
-});
-
-atLegacy(".desk-status[data-level='error']", {
-    color: 'var(--error)',
-});
-
-atLegacy('.panel-self-check', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--gap)',
-});
-
-atLegacy('.check-grid', {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    gap: 'var(--gap)',
-});
-
-atLegacy('.check-wide-column', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--gap)',
-});
-
-atLegacy('.table-scroll', {
-    overflowX: 'auto',
-});
+/* 旧平台的「工作台壳」与「自检面板」两族（`.desk-header`／`.desk-nav`／`.desk-main`／`.desk-status`／
+   `.panel-self-check`／`.check-grid`／`.check-wide-column`／`.table-scroll`）已删：八个类名在全仓**零产出者**
+   （新平台的壳与自检面用另一套结构），而且引用着不存在的令牌（`--surface`／`--radius`／`--ink-soft`／`--gap`）。
+   与 `styles/library.css.ts` 里那 27 条同类（口径见 `docs/ui-rebuild-m5-plan.md` §5）。 */
 
 atLegacy('table.grid.table-contract', {
     minWidth: '1120px',

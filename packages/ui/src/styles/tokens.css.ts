@@ -120,8 +120,8 @@ atLegacy('::selection', {
     background: 'rgba(184, 64, 44, 0.22)',
     color: 'var(--ink)',
 });
-/* 壳的四块都在余晖之上（否则暖光会盖住内容） */
-atLegacy('.top,\n.railrow,\n.desk-main,\n.desk-status', {
+/* 壳的两块都在余晖之上（否则暖光会盖住内容）——原本列在这里的 `.desk-main`／`.desk-status` 已删（零产出者）。 */
+atLegacy('.top,\n.railrow', {
     position: 'relative',
     zIndex: '1',
 });
