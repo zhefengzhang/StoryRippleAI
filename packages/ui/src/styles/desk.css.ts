@@ -16,33 +16,30 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    层叠：`legacy-*.css` 与 `ink.css` 是逐字节移植件（台账 §8 第 9 条·一个字节都不动），
         这一件在拼接表里排在它们最后，同名选择器以这里为准。 */
 /* 可以点选的卡与行：指针先说明「点这里＝选中这一条」（卡内的按钮各自有自己的指针，不受影响） */
-atLegacy('.bitem,\n.pv-row,\n.sbk2-beats > li', {
+atLegacy('.bitem,\n.pv-row', {
     cursor: 'pointer',
 });
 
 /* 悬停＝还没点中的那一层极淡的墨；已经点中的走朱印，不再叠这层 */
-atLegacy(
-    '.bitem:hover:not(.cur),\n.bitem.fill:hover:not(.cur),\n.pv-row:hover:not(.sel),\n.sbk2-beats > li:hover:not(.cur)',
-    {
-        backgroundColor: 'var(--wash)',
-    }
-);
+atLegacy('.bitem:hover:not(.cur),\n.bitem.fill:hover:not(.cur),\n.pv-row:hover:not(.sel)', {
+    backgroundColor: 'var(--wash)',
+});
 
 /* 选中：左边一道朱印＋一层从左往右渐隐的暖底（旧版只有 3px 淡印，点下去看不出落点） */
-atLegacy('.bitem.cur,\n.pv-row.sel,\n.sbk2-beats > li.cur', {
+atLegacy('.bitem.cur,\n.pv-row.sel', {
     backgroundColor: 'transparent',
     backgroundImage: 'linear-gradient(90deg, var(--seal-mark) 0%, rgba(184, 64, 44, 0.05) 38%, transparent 62%)',
     boxShadow: 'inset 4px 0 0 var(--seal)',
 });
 
 /* 键盘焦点：只给 :focus-visible（鼠标点不画框），免得点一下多出一圈墨框 */
-atLegacy('.bitem:focus-visible,\n.pv-row:focus-visible,\n.sbk2-beats > li:focus-visible', {
+atLegacy('.bitem:focus-visible,\n.pv-row:focus-visible', {
     outline: '2px solid var(--focus-ring)',
     outlineOffset: '-2px',
 });
 
 /* 跳转落点：朱印框收一下、暖底退掉，自己消失（高亮不留在屏上） */
-atLegacy('.bitem.jump,\n.pv-row.jump,\n.sbk2-beats > li.jump', {
+atLegacy('.bitem.jump,\n.pv-row.jump', {
     animation: 'jumpmark 1.5s ease-out 1',
 });
 
@@ -76,11 +73,9 @@ atLegacy('.bitem .bi-acts .act.on', {
     borderColor: 'var(--line-ok)',
 });
 
-/* 骨架面单看视图的逐拍行：落成过的多一枚「去剧情面」，网格跟着多一列 */
-atLegacy('.sbk2-beats > li.landed', {
-    gridTemplateColumns: '46px minmax(0, 1fr) auto auto',
-    alignItems: 'center',
-});
+/* 骨架面逐拍行那一族（旧 `.sbk2-beats`）已随换符号迁进屏件·这里的旧字面量选择器不再命中：
+   `.sbk2-beats > li.landed` 删除（网格多一列那条现在在 `desk/deskSkelRows.css.ts` 里按哈希类写）。
+   下面 `.sbk2-jl` 两条不删：那一钮的类名按口径保持字面量（见 `desk/deskSkelView.ts`）。 */
 
 atLegacy('.sbk2-jl', {
     border: '0',
@@ -102,14 +97,7 @@ atLegacy('.sbk2-jl:hover', {
     borderBottomColor: 'var(--seal)',
 });
 
-/* 对比视图：列头＝候选名，点一下就把那一份设为在看的那份（与单看的页签同一件事） */
-atLegacy('.sbk2-cmp thead th[data-sbsel]', {
-    cursor: 'pointer',
-});
-
-atLegacy('.sbk2-cmp thead th[data-sbsel]:hover', {
-    color: 'var(--ink)',
-});
+/* 旧对比视图的列头（`.sbk2-cmp thead th[data-sbsel]` 及 `:hover`）已随换符号退出·旧字面量不再命中。 */
 
 atLegacy('.sbk2-cmp thead th.on', {
     boxShadow: 'inset 0 -2px 0 var(--seal)',
@@ -149,12 +137,6 @@ atLegacy('.cchip .cdot', {
     width: '5px',
     height: '5px',
     marginRight: '6px',
-});
-
-atLegacy('.cchip .ccnt', {
-    marginLeft: '5px',
-    minWidth: '13px',
-    fontSize: '9.5px',
 });
 
 atLegacy('.dtbar', {
