@@ -75,12 +75,7 @@ atLegacy('body[data-win="flow"] .flowcols', {
    下面这几条就是当时赢的那一组（宽屏放开、标题字号上调），搬过去后不再需要「排在末尾」这个条件。 */
 /* 徽标与说明条的小字覆盖（`.sbk2-badge`／`.sbk2-ro`）已并进屏件 `desk/deskSkelRows.css.ts` 的生效值
    （徽标 11.5px／`2px 10px`·说明条 12.5px）。 */
-atLegacy('.sbk2-tabs', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    margin: '14px 0 16px',
-});
+/* 旧候选页签容器（`.sbk2-tabs`）已随换符号退出·旧字面量不再命中（页签现在在 `desk/deskSkel.css.ts` 的 `tabRow`）。 */
 /* 候选页签族（`.sbk2-t` 含 `:hover`／`.on`／`.picked`／`.on.picked`）已迁进 `desk/deskSkel.css.ts`（`tab`）：
    本件就是当时赢的那一组（`--seal` 那套选中色）。`on`／`picked` 是共用状态短名·保持字面量。 */
 /* 行宽收敛那两条（`.sbk2-angle`／`.sbk2-f>span`）已并进屏件：`max-width` 取当时赢的那一组
