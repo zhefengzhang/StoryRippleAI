@@ -4,6 +4,7 @@
  *        点开＝书库菜单（`shell/bookPop.ts`），这一段监听只挂一次，重画时不再挂第二遍。
  *  限制：只画不取数（书名由调用侧喂进来）；钮不在页面上＝什么也不做（不拦启动）。 */
 import * as styles from './bookPop.css';
+
 export interface BookBtn {
     /** 按书名重画这一枚（空书名摆「…」，与启动时读数还没到的那一帧同口径）。 */
     paint(title: string): void;

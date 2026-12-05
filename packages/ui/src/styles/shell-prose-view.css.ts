@@ -49,132 +49,9 @@ atLegacy('.pv-layer.stale b,.pv-layer.stale .pv-layer-k', {
 atLegacy('.pv-layer.stale .pv-layer-k', {
     borderColor: 'rgba(217,155,54,.45)',
 });
-atLegacy('.ckprow', {
-    display: 'flex',
-    gap: '8px',
-    padding: '6px 10px',
-    borderBottom: '1px solid var(--line)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    cursor: 'pointer',
-    lineHeight: '1.55',
-});
-atLegacy('.ckprow:hover', {
-    background: 'var(--layer3)',
-});
-atLegacy('.ckprow .tx', {
-    flex: '1',
-    whiteSpace: 'pre-wrap',
-});
-atLegacy('.ckprow .cl', {
-    flex: 'none',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    maxWidth: '120px',
-});
-atLegacy('.ckprow.hit', {
-    background: 'var(--accent-soft)',
-    borderLeft: '2px solid var(--accent)',
-});
-atLegacy('.ckprow.orph', {
-    borderLeft: '2px solid var(--todo)',
-});
-atLegacy('.ckprow.orph .cl', {
-    color: 'var(--todo)',
-});
-atLegacy('.ckprow.sel', {
-    outline: '1px solid var(--accent)',
-});
-atLegacy('.ckp', {
-    padding: 'var(--s3) var(--s4)',
-});
-atLegacy('.ckp h4', {
-    margin: '0 0 10px',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-});
-atLegacy('.cksec', {
-    margin: '0 0 12px',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    lineHeight: '1.6',
-});
-atLegacy('.cksec b', {
-    display: 'block',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    marginBottom: '4px',
-});
-atLegacy('.cktag', {
-    marginLeft: '8px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
-atLegacy('.ckmiss', {
-    color: 'var(--todo)',
-});
-atLegacy('.cktx', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    whiteSpace: 'pre-wrap',
-    lineHeight: '1.6',
-});
-atLegacy('.mrow', {
-    display: 'grid',
-    gridTemplateColumns: '52px minmax(0,1fr) auto',
-    gap: 'var(--s2)',
-    padding: '7px 0',
-    borderBottom: '1px dashed var(--line)',
-    fontSize: 'var(--fs2)',
-    alignItems: 'center',
-});
-atLegacy('.mrow .pid', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--accent)',
-});
-atLegacy('.mrow em', {
-    display: 'block',
-    color: 'var(--ink3)',
-    fontSize: '10px',
-    fontStyle: 'normal',
-});
-atLegacy('.lrow', {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1fr) auto',
-    gap: 'var(--s3)',
-    padding: 'var(--s3)',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.lrow .h', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-});
-atLegacy('.lrow .q', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink)',
-    marginTop: '3px',
-});
-atLegacy('.lrow .c', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    marginTop: '2px',
-});
-atLegacy('.lrow .stale', {
-    color: 'var(--warn)',
-    fontSize: 'var(--fs1)',
-    marginTop: '2px',
-});
-atLegacy('.lrow .acts', {
-    display: 'flex',
-    gap: '4px',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-});
+/* 旧正文屏的「机械核对面板」一族已删（`.ckprow` 及其 `:hover`／`.tx`／`.cl`／`.hit`／`.orph`／`.sel`、`.ckp`、`.cksec`、
+   `.cktag`、`.ckmiss`、`.cktx`、`.mrow` 及其 `.pid`／`em`、`.lrow` 及其 `.h`／`.q`／`.c`／`.stale`／`.acts`）：
+   全仓零产出者——新平台的核对在自检面（`check/` 那一屏）、用的是 `ck-*` 那一套。 */
 atLegacy('.srcbar', {
     display: 'flex',
     gap: '4px',
@@ -185,35 +62,6 @@ atLegacy('.srcbar', {
     top: '0',
     zIndex: '4',
     background: 'var(--layer)',
-});
-atLegacy('.srcbar .sep', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    alignSelf: 'center',
-    marginLeft: '12px',
-});
-atLegacy('.glhead', {
-    position: 'sticky',
-    top: '0',
-    zIndex: '3',
-    background: 'var(--layer2)',
-    borderBottom: '1px solid var(--line)',
-    padding: '6px var(--s4)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.08em',
-    margin: '10px 0 0',
-});
-atLegacy('.det .lrow', {
-    gridTemplateColumns: 'minmax(0,1fr)',
-    gap: '6px',
-    padding: '8px 0',
-});
-atLegacy('.det .lrow .acts', {
-    flexWrap: 'wrap',
-});
-atLegacy('.noteadd', {
-    margin: '10px 0 2px',
 });
 atLegacy('.sbtn', {
     fontSize: 'var(--fs1)',
@@ -229,14 +77,7 @@ atLegacy('.sbtn.on', {
     color: 'var(--ink)',
     background: 'var(--accent-soft)',
 });
-atLegacy('.ritem', {
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r2)',
-    background: 'var(--layer2)',
-    padding: '8px',
-    marginBottom: '8px',
-    fontSize: 'var(--fs2)',
-});
+/* `.ritem`（及其 `.h`）已删：零产出者——旧正文屏的「引用项」列表。 */
 atLegacy('.ritem .h', {
     fontSize: '10px',
     color: 'var(--ink3)',
@@ -287,55 +128,10 @@ atLegacy('.det .rz', {
     position: 'absolute',
     zIndex: '4',
 });
-atLegacy('.det .rz-l', {
-    left: '-2px',
-    top: '10px',
-    bottom: '14px',
-    width: '7px',
-    cursor: 'ew-resize',
-});
-atLegacy('.det .rz-r', {
-    right: '-2px',
-    top: '10px',
-    bottom: '14px',
-    width: '7px',
-    cursor: 'ew-resize',
-});
-atLegacy('.det .rz-b', {
-    left: '12px',
-    right: '16px',
-    bottom: '-2px',
-    height: '7px',
-    cursor: 'ns-resize',
-});
-atLegacy('.det .rz-rb', {
-    right: '-2px',
-    bottom: '-2px',
-    width: '16px',
-    height: '16px',
-    cursor: 'nwse-resize',
-});
-atLegacy('.det.sized .db', {
-    maxHeight: 'none',
-    flex: '1 1 auto',
-});
+/* 旧「可拖改尺寸抽屉」那一族已删（`.det .rz-l`／`.rz-r`／`.rz-b`／`.rz-rb` 四个拖拽把手、`.det.sized .db`、
+   `.det .dh` 含 `:active`、`.det.min .db/.dnav`）：全仓零产出者——新平台的改字段抽屉在 `desk/deskEditSheet.ts`·
+   不做拖拽改尺寸。 */
 atLegacy('.det.dragging', {
     boxShadow: '0 24px 70px rgba(0,0,0,.6)',
     opacity: '.96',
-});
-atLegacy('.det .dh', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--s2)',
-    padding: 'var(--s3)',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    cursor: 'grab',
-    userSelect: 'none',
-});
-atLegacy('.det .dh:active', {
-    cursor: 'grabbing',
-});
-atLegacy('.det.min .db,.det.min .dnav', {
-    display: 'none',
 });
