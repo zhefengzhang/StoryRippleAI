@@ -24,6 +24,8 @@
 - **起服务必须显式把工作目录定在本仓**：`node dist/server.mjs --project <仓根> --port 8767 --ui-dist dist/app` 里 `dist/server.mjs` 与 `--ui-dist` 都按**当前工作目录**解析——在别的目录跑就会服务那份目录的产物（实测：会话默认目录是老仓 `D:/Work/Git/novel-platform`，于是 8767 返的是老架构 `ui.css`＝250,385 字节、0 处编译期哈希类，而本仓那份是 230,673 字节、30 处 `graphView_`）。写法：命令前带 `cd /d/Work/Git/novel-platform-arch &&`，或给工具的 `workdir`。自查：`curl -s http://127.0.0.1:8767/app/ui.css | grep -c graphView_`（应该 >0），字节数跟 `wc -c dist/app/ui.css` 对上。
 - **改完样式先 `prettier --write`，再跑 `npm run ci`，过了才能提交——这几步与 `git add`/`commit` 必须用 `&&` 串成一条**：用 `;` 串会让前一步失败（常见是卡在 `ci:fmt`）但提交照发生，等于提交了没过闸门的代码（2026-12-05 我自己犯过一次）。模板：`npx prettier --write <改过的路径> && npm run build && TMP=./tmp/citmp TMPDIR=./tmp/citmp TEMP=./tmp/citmp npm run ci && git add -A && git commit -q -m …`。
 - **提交信息里的读数（产物字节、像素差这类）一律从命令里取变量填**、不要手抄：我连错两次（写成 221,987／217,091·实际 220,406／214,054）。模板：`SZ=$(wc -c < dist/app/ui.css) && git commit -q -m "… 产物 $SZ 字节 …"`。
+- **`vanilla-extract` 的 `selectors` 键不接受「复合后再接东西」**：`'& b'`、`'&.stale b'`、`'&.arch .cdot'` 这类都会被拒（build 当场报 `Invalid selector`）。要写「符号类＋元素/另一符号类」的组合，用 `globalStyle` 插值符号类名（符号仍是编译期绑定）。状态短名（on／stale／arch／design／written／none／newchap）仍按口径保持字面量。实测（2026-12-05）连踩三次。
+- **出码（`npm run build`）失败时，同数据态自比的结果一律作废**：`ui-baseline --check` 跑的是 `dist/app` 里的**旧产物**，“33 屏全一致”只是假绿。自比前必须确认 `build-exit=0`：已经两次靠这一条才没让坏改动混过闸门。
 - **换符号那一刀必做两个动作，漏一个就是现场缺陷**（M5-4 第一刀实测·负责人两次截图指出）：
   ① **搜旧字面量的“查询/监听”而不只是样式**：面板栏换成哈希类后，`deskBar.ts` 里挂点击监听的
   `querySelectorAll('.dseg-b')` 查到空集合·监听静默挂不上·页签点了没反应（我只改了重画那一处）。
