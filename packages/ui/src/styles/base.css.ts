@@ -57,30 +57,8 @@ atLegacy('.desk', {
    （新平台的壳与自检面用另一套结构），而且引用着不存在的令牌（`--surface`／`--radius`／`--ink-soft`／`--gap`）。
    与 `styles/library.css.ts` 里那 27 条同类（口径见 `docs/ui-rebuild-m5-plan.md` §5）。 */
 
-atLegacy('table.grid.table-contract', {
-    minWidth: '1120px',
-});
-
-/* 端点列不得在 `GET /api/…` 中间换行（路由键是一个整体·窄了就走横向滚动） */
-atLegacy('table.grid.table-contract th:nth-child(1),\ntable.grid.table-contract td:nth-child(1)', {
-    whiteSpace: 'nowrap',
-    width: '150px',
-});
-
-atLegacy('table.grid.table-contract td:nth-child(5)', {
-    wordBreak: 'normal',
-    overflowWrap: 'normal',
-    minWidth: '250px',
-});
-
-atLegacy('table.grid.table-files', {
-    minWidth: '860px',
-});
-
-atLegacy('.cell-mono', {
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-});
+/* 旧自检面的表宽限定（`table.grid.table-contract` 三条、含「端点列不换行」那条·`table.grid.table-files`）
+   与 `.cell-mono` 已删：全仓零产出者——新平台的自检面不用这一套表类名。 */
 
 atLegacy('table.grid td.cell-wrap', {
     fontFamily: 'var(--font)',
@@ -89,20 +67,7 @@ atLegacy('table.grid td.cell-wrap', {
     minWidth: '280px',
 });
 
-atLegacy('.block', {
-    background: 'var(--surface)',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--radius)',
-    padding: '16px',
-});
-
-atLegacy('.block h3', {
-    margin: '0 0 12px',
-    fontSize: '13px',
-    fontWeight: '600',
-    color: 'var(--ink-soft)',
-    letterSpacing: '0.02em',
-});
+/* 旧自检面的 `.block`（含 `h3`）已删：全仓零产出者。 */
 
 atLegacy('.kv', {
     display: 'flex',
@@ -170,20 +135,7 @@ atLegacy('.act-clear', {
     color: 'var(--ink-soft)',
 });
 
-atLegacy('.bar-label', {
-    color: 'var(--ink-soft)',
-    fontSize: '13px',
-    whiteSpace: 'nowrap',
-});
-
-atLegacy('.chapter-picker', {
-    border: '1px solid var(--line)',
-    borderRadius: '6px',
-    background: 'var(--surface)',
-    color: 'var(--ink)',
-    font: 'inherit',
-    padding: '6px 10px',
-});
+/* `.bar-label` 与 `.chapter-picker` 已删：全仓零产出者（旧平台的章选择器在顶栏 HTML 骨架里·新壳用的是另一套）。 */
 
 atLegacy('.cell-ok', {
     color: 'var(--ok)',
@@ -195,13 +147,6 @@ atLegacy('.cell-warn', {
 
 atLegacy('.cell-note', {
     color: 'var(--ink-soft)',
-});
-
-atLegacy('.cell-text', {
-    maxWidth: '300px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
 });
 
 /* 台面「创作流程」面＝十二歩窗并进工作台后照旧窗的排法：列按容器宽自动换行（旧平台只有非台面窗走这条
