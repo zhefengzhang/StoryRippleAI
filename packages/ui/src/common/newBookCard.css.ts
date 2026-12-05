@@ -1,24 +1,22 @@
 /** 建作品卡片：壳与封面（`components` 层）——M5-4 换符号第一半：旧 `.nbk`／`.nbk-card`／`.nbk-h`／
  *  `.nbk-x`／`.nbk-body`／`.nbk-left`／`.nbk-cov*`／`.nbk-covtools`。
  *
- *  ## 为什么拆两半
- *  这一族 50 条、产出者集中在 `common/newBookCard.ts`（引用 156 处·含注释），一轮做完风险太大。
- *  第一半＝壳＋封面（本件），第二半＝右半表单（`.nbk-f*`／`.nbk-seg`／`.nbk-sb`／`.nbk-chips`／`.nbk-count`／
- *  `.nbk-f2`／`.nbk-err`）·单独一刀。两半各跑一次对照。
+ *  右半表单与封面选色那一排在 `newBookForm.css.ts`（第二半）——按界面族切开，避免单件超行数软上限（§2.2）。
  *
  *  ## 对照为什么不用 33 屏基线
- *  建作品卡片是**弹窗**·`scripts/ui-baseline.mts` 只按 URL 截屏、没有「点开卡片」那一步·33 屏盖不到它。
- *  所以这一刀用 `tmp/m5/eval.mts` 按 **id**（不换）采一份 computed style 当改前基线（`tmp/m5/nbk-before.json`·
- *  16 个探针）·改完再采一遍逐属性比。〔待裁定〕要不要给基线加「带交互动作」的弹层屏·属工具变更·未擅动。
+ *  建作品卡片是**弹窗**，`scripts/ui-baseline.mts` 只按 URL 截屏、没有「点开卡片」那一步，33 屏盖不到它。
+ *  所以这一族用 `tmp/m5/eval.mts` 按 **id**（不换）采一份 computed style 当改前基线
+ *  （`tmp/m5/nbk-before.json`，16 探针），改完再采一遍逐属性比。〔待裁定〕要不要给基线加「带交互动作」的
+ *  弹层屏——属工具变更，未擅动。
  *
  *  ## 按生效值写
- *  本件的值取自过渡件里该族的最终声明（同一选择器被后件压过的已合并·见各处注）。
+ *  本件的值取自过渡件里该族的最终声明（同一选择器被后件压过的已合并）。
  *
  *  ## 什么没换
- *  id 全部不换：`#nbk`／`#nbk-cov`／`#nbk-ct`／`#nbk-ca`／`#nbk-cg`／`#nbk-sw`／`#nbk-up`／`#nbk-go` 等
- *  （代码里按 id 取值与换图·换符号不会让它们失效·但也不该改）。
- *  `b`／`em` 是元素尾段·跟在符号后走 `globalStyle`。`.nbk-cov .nbk-ca` 这种「两个类名」的组合·两侧都换成符号。
- *  自定义属性 `--cov-ink`（封面配色·运行时写）按名字引用·不换。 */
+ *  id 全部不换：`#nbk`／`#nbk-cov`／`#nbk-ct`／`#nbk-ca`／`#nbk-cg`／`#nbk-go` 等
+ *  （代码里按 id 取值与换图）。`b`／`em` 是元素尾段，跟在符号后走 `globalStyle`。
+ *  `.nbk-cov .nbk-ca` 这种「两个类名」的组合，两侧都换成符号。
+ *  自定义属性 `--cov-ink`（封面配色·运行时写）按名字引用，不换。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 

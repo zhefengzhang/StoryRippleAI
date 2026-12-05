@@ -29,6 +29,19 @@ import {
     left as cssLeft,
     overlay as cssOverlay,
 } from '@ui/common/newBookCard.css';
+import {
+    count as cssCount,
+    err as cssErr,
+    field as cssField,
+    areaField as cssAreaField,
+    foot as cssFoot,
+    right as cssRight,
+    seg as cssSeg,
+    segBtn as cssSegBtn,
+    swatch as cssSwatch,
+    swatches as cssSwatches,
+    upload as cssUpload,
+} from '@ui/common/newBookForm.css';
 import { createBookChips } from '@ui/common/newBookChips';
 import { createDirRow } from '@ui/common/newBookDirRow';
 import { createBookFactsRow } from '@ui/common/newBookFactsRow';
@@ -82,9 +95,9 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const covGenre = el('em', { text: '男频 · 都市' });
     covGenre.id = 'nbk-cg';
     cov.append(covTitle, covAuthor, covGenre);
-    const swatches = el('div', { class: 'nbk-swatches' });
+    const swatches = el('div', { class: cssSwatches });
     swatches.id = 'nbk-sw';
-    const upload = el('button', { class: 'nbk-up', text: '上传封面' });
+    const upload = el('button', { class: cssUpload, text: '上传封面' });
     upload.id = 'nbk-up';
     upload.setAttribute('type', 'button');
     upload.title = '原型不实现上传，部署后接本地选图';
@@ -98,7 +111,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     function inputRow(specIndex: number): HTMLElement {
         const spec = nbFields[specIndex];
         if (spec === undefined) {
-            return el('div', { class: 'nbk-f' });
+            return el('div', { class: cssField });
         }
         const row = fieldRow(spec.label, spec.required);
         const input = document.createElement('input');
@@ -116,10 +129,10 @@ export function openNewBookCard(deps: NewBookDeps): void {
         return row;
     }
 
-    const right = el('div', { class: 'nbk-right' });
+    const right = el('div', { class: cssRight });
     right.append(inputRow(0), inputRow(1), inputRow(2));
 
-    const introRow = el('div', { class: 'nbk-f nbk-areaf' });
+    const introRow = el('div', { class: `${cssField} ${cssAreaField}` });
     introRow.append(el('span', { text: '作品简介' }));
     const intro = document.createElement('textarea');
     intro.className = 'inl';
@@ -132,7 +145,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     introRow.append(intro, introCount);
     right.append(introRow);
 
-    const seg = el('div', { class: 'nbk-seg' });
+    const seg = el('div', { class: cssSeg });
     seg.id = 'nbk-ch';
     const readerRow = fieldRow('目标读者', false);
     readerRow.append(seg);
@@ -145,7 +158,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     }
 
     // 分类与标签两族（含自定义添加·`common/newBookChips.ts`）。
-    const tagCount = el('em', { class: 'nbk-count', text: '已选 0 / 5' });
+    const tagCount = el('em', { class: cssCount, text: '已选 0 / 5' });
     tagCount.id = 'nbk-tn';
     const chips = createBookChips({
         state,
@@ -161,7 +174,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const facts = createBookFactsRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(facts.modeRow, facts.bookRow, facts.auxRow);
 
-    const tagRow = el('div', { class: 'nbk-f' });
+    const tagRow = el('div', { class: cssField });
     const tagLabel = document.createElement('span');
     tagLabel.textContent = '作品标签';
     tagLabel.append(tagCount);
@@ -177,8 +190,8 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const body = el('div', { class: cssBody });
     body.append(left, right);
 
-    const foot = el('div', { class: 'nbk-f2' });
-    const err = el('span', { class: 'nbk-err' });
+    const foot = el('div', { class: cssFoot });
+    const err = el('span', { class: cssErr });
     err.id = 'nbk-err';
     const cancel = document.createElement('button');
     cancel.className = 'act';
@@ -206,7 +219,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         seg.replaceChildren(
             ...channels.map((name) => {
                 const on = state.channel === name;
-                const b = el('button', { class: `nbk-sb${on ? ' on' : ''}`, text: name });
+                const b = el('button', { class: `${cssSegBtn}${on ? ' on' : ''}`, text: name });
                 b.setAttribute('type', 'button');
                 b.dataset.nbch = name;
                 b.setAttribute('aria-pressed', String(on));
@@ -227,7 +240,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         }
         swatches.replaceChildren(
             ...nbCovers.map((pair, index) => {
-                const b = el('button', { class: `nbk-sw${state.cover === index ? ' on' : ''}` });
+                const b = el('button', { class: `${cssSwatch}${state.cover === index ? ' on' : ''}` });
                 b.setAttribute('type', 'button');
                 b.dataset.nbsw = String(index);
                 b.style.background = pair[0];

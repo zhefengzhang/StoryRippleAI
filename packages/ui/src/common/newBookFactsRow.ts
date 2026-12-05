@@ -11,6 +11,17 @@
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { BenchmarkBook, CreationMode } from '@contracts';
+import {
+    areaField as cssAreaField,
+    chip as cssChip,
+    chips as cssChips,
+    count as cssCount,
+    field as cssField,
+    pickBtn as cssPickBtn,
+    required as cssRequired,
+    seg as cssSeg,
+    segBtn as cssSegBtn,
+} from '@ui/common/newBookForm.css';
 
 /** 卡片上摆的四档（中文值·与契约 `creationModeSchema` 同名单）。 */
 const modeOptions: readonly CreationMode[] = ['原创', '二创', '穿越', '重生'];
@@ -47,15 +58,15 @@ export function createBookFactsRow(deps: {
     /** 写作辅助材料（可多本）：档名＋本机路径·建书时服务端拷进书目录。 */
     const aux: { title: string; path: string }[] = [];
 
-    const modeRow = el('div', { class: 'nbk-f' });
+    const modeRow = el('div', { class: cssField });
     modeRow.append(el('span', { text: '创作模式 ' }));
-    const seg = el('div', { class: 'nbk-seg' });
+    const seg = el('div', { class: cssSeg });
     seg.id = 'nbk-mode';
     modeRow.append(seg);
 
-    const bookRow = el('div', { class: 'nbk-f' });
+    const bookRow = el('div', { class: cssField });
     const bookLabel = el('span', { text: '对标书籍 ' });
-    const bookReq = el('b', { class: 'nbk-req', text: '*' });
+    const bookReq = el('b', { class: cssRequired, text: '*' });
     bookReq.hidden = true;
     bookLabel.append(bookReq);
     bookRow.append(bookLabel);
@@ -67,27 +78,27 @@ export function createBookFactsRow(deps: {
     input.placeholder = '对标的那本书叫什么（二创才要填）';
     input.autocomplete = 'off';
     const fileBtn = document.createElement('button');
-    fileBtn.className = 'act stbtn';
+    fileBtn.className = cssPickBtn;
     fileBtn.type = 'button';
     fileBtn.textContent = '选文件…';
     fileBtn.id = 'nbk-bmpick';
     fileBtn.title = '打开系统文件窗口，挑本机一份书档（不用手打路径）';
-    const where = el('em', { class: 'nbk-count' });
+    const where = el('em', { class: cssCount });
     where.id = 'nbk-bmpath';
     bookRow.append(input, fileBtn, where);
 
     // 写作辅助材料那一行：可连点多次累加·chip 点一下就掉。
-    const auxRow = el('div', { class: 'nbk-f nbk-areaf' });
+    const auxRow = el('div', { class: `${cssField} ${cssAreaField}` });
     auxRow.append(el('span', { text: '写作辅助材料 ' }));
     const auxBtn = document.createElement('button');
-    auxBtn.className = 'act stbtn';
+    auxBtn.className = cssPickBtn;
     auxBtn.type = 'button';
     auxBtn.textContent = '选文件…';
     auxBtn.id = 'nbk-auxpick';
     auxBtn.title = '打开系统文件窗口·可连选多本（其他书的抄读件／设定档／大纲这类）';
-    const auxHint = el('em', { class: 'nbk-count', text: '可不填·选了建书时自动拷进书目录' });
+    const auxHint = el('em', { class: cssCount, text: '可不填·选了建书时自动拷进书目录' });
     auxRow.append(auxBtn, auxHint);
-    const auxList = el('div', { class: 'nbk-chips' });
+    const auxList = el('div', { class: cssChips });
     auxList.id = 'nbk-auxlist';
     auxRow.append(auxList);
 
@@ -102,7 +113,7 @@ export function createBookFactsRow(deps: {
         seg.replaceChildren(
             ...modeOptions.map((key) => {
                 const on = mode === key;
-                const b = el('button', { class: `nbk-sb${on ? ' on' : ''}`, text: key });
+                const b = el('button', { class: `${cssSegBtn}${on ? ' on' : ''}`, text: key });
                 b.setAttribute('type', 'button');
                 b.dataset.nbmode = key;
                 b.setAttribute('aria-pressed', String(on));
@@ -151,7 +162,7 @@ export function createBookFactsRow(deps: {
     function paintAux(): void {
         auxList.replaceChildren(
             ...aux.map((one, index) => {
-                const chip = el('button', { class: 'nbk-chip on', text: `${one.title} ✕` });
+                const chip = el('button', { class: `${cssChip} on`, text: `${one.title} ✕` });
                 chip.setAttribute('type', 'button');
                 chip.dataset.auxrm = String(index);
                 chip.title = '点掉这一本辅助材料';

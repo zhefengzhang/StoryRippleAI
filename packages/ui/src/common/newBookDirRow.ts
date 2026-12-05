@@ -8,6 +8,12 @@
  *        macOS 这一版服务端明确回「不支持」（负责人 2026-11-26 判：先不做 macOS）。 */
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
+import {
+    count as cssCount,
+    field as cssField,
+    pickBtn as cssPickBtn,
+    required as cssRequired,
+} from '@ui/common/newBookForm.css';
 
 /** 这一行的外框（与卡片里其它单行输入同一排版：`78px | 输入 | 右侧位`）。 */
 export interface DirRow {
@@ -20,10 +26,10 @@ export interface DirRow {
 
 /** 目录这一行：标签＋只读框＋「选择…」钮。`notify`＝把出错的理由说出来（禁静默）。 */
 export function createDirRow(deps: { notify(message: string, level?: 'info' | 'warn' | 'error'): void }): DirRow {
-    const row = el('div', { class: 'nbk-f' });
+    const row = el('div', { class: cssField });
     const label = document.createElement('span');
     label.textContent = '目录 ';
-    label.append(el('b', { class: 'nbk-req', text: '*' }));
+    label.append(el('b', { class: cssRequired, text: '*' }));
     row.append(label);
 
     const input = document.createElement('input');
@@ -37,12 +43,12 @@ export function createDirRow(deps: { notify(message: string, level?: 'info' | 'w
     row.append(input);
 
     const button = document.createElement('button');
-    button.className = 'act stbtn';
+    button.className = cssPickBtn;
     button.type = 'button';
     button.id = 'nbk-dirpick';
     button.textContent = '选择…';
     button.title = '打开系统文件夹窗口挑一个父目录（可以当场新建一个）';
-    const dirHint = el('em', { class: 'nbk-count', text: '必填' });
+    const dirHint = el('em', { class: cssCount, text: '必填' });
     row.append(button, dirHint);
 
     const pick = async (): Promise<void> => {
