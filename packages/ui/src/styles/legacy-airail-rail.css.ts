@@ -118,29 +118,9 @@ atLegacy('#ai-btn.st-todo svg', {
         },
     },
 });
-/* 栏宽可拖：拖这一栏的左边缘（railw 一处算·曲线跟着重画） */
-atLegacy('.ar-rz', {
-    position: 'absolute',
-    left: '-3px',
-    top: '0',
-    bottom: '0',
-    width: '7px',
-    cursor: 'ew-resize',
-    zIndex: '3',
-});
-atLegacy('.ar-rz::after', {
-    content: "''",
-    position: 'absolute',
-    left: '3px',
-    top: '0',
-    bottom: '0',
-    width: '1px',
-    background: 'transparent',
-    transition: 'background .2s',
-});
-atLegacy('.ar-rz:hover::after,body.ar-resizing .ar-rz::after', {
-    background: 'var(--accent)',
-});
+/* 栏宽可拖那一族（旧 `.ar-rz`、`::after`、`:hover::after`／`body.ar-resizing .ar-rz::after`）已随 M5-4
+   换符号迁进 `shell/aiRail.css.ts`（`grip`）：`body.ar-resizing` 是 body 上的状态类·不换。
+   拖这一栏的左边缘（railw 一处算·曲线跟着重画）。 */
 atLegacy('body.ar-resizing', {
     cursor: 'ew-resize',
     userSelect: 'none',
@@ -207,9 +187,7 @@ atLegacy('.ar-clr', {
 atLegacy('.ar-clr.sh', {
     display: 'grid',
 });
-atLegacy('.ar-clr.sh+.ar-fold', {
-    marginLeft: '0',
-});
+/* `.ar-clr.sh+.ar-fold` 已搬进屏件 `shell/aiRail.css.ts`（尾段换成符号名·前段 `.ar-clr` 仍字面量）。 */
 atLegacy('.ar-clr svg', {
     width: '14px',
     height: '14px',

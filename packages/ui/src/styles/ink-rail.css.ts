@@ -28,35 +28,12 @@ atLegacy('#airail::before', {
 atLegacy('body[data-rail="off"] #airail::before', {
     display: 'none',
 });
-atLegacy('.ar-h', {
-    padding: '12px 14px',
-    background: 'transparent',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.ar-h b', {
-    fontFamily: 'var(--serif)',
-    fontWeight: '400',
-    letterSpacing: '.16em',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-});
-atLegacy('.ar-fold', {
-    borderColor: 'transparent',
-    color: 'var(--ink3)',
-});
-atLegacy('.ar-fold:hover', {
-    borderColor: 'var(--line2)',
-    background: 'var(--wash)',
-    color: 'var(--ink)',
-});
+/* 右栏外壳那一族（旧 `.ar-h` 及 `b`、`.ar-fold` 及 `:hover`、`.ar-ai`）已随 M5-4 换符号迁进
+   `shell/aiRail.css.ts`：屏件按叠完的最终生效值写（本件那组「去框线＋渐隐墨痕」也已在屏件里）。 */
 /* 旧 AI 栏的一族已删（全部零产出者·按挂法搜与全仓字符串两种口径）：计数胶囊 `.ar-cnt:hover`／`.on`、
    收起态贴在纸边上的书签入口（`.ar-tab` 及其 `:hover`／`.ar-tab-txt`／`.ar-tab-n`／`.ar-tab.zero .ar-tab-n`）、
    批注行容器 `.ar-list`、批注行 `.nitem`（含 `.hold`）与行内结构（`.ni-h`／`.ni-q`／`.ni-c`／`.ni-rec`／`.ni-rc`／
    `.ni-acts` 及 `.nitem:hover .ni-acts`／`.ni-acts .act`）。新平台的右栏在 `shell/aiRail.ts`·不用这一套。 */
-atLegacy('.ar-ai', {
-    background: 'transparent',
-    borderTop: '1px solid var(--line)',
-});
 /* ---------- 浮层与抽屉：纸上浮纸 ---------- */
 atLegacy('.det,.sheet,.notebox', {
     background: 'var(--layer)',

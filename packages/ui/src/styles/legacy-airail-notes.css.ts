@@ -11,14 +11,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 旧 AI 栏里的批注计数胶囊（`.ar-cnt` 及其 `hold`／`done`／`proc`／`todo`／`on` 那一组共 9 条）与批注行容器
-   `.ar-list` 已删：全仓零产出者（按挂法搜与全仓字符串两种口径）·新平台的 AI 栏在 `shell/aiRail.ts`·不用这一套。 */
-atLegacy('.ar-hint', {
-    '@media': {
-        '(max-height:640px)': {
-            display: 'none',
-        },
-    },
-});
+   `.ar-list` 已删：全仓零产出者（按挂法搜与全仓字符串两种口径）·新平台的 AI 栏在 `shell/aiRail.ts`·不用这一套。
+   本件剩下的 `.ar-hint` 那一条（矮窗口里隐藏）已随 M5-4 换符号迁进 `shell/aiRail.css.ts`（`hint`）。 */
 atLegacy('#ar-in', {
     '@media': {
         '(max-height:640px)': {

@@ -68,29 +68,12 @@ atLegacy('.stale', {
     color: 'var(--warn)',
     margin: '4px 0',
 });
-/* 「交给 AI」处理区：七彩渐变描边；等回执时渐变沿边框环状流动（.wait） */
+/* 「交给 AI」处理区：`--aiang` 这个全局变量**定义留在本件**（屏件 `shell/aiRail.css.ts` 里那圈
+   conic 描边按名字引用它）；样式本体（`.ar-ai` 及 `::before`）已迁进屏件。 */
 createGlobalVar('--aiang', { syntax: '<angle>', inherits: false, initialValue: '0deg' });
-atLegacy('.ar-ai', {
-    position: 'relative',
-    margin: '8px 10px 10px',
-    border: '0',
-    borderRadius: '12px',
-    background: 'var(--layer2)',
-    padding: '10px',
-});
-atLegacy('.ar-ai::before', {
-    content: "''",
-    position: 'absolute',
-    inset: '0',
-    borderRadius: 'inherit',
-    padding: '1.5px',
-    pointerEvents: 'none',
-    background: 'conic-gradient(from var(--aiang),#ff6b6b,#ffc861,#7bd88f,#4cc9f0,#9b7bff,#ff6b6b)',
-    WebkitMask: 'linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)',
-    WebkitMaskComposite: 'xor',
-    mask: 'linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)',
-    maskComposite: 'exclude',
-});
+/* 旧栏「交给 AI」那一块（`.ar-ai` 与 `::before` 的 conic 描边）已随 M5-4 换符号迁进
+   `shell/aiRail.css.ts`（`aiBlock`）：屏件按叠完的生效值写（`background:transparent`＋`border-top`
+   取 `ink-rail` 在后头压过的值·不是本件的 `var(--layer2)`）。`globalKeyframes('aiang')` 保留。 */
 /* `.ar-ai.wait::before` 已删（`wait` 零产出者、页面实测 0；`.ar-ai` 本身命中 1·保留）。 */
 globalKeyframes('aiang', {
     to: {
@@ -99,73 +82,17 @@ globalKeyframes('aiang', {
         },
     },
 });
-atLegacy('.ar-ai-h', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    marginBottom: '6px',
-    flexWrap: 'nowrap',
-});
-atLegacy('.ar-ai-h b', {
-    color: 'var(--ink2)',
-    minWidth: '0',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-/* 会话清单刷新：页面只在启动时取一次，重启 dsh 后要能手动拉新的 */
-atLegacy('.ar-sf', {
-    flex: 'none',
-    marginLeft: 'auto',
-    width: '24px',
-    height: '24px',
-    display: 'grid',
-    placeItems: 'center',
-    padding: '0',
-    border: '0',
-    borderRadius: '5px',
-    background: 'transparent',
-    color: 'var(--ink3)',
-    cursor: 'pointer',
-    transition: 'color .18s,background .18s',
-});
-atLegacy('.ar-sf svg', {
-    width: '13px',
-    height: '13px',
-    display: 'block',
-});
-atLegacy('.ar-sf:hover', {
-    color: 'var(--accent)',
-    background: 'var(--accent-soft)',
-});
-atLegacy('.ar-sf.on', {
-    color: 'var(--accent)',
-});
-atLegacy('.ar-sf.on svg', {
-    animation: 'ar-spin .8s linear infinite',
-});
+/* 旧栏里「交给谁」那一行（`.ar-sess` 及 `select`／`select:disabled`／`.act`）已删：零产出者、页面实测 0——
+   会话绑定现在在 `shell/railSettings.ts` 与 `shell/aiRail.ts` 里、用另一套类名。
+   本件剩下的标题行（`.ar-ai-h` 及 `b`）、刷新钮（`.ar-sf` 及 `svg`／`:hover`／`.on`／`.on svg`）、
+   动作排（`.ar-acts`）与提示行（`.ar-hint`）已随 M5-4 换符号迁进 `shell/aiRail.css.ts`；
+   `globalKeyframes('ar-spin')` 保留（屏件里按名字引用）。 */
 globalKeyframes('ar-spin', {
     to: {
         transform: 'rotate(360deg)',
     },
 });
-/* 旧栏里「交给谁」那一行（`.ar-sess` 及 `select`／`select:disabled`／`.act`）已删：零产出者、页面实测 0——
-   会话绑定现在在 `shell/railSettings.ts` 与 `shell/aiRail.ts` 里、用另一套类名。 */
-atLegacy('.ar-acts', {
-    display: 'flex',
-    gap: '6px',
-    marginTop: '7px',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-});
-atLegacy('.ar-hint', {
-    marginTop: '6px',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    lineHeight: '1.6',
-});
+
 atLegacy('.chip.new', {
     borderStyle: 'dashed',
     color: 'var(--accent)',

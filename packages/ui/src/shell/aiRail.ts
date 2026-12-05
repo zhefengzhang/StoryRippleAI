@@ -14,6 +14,18 @@ import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
 import { createQuoteChips } from '@ui/shell/quoteChip';
 import { quoteBox as quoteBoxClass } from '@ui/shell/quoteChip.css';
+// 屏件导出的符号名与本件局部变量多处撞名（grip／head／aiHead／sessRefresh／acts／hint）·统一用 css* 别名。
+import {
+    acts as cssActs,
+    aiBlock,
+    aiHead as cssAiHead,
+    fold as cssFold,
+    grip as cssGrip,
+    head as cssHead,
+    hint as cssHint,
+    inputWrap as cssInWrap,
+    sessRefresh as cssSessRefresh,
+} from '@ui/shell/aiRail.css';
 import { railIcon } from '@ui/shell/railIcon';
 import { createRailPickers, type RailPickers } from '@ui/shell/railPickers';
 import { loadSavedQuotes, restoreQuotes, saveQuotes } from '@ui/shell/quoteStore';
@@ -72,11 +84,11 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     const host = document.getElementById('airail');
     const node: HTMLElement = host ?? document.createElement('div');
 
-    const grip = el('div', { class: 'ar-rz' });
+    const grip = el('div', { class: cssGrip });
     grip.id = 'ar-rz';
     grip.title = '拖这一条改栏宽（双击回默认）';
 
-    const head = el('div', { class: 'ar-h' });
+    const head = el('div', { class: cssHead });
     head.append(el('b', { text: 'AI 会话' }));
     const clr = railIcon('ar-clr', 'ar-clr', '清空这个窗口的对话记录（再点一次确认）', [
         'M3.2 5.2h9.6',
@@ -100,7 +112,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             scanSessions(scope, ws);
         },
     });
-    const foldBtn = railIcon('ar-fold', 'ar-fold', '收起批注栏（N）', ['M12.4 3.6v8.8', 'M4.4 4.8 8.4 8l-4 3.2']);
+    const foldBtn = railIcon(cssFold, 'ar-fold', '收起批注栏（N）', ['M12.4 3.6v8.8', 'M4.4 4.8 8.4 8l-4 3.2']);
     foldBtn.setAttribute('aria-label', '收起批注栏（N）');
     foldBtn.addEventListener('click', () => {
         deps.fold();
@@ -116,12 +128,12 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     // 这里直接摘掉：不摘就是整块 display:none，对话流与空态全不见。
     chat.node.classList.remove('off');
 
-    const ai = el('div', { class: 'ar-ai' });
-    const aiHead = el('div', { class: 'ar-ai-h' });
+    const ai = el('div', { class: aiBlock });
+    const aiHead = el('div', { class: cssAiHead });
     aiHead.append(el('span', { text: '交给' }));
     const bound = el('b', { text: '未绑定' });
     bound.id = 'ar-bound';
-    const sessRefresh = railIcon('ar-sf', 'ar-sf', '刷新会话清单（重启宿主后会话会变·这里拉最新的）', [
+    const sessRefresh = railIcon(cssSessRefresh, 'ar-sf', '刷新会话清单（重启宿主后会话会变·这里拉最新的）', [
         'M13 8a5 5 0 1 1-1.6-3.7',
         'M13.2 2.6v3.2H10',
     ]);
@@ -183,7 +195,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     const quoteBox = el('div', { class: quoteBoxClass });
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
-    const inWrap = el('div', { class: 'ar-inwrap' });
+    const inWrap = el('div', { class: cssInWrap });
     /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：两套弹出层与它一起接（`railPickers.ts`）。 */
     /* 已引用 skill 的芯片那一行（`.ar-skchip`·`legacy-2.css:203`）：class 与 id 由 `skillChip.ts` 自己挂。 */
     const skillChipHost = el('div');
@@ -193,14 +205,14 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     input.rows = 3;
     input.placeholder = '说一句要做什么、要它改哪几段…（只点引用不写字也能发·Ctrl+Enter 发送）';
     inWrap.append(quoteBox, skillChipHost, input);
-    const acts = el('div', { class: 'ar-acts' });
+    const acts = el('div', { class: cssActs });
     const send = document.createElement('button');
     send.type = 'button';
     send.className = 'act pri';
     send.id = 'ar-send';
     send.textContent = '交给 AI';
     acts.append(send);
-    const hint = el('div', { class: 'ar-hint' });
+    const hint = el('div', { class: cssHint });
     hint.textContent = '取不到会话清单之前「交给 AI」不发·先点右边那枚刷新';
     ai.append(aiHead, inWrap, acts, hint);
 
