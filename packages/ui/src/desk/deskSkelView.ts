@@ -5,6 +5,7 @@
  *        选中态只是把 `cur` 画上去，贴与摘由 `desk/deskSelect.ts` 做（点一下不整块重画）。 */
 import type { BeatRowView, SkeletonOptionView, SkeletonSlice } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
+import * as sk from '@ui/desk/deskSkel.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -288,7 +289,7 @@ export function bodyHtml(state: SkelState): string {
                     : `<button class="act pri" data-sbpick="${esc(option.id)}" type="button">选定这份</button>`) +
                 `<button class="act" data-sbfocus="${esc(option.id)}" type="button">对这份提意见</button></div>`;
     return (
-        '<div class="sbk2-body"><div class="sbk2-main">' +
+        `<div class="${sk.body}"><div class="${sk.main}">` +
         `<nav class="sbk2-tabs" role="tablist" aria-label="候选切换">${tabs}</nav>` +
         '<section class="sbk2-d" aria-label="候选详情">' +
         `<div class="sbk2-dh"><b class="oid">${esc(option.id)}</b><h4>${esc(option.title || '（未给标题）')}</h4>` +
@@ -329,7 +330,7 @@ export function skBarHtml(state: SkelState): string {
     return (
         '<div class="skbar"><span>' +
         (state.faceView === 'fill' ? '' : '这里比候选、选一份；选完切到右边那栅逐拍生成剧情') +
-        '</span><div class="sbk2-switch" role="group" aria-label="骨架面视图">' +
+        `</span><div class="${sk.switchBox}" role="group" aria-label="骨架面视图">` +
         `<button class="act${state.faceView === 'pick' ? ' on' : ''}" data-skview="pick" type="button" aria-pressed="${state.faceView === 'pick'}">骨架选择</button>` +
         `<button class="act${state.faceView === 'fill' ? ' on' : ''}" data-skview="fill" type="button" aria-pressed="${state.faceView === 'fill'}">${
             state.unfilledCount > 0 ? `待生成剧情 ${state.unfilledCount}` : `骨架详情 ${state.beatsCount}`
@@ -342,13 +343,13 @@ export function pickFaceHtml(state: SkelState): string {
     const slice = state.slice as SkeletonSlice;
     const badge = badgeOf(slice, state.beatsCount);
     const reviewSwitch =
-        '<div class="sbk2-switch" role="group" aria-label="评审视图">' +
+        `<div class="${sk.switchBox}" role="group" aria-label="评审视图">` +
         `<button class="act${state.view === 'list' ? ' on' : ''}" data-sbmode="list" type="button">单看</button>` +
         `<button class="act${state.view === 'cmp' ? ' on' : ''}" data-sbmode="cmp" type="button">对比 ${
             slice.options.length
         }</button></div>`;
     const head =
-        `<div class="sbk2-h"><span class="sbk2-badge ${badge.cls}">${esc(badge.text)}</span>` +
+        `<div class="${sk.head}"><span class="sbk2-badge ${badge.cls}">${esc(badge.text)}</span>` +
         `<b>骨架评审 · ${esc(slice.chapter)}</b>` +
         `<em title="骨架件最后落笔时间">${esc(slice.updatedAt === '' ? '未标' : slice.updatedAt)}</em>${reviewSwitch}</div>`;
     const look =
@@ -361,7 +362,7 @@ export function pickFaceHtml(state: SkelState): string {
             : state.view === 'cmp' && slice.options.length > 1
               ? cmpHtml(state)
               : bodyHtml(state);
-    return `<div class="sbk2" data-sbk2="1">${head}${look}${body}</div>`;
+    return `<div class="${sk.face}" data-sbk2="1">${head}${look}${body}</div>`;
 }
 
 /** 对比视图（旧 `sbCmpHtml()`）＝一屏把关键取舍摊平。 */

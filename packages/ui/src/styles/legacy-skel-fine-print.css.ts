@@ -72,38 +72,14 @@ atLegacy('body[data-win="flow"] .flowcols', {
    4) 张力：候选卡上的小图与「峰 X」删掉（详情里那条张力说的是同一件事），
       逐拍张力点改用同一条朱红（var(--seal)）。
    放在文件末尾是为了压住上面更具体的旧规则；定稿后回写 platform_page.py 的 CSS 常量。 */
-atLegacy('.sbk2', {
-    maxWidth: '1780px',
-    padding: '16px 22px 18px',
-});
-atLegacy('.sbk2-h>b', {
-    fontSize: '17px',
-});
-atLegacy('.sbk2-h>em', {
-    fontSize: '11px',
-});
+/* 结构族（`.sbk2`／`.sbk2-h>b`／`.sbk2-h>em`）已迁进 `desk/deskSkel.css.ts`（按生效值）：
+   下面这几条就是当时赢的那一组（宽屏放开、标题字号上调），搬过去后不再需要「排在末尾」这个条件。 */
 atLegacy('.sbk2-badge', {
     fontSize: '11.5px',
     padding: '2px 10px',
 });
 atLegacy('.sbk2-ro', {
     fontSize: '12.5px',
-});
-atLegacy('.sbk2-body', {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1fr)',
-    gap: '22px',
-});
-atLegacy('.sbk2-body', {
-    '@media': {
-        '(min-width:1700px)': {
-            gridTemplateColumns: 'minmax(400px,32%) minmax(0,1fr)',
-            alignItems: 'start',
-        },
-    },
-});
-atLegacy('.sbk2-main', {
-    minWidth: '0',
 });
 atLegacy('.sbk2-tabs', {
     display: 'flex',

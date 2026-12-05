@@ -81,6 +81,12 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     // M5-4 换符号：共用件（与产出者同名同目录）
     { prefix: 'fetch-fail', screen: '共用', target: 'packages/ui/src/common/fetchFailure.css.ts' },
     { prefix: 'vlist-pad', screen: '共用', target: 'packages/ui/src/common/virtualList.css.ts' },
+    // M5-4 换符号：工作台骨架评审台（结构族第一批）。`sbk2` 本级暂不登记：登记表的匹配是「前缀＋边界」，
+    // `-` 算边界，登记 `sbk2` 会把还没迁的 `sbk2-badge`／`sbk2-t`／`sbk2-beats` 全误报成欠账；整族迁完再登记。
+    { prefix: 'sbk2-h', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-switch', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-body', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
+    { prefix: 'sbk2-main', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkel.css.ts' },
     // M5-4 换符号：书库菜单一族（行、圆点、标记、删钮、新建作品入口）——胶囊本体 `.bkbtn` 不在列：
     // 它的类名写在 HTML 骨架里，属外壳那一刀（见 `styles/legacy-book-btn.css.ts`）。
     { prefix: 'bkrow', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },

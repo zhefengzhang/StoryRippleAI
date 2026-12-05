@@ -11,69 +11,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- 骨架评审台 ---------- */
-atLegacy('.sbk2', {
-    maxWidth: '1000px',
-    margin: '16px auto 8px',
-    padding: '14px 16px 16px',
-    border: '1px solid var(--line2)',
-    borderRadius: '11px',
-    background: 'var(--on)',
-});
-atLegacy('.sbk2-h', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    flexWrap: 'wrap',
-});
-atLegacy('.sbk2-h>b', {
-    fontFamily: 'var(--serif)',
-    fontSize: '15px',
-    fontWeight: '600',
-    letterSpacing: '.03em',
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-h>em', {
-    fontStyle: 'normal',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.sbk2-switch', {
-    marginLeft: 'auto',
-    display: 'inline-flex',
-    border: '1px solid var(--line2)',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    flex: '0 0 auto',
-});
-atLegacy('.sbk2-switch .act', {
-    border: '0',
-    borderRadius: '0',
-    background: 'transparent',
-    minHeight: '24px',
-    padding: '2px 12px',
-});
-atLegacy('.sbk2-switch .act+.act', {
-    borderLeft: '1px solid var(--line)',
-});
-atLegacy('.sbk2-switch .act.on', {
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.sbk2-body', {
-    display: 'grid',
-    gridTemplateColumns: '238px minmax(0,1fr)',
-    gap: '16px',
-    marginTop: '13px',
-});
-atLegacy('.sbk2-body', {
-    '@media': {
-        '(max-width:840px)': {
-            gridTemplateColumns: 'minmax(0,1fr)',
-        },
-    },
-});
+/* 骨架评审台的结构族（`.sbk2`／`.sbk2-h`／`.sbk2-switch`／`.sbk2-body`）已迁进
+   `desk/deskSkel.css.ts`（`components` 层·M5-4 换符号）：屏件里按**生效值**写——本件的
+   `max-width:1000px`、标题 15px/10px、`238px minmax(0,1fr)` 都被 `legacy-skel-fine-print` 在后面的
+   那组（1780px、17px/11px、单列＋≥1700px 才分两列）压过，从来不是最终值。 */
 /* `.sbk2-list`／`.sbk2-c` 一族已删（零产出者）：旧版那一列候选卡（带 `.tt`／`.mt`／`.spark` 子段）在新平台
    换成了 `.sbk2-card`／`.sbk2-t`／`.sbk2-beats` 那一套（`desk/deskSkelView.ts` 里挂）。 */
 atLegacy('.oid', {

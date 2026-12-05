@@ -13,6 +13,7 @@ import { requestApi } from '@ui/common/requestApi';
 import { urlParam } from '@ui/common/uiState';
 import { markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
 import { fillFaceHtml, optionOf, pickFaceHtml, planRows, skBarHtml, type SkelState } from '@ui/desk/deskSkelView';
+import * as sk from '@ui/desk/deskSkel.css';
 
 interface SkelHooks {
     pick(id: string): void;
@@ -127,7 +128,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
                 notify: (message, level) => ctx.notify(message, level),
                 forceRetry: () => void writeSkel(op, id, true),
                 reload: () => void load(true),
-                anchor: () => document.querySelector('.sbk2'),
+                anchor: () => document.querySelector('.' + sk.face),
             });
         }
     }
