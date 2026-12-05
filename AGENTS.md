@@ -24,6 +24,18 @@
 - **起服务必须显式把工作目录定在本仓**：`node dist/server.mjs --project <仓根> --port 8767 --ui-dist dist/app` 里 `dist/server.mjs` 与 `--ui-dist` 都按**当前工作目录**解析——在别的目录跑就会服务那份目录的产物（实测：会话默认目录是老仓 `D:/Work/Git/novel-platform`，于是 8767 返的是老架构 `ui.css`＝250,385 字节、0 处编译期哈希类，而本仓那份是 230,673 字节、30 处 `graphView_`）。写法：命令前带 `cd /d/Work/Git/novel-platform-arch &&`，或给工具的 `workdir`。自查：`curl -s http://127.0.0.1:8767/app/ui.css | grep -c graphView_`（应该 >0），字节数跟 `wc -c dist/app/ui.css` 对上。
 - **改完样式先 `prettier --write`，再跑 `npm run ci`，过了才能提交——这几步与 `git add`/`commit` 必须用 `&&` 串成一条**：用 `;` 串会让前一步失败（常见是卡在 `ci:fmt`）但提交照发生，等于提交了没过闸门的代码（2026-12-05 我自己犯过一次）。模板：`npx prettier --write <改过的路径> && npm run build && TMP=./tmp/citmp TMPDIR=./tmp/citmp TEMP=./tmp/citmp npm run ci && git add -A && git commit -q -m …`。
 - **提交信息里的读数（产物字节、像素差这类）一律从命令里取变量填**、不要手抄：我连错两次（写成 221,987／217,091·实际 220,406／214,054）。模板：`SZ=$(wc -c < dist/app/ui.css) && git commit -q -m "… 产物 $SZ 字节 …"`。
+- **换符号那一刀必做两个动作，漏一个就是现场缺陷**（M5-4 第一刀实测·负责人两次截图指出）：
+  ① **搜旧字面量的“查询/监听”而不只是样式**：面板栏换成哈希类后，`deskBar.ts` 里挂点击监听的
+  `querySelectorAll('.dseg-b')` 查到空集合·监听静默挂不上·页签点了没反应（我只改了重画那一处）。
+  改完要 `grep -rn <旧类名> packages/ui/src apps --include=*.ts --include=*.html | grep -v src/styles/` 搜净。
+  ② **挂在旧前缀下的规则与跨层胜负**：以 `.dtbar` 为前缀的 `.act.ic`／`svg` 换符号后命不到（钮里的 svg 塔成空框）；
+  而 `body[data-mode=prose] #d-curve{display:none}` 在 `legacy-old` 层·会被新写的 `components` 层规则压住
+  （正文页曲线钮不消失）。修法：用「符号前缀＋共用类字面量」的 `globalStyle` 搬进屏件·并在过渡件里删掉。
+  ③ 生效值要取**最末那一个**：`.dnote` 的字号不是 `desk.css` 的 `--fs1`·而是更后面字号覆盖那段的 `--fs-ui-sm`；
+  写错了不会崩、只会留下 0.045%～0.074% 的屏差（差异热图只亮在右上那枚胶囊上）。
+- **自比读数里 `assets` 三屏的差是已知噪声·不算失败**：`#agridinfo` 那行虚拟画布读数自反馈（容器宽→读数长→工具条换行→可用高→在架数），
+  实测 0.010%～0.132% 浮动（负责人 2026-12-05 定：这一行后期不显示）。闸门按噪声底判时把 `assets-*` 单独排除、
+  其余屏仍按 ≤0.02% 卡；拿不准就用 `tmp/m5/diffpng.mts` 出热图看亮在哪（几何比对 0 处不符＋卡阵列一致＝不是观感缺陷）。
 - **判产出者时 grep 命中可能是注释**：实测（2026-12-05）`filter-chip` 在 `notes/filterMenu.ts` 里只出现在头注（那句「原来是三排 `.filter-chip`」），我一度据此判它「有产出者」而保留·实际代码里没有、批注屏实测也命中 0。定性要么用按挂法搜（`tmp/m5/cls.mts` 只匹配真正的挂法模式·不会被注释误命中），要么在页面上量命中数；单凭 `grep -r <类名>` 会双向错判（注释算产出者·拼接挂法又漏）。
 - **判死类名要三道口径一起用，缺一不算死**：① 按挂法搜（`tmp/m5/cls.mts`：模板串 `class="…"`、`class:`、`className =`、`classList.*`、`setAttribute`）；② 把全仓任意字符串里的词计入的保守核对（`tmp/m5/deadcheck.mts`·子串口径·只当线索）；③ **在真实页面上量该选择器命中几个元素**（`tmp/m5/domcheck.mts "<选择器,…>" [路由] [视口宽]`）。实测（2026-12-05）：`gstart` 前两种都报 0，但 desk 页上 `.bitem.gstart` 命中 2 个——它是**条件拼接**挂上去的（`'bitem' + (first ? ' gstart' : '')`），不在五种挂法模式里；误删后 desk 三屏差 5.487%／5.615%／5.671%。命中数 >0 一律不删。
 - **自比读数作为提交前置断言、但阈值按噪声底定**：跑完 `node scripts/ui-baseline.mts --check <对照集> --port 8767` 后用一段 node 解析读数：**最大像素差 ≤ 0.02%、几何不符 0 处、页面报错 0 条 → PASS**；否则回滚不提交。不能只认「0 屏有差异」——`assets-1180` 那行顶栏读数是已记档的噪声（实测在 0.003%～0.011% 之间波动），按「必须 0 屏」会误回滚正确的刀（2026-12-05 发生过一次）。出现真差异时先做真对照（`git checkout <上一笔>^ -- <文件>` → build → `--save` → `git checkout HEAD -- <文件>` → build → `--check`）分清是我的改动还是数据态；`git stash push` 只在改动**未提交**时能用来做对照。
