@@ -121,7 +121,7 @@ atLegacy('::selection', {
     color: 'var(--ink)',
 });
 /* 壳的两块都在余晖之上（否则暖光会盖住内容）——原本列在这里的 `.desk-main`／`.desk-status` 已删（零产出者）。 */
-atLegacy('.top,\n.railrow', {
+atLegacy('.top', {
     position: 'relative',
     zIndex: '1',
 });
@@ -129,6 +129,4 @@ atLegacy('.top,\n.railrow', {
    元信息、按钮、表格读数走无衬线（等宽只在指纹与时刻这类机器读数上）。
    正文面的段正文（原本列在这里的 `.prose-text`）随 M4 迁到 `body/prose.css.ts`——
    类名换成编译期哈希后，这条字面量选择器再也匹配不上。 */
-atLegacy('.prefs-text,\n.md-body', {
-    fontFamily: 'var(--serif)',
-});
+/* 字该落在那条已删（`.prefs-text`／`.md-body` 零产出者、页面实测 0）。 */
