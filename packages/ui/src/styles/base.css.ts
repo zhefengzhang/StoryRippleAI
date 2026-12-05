@@ -60,12 +60,7 @@ atLegacy('.desk', {
 /* 旧自检面的表宽限定（`table.grid.table-contract` 三条、含「端点列不换行」那条·`table.grid.table-files`）
    与 `.cell-mono` 已删：全仓零产出者——新平台的自检面不用这一套表类名。 */
 
-atLegacy('table.grid td.cell-wrap', {
-    fontFamily: 'var(--font)',
-    fontSize: '12px',
-    color: 'var(--ink-soft)',
-    minWidth: '280px',
-});
+/* 旧自检面表里的换行列（`table.grid td.cell-wrap`）也已删：零产出者、页面实测 0。 */
 
 /* 旧自检面的 `.block`（含 `h3`）已删：全仓零产出者。 */
 
