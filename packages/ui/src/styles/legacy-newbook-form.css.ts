@@ -3,7 +3,6 @@
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
  *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { globalKeyframes } from '@vanilla-extract/css';
 import { legacyOld } from '@ui/design-system/layers.css';
 
 /** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
@@ -369,13 +368,7 @@ atLegacy('.nbk-cov', {
         },
     },
 });
-atLegacy('.nbk-tip', {
-    '@media': {
-        '(max-width:660px)': {
-            textAlign: 'left',
-        },
-    },
-});
+/* `.nbk-tip` 已删（零产出者）。 */
 atLegacy('.nbk-f', {
     '@media': {
         '(max-width:660px)': {
@@ -383,21 +376,5 @@ atLegacy('.nbk-f', {
         },
     },
 });
-/* 等待回执的小转圈（卡内） */
-atLegacy('.ch-spin', {
-    display: 'inline-block',
-    width: '13px',
-    height: '13px',
-    borderRadius: '50%',
-    border: '2px solid var(--line2)',
-    borderTopColor: 'var(--accent)',
-    animation: 'chspin .8s linear infinite',
-});
-globalKeyframes('chspin', {
-    to: {
-        transform: 'rotate(360deg)',
-    },
-});
-atLegacy('.ch-card.sent .ch-card-h b', {
-    color: 'var(--accent)',
-});
+/* 旧「等待回执小转圈」（`.ch-spin` 与 keyframes `chspin`）与旧动作卡的一型
+   （`.ch-card.sent .ch-card-h b`）已删：零产出者、页面实测 0。 */
