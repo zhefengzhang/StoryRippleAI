@@ -59,13 +59,15 @@ globalKeyframes('jumpmark', {
     },
 });
 
-atLegacy('.bitem.jump,\n    .pv-row.jump', {
+atLegacy('.bitem.jump', {
     '@media': {
         '(prefers-reduced-motion: reduce)': {
             animationDuration: '0.01s',
         },
     },
 });
+/* `.bitem.jump, .pv-row.jump` 在 prefers-reduced-motion 下把时长压到 0.01s 那一条·
+   pv 侧已迁进 `desk/deskProse.css.ts`；上面这一条只管 `.bitem`（等 `.bitem` 那一刀再一起换）。 */
 
 /* 卡上那一枚验收钮：生效态为「已验收」时给一点墨绿（旧版 `.act.on` 在卡里没有对应规则·按了看不出） */
 atLegacy('.bitem .bi-acts .act.on', {

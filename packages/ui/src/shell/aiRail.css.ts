@@ -63,6 +63,10 @@ export const head = style({
             background: 'transparent',
             flexWrap: 'nowrap',
             minWidth: '0',
+            '@media': {
+                // 栏窄到 620px：这一行摆不下「AI 会话」四个字·gap 跟着收（旧规则在 legacy-layout 里）。
+                '(max-width:620px)': { gap: '6px' },
+            },
             // 注：纸墨那一层的「去框线＋渐隐墨痕」对栏头**不生效**——`legacy-airail-rail` 的
             // `border-bottom:1px solid var(--line)` 简写在层内排在它后面、把透明边框重置回来了。
             // 我一开始照 effective 的输出顺序误读成「渐隐在最后」·多加了 borderColor/backgroundImage
@@ -80,6 +84,21 @@ globalStyle(`${head} b`, {
             fontWeight: '400',
             color: 'var(--ink)',
         },
+    },
+});
+// 收起整栏时藏掉栏头（旧 `body[data-rail="off"] #airail > *{display:none}`）。
+// 这一条必须写在屏件里：旧那条在 `legacy-old` 层·而本件给栏头写的 `display:flex` 在 `components` 层·
+// 层序上 components 压过 legacy-old → 旧规则失效·收起后栏头还剩 34px 宽·「AI 会话」被挤成竖排
+//（负责人 2026-12-05 指出·旧架构收起时没有这一竖条）。同层补一条更具体的才能赢。
+globalStyle('body[data-rail="off"] #airail > ' + head, {
+    '@layer': { [componentsLayer]: { display: 'none' } },
+});
+
+// 旧 `legacy-layout` 里还有一条：窄到 620px 时直接收掉标题（入口在顶栏图标与页签上都还在）。
+// 换符号时差点漏搬·靠「扫 @media 内规则 × 已换符号」交叉排查才拓出来。
+globalStyle(`${head} b`, {
+    '@layer': {
+        [componentsLayer]: { '@media': { '(max-width:620px)': { display: 'none' } } },
     },
 });
 

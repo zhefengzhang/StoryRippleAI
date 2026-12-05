@@ -118,7 +118,13 @@ export const paraRow = style({
                 // 旧版这一条是**无条件**悬停底色（不是 `:hover:not(.sel)`）：写成带条件的会漏掉
                 // 「选中行悬停」那一档·与旧版观感不一致。
                 '&:hover': { backgroundColor: 'var(--wash)' },
-                '&.jump': { animation: 'jumpmark 1.5s ease-out 1', animationDuration: '0.01s' },
+                '&.jump': { animation: 'jumpmark 1.5s ease-out 1' },
+            },
+            '@media': {
+                // 旧版把时长压到 0.01s 是在 `prefers-reduced-motion: reduce` 里（只在系统要求减少动态时）。
+                // 我一开始照 effective 的读数把它当成无条件声明搬进来·导致跳转高亮动画**永远不播放**
+                //（负责人 2026-12-05 真机指出：从剧情面点正文段跳过来·高亮动画没动）。
+                '(prefers-reduced-motion: reduce)': { animationDuration: '0.01s' },
             },
         },
     },

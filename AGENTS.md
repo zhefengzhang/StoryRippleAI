@@ -36,6 +36,17 @@
   声明块按先后看全（`grep -n -A12` 产物）。
 - **定位小屏差用 `tmp/m5/diffbox.mts`**：它算差异像素的包围盒＋输出旧/新并排裁块·并能按行统计差异落在哪些 y·
   0.0x% 级的屏差靠它才能定到具体元素（`diffpng` 整图缩略看不出来）。
+- **换符号时屏件里写死的 `display`／`visibility` 会压过旧层的隐藏规则**（层序：`legacy-old` < `components`）。
+  旧层的收起／折叠态规则常写成 `body[data-x=...] #id > *{display:none}` 这种通配形·换符号不会让它失效·
+  但会被新层的具名声明盖掉。实测（2026-12-05·右栏）：屏件给栏头写了 `display:flex`·于是
+  `body[data-rail=off] #airail > *{display:none}` 失效·收起后栏头仍占 34px·「AI 会话」被挤成竖排。
+  **口径**：屏件里只要写了 `display`·就要去旧层搜有没有针对同一元素的 `display:none`·有就在屏件同层补一条
+  更具体的隐藏规则。
+- **`effective.mts` 也不认 `@media`：它把媒体查询里的声明当无条件声明列出来**。实测（2026-12-05·正文屏）：
+  旧版 `animation-duration:.01s` 在 `@media (prefers-reduced-motion: reduce)` 里·我照读数把它与
+  `animation: jumpmark 1.5s` 写进同一条·结果跳转高亮动画**永远不播**（负责人真机指出）。
+  **口径**：换完一族后跑一遗排查——扫过渡件里所有 `@media` 内的选择器×已换符号的族·交叉的都补进屏件的
+  `@media`；涉及动画／过渡的屏还要在页面上实测 `getComputedStyle` 的 `animation-duration`／`animation-name`。
 - **换符号那一刀必做两个动作，漏一个就是现场缺陷**（M5-4 第一刀实测·负责人两次截图指出）：
   ① **搜旧字面量的“查询/监听”而不只是样式**：面板栏换成哈希类后，`deskBar.ts` 里挂点击监听的
   `querySelectorAll('.dseg-b')` 查到空集合·监听静默挂不上·页签点了没反应（我只改了重画那一处）。

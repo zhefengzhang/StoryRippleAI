@@ -77,21 +77,8 @@ atLegacy(':root', {
         },
     },
 });
-atLegacy('.ar-h>b', {
-    '@media': {
-        '(max-width:620px)': {
-            display: 'none',
-        },
-    },
-});
-/* 栏窄到这份上：头部那行摆不下「AI 会话」四个字，先收掉它（入口在顶栏图标与页签上都还在） */
-atLegacy('.ar-h', {
-    '@media': {
-        '(max-width:620px)': {
-            gap: '6px',
-        },
-    },
-});
+/* 右栏栏头窄窗口那两条（旧 `.ar-h>b` 在 max-width:620px 下隐藏标题、`.ar-h` 的 gap 收成 6px）
+   已随 M5-4 换符号迁进 `shell/aiRail.css.ts`（写在屏件的 `@media` 里）。 */
 /* 不显示滚动条（负责人 2026-11-18）：滚动照用·条不出现也不占位 */
 atLegacy('*', {
     scrollbarWidth: 'none',
