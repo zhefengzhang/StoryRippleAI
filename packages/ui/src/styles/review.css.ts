@@ -9,123 +9,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-atLegacy('.flow-step', {
-    appearance: 'none',
-    border: '1px solid transparent',
-    background: 'transparent',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    width: '100%',
-    padding: '7px 10px',
-    borderRadius: 'var(--radius)',
-    font: 'inherit',
-    fontSize: '13px',
-    color: 'var(--ink)',
-    textAlign: 'left',
-    cursor: 'pointer',
-});
-
-atLegacy('.flow-step:hover', {
-    background: 'var(--layer2)',
-});
-
-atLegacy('.flow-step.active', {
-    background: 'var(--surface)',
-    borderColor: 'var(--line)',
-    color: 'var(--accent)',
-    fontWeight: '600',
-});
-
-atLegacy('.flow-step-no', {
-    flex: '0 0 18px',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.flow-step-name', {
-    flex: '1',
-});
-
-atLegacy('.flow-step-open', {
-    flex: '0 0 auto',
-    fontSize: '12px',
-    color: 'var(--warn)',
-});
-
-atLegacy('.flow-step-done', {
-    flex: '0 0 auto',
-    fontSize: '12px',
-    color: 'var(--ok)',
-});
-
-atLegacy('.flow-tasks', {
-    background: 'var(--surface)',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--radius)',
-    padding: '14px 16px',
-    minWidth: '0',
-});
-
-atLegacy('.flow-tasks-title', {
-    margin: '0 0 10px',
-    fontSize: '13px',
-    fontWeight: '600',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.flow-task', {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '12px',
-    padding: '10px 0',
-    borderBottom: '1px dashed var(--line)',
-});
-
-atLegacy('.flow-task:last-child', {
-    borderBottom: 'none',
-});
-
-atLegacy('.flow-task:focus-visible', {
-    outline: '2px solid var(--accent)',
-    outlineOffset: '2px',
-});
-
-atLegacy('.flow-task-main', {
-    flex: '1',
-    minWidth: '0',
-});
-
-atLegacy('.flow-task-title', {
-    fontSize: '14px',
-});
-
-atLegacy('.flow-task-evidence', {
-    fontSize: '12px',
-    color: 'var(--ink-soft)',
-    maxWidth: '640px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-
-atLegacy('.flow-task-evidence.empty', {
-    color: 'var(--warn)',
-});
-
-atLegacy('.flow-task-meta', {
-    display: 'flex',
-    gap: '12px',
-    marginTop: '4px',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.flow-task-acts', {
-    display: 'flex',
-    gap: '6px',
-    marginTop: '8px',
-});
+/* 旧版「十三歩／任务列表」那一族已删（`flow-step`／`flow-step-no`／`-name`／`-open`／`-done`／`flow-tasks`／`flow-task*` 共 16 条）：
+   全仓零产出者（两种口径都核过：按挂法搜、把全仓任意字符串里的词计入）·新平台的流程面在 `desk/deskFlow.ts`·用另一套类名。 */
 
 atLegacy('.flow-edit', {
     display: 'flex',
@@ -152,124 +37,9 @@ atLegacy('.flow-edit-area:focus-visible', {
     outlineOffset: '1px',
 });
 
-atLegacy('.flow-chip', {
-    flex: '0 0 auto',
-    border: '1px solid var(--line)',
-    borderRadius: '999px',
-    padding: '3px 10px',
-    font: 'inherit',
-    fontSize: '12px',
-    background: 'var(--surface-2)',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.flow-flip', {
-    cursor: 'pointer',
-    borderColor: 'var(--line2)',
-});
-
-atLegacy('.flow-flip:hover', {
-    borderColor: 'var(--accent)',
-    boxShadow: '0 0 0 2px var(--focus-ring)',
-});
-
-atLegacy('.chip-done', {
-    background: 'var(--tint-ok)',
-    color: 'var(--ok)',
-    borderColor: 'var(--line-ok)',
-});
-
-atLegacy('.chip-partial', {
-    background: 'var(--tint-warn)',
-    color: 'var(--warn)',
-    borderColor: 'var(--line-warn)',
-});
-
-atLegacy('.chip-todo', {
-    background: 'var(--wash2)',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.chip-unknown', {
-    background: 'var(--tint-accent)',
-    color: 'var(--accent)',
-    borderColor: 'var(--line-accent)',
-});
-
-atLegacy('.chip-na', {
-    background: 'transparent',
-    color: 'var(--ink-soft)',
-    fontStyle: 'italic',
-});
-
-/* 状态面：按块呈状态件读数（断点令牌·未闭合·审查与验收·机械核对·经验·告警） */
-atLegacy('.state-grid', {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-    gap: 'var(--gap)',
-    alignItems: 'start',
-});
-
-atLegacy('.state-lines', {
-    margin: '0',
-    paddingLeft: '18px',
-});
-
-atLegacy('.state-lines li', {
-    padding: '3px 0',
-    borderBottom: '1px dashed var(--line)',
-    overflowWrap: 'anywhere',
-});
-
-atLegacy('.state-lines li:last-child', {
-    borderBottom: 'none',
-});
-
-atLegacy('.state-item', {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    gap: '2px 10px',
-    padding: '6px 0',
-    borderBottom: '1px dashed var(--line)',
-});
-
-atLegacy('.state-item:last-child', {
-    borderBottom: 'none',
-});
-
-/* 状态标记占一列，事项正文与落点各占一行：落点长句不能与正文抢宽（抢了会被挤成一字一行）。 */
-atLegacy('.state-item-text', {
-    gridColumn: '2',
-    minWidth: '0',
-    overflowWrap: 'anywhere',
-});
-
-atLegacy('.state-item-where', {
-    gridColumn: '2',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-    color: 'var(--ink-soft)',
-    overflowWrap: 'anywhere',
-});
-
-/* 机械核对值里的长文本（整段检测记录）不进表·另起一块呈 */
-atLegacy('.state-note', {
-    marginTop: '8px',
-    padding: '8px 10px',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--radius)',
-    background: 'var(--surface-2)',
-    fontSize: '12px',
-    lineHeight: '1.55',
-    color: 'var(--ink-soft)',
-    overflowWrap: 'anywhere',
-});
-
-atLegacy('.state-note-name', {
-    display: 'block',
-    marginBottom: '4px',
-    color: 'var(--ink)',
-});
+/* 旧版流程面的胶囊与旧状态面那一整段已删（`flow-chip`／`flow-flip`含 `:hover`／`chip-done`／`-partial`／`-todo`／`-unknown`／`-na`／
+   `state-grid`／`state-lines`含 `li`／`state-item`／`-text`／`-where`／`state-note`／`-name`）：全仓零产出者（按挂法搜与
+   全仓字符串两种口径都核过）。新平台的状态读数在创作事实屏与自检面里、用另一套类名。 */
 
 atLegacy('table.grid.table-mech', {
     width: '100%',
@@ -316,21 +86,10 @@ atLegacy('.desk', {
 
 /* `.desk-nav` 的两条响应式规则已随工作台壳一族删除（零产出者·见 `styles/base.css.ts`）。 */
 
-atLegacy('.flow-body', {
-    '@media': {
-        '(max-width: 900px)': {
-            gridTemplateColumns: '1fr',
-        },
-    },
-});
+/* `.flow-body` 的响应式已删（零产出者·旧版流程面那一层）。 */
 
 /* 批注面＝审查留痕与状态账（旧「批注管理窗」在新壳上的对应面·第四条写回链）。 */
-atLegacy('.filter-group', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '6px',
-    margin: '8px 0 0',
-});
+/* `.filter-group` 已删（零产出者）。批注面的筛选在 `notes/filterMenu.ts`·用的是 `.filter-chip` 那一套（保留）。 */
 
 atLegacy('.filter-chip', {
     border: '1px solid var(--line)',
