@@ -71,13 +71,6 @@ atLegacy('.jump', {
 });
 /* 旧侧栏的分组与图例（`.grp`、`.legend`）已删：代码零产出者、页面上 `.nav .grp`／`.legend`／`.hint` 实测也为 0
    （新侧栏只有 `.nav h4` 与 `.chap`·两者都保留）。 */
-atLegacy('.legend i', {
-    display: 'inline-block',
-    width: '8px',
-    height: '8px',
-    borderRadius: '2px',
-    marginRight: '6px',
-});
 atLegacy('.stage', {
     position: 'relative',
     minHeight: '0',
