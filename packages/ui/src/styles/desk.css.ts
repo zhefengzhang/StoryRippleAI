@@ -141,16 +141,8 @@ atLegacy('.cchip .cdot', {
    （属「共用件」那一刀），但旧规则挂在 `.dtbar` 下·面板栏换符号后就命不到了（实测钮里的 svg 塔成空框·
    5.6%～6.0% 的屏差）；屏件里用「符号前缀＋共用类字面量」的 `globalStyle` 接着写。 */
 
-atLegacy('.pv-layer', {
-    gap: '8px',
-    padding: '5px 18px',
-});
-
-atLegacy('.pv-layer .act', {
-    height: '24px',
-    padding: '0 9px',
-    fontSize: 'var(--fs1)',
-});
+/* 读数条那一族（旧 `.pv-layer`、`.pv-layer .act`）已随 M5-4 换符号迁进 `desk/deskProse.css.ts`：
+   屏件按三份过渡件叠完的最终生效值写（`gap:8px`／`padding:5px 18px` 是 `desk.css` 在后头压过的值）。 */
 
 /* 正文面排法收一档（负责人 2026-11-29 定：左列两项放同一列·把正文左侧的空间让给正文；
    右钮区三枚文字钮竖向堆叠：验收／看批注／修改·`＋` 删了）：

@@ -5,6 +5,7 @@
  *        正文条上那枚「导出」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成一个连续段落的 UTF-8 txt；
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
+import { layerKey, layerMeta, layerStrip, layerVerdict } from '@ui/desk/deskProse.css';
 
 /** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
 export function proseFaceOf(paras: readonly ProseRowView[], last: ProseSlice | null, chapter: string): ProseSlice {
@@ -93,21 +94,21 @@ function layerStripHtml(slice: ProseSlice, done: number, stale: number): string 
         `正文真源＝章节创作/${slice.chapter}正文.json（段 ${slice.stats.paras} · 字 ${slice.stats.chars}）` +
         '\n导出＝把这一章正文存成 UTF-8 的 txt（一行一段·段间不空行）·先在系统窗口里挑保存文件夹';
     return (
-        '<div class="pv-layer" title="' +
+        `<div class="${layerStrip}" title="` +
         tip.replace(/"/g, '&quot;') +
         '">' +
-        '<span class="pv-layer-k">正文</span><b>段 ' +
+        `<span class="${layerKey}">正文</span><b>段 ` +
         slice.stats.paras +
         '</b>' +
-        '<span class="pv-layer-m">字 ' +
+        `<span class="${layerMeta}">字 ` +
         slice.stats.chars +
         '</span>' +
-        '<span class="pv-layer-v" title="这一屏里生效验收态为 ☑ 的段数（含你自己判的、继承自锚拍的、归档与批注派生的）·在段上点 ✓ 判那一段">验收 ' +
+        `<span class="${layerVerdict}" title="这一屏里生效验收态为 ☑ 的段数（含你自己判的、继承自锚拍的、归档与批注派生的）·在段上点 ✓ 判那一段">验收 ` +
         done +
         '/' +
         slice.rows.length +
         '</span>' +
-        (stale ? `<span class="pv-layer-v stale">${stale} 段已改动需复核</span>` : '') +
+        (stale ? `<span class="${layerVerdict} stale">${stale} 段已改动需复核</span>` : '') +
         '<button class="act" data-pexport="1" type="button" title="把这一章正文导出成 txt：先选保存文件夹·UTF-8·一行一段·段间不空行">导出</button></div>'
     );
 }

@@ -32,44 +32,9 @@ atLegacy('.pv-row.sel', {
     background: 'var(--accent-soft)',
     boxShadow: 'inset 3px 0 0 var(--seal)',
 });
-atLegacy('.pv-layer', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    padding: '9px 18px',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--wash)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
-atLegacy('.pv-layer-k', {
-    fontSize: '10px',
-    letterSpacing: '.06em',
-    color: 'var(--ink3)',
-    border: '1px solid var(--line)',
-    borderRadius: '99px',
-    padding: '2px 7px',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.pv-layer b', {
-    color: 'var(--ink2)',
-    fontWeight: '600',
-});
-atLegacy('.pv-layer-m', {
-    color: 'var(--ink3)',
-});
-atLegacy('.pv-layer .act', {
-    marginLeft: 'auto',
-});
-atLegacy('.pv-layer.stale', {
-    background: 'rgba(217,155,54,.10)',
-});
-atLegacy('.pv-layer.stale b,.pv-layer.stale .pv-layer-k', {
-    color: 'var(--warn)',
-});
-atLegacy('.pv-layer.stale .pv-layer-k', {
-    borderColor: 'rgba(217,155,54,.45)',
-});
+/* 正文面读数条那一族（旧 `.pv-layer` 及其 `-k`／`-m`／`b`／`.act`／`.stale` 变体）已随 M5-4 换符号
+   迁进 `desk/deskProse.css.ts`：屏件按三份过渡件叠完的最终生效值写（`gap` 与 `padding` 取 `desk.css`
+   在后头压过的 8px／5px 18px·不是本件的 10px／9px 18px）。 */
 atLegacy('.pv-gut', {
     display: 'flex',
     flexWrap: 'wrap',

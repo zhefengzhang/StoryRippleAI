@@ -10,45 +10,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* 工作台正文面：结构层面一条（真源在 layer.css·这里是回退页兜底） */
-atLegacy('.pv-layer', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    padding: '9px 18px',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--wash)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
-atLegacy('.pv-layer-k', {
-    fontSize: '10px',
-    letterSpacing: '.06em',
-    color: 'var(--ink3)',
-    border: '1px solid var(--line)',
-    borderRadius: '99px',
-    padding: '2px 7px',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.pv-layer b', {
-    color: 'var(--ink2)',
-    fontWeight: '600',
-});
-atLegacy('.pv-layer-m', {
-    color: 'var(--ink3)',
-});
-atLegacy('.pv-layer .act', {
-    marginLeft: 'auto',
-});
-atLegacy('.pv-layer.stale', {
-    background: 'rgba(217,155,54,.10)',
-});
-atLegacy('.pv-layer.stale b,.pv-layer.stale .pv-layer-k', {
-    color: 'var(--warn)',
-});
-atLegacy('.pv-layer.stale .pv-layer-k', {
-    borderColor: 'rgba(217,155,54,.45)',
-});
+/* 工作台正文面的读数条那一族（旧 `.pv-layer` 及 `-k`／`-m`／`b`／`.act`／`.stale` 变体）已随 M5-4 换符号
+   迁进 `desk/deskProse.css.ts`。本件当初是「回退页兜底」的一份、与 `legacy-review-faces` 逐字重复；
+   换符号后旧字面量两边都命不到·一并退出（避免第二真源）。 */
 /* 旧正文屏的「机械核对面板」一族已删（`.ckprow` 及其 `:hover`／`.tx`／`.cl`／`.hit`／`.orph`／`.sel`、`.ckp`、`.cksec`、
    `.cktag`、`.ckmiss`、`.cktx`、`.mrow` 及其 `.pid`／`em`、`.lrow` 及其 `.h`／`.q`／`.c`／`.stale`／`.acts`）：
    全仓零产出者——新平台的核对在自检面（`check/` 那一屏）、用的是 `ck-*` 那一套。 */
