@@ -110,9 +110,5 @@ atLegacy('.ch-sys span', {
 /* 草稿位与「交给会话」的回执态（改版层 JS 在用、样式在这一块补齐）：
    有草稿的输入框＝底边一条朱砂细线；「接回上次草稿」＝一枚胶囊钮。
    等待项三种状态分开上色：中性＝已送到等它开始处理，warn＝真没发出去/没见它跑。 */
-atLegacy('.bi-wait.bad', {
-    color: 'var(--warn)',
-});
-atLegacy('#ar-bound.dead', {
-    color: 'var(--warn)',
-});
+/* 旧「交给会话」回执态的两条（`.bi-wait.bad`、`#ar-bound.dead`）已删：`bi-wait`／`dead` 零产出者、
+   页面实测 0（`#ar-bound` 本身不删·它还在用）。 */
