@@ -151,9 +151,6 @@ atLegacy('.bitem .bi-acts .bi-ai svg', {
     height: '13px',
     flex: 'none',
 });
-atLegacy('.bitem.fill .bi-h .bi-wait', {
-    flex: '0 0 auto',
-});
 atLegacy('.bitem.fill .bi-syn', {
     marginTop: '7px',
 });
@@ -181,11 +178,7 @@ atLegacy('.bi-land', {
     color: 'var(--ink3)',
     letterSpacing: '.03em',
 });
-atLegacy('.bi-wait', {
-    marginLeft: '8px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--amber)',
-});
+/* `.bi-wait`（等待项中性态）已删：零产出者、页面实测 0。 */
 atLegacy('.mkdlg.wide', {
     width: 'min(560px,92vw)',
 });
@@ -195,27 +188,4 @@ atLegacy('.mkdlg textarea.mk-in', {
     resize: 'vertical',
     minHeight: '76px',
 });
-atLegacy('.fill-fix', {
-    margin: '12px 0',
-    padding: '9px 11px',
-    borderLeft: '3px solid var(--amber)',
-    background: 'var(--wash)',
-});
-atLegacy('.fill-fix b', {
-    display: 'block',
-    fontSize: '13px',
-    color: 'var(--ink)',
-    marginBottom: '4px',
-});
-atLegacy('.fill-fix span', {
-    display: 'block',
-    fontSize: '12px',
-    lineHeight: '1.7',
-    color: 'var(--ink2)',
-});
-atLegacy('.fill-lb', {
-    display: 'block',
-    fontSize: '12px',
-    color: 'var(--ink3)',
-    marginBottom: '5px',
-});
+/* 旧「补位修正」块（`.fill-fix` 及 `b`／`span`）与 `.fill-lb` 已删：零产出者、页面实测 0。 */
