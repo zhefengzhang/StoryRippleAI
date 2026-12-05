@@ -134,14 +134,14 @@ function selHit(sel: Selection): SelNoteHit | null {
         return null;
     }
     // 正文面：一段一行·`data-pid` 就是这一段的稳定身份·引文取 `.pv-tx` 那一块
-    const paraRow = host.closest<HTMLElement>(`${paraRowCls}[data-pid]`);
+    const paraRow = host.closest<HTMLElement>(`.${paraRowCls}[data-pid]`);
     if (paraRow !== null) {
         const where = paraRow.dataset['pid'] ?? '';
         if (where === '') {
             return null;
         }
-        const no = paraRow.querySelector<HTMLElement>(paraNoCls)?.textContent?.trim() ?? '';
-        const block = paraRow.querySelector<HTMLElement>(paraTextCls) ?? paraRow;
+        const no = paraRow.querySelector<HTMLElement>(`.${paraNoCls}`)?.textContent?.trim() ?? '';
+        const block = paraRow.querySelector<HTMLElement>(`.${paraTextCls}`) ?? paraRow;
         return {
             target: 'para',
             where,

@@ -204,7 +204,7 @@ export function createFaceSel(host: FaceSelHost): FaceSel {
 
 /** 剧情面的拍卡（序号）／正文面的段行（序号）／骨架面单看视图的逐拍行（骨架拍号）。 */
 export const beatRowSel: RowSel = { selector: '.bitem[data-i]', cls: 'cur', dataKey: 'i' };
-export const paraRowSel: RowSel = { selector: `${paraRow}[data-pi]`, cls: 'sel', dataKey: 'pi' };
+export const paraRowSel: RowSel = { selector: `.${paraRow}[data-pi]`, cls: 'sel', dataKey: 'pi' };
 export const skelBeatRowSel: RowSel = {
     selector: `.${skd.beats} > li[data-sbbeat]`,
     cls: 'cur',

@@ -13,7 +13,6 @@ import { beatKey } from '@ui/desk/deskSkelView';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import type { DeskFace, FaceSel, SkelSel } from '@ui/desk/deskSelect';
 import { flashRow, markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
-import { paraRow } from '@ui/desk/deskProse.css';
 
 /** 骨架面那一侧要的接口：`SkelSel`（行与选中）再加一件「取骨架件」（`createSkelFace` 回的就是这几个）。
  *  不写 `load` 这一条，ESLint 认不出它的返回类型·`await` 就成了未解析调用。 */
@@ -220,11 +219,11 @@ export function createNoteJump(deps: NoteJumpDeps): NoteJump {
             );
             return;
         }
-        deps.sel.selectPara(at, 'none');
         deps.setMode('prose');
-        const row = deps.list()?.querySelector<HTMLElement>(`${paraRow}[data-pi="${at}"]`) ?? null;
-        row?.scrollIntoView({ block: 'center' });
-        flashRow(row);
+        // 落点交给 `selectPara` 的 `flash`（与上面 `jumpNextOpenPara` 同一走法）。
+        // 先前这里是「自己 querySelector 找行 + flashRow」·但换面要取数重画·那一刷是异步的·
+        // 查询落在重画之前必然拿到 null·于是能选中能滚、就是闪不动（负责人 2026-12-05 真机指出）。
+        deps.sel.selectPara(at, 'top', true);
     }
 
     return { next, toProseOf };

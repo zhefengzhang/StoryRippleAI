@@ -240,7 +240,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         form = box;
         box.setTarget(at.target, at.where);
         box.setQuote(at.quote, '', '');
-        const host = anchor?.closest(`.bitem, ${paraRow}, .${skd.beats} > li`) ?? deps.list();
+        const host = anchor?.closest(`.bitem, .${paraRow}, .${skd.beats} > li`) ?? deps.list();
         host?.append(box.node);
         box.focus();
     }
@@ -252,7 +252,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
 
     function noteOnPara(row: ProseRowView): void {
         const anchor =
-            deps.list()?.querySelector<HTMLElement>(`${paraRow}[data-pid="${row.paraId}"] ${paraText}`) ?? null;
+            deps.list()?.querySelector<HTMLElement>(`.${paraRow}[data-pid="${row.paraId}"] .${paraText}`) ?? null;
         openNoteForm(anchor, { target: 'para', where: row.paraId, quote: row.text.slice(0, 120) });
     }
 

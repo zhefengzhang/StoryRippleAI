@@ -101,7 +101,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             const pid = paras[pview].paraId;
             if (btn !== null) {
                 deps.openNoteSheet(btn, { kind: 'para', pid, paraIndex: paras[pview].paraIndex }, () =>
-                    document.querySelector<HTMLElement>(`${paraRow}[data-pid="${pid}"] ${noteBtn}`)
+                    document.querySelector<HTMLElement>(`.${paraRow}[data-pid="${pid}"] .${noteBtn}`)
                 );
             }
             return;
@@ -229,7 +229,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             return;
         }
-        const paraRowEl = target.closest<HTMLElement>(`${paraRow}[data-pi]`);
+        const paraRowEl = target.closest<HTMLElement>(`.${paraRow}[data-pi]`);
         if (paraRowEl !== null) {
             const at = Number(paraRowEl.dataset['pi']);
             if (!Number.isNaN(at)) {
