@@ -53,39 +53,9 @@ atLegacy('.dguide span', {
 atLegacy('.dguide .act', {
     marginTop: '6px',
 });
-/* 批注栏双 tab：批注（原有）／创作（v2 对话流） */
-atLegacy('.ar-tabs', {
-    display: 'inline-flex',
-    border: '1px solid var(--line2)',
-    borderRadius: '6px',
-    overflow: 'hidden',
-    marginLeft: '8px',
-    flex: 'none',
-});
-atLegacy('.ar-tab-b', {
-    border: '0',
-    background: 'transparent',
-    color: 'var(--ink2)',
-    font: 'inherit',
-    fontFamily: 'var(--sans)',
-    fontSize: '12px',
-    padding: '4px 12px',
-    cursor: 'pointer',
-    letterSpacing: '.04em',
-    whiteSpace: 'nowrap',
-    flex: 'none',
-});
-atLegacy('.ar-tab-b + .ar-tab-b', {
-    borderLeft: '1px solid var(--line)',
-});
-atLegacy('.ar-tab-b.on', {
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.ar-tab-b:hover', {
-    color: 'var(--ink)',
-});
+/* 旧批注栏的「批注／创作」双 tab（`.ar-tabs`、`.ar-tab-b` 及其 `+`／`.on`／`:hover`）已删：零产出者、页面实测 0。
+   下面那条 `.ar-quotes.off` 等一组的成员（`ar-note`／`ar-chat`／`ar-sk`／`ar-skchip`／`ar-quotes`）里
+   `ar-quotes` 是活的（`shell/aiRail.ts`）·整条保留不动。 */
 atLegacy('.ar-note.off,.ar-chat.off,.ar-sk.off,.ar-skchip.off,.ar-quotes.off', {
     display: 'none',
 });
@@ -149,25 +119,7 @@ atLegacy('.ch-empty span', {
 atLegacy('.ch-empty > b + span', {
     marginBottom: '10px',
 });
-atLegacy('.ch-egs', {
-    margin: '2px auto 0',
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '0 12px',
-    textAlign: 'left',
-    width: 'fit-content',
-    maxWidth: '100%',
-});
-atLegacy('.ch-egs span', {
-    color: 'var(--ink3)',
-    fontSize: '11px',
-    lineHeight: '1.75',
-});
-atLegacy('.ch-egs span::before', {
-    content: '"·"',
-    color: 'var(--line2)',
-    marginRight: '6px',
-});
+/* `.ch-egs`（含 `span`／`span::before`）已删：零产出者。 */
 atLegacy('.ar-chat.dim .ch-empty', {
     opacity: '0',
     visibility: 'hidden',
@@ -182,53 +134,5 @@ atLegacy('.ch-empty code', {
     padding: '0 4px',
     margin: '0 1px',
 });
-/* 动作卡：将做（预览）／已做（带打开·撤销）／已撤销 */
-atLegacy('.ch-card', {
-    marginTop: '7px',
-    background: 'var(--on)',
-    border: '1px solid var(--line2)',
-    borderRadius: '5px',
-    padding: '8px 10px',
-});
-atLegacy('.ch-card.done', {
-    borderColor: 'rgba(63,122,85,.45)',
-});
-atLegacy('.ch-card-h', {
-    display: 'flex',
-    gap: '7px',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-});
-atLegacy('.ch-card-h b', {
-    fontSize: '12px',
-    color: 'var(--ink)',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.ch-card.done .ch-card-h b', {
-    color: 'var(--ok)',
-});
-atLegacy('.ch-card-t', {
-    fontSize: '12px',
-    color: 'var(--ink)',
-    fontFamily: 'var(--serif)',
-    minWidth: '0',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.ch-card-s', {
-    fontSize: '11px',
-    color: 'var(--ink3)',
-    marginTop: '3px',
-    lineHeight: '1.6',
-});
-atLegacy('.ch-card-a', {
-    display: 'flex',
-    gap: '6px',
-    justifyContent: 'flex-end',
-    marginTop: '8px',
-});
-atLegacy('.ch-card-a .act', {
-    fontSize: '11px',
-    padding: '3px 10px',
-});
+/* 旧「动作卡」一族（`.ch-card` 及 `.done`／`.ch-card-h` 及 `b`／`.done .ch-card-h b`／`.ch-card-t`／`.ch-card-s`／
+   `.ch-card-a` 及 `.act`）已删：`ch-card*` 零产出者、页面实测 0——对话流里的动作卡现在没这一型。 */
