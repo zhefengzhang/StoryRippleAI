@@ -108,9 +108,7 @@ atLegacy('.ar-ai::before', {
     mask: 'linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)',
     maskComposite: 'exclude',
 });
-atLegacy('.ar-ai.wait::before', {
-    animation: 'aiang 2.6s linear infinite',
-});
+/* `.ar-ai.wait::before` 已删（`wait` 零产出者、页面实测 0；`.ar-ai` 本身命中 1·保留）。 */
 globalKeyframes('aiang', {
     to: {
         vars: {
@@ -170,34 +168,8 @@ globalKeyframes('ar-spin', {
         transform: 'rotate(360deg)',
     },
 });
-/* 交给谁：下拉＋绑定／解绑（原来这一行只有绑定结果和一句「待落端点」提示） */
-atLegacy('.ar-sess', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    margin: '0 0 8px',
-});
-atLegacy('.ar-sess select', {
-    flex: '1',
-    minWidth: '0',
-    height: '26px',
-    padding: '0 6px',
-    border: '1px solid var(--line2)',
-    borderRadius: '7px',
-    background: 'var(--layer3)',
-    color: 'var(--ink2)',
-    font: 'inherit',
-    fontSize: 'var(--fs1)',
-});
-atLegacy('.ar-sess select:disabled', {
-    opacity: '.5',
-});
-atLegacy('.ar-sess .act', {
-    flex: 'none',
-    height: '26px',
-    padding: '0 9px',
-    fontSize: 'var(--fs1)',
-});
+/* 旧栏里「交给谁」那一行（`.ar-sess` 及 `select`／`select:disabled`／`.act`）已删：零产出者、页面实测 0——
+   会话绑定现在在 `shell/railSettings.ts` 与 `shell/aiRail.ts` 里、用另一套类名。 */
 atLegacy('.ar-acts', {
     display: 'flex',
     gap: '6px',
