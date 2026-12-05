@@ -59,7 +59,7 @@ globalKeyframes('jumpmark', {
     },
 });
 
-atLegacy('.bitem.jump,\n    .pv-row.jump,\n    .sbk2-beats > li.jump', {
+atLegacy('.bitem.jump,\n    .pv-row.jump', {
     '@media': {
         '(prefers-reduced-motion: reduce)': {
             animationDuration: '0.01s',
@@ -97,12 +97,8 @@ atLegacy('.sbk2-jl:hover', {
     borderBottomColor: 'var(--seal)',
 });
 
-/* 旧对比视图的列头（`.sbk2-cmp thead th[data-sbsel]` 及 `:hover`）已随换符号退出·旧字面量不再命中。 */
-
-atLegacy('.sbk2-cmp thead th.on', {
-    boxShadow: 'inset 0 -2px 0 var(--seal)',
-    color: 'var(--ink)',
-});
+/* 旧对比视图的列头（`.sbk2-cmp thead th[data-sbsel]` 及 `:hover`、以及选中态 `.th.on`）已随换符号退出·
+   旧字面量不再命中（这一族现在在 `desk/deskSkel.css.ts` 里按哈希类写）。 */
 
 /* 台面张力曲线带：带子的左右内缩量按正文列对齐——卡带 `.bitem` 与页签条 `.dtbar` 都是 26px·
    卡里的文字落在 26—1049；带子（含 SVG·带底那条 `.dcurve::after`·图例行）若用逐字节件里那个 22px
