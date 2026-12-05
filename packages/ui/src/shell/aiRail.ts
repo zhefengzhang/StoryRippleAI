@@ -13,6 +13,7 @@ import { createAiRailChat } from '@ui/shell/aiRailChat';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
 import { createQuoteChips } from '@ui/shell/quoteChip';
+import { quoteBox as quoteBoxClass } from '@ui/shell/quoteChip.css';
 import { railIcon } from '@ui/shell/railIcon';
 import { createRailPickers, type RailPickers } from '@ui/shell/railPickers';
 import { loadSavedQuotes, restoreQuotes, saveQuotes } from '@ui/shell/quoteStore';
@@ -179,7 +180,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     aiHead.append(bound, sessRefresh);
 
     /* 引用芯片区（§4 O：芯片怎么画、序号详情怎么出都在 `quoteChip.ts`·这一行只是容器 `#ar-quotes`）。 */
-    const quoteBox = el('div', { class: 'ar-quotes' });
+    const quoteBox = el('div', { class: quoteBoxClass });
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
     const inWrap = el('div', { class: 'ar-inwrap' });
@@ -229,7 +230,8 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             persistQuotes();
         },
     });
-    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层都用现成的 `.ar-q`／`.ar-qpop` 一族样式）。 */
+    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层的样式都在自家 `quoteChip.css.ts`·
+       容器与浮层本体另用 id `#ar-quotes`／`#ar-qpop` 认（id 不换）。 */
     const chips = createQuoteChips({
         host: quoteBox,
         ctx,

@@ -31,57 +31,8 @@ atLegacy('#ar-in', {
    `ni-rc` 及其 `b`／`span`／`me`／`empty`／`em`／`ni-look`／`ni-after`／`ni-af-h`／`ni-af-t` 及其 `del`／`ins`／
    `ni-af-f` 一族／`ni-rr`／`ni-st`／`ni-acts`）共 24 条已删：全仓零产出者——新平台的批注行在批注屏
    （`notes/notesPanel.ts` 与 `common/noteRows.ts`）里画、用的是 `note-*` 那一套。 */
-/* 会话引用（发送前排队）：默认只露批注序号，引文／正文悬浮或点开才看 */
-atLegacy('.ar-quotes', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '4px',
-    margin: '0 0 6px',
-});
-atLegacy('.ar-quotes:empty', {
-    display: 'none',
-});
-atLegacy('.ar-q', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '2px',
-    padding: '1px 3px 1px 4px',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    background: 'var(--layer3)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink2)',
-});
-atLegacy('.ar-q b', {
-    flex: 'none',
-    fontFamily: 'var(--mono)',
-    fontWeight: '600',
-    color: 'var(--accent)',
-    padding: '1px 4px',
-    borderRadius: '999px',
-    cursor: 'pointer',
-    transition: 'background .12s',
-});
-atLegacy('.ar-q b:hover,.ar-q b.on', {
-    background: 'var(--accent-soft)',
-});
-atLegacy('.ar-q b:focus-visible', {
-    outline: '1px solid var(--accent)',
-    outlineOffset: '1px',
-});
-atLegacy('.ar-q button', {
-    flex: 'none',
-    border: '0',
-    background: 'transparent',
-    padding: '0 3px',
-    color: 'var(--ink3)',
-    font: 'inherit',
-    fontSize: '12px',
-    lineHeight: '1',
-    cursor: 'pointer',
-});
-atLegacy('.ar-q button:hover', {
-    color: 'var(--ink)',
-});
+/* 会话引用芯片一族（旧 `.ar-quotes`、`.ar-q` 及 `b`／`b.on`／`b:hover`／`b:focus-visible`、`button`／`button:hover`）
+   已随 M5-4 换符号迁进 `shell/quoteChip.css.ts`：屏件按三份过渡件叠完的最终生效值写
+   （芯片尺寸与字号取后面那一份压过的 `gap:1px`／`padding:0 2px 0 3px`／`10px`·不是本件的 2px／1px 3px／`--fs1`）。 */
 /* 「清空引用」（`.ar-qclr` 两条）与内容引用那一型（`.ar-q.atq` 三条）已删：全仓零产出者——
    `shell/quoteChip.ts` 只画 `.ar-q` 一种芯片，没有「多于一条时清空」与「内容引用」两种形态。 */

@@ -12,24 +12,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* 序号详情浮层：fixed 跟着芯片走，收在视口里 */
-atLegacy('.ar-qpop', {
-    position: 'fixed',
-    zIndex: '95',
-    width: 'min(300px,calc(100vw - 24px))',
-    maxHeight: 'min(320px,60vh)',
-    overflow: 'auto',
-    padding: '9px 11px',
-    border: '1px solid var(--line2)',
-    borderRadius: '9px',
-    background: 'var(--layer)',
-    boxShadow: '0 10px 26px var(--shade)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink2)',
-});
-atLegacy('.ar-qpop[hidden]', {
-    display: 'none',
-});
+/* 序号详情浮层（旧 `.ar-qpop` 及 `[hidden]`）已随 M5-4 换符号迁进 `shell/quoteChip.css.ts`（`chipPop`）。 */
 atLegacy('.aq-h', {
     display: 'flex',
     alignItems: 'baseline',

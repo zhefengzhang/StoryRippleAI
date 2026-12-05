@@ -12,6 +12,7 @@
  *        栏收起＝硬收，手上有没落的字要说一句（不谎称已保存）；正文不得清空在浮层里先讲（服务端同一口径）。
  *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（不动一个字节），编辑态与确认态在自家 `quoteChip.css`。 */
 import type { UiContext } from '@ui/common/panelSlot';
+import { chipPop } from '@ui/shell/quoteChip.css';
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { deleteQuoteNote, emptyWord, noteDetailOf, writeNoteComment, type QuoteNoteDetail } from '@ui/shell/quoteNote';
@@ -86,7 +87,7 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
 
     function ensure(): HTMLElement {
         if (node !== null && node.isConnected) return node;
-        const fresh = el('div', { class: 'ar-qpop' });
+        const fresh = el('div', { class: chipPop });
         fresh.id = 'ar-qpop';
         fresh.hidden = true;
         // 浮层内按 Esc：退回只读 → 撤「确认删?」 → 收这一张，一级一级退（不靠焦点落在哪枚芯片上）。

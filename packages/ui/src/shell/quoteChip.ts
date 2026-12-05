@@ -11,9 +11,10 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
 import { wireDismiss } from '@ui/spatial/dismiss';
 import { createQuotePop } from '@ui/shell/quotePop';
+import { chip as chipClass } from '@ui/shell/quoteChip.css';
 
 export interface QuoteChipsDeps {
-    /** 芯片容器＝`#ar-quotes`（排布在 `legacy-1.css:224`）。 */
+    /** 芯片容器＝`#ar-quotes`（排布在自家 `quoteChip.css.ts` 的 `quoteBox`）。 */
     host: HTMLElement;
     ctx: UiContext;
     /** 这一屏攒着的引用标签：数组由调用方持有，这里读写同一份、不另存。 */
@@ -115,7 +116,7 @@ export function createQuoteChips(deps: QuoteChipsDeps): QuoteChips {
     function paint(): void {
         host.replaceChildren();
         for (const label of deps.quotes()) {
-            const chip = el('span', { class: 'ar-q' });
+            const chip = el('span', { class: chipClass });
             const num = el('b', { text: shortOf(label) });
             num.dataset.qh = label;
             num.setAttribute('role', 'button');
