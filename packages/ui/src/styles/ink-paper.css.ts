@@ -96,18 +96,18 @@ atLegacy('::selection', {
     color: 'var(--ink)',
 });
 /* ---------- 字：正文用墨笔衬线·元信息用无衬线小字 ---------- */
-atLegacy('h1,h2,h3,.bi-ti,.bi-syn,.bi-say,.para .tx,.dsyn .p,.ni-c,.nb-quote', {
+atLegacy('h1,h2,h3,.bi-ti,.bi-syn,.bi-say,.nb-quote', {
     fontFamily: 'var(--serif)',
 });
 atLegacy('.winhead h2', {
     fontWeight: '400',
     letterSpacing: '.06em',
 });
-atLegacy('.winhead .stat,.chip,.stbtn,.act,.kbd,.bi-lab,.ar-meta,.dcurve-h,.cv-lab', {
+atLegacy('.winhead .stat,.chip,.stbtn,.act,.kbd,.dcurve-h,.cv-lab', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */
-atLegacy('.top,.status,.winhead,.ar-h,.ar-meta,.dtbar,.dcurve', {
+atLegacy('.top,.status,.winhead,.ar-h,.dtbar,.dcurve', {
     borderColor: 'transparent',
     backgroundImage:
         'linear-gradient(90deg,transparent 0,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent 100%)',
@@ -129,24 +129,12 @@ atLegacy('.bitem::after', {
     opacity: '.55',
     background: 'linear-gradient(90deg,transparent,var(--line) 18%,var(--line2) 55%,transparent)',
 });
-atLegacy('.bitem.gstart', {
-    borderTop: 'none',
-});
-atLegacy('.bitem.gstart::before', {
-    content: "''",
-    position: 'absolute',
-    left: '0',
-    right: '0',
-    top: '0',
-    height: '1px',
-    opacity: '.9',
-    background: 'linear-gradient(90deg,transparent,var(--line2) 20%,var(--line2) 70%,transparent)',
-});
+
 atLegacy('.para', {
     borderBottom: '1px dashed var(--line)',
 });
 /* ---------- 控件：方角·细墨边·不堆阴影 ---------- */
-atLegacy('.act,.sbtn,.vbtn,.tab,.cchip,.stbtn', {
+atLegacy('.act,.sbtn,.tab,.cchip,.stbtn', {
     borderRadius: '2px',
     fontFamily: 'var(--sans)',
     letterSpacing: '.04em',
@@ -155,7 +143,7 @@ atLegacy('.act,.sbtn,.vbtn,.tab,.cchip,.stbtn', {
     color: 'var(--ink2)',
     transition: 'border-color .25s,color .25s,background .25s',
 });
-atLegacy('.act:hover,.sbtn:hover,.vbtn:hover,.tab:hover', {
+atLegacy('.act:hover,.sbtn:hover,.tab:hover', {
     color: 'var(--ink)',
     borderColor: 'var(--ink3)',
     background: 'var(--wash)',
@@ -298,26 +286,10 @@ atLegacy('.sec', {
 atLegacy('.sec.on', {
     display: 'block',
 });
-atLegacy('.dscroll.allopen .sec', {
-    display: 'block',
-});
-atLegacy('.bi-dlg,.bi-prose', {
-    marginTop: '14px',
-});
-atLegacy('.ni-tog', {
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.08em',
-    color: 'var(--ink3)',
-    cursor: 'pointer',
-    borderBottom: '1px solid var(--line2)',
-});
-atLegacy('.ni-recs', {
-    display: 'none',
-    marginTop: '8px',
-});
-atLegacy('.ni-rec.on .ni-recs', {
-    display: 'block',
-});
+/* 纸墨主题里挂在旧类名上的覆盖已拆掉死成员：`gstart`（章首那一块的顶边）、`allopen`（全展开）、
+   `.bi-dlg`／`.bi-prose`（旧对话与正文块）、`ni-tog`／`ni-recs`／`ni-rec`（旧 AI 栏批注行）、`vbtn`、
+   `.para .tx`／`.dsyn .p`／`.ni-c`、`.bi-lab`／`.ar-meta`——这些类名全仓零产出者（两种口径核过）。
+   同一组里的活成员（`.act`／`.sbtn`／`.tab`／`.cchip`／`.stbtn`／`.chip`／`.kbd`／`.dcurve-h`／`.cv-lab` 等）保留。 */
 atLegacy('.cv-key i', {
     width: '7px',
     height: '7px',
