@@ -15,6 +15,7 @@
  *  `.act`／`.chip`（全平台共用的动作与徽标类）、状态短名 `on`；`#sbk-*` 这类 id 不换。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
+import { sparkBars } from '@ui/desk/deskSkelRows.css';
 
 /** 评审台本体（旧 `.sbk2`）。 */
 export const face = style({
@@ -216,6 +217,8 @@ globalStyle(`${tension} > em`, {
         },
     },
 });
+// 张力行里那枚小图（旧 `.sbk2-tens>.spark`）：跟着文字缩，不给它无限宽。
+globalStyle(`${tension} .${sparkBars}`, { '@layer': { [componentsLayer]: { minWidth: '0', flex: '1 1 auto' } } });
 
 // ── 第三批：候选切换页签、候选未落件的「两条路」、贴文本那一块、对比表、拍行张力。
 // 同样按生效值：`.tq>i.on` 在 `legacy-skel-table` 里写的是 `--amber`，但 `legacy-skel-fine-print` 在后面

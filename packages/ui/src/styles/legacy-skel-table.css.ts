@@ -50,10 +50,7 @@ atLegacy('.pch-sent>.pch-pre', {
 });
 /* 张力读数 `.tq` 已迁进屏件（`tensionDots`）：本件里它写了两组——五段小条与后面改成的「一条 34px 墨轨」
    ·后者胜，所以屏件按墨轨写（`>i` 的填充宽＝`var(--w)`·底色 `--amber`·命中那一档改用 `--seal`）。 */
-atLegacy('.sbk2-tens>.spark', {
-    minWidth: '0',
-    flex: '1 1 auto',
-});
+/* `.sbk2-tens>.spark` 已迁进 `desk/deskSkel.css.ts`（张力行里那枚小图：`min-width:0`＋`flex:1 1 auto`）。 */
 /* ---------- 评审台的宽度自适应 ----------
    断点不能看视口：右边常驻 420px 的批注栏，1440 的窗口里正文区只剩 ~960。
    所以按「评审台自己有多宽」判（container query），窗口再宽、栏一展开也不会挤成两栏窄条。 */
@@ -67,36 +64,10 @@ atLegacy('.pch-track', {
     gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))',
 });
 /* 张力墨轨的收尾（`.sbk2-beats .tq` 清内边距、`.tq.none` 画成短横）已迁进 `desk/deskSkelRows.css.ts`。 */
-/* 骨架面：已落成章的说明条（这一面只作回看） */
-atLegacy('.sbk2-ro', {
-    marginTop: '10px',
-    padding: '8px 11px',
-    borderLeft: '3px solid var(--ok)',
-    borderRadius: '0 6px 6px 0',
-    background: 'rgba(63,122,85,.07)',
-    fontSize: '11px',
-    lineHeight: '1.75',
-    color: 'var(--ink2)',
-});
-/* 三个审查面并排：第三个「骨架」按钮别把整条撑高 */
+/* 骨架面的说明条（`.sbk2-ro`）与头标徽标（`.sbk2-badge` 含 `.warn`／`.ok`）已迁进 `desk/deskSkelRows.css.ts`
+   （`readOut`／`badge`）：按生效值写——字号与内边距取 `legacy-skel-fine-print` 在后头压过的那一组。 */
+/* 三个审查面并排：第三个「骨架」按钮别把整条撑高（`.dtbar .dseg-b` 属 desk 工具条那一族·留给那一刀）。 */
 atLegacy('.dtbar .dseg-b', {
     minWidth: '46px',
     padding: '5px 11px',
-});
-/* 评审台的头标（原 .sbk-badge 收进 sbk2 命名） */
-atLegacy('.sbk2-badge', {
-    flex: 'none',
-    fontSize: '10.5px',
-    lineHeight: '1.7',
-    padding: '1px 9px',
-    borderRadius: '999px',
-    letterSpacing: '.04em',
-    whiteSpace: 'nowrap',
-    color: '#fff',
-});
-atLegacy('.sbk2-badge.warn', {
-    background: 'var(--warn)',
-});
-atLegacy('.sbk2-badge.ok', {
-    background: 'var(--ok)',
 });

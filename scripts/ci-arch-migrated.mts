@@ -113,6 +113,8 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'sbk2-confirm', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkelRows.css.ts' },
     { prefix: 'oid', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkelRows.css.ts' },
     { prefix: 'spark', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkelRows.css.ts' },
+    { prefix: 'sbk2-badge', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkelRows.css.ts' },
+    { prefix: 'sbk2-ro', screen: '工作台·骨架', target: 'packages/ui/src/desk/deskSkelRows.css.ts' },
     // M5-4 换符号：书库菜单一族（行、圆点、标记、删钮、新建作品入口）——胶囊本体 `.bkbtn` 不在列：
     // 它的类名写在 HTML 骨架里，属外壳那一刀（见 `styles/legacy-book-btn.css.ts`）。
     { prefix: 'bkrow', screen: '共用', target: 'packages/ui/src/shell/bookPop.css.ts' },

@@ -350,12 +350,12 @@ export function pickFaceHtml(state: SkelState): string {
             slice.options.length
         }</button></div>`;
     const head =
-        `<div class="${sk.head}"><span class="sbk2-badge ${badge.cls}">${esc(badge.text)}</span>` +
+        `<div class="${sk.head}"><span class="${skd.badge} ${badge.cls}">${esc(badge.text)}</span>` +
         `<b>骨架评审 · ${esc(slice.chapter)}</b>` +
         `<em title="骨架件最后落笔时间">${esc(slice.updatedAt === '' ? '未标' : slice.updatedAt)}</em>${reviewSwitch}</div>`;
     const look =
         state.beatsCount > 0 && slice.options.length > 0
-            ? '<div class="sbk2-ro">这一章已按选定骨架落成逐拍·这里只作回看与另选（要改拍去剧情面）。</div>'
+            ? `<div class="${skd.readOut}">这一章已按选定骨架落成逐拍·这里只作回看与另选（要改拍去剧情面）。</div>`
             : '';
     const body =
         slice.options.length === 0 && state.view === 'list'

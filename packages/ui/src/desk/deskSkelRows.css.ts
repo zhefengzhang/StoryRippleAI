@@ -279,3 +279,38 @@ globalStyle(detail, {
         },
     },
 });
+
+/** 面头那一枚状态徽标（旧 `.sbk2-badge`：已落成／待形成／没候选）。`warn`／`ok` 是状态短名·保持字面量。
+ *  按生效值写：`legacy-skel-table` 给 10.5px／`1px 9px`·`legacy-skel-fine-print` 在后头压成 11.5px／`2px 10px`。 */
+export const badge = style({
+    '@layer': {
+        [componentsLayer]: {
+            flex: 'none',
+            fontSize: '11.5px',
+            lineHeight: '1.7',
+            padding: '2px 10px',
+            borderRadius: '999px',
+            letterSpacing: '.04em',
+            whiteSpace: 'nowrap',
+            color: '#fff',
+        },
+    },
+});
+globalStyle(`${badge}.warn`, { '@layer': { [componentsLayer]: { background: 'var(--warn)' } } });
+globalStyle(`${badge}.ok`, { '@layer': { [componentsLayer]: { background: 'var(--ok)' } } });
+
+/** 「这一章已按选定骨架落成逐拍」那条说明（旧 `.sbk2-ro`·生效字号 12.5px·不是早期的 11px）。 */
+export const readOut = style({
+    '@layer': {
+        [componentsLayer]: {
+            marginTop: '10px',
+            padding: '8px 11px',
+            borderLeft: '3px solid var(--ok)',
+            borderRadius: '0 6px 6px 0',
+            background: 'rgba(63,122,85,.07)',
+            fontSize: '12.5px',
+            lineHeight: '1.75',
+            color: 'var(--ink2)',
+        },
+    },
+});

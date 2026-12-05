@@ -74,13 +74,8 @@ atLegacy('body[data-win="flow"] .flowcols', {
    放在文件末尾是为了压住上面更具体的旧规则；定稿后回写 platform_page.py 的 CSS 常量。 */
 /* 结构族（`.sbk2`／`.sbk2-h>b`／`.sbk2-h>em`）已迁进 `desk/deskSkel.css.ts`（按生效值）：
    下面这几条就是当时赢的那一组（宽屏放开、标题字号上调），搬过去后不再需要「排在末尾」这个条件。 */
-atLegacy('.sbk2-badge', {
-    fontSize: '11.5px',
-    padding: '2px 10px',
-});
-atLegacy('.sbk2-ro', {
-    fontSize: '12.5px',
-});
+/* 徽标与说明条的小字覆盖（`.sbk2-badge`／`.sbk2-ro`）已并进屏件 `desk/deskSkelRows.css.ts` 的生效值
+   （徽标 11.5px／`2px 10px`·说明条 12.5px）。 */
 atLegacy('.sbk2-tabs', {
     display: 'flex',
     flexWrap: 'wrap',
@@ -91,30 +86,9 @@ atLegacy('.sbk2-tabs', {
    本件就是当时赢的那一组（`--seal` 那套选中色）。`on`／`picked` 是共用状态短名·保持字面量。 */
 /* 行宽收敛那两条（`.sbk2-angle`／`.sbk2-f>span`）已并进屏件：`max-width` 取当时赢的那一组
    （立论 78ch、事实值那一格 74ch·本件里早先那条 66ch 被后面的 78ch 压过）。 */
-atLegacy('.sbk2-dh>h4', {
-    fontSize: '19px',
-});
-atLegacy('.sbk2-dh>.met', {
-    fontSize: '11.5px',
-});
-atLegacy('.sbk2-dh>.pk', {
-    fontSize: '11px',
-});
-/* 详情族的小字覆盖（`.sbk2-angle`／`.sbk2-facts`／`.sbk2-f*`／`.sbk2-terms>span`／`.sbk2-tens>i,>em`）已迁进
-   `desk/deskSkel.css.ts`：它们就是当时赢的那一组（14px／13.5px／11px／`--ink`）·搬过去后不再靠「排在末尾」。 */
-atLegacy('.sbk2-beats>li>b', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-beats .bt', {
-    fontSize: '14px',
-});
-atLegacy('.sbk2-beats .bs', {
-    fontSize: '12.5px',
-    lineHeight: '1.85',
-});
-atLegacy('.sbk2-nobeat', {
-    fontSize: '12.5px',
-});
+/* 详情抬头与逐拍行的小字覆盖（`.sbk2-dh>h4`／`.met`／`.pk`／`.sbk2-beats>li>b`／`.bt`／`.bs`／`.sbk2-nobeat`）已并进
+   屏件 `desk/deskSkelRows.css.ts` 的生效值（19px／11.5px／11px／11px／14px／12.5px＋1.85／12.5px）·
+   搬过去后不再靠「排在末尾」。 */
 /* 本件这一段小字债收尾（`.sbk2-done`／`.sbk2-confirm>b`／`>span`／`.sbk2-nw>b`／`>span`／`.sbk2-card>b`／`>p`／
    `.sbk2-paste`／`.sbk2-fb .inl`）已并进屏件的生效值里（`desk/deskSkel.css.ts` 与 `desk/deskSkelRows.css.ts`）：
    它们就是当时赢的那一组（14px／13.5px／12.5px／13px／12px），搬过去后不再靠「排在末尾」。 */
