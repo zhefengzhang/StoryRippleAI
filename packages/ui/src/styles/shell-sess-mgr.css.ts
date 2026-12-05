@@ -13,10 +13,6 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 旧「会话管理窗口」那一整族已删（`.sgrp`、`.srow` 及其 `:hover`／`.on`／`.arch`／`.dot`／`.main`／`.t`／`.rl`／`.s`／
    `.ct`／`.acts`，加上 `.mono`）：代码里搜不到、**页面上实测命中也为 0**——新平台的会话分区在右栏
    （`sessions/sessionsPanel.ts` 与 `shell/aiRail.ts`）·用另一套类名。 */
-atLegacy('.srcbar .hint', {
-    color: 'var(--ink2)',
-    fontSize: 'var(--fs1)',
-});
 atLegacy('.wrap', {
     display: 'grid',
     gridTemplateColumns: '210px minmax(0,1fr)',
