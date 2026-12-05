@@ -325,7 +325,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
                 }
                 return false;
             }
-            const fillRow = near('.bitem.fill[data-fillid]');
+            const fillRow = near(`.${beatCard}.${fillCard}[data-fillid]`);
             if (fillRow !== null) {
                 state.selFill = String(fillRow.dataset['fillid'] ?? '');
                 const box = fillRow.closest('.skfill');

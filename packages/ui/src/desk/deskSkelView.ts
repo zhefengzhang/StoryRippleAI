@@ -7,6 +7,7 @@ import type { BeatRowView, SkeletonOptionView, SkeletonSlice } from '@contracts'
 import { esc } from '@ui/desk/deskHtml';
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
+import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -179,7 +180,7 @@ export function fillFaceHtml(state: SkelState): string {
         const shown = row.done && row.did !== '' ? row.did : row.id;
         const cur = row.id === state.selFill;
         h +=
-            `<div class="bitem fill${row.done ? ' done' : ''}${cur ? ' cur' : ''}" data-fillid="${esc(row.id)}" tabindex="0"${
+            `<div class="bitem fill ${beatCard} ${fillCard}${row.done ? ' done' : ''}${cur ? ' cur' : ''}" data-fillid="${esc(row.id)}" tabindex="0"${
                 cur ? ' aria-current="true"' : ''
             }">` +
             '<header class="bi-h"><span class="bi-id">' +

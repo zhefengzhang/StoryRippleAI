@@ -15,33 +15,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
         键盘走到哪一条也标同一处；跳转落点闪一下就自己退掉，不留在屏上。
    层叠：`legacy-*.css` 与 `ink.css` 是逐字节移植件（台账 §8 第 9 条·一个字节都不动），
         这一件在拼接表里排在它们最后，同名选择器以这里为准。 */
-/* 可以点选的卡与行：指针先说明「点这里＝选中这一条」（卡内的按钮各自有自己的指针，不受影响） */
-atLegacy('.bitem,\n.pv-row', {
-    cursor: 'pointer',
-});
-
-/* 悬停＝还没点中的那一层极淡的墨；已经点中的走朱印，不再叠这层 */
-atLegacy('.bitem:hover:not(.cur),\n.bitem.fill:hover:not(.cur),\n.pv-row:hover:not(.sel)', {
-    backgroundColor: 'var(--wash)',
-});
-
-/* 选中：左边一道朱印＋一层从左往右渐隐的暖底（旧版只有 3px 淡印，点下去看不出落点） */
-atLegacy('.bitem.cur,\n.pv-row.sel', {
-    backgroundColor: 'transparent',
-    backgroundImage: 'linear-gradient(90deg, var(--seal-mark) 0%, rgba(184, 64, 44, 0.05) 38%, transparent 62%)',
-    boxShadow: 'inset 4px 0 0 var(--seal)',
-});
-
-/* 键盘焦点：只给 :focus-visible（鼠标点不画框），免得点一下多出一圈墨框 */
-atLegacy('.bitem:focus-visible,\n.pv-row:focus-visible', {
-    outline: '2px solid var(--focus-ring)',
-    outlineOffset: '-2px',
-});
-
-/* 跳转落点：朱印框收一下、暖底退掉，自己消失（高亮不留在屏上） */
-atLegacy('.bitem.jump,\n.pv-row.jump', {
-    animation: 'jumpmark 1.5s ease-out 1',
-});
+/* 可点卡／行的那一组交互态（旧 `.bitem` 与 `.pv-row` 同组写的六条：可点、悬停、选中、键盘焦点、
+   跳转落点、加 reduced-motion 那条）已随 M5-4 换符号拆到两个屏件：
+   卡侧 `desk/deskBeats.css.ts`（`beatCard`／`fillCard`）·行侧 `desk/deskProse.css.ts`（`paraRow`）。
+   `globalKeyframes('jumpmark')` 留在本件（两个屏件都按名字引用它）。 */
 
 globalKeyframes('jumpmark', {
     '0%': {
@@ -58,16 +35,6 @@ globalKeyframes('jumpmark', {
         backgroundColor: 'transparent',
     },
 });
-
-atLegacy('.bitem.jump', {
-    '@media': {
-        '(prefers-reduced-motion: reduce)': {
-            animationDuration: '0.01s',
-        },
-    },
-});
-/* `.bitem.jump, .pv-row.jump` 在 prefers-reduced-motion 下把时长压到 0.01s 那一条·
-   pv 侧已迁进 `desk/deskProse.css.ts`；上面这一条只管 `.bitem`（等 `.bitem` 那一刀再一起换）。 */
 
 /* 卡上那一枚验收钮：生效态为「已验收」时给一点墨绿（旧版 `.act.on` 在卡里没有对应规则·按了看不出） */
 atLegacy('.bitem .bi-acts .act.on', {

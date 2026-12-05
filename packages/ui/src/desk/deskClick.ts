@@ -10,6 +10,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
 import { noteBtn, paraRow } from '@ui/desk/deskProse.css';
+import { beatCard } from '@ui/desk/deskBeats.css';
 import type { NoteScope } from '@ui/desk/deskNoteSheet';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
@@ -73,7 +74,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         }
         const fold = target.closest<HTMLElement>('[data-fold]');
         if (fold !== null) {
-            const card = fold.closest<HTMLElement>('.bitem');
+            const card = fold.closest<HTMLElement>(`.${beatCard}`);
             if (card !== null) {
                 const key = fold.dataset.fold === 'dlg' ? 'dlg' : 'prose';
                 deps.toggleFold(card.dataset.bid ?? '', key);
@@ -177,7 +178,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             const at = Number(bed.dataset['bed']);
             const row = Number.isNaN(at) ? undefined : beats[at];
-            const synv = bed.closest<HTMLElement>('.bitem')?.querySelector<HTMLElement>('.synv') ?? null;
+            const synv = bed.closest<HTMLElement>(`.${beatCard}`)?.querySelector<HTMLElement>('.synv') ?? null;
             if (row !== undefined && synv !== null) {
                 deps.writes.editBeatSyn(row, synv, bed);
             }
@@ -188,7 +189,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             if (pen.dataset.edkeep === '1') {
                 return;
             }
-            const card = pen.closest<HTMLElement>('.bitem[data-i]');
+            const card = pen.closest<HTMLElement>(`.${beatCard}[data-i]`);
             const lineEl = pen.closest<HTMLElement>('.bi-dl');
             const at = card === null ? Number.NaN : Number(card.dataset['i']);
             const row = Number.isNaN(at) ? undefined : beats[at];
@@ -221,7 +222,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         if (selectingText()) {
             return;
         }
-        const card = target.closest<HTMLElement>('.bitem[data-i]');
+        const card = target.closest<HTMLElement>(`.${beatCard}[data-i]`);
         if (card !== null) {
             const at = Number(card.dataset['i']);
             if (!Number.isNaN(at)) {

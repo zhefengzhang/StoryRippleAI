@@ -122,10 +122,8 @@ atLegacy('.bitem', {
 atLegacy('.bitem.gstart', {
     borderTop: '2px solid var(--line2)',
 });
-atLegacy('.bitem.cur', {
-    background: 'linear-gradient(90deg,var(--accent-soft),transparent 55%)',
-    boxShadow: 'inset 3px 0 0 var(--accent)',
-});
+/* `.bitem.cur`（选中态的渐隐暖底＋朱印）已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`（`beatCard`）·
+   屏件按叠完的生效值写（`inset 4px var(--seal)` 与那条 seal-mark 渐隐·不是本件的 3px／accent-soft）。 */
 atLegacy('.bi-batch', {
     display: 'flex',
     gap: '12px',

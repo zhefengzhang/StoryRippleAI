@@ -14,6 +14,7 @@ import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 // 本件局部变量就叫 paraRow·导入用别名。
 import { paraNo as paraNoCls, paraRow as paraRowCls, text as paraTextCls } from '@ui/desk/deskProse.css';
+import { beatCard as beatCardCls, fillCard as fillCardCls } from '@ui/desk/deskBeats.css';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import type { NoteTarget } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -150,16 +151,18 @@ function selHit(sel: Selection): SelNoteHit | null {
         };
     }
     // 剧情面：一拍一张卡（旧 `#track .card[data-bid]`·新侧 `.bitem[data-bid]`·卡上的标题／梗概／台词都算这一拍）
-    const beatCard = host.closest<HTMLElement>('.bitem[data-bid]');
-    if (beatCard !== null) {
-        const bid = beatCard.dataset['bid'] ?? '';
+    const beatCardEl = host.closest<HTMLElement>(`.${beatCardCls}[data-bid]`);
+    if (beatCardEl !== null) {
+        const bid = beatCardEl.dataset['bid'] ?? '';
         if (bid === '') {
             return null;
         }
-        return { target: 'beat', where: bid, block: textBlock(host, beatCard), placeholder: `给拍 ${bid} 写批注…` };
+        return { target: 'beat', where: bid, block: textBlock(host, beatCardEl), placeholder: `给拍 ${bid} 写批注…` };
     }
     // 骨架面：两栅的行按拍号落（还没落成设计件的拍也先记下·这是给骨架提意见的入口）
-    const skelRow = host.closest<HTMLElement>(`.${skd.beats} > li[data-sbbeat], .bitem.fill[data-fillid]`);
+    const skelRow = host.closest<HTMLElement>(
+        `.${skd.beats} > li[data-sbbeat], .${beatCardCls}.${fillCardCls}[data-fillid]`
+    );
     if (skelRow !== null) {
         const bid = skelRow.dataset['sbbeat'] ?? skelRow.dataset['fillid'] ?? '';
         if (bid === '') {

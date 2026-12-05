@@ -14,6 +14,7 @@ import { requestApi } from '@ui/common/requestApi';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { deskStateKey } from '@ui/desk/deskProse';
 import { paraRow, text as paraText } from '@ui/desk/deskProse.css';
+import { beatCard } from '@ui/desk/deskBeats.css';
 import { createDeskSelNote } from '@ui/desk/deskSelNote';
 
 export interface DeskWritesDeps {
@@ -240,13 +241,13 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         form = box;
         box.setTarget(at.target, at.where);
         box.setQuote(at.quote, '', '');
-        const host = anchor?.closest(`.bitem, .${paraRow}, .${skd.beats} > li`) ?? deps.list();
+        const host = anchor?.closest(`.${beatCard}, .${paraRow}, .${skd.beats} > li`) ?? deps.list();
         host?.append(box.node);
         box.focus();
     }
 
     function noteOnBeat(row: BeatRowView): void {
-        const anchor = deps.list()?.querySelector<HTMLElement>(`.bitem[data-bid="${row.beatId}"] .synv`) ?? null;
+        const anchor = deps.list()?.querySelector<HTMLElement>(`.${beatCard}[data-bid="${row.beatId}"] .synv`) ?? null;
         openNoteForm(anchor, { target: 'beat', where: row.beatId, quote: `拍 ${row.beatId} ${row.title}` });
     }
 

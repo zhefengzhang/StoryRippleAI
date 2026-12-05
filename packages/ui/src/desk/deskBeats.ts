@@ -7,6 +7,7 @@
  *        验收态与批注计数一律读服务端投影行，这里不重算（§十七 3）。 */
 import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
+import { beatCard } from '@ui/desk/deskBeats.css';
 
 /** 每拍的展开态（旧 `D.open[beatId]`）。 */
 export interface BeatFaceOpen {
@@ -110,7 +111,9 @@ function beatItem(row: BeatRowView, i: number, newBatch: boolean, args: BeatFace
         `<div class="sec sec-${key}${open[key] ? ' on' : ''}">${inner}</div>`;
     const cur = i === args.selIndex;
     return (
-        `<article class="bitem${cur ? ' cur' : ''}${newBatch ? ' gstart' : ''}" ` +
+        // `bitem` 字面量暂时保留：这一族的排版规则（padding／border-bottom／position 等）还在过渡件里按
+        // `.bitem` 写·整族迁完再摘（否则卡的外观会全丢·实测过：摘了之后 desk 三屏差 11%）。
+        `<article class="bitem ${beatCard}${cur ? ' cur' : ''}${newBatch ? ' gstart' : ''}" ` +
         `data-bid="${esc(row.beatId)}" data-i="${i}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
         (newBatch ? `<div class="bi-batch"><span>${esc(row.sceneLabel)}</span></div>` : '') +
         '<header class="bi-h">' +

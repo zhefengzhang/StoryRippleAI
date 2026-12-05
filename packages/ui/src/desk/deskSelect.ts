@@ -6,6 +6,7 @@
  *        跳转类动作把目标顶到列表最上面，键盘移动只做「保证看得见」的最小滚动。 */
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { paraRow } from '@ui/desk/deskProse.css';
+import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
 
 /** 一种可选中行的贴法：选择器＋选中 class＋行上的序号／标识（`data-*` 去掉前缀那一段）。 */
 export interface RowSel {
@@ -203,7 +204,7 @@ export function createFaceSel(host: FaceSelHost): FaceSel {
 }
 
 /** 剧情面的拍卡（序号）／正文面的段行（序号）／骨架面单看视图的逐拍行（骨架拍号）。 */
-export const beatRowSel: RowSel = { selector: '.bitem[data-i]', cls: 'cur', dataKey: 'i' };
+export const beatRowSel: RowSel = { selector: `.${beatCard}[data-i]`, cls: 'cur', dataKey: 'i' };
 export const paraRowSel: RowSel = { selector: `.${paraRow}[data-pi]`, cls: 'sel', dataKey: 'pi' };
 export const skelBeatRowSel: RowSel = {
     selector: `.${skd.beats} > li[data-sbbeat]`,
@@ -211,7 +212,11 @@ export const skelBeatRowSel: RowSel = {
     dataKey: 'sbbeat',
 };
 /** 骨架面「逐拍剧情」那一栅的行（骨架拍号）。 */
-export const skelFillRowSel: RowSel = { selector: '.bitem.fill[data-fillid]', cls: 'cur', dataKey: 'fillid' };
+export const skelFillRowSel: RowSel = {
+    selector: `.${beatCard}.${fillCard}[data-fillid]`,
+    cls: 'cur',
+    dataKey: 'fillid',
+};
 
 /** 把选中态贴到 `host` 里的行上：贴中的那一行回出来（屏上没有这一行＝回 null·调用侧决定要不要重画）。 */
 export function markRow(host: HTMLElement, sel: RowSel, key: string | number): HTMLElement | null {
