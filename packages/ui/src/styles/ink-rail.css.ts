@@ -49,99 +49,10 @@ atLegacy('.ar-fold:hover', {
     background: 'var(--wash)',
     color: 'var(--ink)',
 });
-atLegacy('.ar-cnt:hover', {
-    borderColor: 'var(--line2)',
-});
-atLegacy('.ar-cnt.on', {
-    background: 'transparent',
-    borderColor: 'var(--line2)',
-});
-/* 收起态的唯一入口：贴在纸边上的书签（竖排字·带待处理条数） */
-atLegacy('.ar-tab', {
-    background: 'var(--layer)',
-    borderColor: 'var(--line2)',
-    color: 'var(--ink2)',
-    borderRadius: '3px 0 0 3px',
-});
-atLegacy('.ar-tab:hover', {
-    background: 'var(--layer2)',
-    borderColor: 'var(--ink3)',
-    color: 'var(--ink)',
-});
-atLegacy('.ar-tab-txt', {
-    fontFamily: 'var(--serif)',
-    letterSpacing: '.16em',
-    lineHeight: '1.2',
-});
-atLegacy('.ar-tab-n', {
-    background: 'var(--warn)',
-    color: '#f7f1e6',
-});
-atLegacy('.ar-tab.zero .ar-tab-n', {
-    background: 'transparent',
-    borderColor: 'var(--line2)',
-    color: 'var(--ink3)',
-});
-atLegacy('.ar-list', {
-    padding: '12px 14px',
-});
-atLegacy('.nitem', {
-    background: 'transparent',
-    border: 'none',
-    borderLeft: '1px solid var(--accent)',
-    borderRadius: '0',
-    padding: '10px 0 12px 14px',
-    margin: '0 0 18px',
-});
-atLegacy('.nitem.hold', {
-    opacity: '.45',
-    borderLeftColor: 'var(--line2)',
-});
-atLegacy('.ni-h', {
-    gap: '10px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.08em',
-});
-atLegacy('.ni-q', {
-    margin: '8px 0 6px',
-    padding: '0',
-    borderLeft: 'none',
-    background: 'transparent',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.7',
-    maxHeight: '2.6em',
-    overflow: 'hidden',
-    fontFamily: 'var(--serif)',
-});
-atLegacy('.ni-c', {
-    fontSize: 'var(--fs3)',
-    lineHeight: '1.9',
-    color: 'var(--ink)',
-});
-atLegacy('.ni-rec', {
-    marginTop: '10px',
-    paddingTop: '0',
-    borderTop: 'none',
-});
-atLegacy('.ni-rc', {
-    color: 'var(--ink2)',
-});
-atLegacy('.ni-acts', {
-    gap: '2px',
-    marginTop: '10px',
-    opacity: '.35',
-    transition: 'opacity .25s',
-});
-atLegacy('.nitem:hover .ni-acts', {
-    opacity: '1',
-});
-atLegacy('.ni-acts .act', {
-    borderColor: 'transparent',
-    padding: '3px 8px',
-    fontSize: '11px',
-});
+/* 旧 AI 栏的一族已删（全部零产出者·按挂法搜与全仓字符串两种口径）：计数胶囊 `.ar-cnt:hover`／`.on`、
+   收起态贴在纸边上的书签入口（`.ar-tab` 及其 `:hover`／`.ar-tab-txt`／`.ar-tab-n`／`.ar-tab.zero .ar-tab-n`）、
+   批注行容器 `.ar-list`、批注行 `.nitem`（含 `.hold`）与行内结构（`.ni-h`／`.ni-q`／`.ni-c`／`.ni-rec`／`.ni-rc`／
+   `.ni-acts` 及 `.nitem:hover .ni-acts`／`.ni-acts .act`）。新平台的右栏在 `shell/aiRail.ts`·不用这一套。 */
 atLegacy('.ar-ai', {
     background: 'transparent',
     borderTop: '1px solid var(--line)',
@@ -152,9 +63,6 @@ atLegacy('.det,.sheet,.notebox', {
     border: '1px solid var(--line2)',
     borderRadius: '3px',
     boxShadow: '0 18px 50px var(--shade)',
-});
-atLegacy('.det .dh,.sheet .sh', {
-    background: 'var(--layer2)',
 });
 atLegacy('.toast', {
     background: 'var(--layer3)',
@@ -171,12 +79,4 @@ atLegacy('.status', {
 atLegacy('.status b', {
     color: 'var(--ink2)',
 });
-atLegacy('.proto-badge', {
-    background: 'var(--layer)',
-    borderColor: 'var(--line2)',
-    fontFamily: 'var(--sans)',
-    boxShadow: '0 8px 26px var(--shade)',
-});
-atLegacy('.proto-badge .dot', {
-    background: 'var(--amber)',
-});
+/* `.proto-badge` 与其 `.dot` 已删：零产出者（旧版的「原型」角标）。 */
