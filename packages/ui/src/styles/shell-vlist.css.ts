@@ -28,29 +28,5 @@ atLegacy('.kv .ops', {
    `.no`／`.tx`／`.tools`／`:hover .tools`）、`.match`，以及上面两条里摘掉的 `.scroll`／`.scroller`／`.ckscroll`／`.sb`、
    `.lrow .ops` 与 `.lrow:hover .ops`（`lrow` 零产出者·`.kv .ops` 保留）。注意 `.nav` 虽然代码里搜不到，
    但它是顶栏 HTML 骨架写死的（页面上命中 1）·不能动。 */
-atLegacy('.mk.dlg', {
-    borderBottom: '2px solid var(--spk,#5bbcd6)',
-});
-atLegacy('.mk.inner', {
-    borderBottom: '2px dashed var(--spk,#5bbcd6)',
-    opacity: '.85',
-});
-atLegacy('.mk.asset', {
-    borderBottom: '2px dotted #3ecf8e',
-    cursor: 'pointer',
-});
-atLegacy('.mk.beat', {
-    fontSize: '10px',
-    color: '#7fb3e8',
-    border: '1px solid #33404e',
-    borderRadius: '4px',
-    padding: '0 4px',
-    margin: '0 3px',
-    cursor: 'pointer',
-});
-atLegacy('.mk.note', {
-    color: '#e6c229',
-    fontSize: '11px',
-    margin: '0 2px',
-    cursor: 'pointer',
-});
+/* 旧正文里的五类标记（`.mk.dlg`／`.inner`／`.asset`／`.beat`／`.note`）已删：`mk` 零产出者、
+   页面实测均为 0（包括拼接挂法也排除了：在 read／notes 两个页面上量都是 0）。 */
