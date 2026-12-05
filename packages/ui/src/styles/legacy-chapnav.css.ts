@@ -23,9 +23,7 @@ atLegacy('.wrap', {
 atLegacy('.nav', {
     padding: '10px 8px',
 });
-atLegacy('.nav .grp', {
-    display: 'none',
-});
+/* `.nav .grp` 已删：旧侧栏分组在导航里是 `display:none`·而 `grp` 零产出者、页面上实测命中 0。 */
 atLegacy('.nav .chap', {
     padding: '4px 6px',
     fontSize: 'var(--fs2)',
