@@ -77,76 +77,9 @@ atLegacy('.aq-t', {
     fontSize: '10px',
     color: 'var(--ink3)',
 });
-/* AI 回执提醒：页面左上角一条一条弹（点一条跳到对应批注）·压在顶栏下面，不挡导航 */
-atLegacy('.ai-flash', {
-    position: 'fixed',
-    left: '12px',
-    top: '74px',
-    zIndex: '90',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    maxWidth: 'min(360px,70vw)',
-});
-atLegacy('.ai-flash-i', {
-    display: 'block',
-    textAlign: 'left',
-    border: '1px solid var(--line2)',
-    borderLeft: '3px solid var(--info)',
-    borderRadius: '8px',
-    background: 'var(--layer)',
-    color: 'var(--ink2)',
-    padding: '8px 12px',
-    boxShadow: '0 10px 30px var(--shade)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    cursor: 'pointer',
-});
-atLegacy('.ai-flash-i:hover', {
-    borderColor: 'var(--ink3)',
-});
-atLegacy('.ai-flash-i:focus-visible', {
-    outline: '2px solid var(--accent)',
-    outlineOffset: '2px',
-});
-atLegacy('.ai-flash-i b', {
-    display: 'block',
-    color: 'var(--ink)',
-    fontWeight: '600',
-    marginBottom: '2px',
-});
-atLegacy('.ai-flash-i > span', {
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-    lineHeight: '1.6',
-});
-/* 这批被处理的批注序号：点哪个跳哪条 */
-atLegacy('.ai-flash-ids', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '4px',
-    margin: '5px 0 3px',
-});
-atLegacy('.ai-flash-id', {
-    flex: 'none',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    background: 'var(--layer3)',
-    color: 'var(--accent)',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-    lineHeight: '1',
-    padding: '3px 7px',
-    cursor: 'pointer',
-});
-atLegacy('.ai-flash-id:hover', {
-    background: 'var(--accent-soft)',
-    borderColor: 'var(--accent)',
-});
-atLegacy('.ai-flash-id:focus-visible', {
-    outline: '1px solid var(--accent)',
-    outlineOffset: '1px',
-});
+/* 旧「AI 回执提醒」（左上角一条条弹、带批注序号跳转）整族已删：`.ai-flash`、`.ai-flash-i`（含 `:hover`／
+   `:focus-visible`／`b`／`> span`）、`.ai-flash-ids`、`.ai-flash-id`（含 `:hover`／`:focus-visible`）——
+   按挂法搜（含 `apps/`）与页面实测都是 0；新平台里 AI 回执现在落在右栏与会话面，不再左上角弹。 */
 atLegacy('.stale', {
     fontSize: 'var(--fs1)',
     color: 'var(--warn)',
