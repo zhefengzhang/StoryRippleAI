@@ -10,6 +10,7 @@
  *        写成后叫台面重取（与「＋加批注」那条同一收尾·不自己改本地那份行数据·免得屏与件各说一套）；
  *        「＋加批注」那种要手选落点的场景照旧走 `common/noteCreateForm.ts` 那张重型表单·两种形态不混用。 */
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
+import * as sk from '@ui/desk/deskSkel.css';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import type { NoteTarget } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -75,15 +76,15 @@ function skelOptionId(host: HTMLElement): string {
 
 /** 骨架面里候选级的文字（逐拍行之外那一层）：认不出回 null（`block`＝引文所在那一块·前后 30 字按它取）。 */
 function skelFieldHit(host: HTMLElement): { field: string; label: string; block: HTMLElement } | null {
-    const term = host.closest<HTMLElement>('.sbk2-terms span');
+    const term = host.closest<HTMLElement>(`.${sk.terms} span`);
     if (term !== null) {
-        return { field: 'newTerms', label: '新术语', block: term.closest<HTMLElement>('.sbk2-terms') ?? term };
+        return { field: 'newTerms', label: '新术语', block: term.closest<HTMLElement>(`.${sk.terms}`) ?? term };
     }
-    const angle = host.closest<HTMLElement>('.sbk2-angle');
+    const angle = host.closest<HTMLElement>(`.${sk.angle}`);
     if (angle !== null) {
         return { field: 'angle', label: '立论', block: angle };
     }
-    const fact = host.closest<HTMLElement>('.sbk2-f');
+    const fact = host.closest<HTMLElement>(`.${sk.factRow}`);
     if (fact !== null) {
         const field = skelFieldOfLabel(fact.querySelector('i')?.textContent ?? '');
         if (field === '') {

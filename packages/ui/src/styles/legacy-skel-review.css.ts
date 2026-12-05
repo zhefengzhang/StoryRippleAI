@@ -97,73 +97,9 @@ atLegacy('.sbk2-dh>.pk', {
     borderRadius: '99px',
     padding: '0 7px',
 });
-atLegacy('.sbk2-angle', {
-    margin: '8px 0 0',
-    fontFamily: 'var(--serif)',
-    fontSize: '12.5px',
-    lineHeight: '1.85',
-    color: 'var(--ink2)',
-});
-atLegacy('.sbk2-facts', {
-    marginTop: '10px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-});
-atLegacy('.sbk2-f', {
-    display: 'grid',
-    gridTemplateColumns: '62px minmax(0,1fr)',
-    gap: '9px',
-    fontSize: '11.5px',
-    lineHeight: '1.75',
-});
-atLegacy('.sbk2-f>i', {
-    fontStyle: 'normal',
-    fontSize: '10px',
-    letterSpacing: '.04em',
-    color: 'var(--ink3)',
-    paddingTop: '2px',
-});
-atLegacy('.sbk2-f>span', {
-    color: 'var(--ink2)',
-    minWidth: '0',
-    wordBreak: 'break-word',
-});
-atLegacy('.sbk2-terms', {
-    display: 'flex',
-    gap: '5px',
-    flexWrap: 'wrap',
-    marginTop: '9px',
-});
-atLegacy('.sbk2-terms>span', {
-    fontSize: '10px',
-    color: 'var(--ink2)',
-    border: '1px dashed var(--line2)',
-    borderRadius: '99px',
-    padding: '0 7px',
-});
-atLegacy('.sbk2-tens', {
-    display: 'flex',
-    alignItems: 'flex-end',
-    gap: '10px',
-    marginTop: '12px',
-    paddingTop: '9px',
-    borderTop: '1px dashed var(--line)',
-});
-atLegacy('.sbk2-tens>i', {
-    fontStyle: 'normal',
-    fontSize: '10px',
-    letterSpacing: '.12em',
-    color: 'var(--ink3)',
-    flex: 'none',
-});
-atLegacy('.sbk2-tens>em', {
-    fontStyle: 'normal',
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    marginLeft: 'auto',
-});
+/* 详情族（`.sbk2-angle`／`.sbk2-facts`／`.sbk2-f` 及其 `>i`／`>span`／`.sbk2-terms`／`.sbk2-tens`）已迁进
+   `desk/deskSkel.css.ts`：本件里那几个字号与颜色（12.5px／11.5px／10px／`--ink2`）在 `legacy-old` 层里
+   被排在后面的 `legacy-skel-fine-print` 压着（14px／13.5px／11px／`--ink`），从来不是最终值·屏件按生效值写。 */
 atLegacy('.sbk2-beats', {
     listStyle: 'none',
     margin: '11px 0 0',

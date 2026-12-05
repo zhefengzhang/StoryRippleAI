@@ -102,3 +102,105 @@ export const body = style({
 export const main = style({
     '@layer': { [componentsLayer]: { minWidth: '0' } },
 });
+
+// ── 第二批：详情族（立论／事实行／新术语／张力）。
+// 同样按生效值写：`legacy-skel-fine-print` 在 `legacy-old` 层里排在 `legacy-skel-review` 后面，
+// 它改的那几个字号与颜色（14px／13.5px／11px／`--ink`）才是最终值，`review` 里的旧值从来没赢过。
+
+/** 立论（旧 `.sbk2-angle`）。 */
+export const angle = style({
+    '@layer': {
+        [componentsLayer]: {
+            margin: '8px 0 0',
+            fontFamily: 'var(--serif)',
+            fontSize: '14px',
+            lineHeight: '1.95',
+            color: 'var(--ink)',
+            maxWidth: '78ch',
+        },
+    },
+});
+
+/** 三行事实（胜负来源／章末断法／代价）的容器（旧 `.sbk2-facts`）。 */
+export const facts = style({
+    '@layer': { [componentsLayer]: { marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' } },
+});
+
+/** 一行事实（旧 `.sbk2-f`）。 */
+export const factRow = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'grid',
+            gridTemplateColumns: '62px minmax(0,1fr)',
+            gap: '9px',
+            fontSize: '13.5px',
+            lineHeight: '1.85',
+        },
+    },
+});
+globalStyle(`${factRow} > i`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontStyle: 'normal',
+            fontSize: '11px',
+            letterSpacing: '.04em',
+            color: 'var(--ink3)',
+            paddingTop: '2px',
+        },
+    },
+});
+globalStyle(`${factRow} > span`, {
+    '@layer': { [componentsLayer]: { color: 'var(--ink)', minWidth: '0', wordBreak: 'break-word' } },
+});
+
+/** 新术语那一排胶囊（旧 `.sbk2-terms`）。 */
+export const terms = style({
+    '@layer': { [componentsLayer]: { display: 'flex', gap: '5px', flexWrap: 'wrap', marginTop: '9px' } },
+});
+globalStyle(`${terms} > span`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontSize: '11px',
+            color: 'var(--ink2)',
+            border: '1px dashed var(--line2)',
+            borderRadius: '99px',
+            padding: '0 7px',
+        },
+    },
+});
+
+/** 张力条一行（旧 `.sbk2-tens`）。 */
+export const tension = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'flex-end',
+            gap: '10px',
+            marginTop: '12px',
+            paddingTop: '9px',
+            borderTop: '1px dashed var(--line)',
+        },
+    },
+});
+globalStyle(`${tension} > i`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontStyle: 'normal',
+            fontSize: '11px',
+            letterSpacing: '.12em',
+            color: 'var(--ink3)',
+            flex: 'none',
+        },
+    },
+});
+globalStyle(`${tension} > em`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontStyle: 'normal',
+            fontFamily: 'var(--mono)',
+            fontSize: '11px',
+            color: 'var(--ink3)',
+            marginLeft: 'auto',
+        },
+    },
+});

@@ -141,31 +141,8 @@ atLegacy('.sbk2-dh>.met', {
 atLegacy('.sbk2-dh>.pk', {
     fontSize: '11px',
 });
-atLegacy('.sbk2-angle', {
-    fontSize: '14px',
-    lineHeight: '1.95',
-    color: 'var(--ink)',
-    maxWidth: '78ch',
-});
-atLegacy('.sbk2-facts', {
-    gap: '8px',
-});
-atLegacy('.sbk2-f', {
-    fontSize: '13.5px',
-    lineHeight: '1.85',
-});
-atLegacy('.sbk2-f>i', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-f>span', {
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-terms>span', {
-    fontSize: '11px',
-});
-atLegacy('.sbk2-tens>i,.sbk2-tens>em', {
-    fontSize: '11px',
-});
+/* 详情族的小字覆盖（`.sbk2-angle`／`.sbk2-facts`／`.sbk2-f*`／`.sbk2-terms>span`／`.sbk2-tens>i,>em`）已迁进
+   `desk/deskSkel.css.ts`：它们就是当时赢的那一组（14px／13.5px／11px／`--ink`）·搬过去后不再靠「排在末尾」。 */
 atLegacy('.sbk2-beats>li>b', {
     fontSize: '11px',
 });

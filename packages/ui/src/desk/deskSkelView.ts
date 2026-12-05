@@ -64,7 +64,7 @@ export function badgeOf(slice: SkeletonSlice, beatsCount: number): { text: strin
 }
 
 function rowHtml(label: string, value: string): string {
-    return value === '' ? '' : `<div class="sbk2-f"><i>${esc(label)}</i><span>${esc(value)}</span></div>`;
+    return value === '' ? '' : `<div class="${sk.factRow}"><i>${esc(label)}</i><span>${esc(value)}</span></div>`;
 }
 
 /** 张力条（旧 `sparkHtml(tens, big)` 同一把尺：只画前 26 拍·`--h` 按 10＋n×18）。 */
@@ -298,16 +298,16 @@ export function bodyHtml(state: SkelState): string {
         }</span>` +
         (picked ? `<em class="pk">${state.beatsCount > 0 ? '已落账' : '你选的'}</em>` : '') +
         '</div>' +
-        (option.angle === '' ? '' : `<p class="sbk2-angle">${esc(option.angle)}</p>`) +
-        `<div class="sbk2-facts">${rowHtml('胜负来源', option.winBy)}${rowHtml('章末断法', option.hook)}${rowHtml(
+        (option.angle === '' ? '' : `<p class="${sk.angle}">${esc(option.angle)}</p>`) +
+        `<div class="${sk.facts}">${rowHtml('胜负来源', option.winBy)}${rowHtml('章末断法', option.hook)}${rowHtml(
             '代价 / 风险',
             option.risk
         )}</div>` +
         (st.terms > 0
-            ? `<div class="sbk2-terms">${option.newTerms.map((term) => `<span>${esc(term)}</span>`).join('')}</div>`
+            ? `<div class="${sk.terms}">${option.newTerms.map((term) => `<span>${esc(term)}</span>`).join('')}</div>`
             : '') +
         (option.tension.length > 0
-            ? `<div class="sbk2-tens"><i>张力</i>${sparkHtml(option.tension, true)}<em>峰 ${st.peak} · 均 ${st.avg}</em></div>`
+            ? `<div class="${sk.tension}"><i>张力</i>${sparkHtml(option.tension, true)}<em>峰 ${st.peak} · 均 ${st.avg}</em></div>`
             : '') +
         beats +
         acts +
