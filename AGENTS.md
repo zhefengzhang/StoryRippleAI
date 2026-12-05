@@ -47,6 +47,12 @@
   `animation: jumpmark 1.5s` 写进同一条·结果跳转高亮动画**永远不播**（负责人真机指出）。
   **口径**：换完一族后跑一遗排查——扫过渡件里所有 `@media` 内的选择器×已换符号的族·交叉的都补进屏件的
   `@media`；涉及动画／过渡的屏还要在页面上实测 `getComputedStyle` 的 `animation-duration`／`animation-name`。
+- **查代码一律先用 codegraph（负责人 2026-12-05 定下的口径）**：本仓已建索引（`packages`＋`apps`＋`scripts`·430 文件）·
+  MCP 工具 `mcp__codegraph__codegraph_explore` 一次就能拿到相关符号的逐字源码＋调用链＋blast radius（谁在调它、几个调用方）·
+  效率是 `grep`／`inspect_local_file`／`read_files` 的好几倍·而且一次调用就能把一条交互链摊开。
+  找精确字符串、日志、配置仍用 `ops_grep`。
+  **改完一个版本（一笔提交）后用 CLI 同步图谱**：`cd 仓根 && codegraph sync .`（增量·报 up to date 就是新的）·
+  下一轮再查就不会拿到旧的边。MCP 服务版本比 CLI 旧（1.6.2 vs 1.6.7）不影响使用·升级归负责人。
 - **换符号时把类名符号当选择器用必须自己加前导点**（这是本轮最阴的一个坑）：vanilla-extract 的 `style()`
   回的是**不带点**的类名（如 `deskProse_paraRow__1ol8b814`）·写进 `querySelector`／`closest`／`matches`
   就变成「找一个叫这个名字的元素」·永远命中 0 行。现象是**点了没反应**（选中不贴、跳转落点拿不到行）·
