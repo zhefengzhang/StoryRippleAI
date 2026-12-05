@@ -13,6 +13,7 @@ import { beatKey } from '@ui/desk/deskSkelView';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import type { DeskFace, FaceSel, SkelSel } from '@ui/desk/deskSelect';
 import { flashRow, markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
+import { paraRow } from '@ui/desk/deskProse.css';
 
 /** 骨架面那一侧要的接口：`SkelSel`（行与选中）再加一件「取骨架件」（`createSkelFace` 回的就是这几个）。
  *  不写 `load` 这一条，ESLint 认不出它的返回类型·`await` 就成了未解析调用。 */
@@ -221,7 +222,7 @@ export function createNoteJump(deps: NoteJumpDeps): NoteJump {
         }
         deps.sel.selectPara(at, 'none');
         deps.setMode('prose');
-        const row = deps.list()?.querySelector<HTMLElement>(`.pv-row[data-pi="${at}"]`) ?? null;
+        const row = deps.list()?.querySelector<HTMLElement>(`${paraRow}[data-pi="${at}"]`) ?? null;
         row?.scrollIntoView({ block: 'center' });
         flashRow(row);
     }

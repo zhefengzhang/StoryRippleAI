@@ -9,6 +9,7 @@ import { mkDialog } from '@ui/common/mkDialog';
 import type { UiContext } from '@ui/common/panelSlot';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
+import { noteBtn, paraRow } from '@ui/desk/deskProse.css';
 import type { NoteScope } from '@ui/desk/deskNoteSheet';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
@@ -100,7 +101,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             const pid = paras[pview].paraId;
             if (btn !== null) {
                 deps.openNoteSheet(btn, { kind: 'para', pid, paraIndex: paras[pview].paraIndex }, () =>
-                    document.querySelector<HTMLElement>(`.pv-row[data-pid="${pid}"] .pv-nt-btn`)
+                    document.querySelector<HTMLElement>(`${paraRow}[data-pid="${pid}"] ${noteBtn}`)
                 );
             }
             return;
@@ -228,9 +229,9 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             return;
         }
-        const paraRow = target.closest<HTMLElement>('.pv-row[data-pi]');
-        if (paraRow !== null) {
-            const at = Number(paraRow.dataset['pi']);
+        const paraRowEl = target.closest<HTMLElement>(`${paraRow}[data-pi]`);
+        if (paraRowEl !== null) {
+            const at = Number(paraRowEl.dataset['pi']);
             if (!Number.isNaN(at)) {
                 deps.sel.selectPara(at, 'none');
             }

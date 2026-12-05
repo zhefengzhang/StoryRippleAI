@@ -71,7 +71,9 @@ const contentSelectors: readonly string[] = [
     '.acard .s',
     '.acard .h .bacc',
     '.fentry-cite',
-    '.pv-tx',
+    // `.pv-tx`（正文屏那段正文）已随 M5-4 换符号变成编译期哈希类名·按选择器列不出来了。
+    // 它的字号现在写在屏件 `desk/deskProse.css.ts` 里（`fontSize: var(--fs-body)`）·本来就引用标尺；
+    // 反向闸门那侧靠 `.pv-` 族前缀也命中不到了·但屏件不写绝对字号·无需补账。
     '.books-prose',
     '.flow-edit-area',
 ];

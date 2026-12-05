@@ -5,6 +5,7 @@
  *        滚动按布局像素直接算（页面缩放交给浏览器·Ctrl± 对 `getBoundingClientRect` 与 `scrollTop` 等比影响），
  *        跳转类动作把目标顶到列表最上面，键盘移动只做「保证看得见」的最小滚动。 */
 import * as skd from '@ui/desk/deskSkelRows.css';
+import { paraRow } from '@ui/desk/deskProse.css';
 
 /** 一种可选中行的贴法：选择器＋选中 class＋行上的序号／标识（`data-*` 去掉前缀那一段）。 */
 export interface RowSel {
@@ -203,7 +204,7 @@ export function createFaceSel(host: FaceSelHost): FaceSel {
 
 /** 剧情面的拍卡（序号）／正文面的段行（序号）／骨架面单看视图的逐拍行（骨架拍号）。 */
 export const beatRowSel: RowSel = { selector: '.bitem[data-i]', cls: 'cur', dataKey: 'i' };
-export const paraRowSel: RowSel = { selector: '.pv-row[data-pi]', cls: 'sel', dataKey: 'pi' };
+export const paraRowSel: RowSel = { selector: `${paraRow}[data-pi]`, cls: 'sel', dataKey: 'pi' };
 export const skelBeatRowSel: RowSel = {
     selector: `.${skd.beats} > li[data-sbbeat]`,
     cls: 'cur',

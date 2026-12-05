@@ -95,3 +95,224 @@ globalStyle(`${layerStrip} .act`, {
         [componentsLayer]: { marginLeft: 'auto', height: '24px', padding: '0 9px', fontSize: 'var(--fs1)' },
     },
 });
+
+/* ===================== 正文屏的段落行（旧 `.pv-row` 那一族） =====================
+   这一族本来散在 `legacy-review-faces`／`desk`／`ink-desk` 三份过渡件里·还跟 `.bitem` 混在同一组
+   组合选择器里（`.bitem, .pv-row` 那六条）·本刀只换 `.pv-*`·那六条里的 `.bitem` 侧仍写字面量·
+   等 `.bitem` 那一刀再收成两个符号。
+   简写顺序照旧保留（`border:0` 在前、`border-bottom` 在后）——上一刀实测过：effective 不认简写展开·
+   写反了观感会变。 */
+
+/** 一段＝一行（旧 `.pv-row`）。 */
+export const paraRow = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'grid',
+            gridTemplateColumns: '76px minmax(0,1fr) 90px',
+            gap: '8px',
+            alignItems: 'start',
+            padding: '12px 16px',
+            borderBottom: '1px solid var(--line)',
+            cursor: 'pointer',
+            selectors: {
+                // 旧版这一条是**无条件**悬停底色（不是 `:hover:not(.sel)`）：写成带条件的会漏掉
+                // 「选中行悬停」那一档·与旧版观感不一致。
+                '&:hover': { backgroundColor: 'var(--wash)' },
+                '&.jump': { animation: 'jumpmark 1.5s ease-out 1', animationDuration: '0.01s' },
+            },
+        },
+    },
+});
+// 选中行：纸墨层最后把底色改成透明＋一条渐变（叠完的生效值·不是 `var(--accent-soft)`）。
+globalStyle(`${paraRow}.sel`, {
+    '@layer': {
+        [componentsLayer]: {
+            boxShadow: 'inset 4px 0 0 var(--seal)',
+            backgroundColor: 'transparent',
+            backgroundImage: 'linear-gradient(90deg,var(--seal-mark) 0%,rgba(184,64,44,.05) 38%,transparent 62%)',
+        },
+    },
+});
+// 待复核行：换一层暖底。
+globalStyle(`${paraRow}.stale`, { '@layer': { [componentsLayer]: { background: 'rgba(176,134,52,.055)' } } });
+
+/** 左侧栏位（旧 `.pv-gut`）。 */
+export const gutter = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            flexDirection: 'column',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            gap: '2px',
+            paddingTop: '2px',
+        },
+    },
+});
+
+/** 段号（旧 `.pv-no`）。 */
+export const paraNo = style({
+    '@layer': { [componentsLayer]: { fontFamily: 'var(--mono)', fontSize: '12px', color: 'var(--ink3)' } },
+});
+
+/** 处理状态小字（旧 `.pv-st`）。 */
+export const status = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'none',
+            color: 'var(--warn)',
+            fontSize: '11px',
+            padding: '0',
+            borderRadius: '0',
+            whiteSpace: 'nowrap',
+            display: 'inline-block',
+            lineHeight: '1.5',
+            letterSpacing: '.03em',
+            selectors: {
+                '&.ok': { color: 'var(--ok)' },
+                '&.proc': { color: 'var(--info)' },
+                '&.no': { color: 'var(--todo)' },
+                '&.stale': {
+                    color: 'var(--ink3)',
+                    textDecoration: 'line-through dotted var(--warn) 1px',
+                    textUnderlineOffset: '3px',
+                },
+            },
+        },
+    },
+});
+
+/** 「接受」钮（旧 `.pv-acc`）。 */
+export const accept = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'none',
+            color: 'var(--ink3)',
+            fontSize: '11px',
+            padding: '0',
+            borderRadius: '0',
+            cursor: 'pointer',
+            letterSpacing: '.03em',
+            borderBottom: '1px dashed var(--line2)',
+            lineHeight: '1.5',
+            whiteSpace: 'nowrap',
+            opacity: '.66',
+            selectors: {
+                '&:hover': { color: 'var(--accent)', borderBottomColor: 'var(--accent)' },
+                '&.on': { color: 'var(--ink3)' },
+                '&.on:hover': { color: 'var(--warn)', borderBottomColor: 'var(--warn)' },
+                '&.no': { color: 'var(--todo)' },
+            },
+        },
+    },
+});
+
+/** 段号旁那个小标记钮（旧 `.pv-bt`）。 */
+export const tagBtn = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'none',
+            color: 'var(--ink3)',
+            fontFamily: 'var(--mono)',
+            fontSize: '11px',
+            padding: '0',
+            borderRadius: '0',
+            cursor: 'pointer',
+            letterSpacing: '.02em',
+            borderBottom: '1px dashed var(--line2)',
+            lineHeight: '1.5',
+            selectors: { '&:hover': { color: 'var(--accent)', borderBottomColor: 'var(--accent)' } },
+        },
+    },
+});
+
+/** 正文文字（旧 `.pv-tx`）。 */
+export const text = style({
+    '@layer': {
+        [componentsLayer]: {
+            margin: '0',
+            fontSize: 'var(--fs-body)',
+            lineHeight: '1.85',
+            color: 'var(--ink)',
+            whiteSpace: 'pre-wrap',
+            textWrap: 'pretty',
+        },
+    },
+});
+
+/** 第一行与第二行（旧 `.pv-l1`／`.pv-l2`）。 */
+export const line1 = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            gap: '6px',
+            width: '100%',
+            lineHeight: '1.45',
+        },
+    },
+});
+export const line2 = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            gap: '6px',
+            width: '100%',
+            lineHeight: '1.45',
+        },
+    },
+});
+
+/** 右侧动作排（旧 `.pv-acts`）。 */
+export const acts = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'flex-end',
+            gap: '4px',
+            flexDirection: 'column',
+        },
+    },
+});
+
+/** 「批注」钮（旧 `.pv-nt-btn`）。 */
+export const noteBtn = style({
+    '@layer': {
+        [componentsLayer]: {
+            flex: 'none',
+            border: '0',
+            background: 'none',
+            color: 'var(--warn)',
+            fontSize: '11px',
+            padding: '0',
+            borderRadius: '0',
+            cursor: 'pointer',
+            letterSpacing: '.03em',
+            borderBottom: '1px dashed var(--line-warn)',
+            lineHeight: '1.5',
+            whiteSpace: 'nowrap',
+            selectors: { '&:hover': { color: 'var(--seal)', borderBottomColor: 'var(--seal-line)' } },
+        },
+    },
+});
+
+/** 编辑钮（旧 `.pv-edit`）。注：它在旧版里**没有**「悬停才浮现」这条直接规则·
+ *  产物里只有 `.pv-acts .pv-edit{opacity:1}`·所以默认就是可见的（我一开始按直觉写成 opacity:0·错的）。 */
+export const editBtn = style({
+    '@layer': { [componentsLayer]: { opacity: '1' } },
+});
+globalStyle(`${paraRow}:hover ${editBtn}, ${paraRow}.sel ${editBtn}`, {
+    '@layer': { [componentsLayer]: { color: 'var(--accent)', borderBottomColor: 'var(--accent)' } },
+});
+// 旧 `.pv-acts .pv-acc{flex:none}`：右侧动作排里的接受钮不跟着挤。
+globalStyle(`${acts} ${accept}`, { '@layer': { [componentsLayer]: { flex: 'none' } } });
+globalStyle(`${paraRow}:hover ${accept}, ${paraRow}.sel ${accept}`, {
+    '@layer': { [componentsLayer]: { opacity: '1' } },
+});

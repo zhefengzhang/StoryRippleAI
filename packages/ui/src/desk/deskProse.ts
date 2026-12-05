@@ -5,7 +5,24 @@
  *        正文条上那枚「导出」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成一个连续段落的 UTF-8 txt；
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
-import { layerKey, layerMeta, layerStrip, layerVerdict } from '@ui/desk/deskProse.css';
+import {
+    acts,
+    accept,
+    editBtn,
+    gutter,
+    layerKey,
+    layerMeta,
+    layerStrip,
+    layerVerdict,
+    line1,
+    line2,
+    noteBtn,
+    paraNo,
+    paraRow,
+    status,
+    tagBtn,
+    text,
+} from '@ui/desk/deskProse.css';
 
 /** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
 export function proseFaceOf(paras: readonly ProseRowView[], last: ProseSlice | null, chapter: string): ProseSlice {
@@ -158,28 +175,30 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
             const anchor = beatIdByPid.get(row.paraId);
             const cur = i === selIndex;
             return (
-                `<div class="pv-row ${cls}${row.reviewStale ? ' stale' : ''}${cur ? ' sel' : ''}" ` +
+                `<div class="${paraRow} ${cls}${row.reviewStale ? ' stale' : ''}${cur ? ' sel' : ''}" ` +
                 `data-pi="${i}" data-pid="${row.paraId}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
-                '<div class="pv-gut">' +
-                '<span class="pv-l1">' +
-                `<span class="pv-no">第${row.paraIndex}段</span>` +
+                `<div class="${gutter}">` +
+                `<span class="${line1}">` +
+                `<span class="${paraNo}">第${row.paraIndex}段</span>` +
                 (anchor !== undefined && anchor !== ''
-                    ? `<button class="pv-bt" data-jb="${anchor}" type="button" title="这一段的锚拍 ${anchor}：点去剧情面">${anchor}</button>`
+                    ? `<button class="${tagBtn}" data-jb="${anchor}" type="button" title="这一段的锚拍 ${anchor}：点去剧情面">${anchor}</button>`
                     : '') +
                 '</span>' +
-                '<span class="pv-l2">' +
-                `<span class="pv-st ${cls}${row.reviewStale ? ' stale' : ''}" title="${deskStateTip(row, beatIdByPid)}">${deskStateWord(row)}${row.reviewStale ? '·已改动' : ''}</span>` +
+                `<span class="${line2}">` +
+                `<span class="${status} ${cls}${row.reviewStale ? ' stale' : ''}" title="${deskStateTip(row, beatIdByPid)}">${deskStateWord(row)}${row.reviewStale ? '·已改动' : ''}</span>` +
                 '</span>' +
                 '</div>' +
-                `<p class="pv-tx">${paraTextHtml(row)}</p>` +
-                '<div class="pv-acts">' +
+                `<p class="${text}">${paraTextHtml(row)}</p>` +
+                '<div class="' +
+                acts +
+                '">' +
                 // 三枚竖向堆叠（负责人 2026-11-29 定：`＋` 删了·`✎` 改成文字钮「修改」）：验收／看批注／修改
-                `<button class="pv-acc${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
+                `<button class="${accept}${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
                 // 这一段挂着未收口批注才给这一枚：点开只看这一段的批注
                 (row.openNoteCount
-                    ? `<button class="pv-nt-btn" data-pview="${i}" type="button" title="这一段挂着 ${row.openNoteCount} 条待处理批注：点这里看这一段的正文批注并就地管">看批注 ${row.openNoteCount}</button>`
+                    ? `<button class="${noteBtn}" data-pview="${i}" type="button" title="这一段挂着 ${row.openNoteCount} 条待处理批注：点这里看这一段的正文批注并就地管">看批注 ${row.openNoteCount}</button>`
                     : '') +
-                `<button class="pv-acc pv-edit" data-pedit="${i}" type="button" title="改这一段正文（开改稿抽屉·Ctrl+S 写回·Esc 收起）">修改</button>` +
+                `<button class="${accept} ${editBtn}" data-pedit="${i}" type="button" title="改这一段正文（开改稿抽屉·Ctrl+S 写回·Esc 收起）">修改</button>` +
                 '</div></div>'
             );
         })

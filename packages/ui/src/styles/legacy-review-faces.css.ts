@@ -17,147 +17,28 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('body[data-mode="prose"] #d-curve,body[data-mode="prose"] .dcurve', {
     display: 'none',
 });
-atLegacy('.pv-row', {
-    display: 'grid',
-    gridTemplateColumns: '136px minmax(0,1fr) 100px',
-    gap: '12px',
-    alignItems: 'start',
-    padding: '13px 18px',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.pv-row:hover', {
-    background: 'var(--wash)',
-});
-atLegacy('.pv-row.sel', {
-    background: 'var(--accent-soft)',
-    boxShadow: 'inset 3px 0 0 var(--seal)',
-});
+/* 正文屏段落行那一族（旧 `.pv-row` 及 `:hover`／`.sel`／`.stale`、`.pv-gut`、`.pv-no`、`.pv-st` 及四个状态、
+   `.pv-acc` 及 `:hover`／`.on`／`.on:hover`／`.no`／`opacity`、`.pv-acts`、`.pv-bt` 及 `:hover`、`.pv-tx`）
+   已随 M5-4 换符号迁进 `desk/deskProse.css.ts`：屏件按三份过渡件叠完的最终生效值写
+   （`.pv-row` 的 `grid-template-columns`／`gap`／`padding` 取 `desk.css` 在后头压过的值·不是本件的
+   136px／12px／13px 18px；`.pv-acts` 取 4px／flex-end·不是本件的 10px／center；`.pv-tx` 字号取 `--fs-body`·
+   不是本件的 15px）。读数条那一族的 `.pv-layer-v` 两条也已迁（上一刀就迁了·这里是残留）。 */
 /* 正文面读数条那一族（旧 `.pv-layer` 及其 `-k`／`-m`／`b`／`.act`／`.stale` 变体）已随 M5-4 换符号
    迁进 `desk/deskProse.css.ts`：屏件按三份过渡件叠完的最终生效值写（`gap` 与 `padding` 取 `desk.css`
    在后头压过的 8px／5px 18px·不是本件的 10px／9px 18px）。 */
-atLegacy('.pv-gut', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '6px',
-    paddingTop: '3px',
-});
-atLegacy('.pv-no', {
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-    color: 'var(--ink3)',
-});
+
 /* 段落审批态：只显示状态，不在这里点（改态走右侧 ✓／✗） */
 /* 段落审批态（负责人 2026-11-18）：不包围框、不占位——只当一行小字注在段号后面，
    靠颜色分态（待验收=琥珀·处理中=蓝·已验收=绿·驳回=红）；写成胶囊会把左栏撑宽、和正文抢眼 */
-atLegacy('.pv-st', {
-    border: '0',
-    background: 'none',
-    color: 'var(--warn)',
-    fontSize: '11px',
-    padding: '0',
-    borderRadius: '0',
-    whiteSpace: 'nowrap',
-    display: 'inline-block',
-    lineHeight: '1.5',
-    letterSpacing: '.03em',
-});
-atLegacy('.pv-st.ok', {
-    color: 'var(--ok)',
-});
-atLegacy('.pv-st.proc', {
-    color: 'var(--info)',
-});
-atLegacy('.pv-st.no', {
-    color: 'var(--todo)',
-});
-atLegacy('.pv-st.stale', {
-    color: 'var(--ink3)',
-    textDecoration: 'line-through dotted var(--warn) 1px',
-    textUnderlineOffset: '3px',
-});
-atLegacy('.pv-row.stale', {
-    background: 'rgba(176,134,52,.055)',
-});
-atLegacy('.pv-layer-v', {
-    fontSize: '11px',
-    color: 'var(--ink3)',
-    whiteSpace: 'nowrap',
-    letterSpacing: '.02em',
-});
-atLegacy('.pv-layer-v.stale', {
-    color: 'var(--warn)',
-});
+
 /* 段上验收钮（正文面·主行动）：不盒不底、与状态小字和同一调子——虚线代可点；已验收时换成「↺ 撤销」 */
-atLegacy('.pv-acc', {
-    border: '0',
-    background: 'none',
-    color: 'var(--ink3)',
-    fontSize: '11px',
-    padding: '0',
-    borderRadius: '0',
-    cursor: 'pointer',
-    letterSpacing: '.03em',
-    borderBottom: '1px dashed var(--line2)',
-    lineHeight: '1.5',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.pv-acc:hover', {
-    color: 'var(--accent)',
-    borderBottomColor: 'var(--accent)',
-});
-atLegacy('.pv-acc.on', {
-    color: 'var(--ink3)',
-});
-atLegacy('.pv-acts', {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: '10px',
-});
-atLegacy('.pv-acc', {
-    opacity: '.66',
-});
-atLegacy('.pv-row:hover .pv-acc,.pv-row.sel .pv-acc', {
-    opacity: '1',
-});
-atLegacy('.pv-acc.on:hover', {
-    color: 'var(--warn)',
-    borderBottomColor: 'var(--warn)',
-});
-atLegacy('.pv-acc.no', {
-    color: 'var(--todo)',
-});
+
 atLegacy('.stbtn.stale', {
     opacity: '.62',
     textDecoration: 'line-through dotted var(--warn) 1px',
     textUnderlineOffset: '3px',
 });
 /* 锚拍小标（1.1→去剧情面）：与状态小字同一调子——无底无框，虚线示可点，别在这一行里抢眼 */
-atLegacy('.pv-bt', {
-    border: '0',
-    background: 'none',
-    color: 'var(--ink3)',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-    padding: '0',
-    borderRadius: '0',
-    cursor: 'pointer',
-    letterSpacing: '.02em',
-    borderBottom: '1px dashed var(--line2)',
-    lineHeight: '1.5',
-});
-atLegacy('.pv-bt:hover', {
-    color: 'var(--accent)',
-    borderBottomColor: 'var(--accent)',
-});
+
 /* 旧预览行的读数列（`.pv-nt`）与悬停才显现的动作组（`.pv-act` 及 `.act`、`.pv-row:hover/:focus-within .pv-act`）
    已删：页面实测 0（`.pv-row` 本身本轮不删）。 */
-atLegacy('.pv-tx', {
-    margin: '0',
-    fontSize: '15px',
-    lineHeight: '1.85',
-    color: 'var(--ink)',
-    whiteSpace: 'pre-wrap',
-    textWrap: 'pretty',
-});

@@ -13,6 +13,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { deskStateKey } from '@ui/desk/deskProse';
+import { paraRow, text as paraText } from '@ui/desk/deskProse.css';
 import { createDeskSelNote } from '@ui/desk/deskSelNote';
 
 export interface DeskWritesDeps {
@@ -239,7 +240,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         form = box;
         box.setTarget(at.target, at.where);
         box.setQuote(at.quote, '', '');
-        const host = anchor?.closest(`.bitem, .pv-row, .${skd.beats} > li`) ?? deps.list();
+        const host = anchor?.closest(`.bitem, ${paraRow}, .${skd.beats} > li`) ?? deps.list();
         host?.append(box.node);
         box.focus();
     }
@@ -250,7 +251,8 @@ export function createDeskWrites(deps: DeskWritesDeps) {
     }
 
     function noteOnPara(row: ProseRowView): void {
-        const anchor = deps.list()?.querySelector<HTMLElement>(`.pv-row[data-pid="${row.paraId}"] .pv-tx`) ?? null;
+        const anchor =
+            deps.list()?.querySelector<HTMLElement>(`${paraRow}[data-pid="${row.paraId}"] ${paraText}`) ?? null;
         openNoteForm(anchor, { target: 'para', where: row.paraId, quote: row.text.slice(0, 120) });
     }
 

@@ -142,74 +142,13 @@ atLegacy('.chapstrip', {
    一行放不下就换行，136px 全给了辅助信息。这里只改列宽与排法（一个字节不改原件）：
    左列收到 76px、竖着两行（上行＝段号＋锚拍·下行＝验收态），右钮区 90px、三枚竖排。
    实测 1075px 行宽下正文列 849px·左列让出 60px、右区收回 10px。 */
-atLegacy('.pv-row', {
-    gridTemplateColumns: '76px minmax(0, 1fr) 90px',
-    gap: '8px',
-    padding: '12px 16px',
-});
-
-atLegacy('.pv-gut', {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: '2px',
-    paddingTop: '2px',
-});
-
-/* 左列两行：上行＝段号＋锚拍、下行＝验收态（一行放不下就换行·不拿辅助信息撑行高） */
-atLegacy('.pv-l1,\n.pv-l2', {
-    display: 'flex',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    gap: '6px',
-    width: '100%',
-    lineHeight: '1.45',
-});
+/* 正文屏段落行那一族（旧 `.pv-row`／`.pv-gut`／`.pv-l1`／`.pv-l2`／`.pv-acts`／`.pv-acts .pv-acc`／
+   `.pv-acts .pv-edit`／`.pv-row:hover .pv-edit`／`.pv-nt-btn` 及 `:hover`）已随 M5-4 换符号迁进
+   `desk/deskProse.css.ts`。本件剩下的那六条「`.bitem, .pv-row` 同组」规则仍写字面量·等 `.bitem` 那一刀
+   两侧一起换成符号（只换一侧会当场断）。 */
 
 /* 这一段挂着的待处理批注：数写在右区那枚「看批注」上，左列不再重复一遍。
    （`.pv-nt` 这条逐字节件里的样式在新排法下没有产出者·留着不挡事·不动它。） */
 /* 右钮区三枚竖向堆叠（负责人 2026-11-29 定：验收／看批注／修改·同一档文字钮）。
    逐字节件那两条（`.pv-act` 悬停才显 `legacy-1.css:369-371`、`.pv-acc` 的虚线下划线 `:355-362`）
    一个字节不动：新排法不再用 `.pv-act` 这一族，`＋` 也已摘掉。 */
-atLegacy('.pv-acts', {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: '4px',
-});
-
-atLegacy('.pv-acts .pv-acc', {
-    flex: 'none',
-});
-
-/* 「修改」＝原来那枚 `✎`（`legacy-1.css:370` 的 25×26 方钮）改成与上两枚同一档的文字钮：
-   走 `.pv-acc` 那套形状（虚线下划线小字），这里只把它常驻显出来（不跟着 hover 才清）·右缘对齐。 */
-atLegacy('.pv-acts .pv-edit', {
-    opacity: '1',
-});
-
-atLegacy('.pv-row:hover .pv-edit,\n.pv-row.sel .pv-edit', {
-    color: 'var(--accent)',
-    borderBottomColor: 'var(--accent)',
-});
-
-/* 段行上那枚「看批注」：形状照 `.pv-acc`（逐字节件 `legacy-1.css:355` 那套虚线下划线小字），
-   只把颜色走 `--warn`（与左列那枚待批数同一档），不重定义钮本身。 */
-atLegacy('.pv-nt-btn', {
-    flex: 'none',
-    border: '0',
-    background: 'none',
-    color: 'var(--warn)',
-    fontSize: '11px',
-    padding: '0',
-    borderRadius: '0',
-    cursor: 'pointer',
-    letterSpacing: '0.03em',
-    borderBottom: '1px dashed var(--line-warn)',
-    lineHeight: '1.5',
-    whiteSpace: 'nowrap',
-});
-
-atLegacy('.pv-nt-btn:hover', {
-    color: 'var(--seal)',
-    borderBottomColor: 'var(--seal-line)',
-});

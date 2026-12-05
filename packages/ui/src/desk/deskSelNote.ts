@@ -12,6 +12,8 @@
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
+// 本件局部变量就叫 paraRow·导入用别名。
+import { paraNo as paraNoCls, paraRow as paraRowCls, text as paraTextCls } from '@ui/desk/deskProse.css';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import type { NoteTarget } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -132,14 +134,14 @@ function selHit(sel: Selection): SelNoteHit | null {
         return null;
     }
     // 正文面：一段一行·`data-pid` 就是这一段的稳定身份·引文取 `.pv-tx` 那一块
-    const paraRow = host.closest<HTMLElement>('.pv-row[data-pid]');
+    const paraRow = host.closest<HTMLElement>(`${paraRowCls}[data-pid]`);
     if (paraRow !== null) {
         const where = paraRow.dataset['pid'] ?? '';
         if (where === '') {
             return null;
         }
-        const no = paraRow.querySelector<HTMLElement>('.pv-no')?.textContent?.trim() ?? '';
-        const block = paraRow.querySelector<HTMLElement>('.pv-tx') ?? paraRow;
+        const no = paraRow.querySelector<HTMLElement>(paraNoCls)?.textContent?.trim() ?? '';
+        const block = paraRow.querySelector<HTMLElement>(paraTextCls) ?? paraRow;
         return {
             target: 'para',
             where,
