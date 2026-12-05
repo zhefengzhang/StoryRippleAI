@@ -100,11 +100,7 @@ atLegacy('.bi-say', {
 atLegacy('.bi-fold span[data-fold="dlg"],.bi-fold span[data-fold="dlg"] b', {
     color: 'var(--accent)',
 });
-atLegacy('.bi-prose .para .tx', {
-    fontSize: 'var(--fs3)',
-    lineHeight: '2.05',
-    color: 'var(--ink)',
-});
+/* `.bi-prose .para .tx` 已删（`bi-prose` 零产出者）。 */
 atLegacy('.dcurve', {
     vars: {
         '--cvpad': '22px',
@@ -233,9 +229,4 @@ atLegacy('.cchip.on', {
     color: 'var(--ink)',
     borderColor: 'var(--seal)',
 });
-atLegacy('.cchip .ccnt', {
-    background: 'transparent',
-    color: 'var(--warn)',
-    marginLeft: '7px',
-    fontFamily: 'var(--mono)',
-});
+/* `.cchip .ccnt` 已删（`ccnt` 零产出者、页面实测 0）。 */
