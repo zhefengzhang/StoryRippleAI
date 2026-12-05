@@ -17,6 +17,18 @@ import {
     nbGrad,
     nbInk,
 } from '@ui/common/newBookForm';
+// 本件局部变量本来就有 card／head／closeBtn／left／cov 这些名字·导入用 css* 别名避开。
+import {
+    body as cssBody,
+    card as cssCard,
+    closeBtn as cssClose,
+    cover as cssCover,
+    coverAuthor as cssCoverAuthor,
+    coverTools as cssCoverTools,
+    head as cssHead,
+    left as cssLeft,
+    overlay as cssOverlay,
+} from '@ui/common/newBookCard.css';
 import { createBookChips } from '@ui/common/newBookChips';
 import { createDirRow } from '@ui/common/newBookDirRow';
 import { createBookFactsRow } from '@ui/common/newBookFactsRow';
@@ -46,26 +58,26 @@ export function openNewBookCard(deps: NewBookDeps): void {
         chapterLength: '主线支线穿插（3500~4500字）',
     };
 
-    const mask = el('div', { class: 'nbk' });
+    const mask = el('div', { class: cssOverlay });
     mask.id = 'nbk';
-    const card = el('div', { class: 'nbk-card' });
+    const card = el('div', { class: cssCard });
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-label', '新建作品');
 
-    const head = el('div', { class: 'nbk-h' });
+    const head = el('div', { class: cssHead });
     head.append(el('b', { text: '新建作品' }), el('em', { text: '填好这些就能写第一章' }));
-    const closeBtn = el('button', { class: 'nbk-x', text: '✕' });
+    const closeBtn = el('button', { class: cssClose, text: '✕' });
     closeBtn.setAttribute('type', 'button');
     closeBtn.dataset.nbx = '1';
     closeBtn.setAttribute('aria-label', '关闭');
     head.append(closeBtn);
 
-    const cov = el('div', { class: 'nbk-cov' });
+    const cov = el('div', { class: cssCover });
     cov.id = 'nbk-cov';
     const covTitle = el('b', { text: '未命名' });
     covTitle.id = 'nbk-ct';
-    const covAuthor = el('span', { class: 'nbk-ca', text: '佚名' });
+    const covAuthor = el('span', { class: cssCoverAuthor, text: '佚名' });
     covAuthor.id = 'nbk-ca';
     const covGenre = el('em', { text: '男频 · 都市' });
     covGenre.id = 'nbk-cg';
@@ -77,9 +89,9 @@ export function openNewBookCard(deps: NewBookDeps): void {
     upload.setAttribute('type', 'button');
     upload.title = '原型不实现上传，部署后接本地选图';
     upload.append(el('em', { text: '原型不实现' }));
-    const covTools = el('div', { class: 'nbk-covtools' });
+    const covTools = el('div', { class: cssCoverTools });
     covTools.append(swatches, upload);
-    const left = el('div', { class: 'nbk-left' });
+    const left = el('div', { class: cssLeft });
     left.append(cov, covTools);
 
     /** 旧 `:2704-2709`／`:2715-2716`：一行单行输入＋字数读数（没有读数的字段给一个空 `<em>` 占位·排法才对齐）。 */
@@ -162,7 +174,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
     const dirRow = createDirRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(dirRow.row);
 
-    const body = el('div', { class: 'nbk-body' });
+    const body = el('div', { class: cssBody });
     body.append(left, right);
 
     const foot = el('div', { class: 'nbk-f2' });

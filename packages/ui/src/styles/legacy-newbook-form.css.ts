@@ -17,124 +17,11 @@ atLegacy('.toast', {
     zIndex: '200',
 });
 /* 提示条要压在表单遮罩（120）之上，否则"标签最多选 5 个"看不见 */
-atLegacy('.nbk', {
-    position: 'fixed',
-    inset: '0',
-    zIndex: '120',
-    display: 'grid',
-    placeItems: 'center',
-    padding: '22px',
-    background: 'rgba(26,21,16,.40)',
-    backdropFilter: 'blur(1.5px)',
-});
-atLegacy('.nbk-card', {
-    width: 'min(780px,100%)',
-    maxHeight: 'calc(100vh - 44px)',
-    overflow: 'auto',
-    background: 'var(--on)',
-    border: '1px solid var(--line2)',
-    borderRadius: '14px',
-    boxShadow: '0 26px 70px rgba(24,20,16,.35)',
-    fontFamily: 'var(--sans)',
-});
-atLegacy('.nbk-h', {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '10px',
-    padding: '14px 20px 12px',
-    borderBottom: '1px solid var(--line)',
-});
-atLegacy('.nbk-h b', {
-    fontSize: '15px',
-    letterSpacing: '.04em',
-    color: 'var(--ink)',
-});
-atLegacy('.nbk-h em', {
-    fontStyle: 'normal',
-    fontSize: '11px',
-    color: 'var(--ink3)',
-});
-atLegacy('.nbk-x', {
-    marginLeft: 'auto',
-    alignSelf: 'center',
-    width: '26px',
-    height: '26px',
-    border: '1px solid transparent',
-    borderRadius: '6px',
-    background: 'transparent',
-    color: 'var(--ink3)',
-    fontSize: '12px',
-    lineHeight: '1',
-    cursor: 'pointer',
-});
-atLegacy('.nbk-x:hover', {
-    color: 'var(--ink)',
-    borderColor: 'var(--line2)',
-    background: 'var(--layer2)',
-});
-atLegacy('.nbk-body', {
-    display: 'grid',
-    gridTemplateColumns: '196px minmax(0,1fr)',
-    gap: '22px',
-    padding: '18px 20px 16px',
-});
-atLegacy('.nbk-left', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-});
-atLegacy('.nbk-cov', {
-    position: 'relative',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '7px',
-    width: '100%',
-    aspectRatio: '3/4',
-    padding: '18px 14px',
-    borderRadius: '10px',
-    textAlign: 'center',
-    color: 'var(--cov-ink,#fff)',
-    overflow: 'hidden',
-    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16),0 12px 26px rgba(24,20,16,.20)',
-});
-atLegacy('.nbk-cov::after', {
-    content: "''",
-    position: 'absolute',
-    inset: '0',
-    background: 'linear-gradient(200deg,rgba(255,255,255,.18),transparent 48%)',
-    pointerEvents: 'none',
-});
-atLegacy('.nbk-cov b', {
-    position: 'relative',
-    fontSize: '17px',
-    lineHeight: '1.4',
-    fontWeight: '600',
-    letterSpacing: '.03em',
-    maxHeight: '4.2em',
-    overflow: 'hidden',
-    wordBreak: 'break-word',
-});
-atLegacy('.nbk-cov .nbk-ca', {
-    position: 'relative',
-    fontSize: '11.5px',
-    letterSpacing: '.08em',
-    opacity: '.82',
-});
-atLegacy('.nbk-cov em', {
-    position: 'relative',
-    fontStyle: 'normal',
-    fontSize: '9.5px',
-    letterSpacing: '.1em',
-    opacity: '.58',
-});
-atLegacy('.nbk-covtools', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '7px',
-    marginTop: '2px',
-});
+/* 建作品卡片的壳与封面那一族（旧 `.nbk`、`.nbk-card`、`.nbk-h` 及 `b`／`em`、`.nbk-x` 及 `:hover`、
+   `.nbk-body`、`.nbk-left`、`.nbk-cov` 及 `::after`／`b`／`.nbk-ca`／`em`、`.nbk-covtools`）已随 M5-4 换符号
+   迁进 `common/newBookCard.css.ts`（第一半）。本件只留右半表单那一族（`.nbk-f*`／`.nbk-seg`／`.nbk-sb`／
+   `.nbk-chips`／`.nbk-chip`／`.nbk-count`／`.nbk-f2`／`.nbk-err`）与 `.nbk-sw*`／`.nbk-up`／`.nbk-swatches`·
+   归第二半那一刀。 */
 atLegacy('.nbk-swatches', {
     display: 'flex',
     gap: '5px',
@@ -343,31 +230,8 @@ atLegacy('.nbk-err', {
     fontSize: '11px',
     color: 'var(--warn)',
 });
-atLegacy('.nbk-body', {
-    '@media': {
-        '(max-width:660px)': {
-            gridTemplateColumns: '1fr',
-            gap: '14px',
-        },
-    },
-});
-atLegacy('.nbk-left', {
-    '@media': {
-        '(max-width:660px)': {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: '12px',
-        },
-    },
-});
-atLegacy('.nbk-cov', {
-    '@media': {
-        '(max-width:660px)': {
-            width: '104px',
-            flex: 'none',
-        },
-    },
-});
+/* 卡片的响应式规则（旧 `.nbk-body`／`.nbk-left`／`.nbk-cov` 在 `max-width:660px` 下那一组）
+   已跟同一族一起迁进 `common/newBookCard.css.ts`（写在屏件里的 `@media`）。 */
 /* `.nbk-tip` 已删（零产出者）。 */
 atLegacy('.nbk-f', {
     '@media': {
