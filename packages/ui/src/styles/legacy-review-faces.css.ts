@@ -211,11 +211,8 @@ atLegacy('.pv-bt:hover', {
     color: 'var(--accent)',
     borderBottomColor: 'var(--accent)',
 });
-atLegacy('.pv-nt', {
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-    color: 'var(--warn)',
-});
+/* 旧预览行的读数列（`.pv-nt`）与悬停才显现的动作组（`.pv-act` 及 `.act`、`.pv-row:hover/:focus-within .pv-act`）
+   已删：页面实测 0（`.pv-row` 本身本轮不删）。 */
 atLegacy('.pv-tx', {
     margin: '0',
     fontSize: '15px',
@@ -223,21 +220,4 @@ atLegacy('.pv-tx', {
     color: 'var(--ink)',
     whiteSpace: 'pre-wrap',
     textWrap: 'pretty',
-});
-atLegacy('.pv-act', {
-    display: 'flex',
-    gap: '4px',
-    justifyContent: 'flex-end',
-    opacity: '0',
-    transition: 'opacity .12s',
-});
-atLegacy('.pv-act .act', {
-    padding: '4px 5px',
-    minWidth: '25px',
-    textAlign: 'center',
-    fontSize: '11px',
-    lineHeight: '1.3',
-});
-atLegacy('.pv-row:hover .pv-act,.pv-row:focus-within .pv-act', {
-    opacity: '1',
 });
