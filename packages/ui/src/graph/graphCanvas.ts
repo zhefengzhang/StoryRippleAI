@@ -5,6 +5,7 @@
  *        `local` 画节点名、`global` 只画类型群块与数量、`focus` 按跳数降透明度。 */
 import type { GraphEdge, GraphNode, GraphSlice } from '@contracts';
 import { layoutOf, type GraphLayout } from '@ui/graph/graphLayout';
+import * as gs from '@ui/graph/graphView.css';
 
 export type GraphView = 'local' | 'global';
 
@@ -105,7 +106,7 @@ function ringsOf(edges: readonly GraphEdge[], seed: string): Map<string, number>
 /** 画布。`view` 的三档差异全在 paint 里：局部／聚焦画点，全局画群块。 */
 export function createGraphCanvas(handlers: CanvasHandlers): GraphCanvas {
     const svg = s('svg') as SVGSVGElement;
-    svg.classList.add('gv-svg');
+    svg.classList.add(gs.svg);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     let last: { width: number; height: number } = { width: 0, height: 0 };
 
@@ -144,19 +145,19 @@ export function createGraphCanvas(handlers: CanvasHandlers): GraphCanvas {
             box.setAttribute('fill', 'var(--layer2)');
             box.setAttribute('stroke', graphTypeColor(type));
             box.setAttribute('stroke-width', '1.5');
-            box.classList.add('gv-group');
+            box.classList.add(gs.group);
             box.dataset.type = type;
             const name = s('text');
             name.setAttribute('x', String(x + 14));
             name.setAttribute('y', String(y + 30));
             name.setAttribute('fill', graphTypeColor(type));
-            name.classList.add('gv-group-name');
+            name.classList.add(gs.groupName);
             name.textContent = label;
             const count = s('text');
             count.setAttribute('x', String(x + 14));
             count.setAttribute('y', String(y + 58));
             count.setAttribute('fill', 'var(--ink2)');
-            count.classList.add('gv-group-count');
+            count.classList.add(gs.groupCount);
             count.textContent = `${list.length} 个`;
             svg.append(box, name, count);
         });
@@ -208,7 +209,7 @@ export function createGraphCanvas(handlers: CanvasHandlers): GraphCanvas {
             if (placed.edge.mode === 'dashed') {
                 line.setAttribute('stroke-dasharray', '4 3');
             }
-            line.classList.add('gv-edge');
+            line.classList.add(gs.edge);
             line.dataset.edge = key;
             const hot = routeEdges.size > 0 ? routeEdges.has(key) : hotEdges.has(key);
             if (dimAll && !hot) {
@@ -227,7 +228,7 @@ export function createGraphCanvas(handlers: CanvasHandlers): GraphCanvas {
 
         for (const placed of layout.nodes) {
             const group = s('g');
-            group.classList.add('gv-node');
+            group.classList.add(gs.node);
             group.dataset.id = placed.node.id;
             if (placed.node.id === options.selected) {
                 group.classList.add('sel');
@@ -243,7 +244,7 @@ export function createGraphCanvas(handlers: CanvasHandlers): GraphCanvas {
             label.setAttribute('x', String(placed.x));
             label.setAttribute('y', String(placed.y + placed.radius + 11));
             label.setAttribute('text-anchor', 'middle');
-            label.classList.add('gv-label');
+            label.classList.add(gs.label);
             label.textContent = placed.node.name;
             if (options.hits.includes(placed.node.id)) {
                 circle.classList.add('hit');

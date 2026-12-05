@@ -2,7 +2,6 @@
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { globalKeyframes } from '@vanilla-extract/css';
 import { legacyOld } from '@ui/design-system/layers.css';
 
 /** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
@@ -10,214 +9,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-/* 故事图谱屏（C 段新增的唯一一份样式·拼在 staticRows 最后＝层叠顺序最上）。
-   限制：只用 tokens.css 声明过的变量（不写十六进制·`ci:arch-css` 判）；逐字节件一个字节不动；
-   这里只补「屏内骨架」（工具条／画布／详情／章滑块）与 SVG 里的字与描边，节点配色由 JS 用令牌写。 */
-atLegacy('.gv-bar', {
-    alignItems: 'center',
-    gap: 'var(--s2)',
-});
-
-atLegacy('.gv-search,\n.gv-path', {
-    background: 'var(--layer3)',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r1)',
-    color: 'var(--ink)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    padding: '3px 8px',
-});
-
-atLegacy('.gv-search', {
-    width: '150px',
-});
-
-atLegacy('.gv-path', {
-    width: '64px',
-});
-
-atLegacy('.gv-search:focus,\n.gv-path:focus', {
-    borderColor: 'var(--accent)',
-    outline: 'none',
-});
-
-/* 画布：纸面底（不抢节点的色）。高度跟着图的 viewBox 走（不 flex 撑满），下面的详情占剩下的高度。 */
-atLegacy('.gv-stage', {
-    position: 'relative',
-    flex: '0 0 auto',
-    maxHeight: '62vh',
-    overflow: 'auto',
-    background: 'var(--layer)',
-    borderBottom: '1px solid var(--line)',
-});
-
-atLegacy('.gv-svg', {
-    display: 'block',
-    width: '100%',
-    height: 'auto',
-    minHeight: '260px',
-});
-
-atLegacy('.gv-svg .gv-label', {
-    fontFamily: 'var(--sans)',
-    fontSize: '11px',
-    fill: 'var(--ink2)',
-    pointerEvents: 'none',
-});
-
-atLegacy('.gv-svg .gv-edge', {
-    strokeLinecap: 'round',
-});
-
-atLegacy('.gv-svg .gv-edge.on', {
-    stroke: 'var(--accent)',
-});
-
-atLegacy('.gv-svg .gv-node circle', {
-    cursor: 'pointer',
-    transition: 'r 120ms ease-out',
-});
-
-atLegacy('.gv-svg .gv-node:hover circle', {
-    stroke: 'var(--ink)',
-});
-
-/* 选中的那个节点：描边加粗一档（其余降到 18% 透明·高亮的另一半）。 */
-atLegacy('.gv-svg .gv-node.sel circle', {
-    stroke: 'var(--ink)',
-    strokeWidth: '2.5',
-});
-
-/* 搜索命中：脉动一次（`animation` 只跑一遍·不做持续动画）。 */
-atLegacy('.gv-svg .gv-node circle.hit', {
-    animation: 'gv-pulse 900ms ease-out 1',
-});
-
-globalKeyframes('gv-pulse', {
-    '0%': {
-        stroke: 'var(--accent)',
-        strokeWidth: '4',
-    },
-    '100%': {
-        stroke: 'var(--on)',
-        strokeWidth: '1',
-    },
-});
-
-atLegacy('.gv-svg .gv-group-name', {
-    fontFamily: 'var(--sans)',
-    fontSize: '13px',
-    fontWeight: '600',
-});
-
-atLegacy('.gv-svg .gv-group-count', {
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-});
-
-/* 悬停边的浮签（`hidden` 收掉·只在悬停时出现）。 */
-atLegacy('.gv-tip', {
-    position: 'absolute',
-    zIndex: '3',
-    maxWidth: '320px',
-    padding: '4px 8px',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r1)',
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    fontSize: 'var(--fs1)',
-    lineHeight: '1.5',
-    pointerEvents: 'none',
-    transform: 'translate(-50%, 6px)',
-});
-
-/* 链路逐跳明细（`path` 模式才显示）。 */
-atLegacy('.gv-route', {
-    padding: 'var(--s2) var(--s4)',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    color: 'var(--ink2)',
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.8',
-});
-
-/* 详情：复用 `.md` 那一套渲染（剩下的高度全给它，内部自己滚）。 */
-atLegacy('.gv-detail', {
-    flex: '1 1 auto',
-    minHeight: '0',
-    overflow: 'auto',
-    borderTop: '1px solid var(--line)',
-});
-
-atLegacy('.gv-detail .md', {
-    padding: 'var(--s3) var(--s4)',
-});
-
-/* 伏笔台账（详情面板里那一屏）：不是事实档，按行摆键值与拍清单。 */
-atLegacy('.gv-foreshadow', {
-    padding: 'var(--s3) var(--s4)',
-});
-
-atLegacy('.gv-foreshadow h2', {
-    margin: '0 0 var(--s2)',
-    fontFamily: 'var(--serif)',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-});
-
-atLegacy('.gv-foreshadow h3', {
-    margin: 'var(--s3) 0 var(--s1)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-});
-
-atLegacy('.gv-fsrow', {
-    display: 'flex',
-    gap: 'var(--s2)',
-    alignItems: 'baseline',
-    padding: '3px 0',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    lineHeight: '1.7',
-});
-
-atLegacy('.gv-fsrow b', {
-    flex: '0 0 auto',
-    minWidth: '4em',
-    color: 'var(--ink3)',
-    fontWeight: '600',
-});
-
-atLegacy('.gv-foreshadow ul', {
-    margin: '0',
-    paddingLeft: '1.2em',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    lineHeight: '1.7',
-});
-
-/* 章滑块：底部常驻（拖一下＝`asOf` 重取）。 */
-atLegacy('.gv-slider', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--s3)',
-    padding: 'var(--s2) var(--s4)',
-    borderTop: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
-
-atLegacy('.gv-chapter', {
-    minWidth: '56px',
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink2)',
-});
-
-atLegacy('.gv-range', {
-    flex: '1',
-    accentColor: 'var(--seal)',
-});
+/* 故事图谱屏本屏的规则已全部迁进 `graph/graphView.css.ts`（M5-4 换符号）：工具条、画布与画布里的
+   SVG 元素（标签／边／节点／分组）、悬停浮签、链路逐跳明细、详情、伏笔台账、章滑块。
+   本件剩下的是**寄居在这里的共用族**（`.fv-*` 就地编辑面、`.fentry*` 事实条、`.md …  .ops` 档面动作钮），
+   它们不属本屏，归「共用件」那一刀。 */
 
 /* 按条改的就地面（`assets/factEdits.ts` 造·资产卡与图详情共用）：
    一条事实／一条未定就在地改，输入控件走纸面令牌。 */
@@ -371,13 +166,6 @@ atLegacy('.fentry-cite', {
     fontSize: '10px',
     color: 'var(--ink3)',
     opacity: '0.85',
-});
-
-/* 未定那一行：斜体问句（带一条左侧虚线，跟事实条区分开）。
-   世界观那一半（`.lf-fact-host …`）已迁进 `library/libraryView.css.ts`，这里只剩图谱屏的 `.gv-detail`。 */
-atLegacy('.gv-detail .md p:has(.ops)', {
-    padding: '5px 0 5px 10px',
-    borderLeft: '2px dashed var(--line2)',
 });
 
 /* ── 世界观屏（工具条、结构化档的档面、新建弹窗）已迁进 `library/libraryView.css.ts`（M5-4 换符号）。

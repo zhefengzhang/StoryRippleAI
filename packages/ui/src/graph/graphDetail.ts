@@ -8,6 +8,7 @@ import type { FactDoc, GraphSlice } from '@contracts';
 import { factDocSchema } from '@contracts';
 import { renderFactDoc } from '@ui/common/docView';
 import { requestApi } from '@ui/common/requestApi';
+import * as gs from '@ui/graph/graphView.css';
 
 /** 选中一个节点的档路径：**先认节点自带的那一句**（`sourcePath`·建图时从档位置填的·书目录内相对写法）；
  *  旧档没带这一格时按种类回退（五库 `已入文` → 试点那一棵）。不再逐个试路径——每一条试错都会在控制台留一条 404。
@@ -95,13 +96,13 @@ export function paintForeshadowDetail(host: HTMLElement, slice: GraphSlice, id: 
     ];
     host.replaceChildren();
     const box = document.createElement('div');
-    box.className = 'gv-foreshadow';
+    box.className = gs.foreshadow;
     const head = document.createElement('h2');
     head.textContent = '伏笔台账';
     box.append(head);
     for (const [key, value] of rows) {
         const row = document.createElement('div');
-        row.className = 'gv-fsrow';
+        row.className = gs.fsRow;
         const name = document.createElement('b');
         name.textContent = key;
         const text = document.createElement('span');

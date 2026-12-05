@@ -96,6 +96,8 @@ const migrated: readonly { prefix: string; screen: string; target: string }[] = 
     { prefix: 'lf-', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
     { prefix: 'ne-', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
     { prefix: 'panel-fact', screen: '世界观', target: 'packages/ui/src/library/libraryView.css.ts' },
+    // M5-4 换符号：故事图谱屏（含画布里的 SVG 元素）
+    { prefix: 'gv-', screen: '图谱', target: 'packages/ui/src/graph/graphView.css.ts' },
 ];
 
 /** 走一遍目录收 `.ts`（不进 `dist`／`node_modules`，那些不在源码树里本来也走不到）。 */

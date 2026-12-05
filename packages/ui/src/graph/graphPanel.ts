@@ -9,6 +9,7 @@ import { chaptersOnDisk } from '@ui/common/chapterResolve';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createGraphCanvas, type GraphView } from '@ui/graph/graphCanvas';
 import { paintDetail } from '@ui/graph/graphDetail';
+import * as gs from '@ui/graph/graphView.css';
 
 /** 局部档的节点上限（超了显示「+N」）。 */
 const localCap = 30;
@@ -60,10 +61,10 @@ const panel: PanelModule = {
         let loading = false;
 
         const bar = document.createElement('div');
-        bar.className = 'srcbar gv-bar';
+        bar.className = `srcbar ${gs.bar}`;
 
         const stage = document.createElement('div');
-        stage.className = 'gv-stage';
+        stage.className = gs.stage;
         const canvas = createGraphCanvas({
             onSelect: (id) => {
                 selected = id;
@@ -89,25 +90,25 @@ const panel: PanelModule = {
             },
         });
         const tip = document.createElement('div');
-        tip.className = 'gv-tip';
+        tip.className = gs.tip;
         tip.hidden = true;
         stage.append(canvas.element, tip);
 
         const detail = document.createElement('div');
-        detail.className = 'gv-detail';
+        detail.className = gs.detail;
         detail.append(
             Object.assign(document.createElement('div'), { className: 'empty', textContent: '点一个节点看它的设定' })
         );
 
         const routeBox = document.createElement('div');
-        routeBox.className = 'gv-route';
+        routeBox.className = gs.route;
         routeBox.hidden = true;
 
         const slider = document.createElement('div');
-        slider.className = 'gv-slider';
+        slider.className = gs.slider;
         slider.append(
             Object.assign(document.createElement('span'), {
-                className: 'gv-chapter',
+                className: gs.chapter,
                 textContent: viewChapter,
             })
         );
@@ -267,7 +268,7 @@ const panel: PanelModule = {
 
         function paintBar(): void {
             const search = document.createElement('input');
-            search.className = 'gv-search';
+            search.className = `${gs.searchBox} ${gs.searchField}`;
             search.type = 'search';
             search.placeholder = '按名字／别名找';
             search.value = keyword;
@@ -276,14 +277,14 @@ const panel: PanelModule = {
                 paintCanvas();
             });
             const from = document.createElement('input');
-            from.className = 'gv-path';
+            from.className = `${gs.searchBox} ${gs.pathField}`;
             from.placeholder = '从';
             from.value = pathFrom;
             from.addEventListener('input', () => {
                 pathFrom = from.value.trim();
             });
             const to = document.createElement('input');
-            to.className = 'gv-path';
+            to.className = `${gs.searchBox} ${gs.pathField}`;
             to.placeholder = '到';
             to.value = pathTo;
             to.addEventListener('input', () => {
@@ -333,7 +334,7 @@ const panel: PanelModule = {
         /* 章滑块：底部常驻，拖一下＝`asOf` 重取（局部档的种子就是当前章）。 */
         const chapterSlider = document.createElement('input');
         chapterSlider.type = 'range';
-        chapterSlider.className = 'gv-range';
+        chapterSlider.className = gs.range;
         chapterSlider.min = '0';
         chapterSlider.max = '19';
         chapterSlider.value = chapterToSlider(viewChapter);
