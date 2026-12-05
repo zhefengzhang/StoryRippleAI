@@ -11,51 +11,23 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 虚拟列表的滚动锚定会让顶部行在补高变化时回跳（上滞时一行位置闪动）·所有可滚盒关掉锚定 */
-atLegacy('#body,.scroll,.scroller,.proselist,.match,.ckscroll,.nav,.sb,.pv,.md', {
+atLegacy('#body,.nav,.pv,.md', {
     overflowAnchor: 'none',
 });
 /* `.vgrid`／`.acard` 一族已迁进 `assets/assetsView.css.ts`（M5-4 换符号）：旧外壳给基础值、
    `legacy-panels` 用 `body:not([data-win=…])` 前缀改成「去框线去圆角＋纸渍」，屏件里按生效值合成一份。 */
-atLegacy('.lrow:hover .ops,.kv:hover .ops', {
+atLegacy('.kv:hover .ops', {
     opacity: '1',
-});
-atLegacy('.lrow .ops', {
-    opacity: '0',
 });
 atLegacy('.kv .ops', {
     opacity: '0',
     marginLeft: 'auto',
 });
 /* `.vrow` 一族已迁进 `assets/assetsView.css.ts`（同上）。 */
-atLegacy('.proselist.fs1', {
-    fontSize: '13px',
-});
-atLegacy('.proselist.fs2', {
-    fontSize: '15px',
-});
-atLegacy('.proselist.fs3', {
-    fontSize: '18px',
-});
-atLegacy('.para', {
-    display: 'grid',
-    gridTemplateColumns: '46px minmax(0,1fr) auto',
-    gap: 'var(--s3)',
-    padding: 'var(--s2) 0',
-    borderBottom: '1px dashed var(--line)',
-});
-atLegacy('.para.hl', {
-    background: 'var(--accent-soft)',
-});
-atLegacy('.para .no', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    paddingTop: '3px',
-});
-atLegacy('.para .tx', {
-    maxWidth: '84ch',
-    whiteSpace: 'pre-wrap',
-});
+/* 旧正文列表一族已删（全仓零产出者＋页面上实测命中为 0）：`.proselist.fs1/fs2/fs3`、`.para`（含 `.hl`／
+   `.no`／`.tx`／`.tools`／`:hover .tools`）、`.match`，以及上面两条里摘掉的 `.scroll`／`.scroller`／`.ckscroll`／`.sb`、
+   `.lrow .ops` 与 `.lrow:hover .ops`（`lrow` 零产出者·`.kv .ops` 保留）。注意 `.nav` 虽然代码里搜不到，
+   但它是顶栏 HTML 骨架写死的（页面上命中 1）·不能动。 */
 atLegacy('.mk.dlg', {
     borderBottom: '2px solid var(--spk,#5bbcd6)',
 });
@@ -81,19 +53,4 @@ atLegacy('.mk.note', {
     fontSize: '11px',
     margin: '0 2px',
     cursor: 'pointer',
-});
-atLegacy('.para .tools', {
-    display: 'flex',
-    gap: '4px',
-    opacity: '0',
-});
-atLegacy('.para:hover .tools', {
-    opacity: '1',
-});
-atLegacy('.match', {
-    borderLeft: '1px solid var(--line)',
-    overflow: 'auto',
-    padding: 'var(--s3) var(--s4)',
-    background: 'var(--layer)',
-    minHeight: '0',
 });
