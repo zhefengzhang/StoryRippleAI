@@ -2,19 +2,19 @@
  *  由 `legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
  *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
-
-/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyOld]: rule } });
-}
+/* ---------- 阅读宽度那一段已随旧正文族退出 ----------
+ *  本件的规则已全部删除（M5-4 清理·2026-12-05）：旧正文宽度那两条里，正文段一族（旧名带段落文本格）
+ *  已零产出者——实测读屏正文挂的是屏件哈希类；markdown 段落那一条住在另一件里、本件不再重复写。
+ *  样板函数与 import 随之退出（已清空件的统一写法）。
+ *
+ *  件暂时留空作占位：等 M5-5 `legacy-old` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。
+ *  这一段原本的口径（为什么不用 ch 单位）：ch 是「0」字形宽，中文一个字约 2ch，62ch 实际只有 31 字一行，
+ *  而且它只截不涨——窗口再宽也停在同一个字数上；新平台按「铺满所在行＋左右等量空余」做。 */
 
 /* ---------- 阅读宽度：正文类铺满所在行，左右空余等量（行的内边距就是空余） ----------
    阅读宽度不用 ch 单位：ch 是「0」字形宽，中文一个字约 2ch，62ch 实际只有 31 字一行，
    而且它只截不涨——窗口再宽也停在同一个字数上，行数与块高就成了常数的函数。
    生成件里的同类上限（platform.css 的 .para .tx 84ch、.md p 84ch）在这一层一并放开；
    原型定稿后回写 tools/platform_page.py 的 CSS 常量。 */
-atLegacy('.para .tx', {
-    maxWidth: 'none',
-});
+/* 正文宽度上限那两条（`.para .tx`／`.md p`）里，`.para .tx` 这一族已随旧正文段退出（零产出者·
+   实测读屏正文挂 `read_seg__…`）；`.md p` 保留。 */
