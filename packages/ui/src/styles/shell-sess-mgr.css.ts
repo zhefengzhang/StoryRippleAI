@@ -73,14 +73,8 @@ atLegacy('.jump', {
     width: '100%',
     textAlign: 'left',
 });
-atLegacy('.grp', {
-    marginTop: 'var(--s4)',
-});
-atLegacy('.legend', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    lineHeight: '1.9',
-});
+/* 旧侧栏的分组与图例（`.grp`、`.legend`）已删：代码零产出者、页面上 `.nav .grp`／`.legend`／`.hint` 实测也为 0
+   （新侧栏只有 `.nav h4` 与 `.chap`·两者都保留）。 */
 atLegacy('.legend i', {
     display: 'inline-block',
     width: '8px',
