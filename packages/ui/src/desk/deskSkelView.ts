@@ -6,6 +6,7 @@
 import type { BeatRowView, SkeletonOptionView, SkeletonSlice } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import * as sk from '@ui/desk/deskSkel.css';
+import * as skd from '@ui/desk/deskSkelRows.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -71,10 +72,10 @@ function rowHtml(label: string, value: string): string {
 function sparkHtml(values: readonly number[], big: boolean = false): string {
     const v = values.slice(0, 26);
     if (v.length === 0) {
-        return `<span class="spark none${big ? ' big' : ''}" title="这份候选没给逐拍张力"></span>`;
+        return `<span class="${skd.sparkBars} none${big ? ' big' : ''}" title="这份候选没给逐拍张力"></span>`;
     }
     return (
-        `<span class="spark${big ? ' big' : ''}" aria-hidden="true">` +
+        `<span class="${skd.sparkBars}${big ? ' big' : ''}" aria-hidden="true">` +
         v
             .map((x) => `<i style="--h:${Math.round(10 + Math.max(0, Math.min(5, Number(x) || 0)) * 18)}%"></i>`)
             .join('') +
@@ -242,7 +243,7 @@ export function bodyHtml(state: SkelState): string {
         )
         .join('');
     const beats = option.beats.length
-        ? `<ol class="sbk2-beats">${option.beats
+        ? `<ol class="${skd.beats}">${option.beats
               .map((beat) => {
                   const n = Math.max(0, Math.min(5, Number(beat.tension) || 0));
                   const did = landed.get(beat.id) ?? '';
@@ -268,31 +269,31 @@ export function bodyHtml(state: SkelState): string {
                   );
               })
               .join('')}</ol>`
-        : '<div class="sbk2-nobeat">这份候选只给了立论，没给逐拍。</div>';
+        : `<div class="${skd.noBeat}">这份候选只给了立论，没给逐拍。</div>`;
     const acts =
         state.beatsCount > 0
-            ? `<div class="sbk2-acts"><span class="sbk2-done">已按选定骨架落成 ${state.beatsCount} 拍 · 这一面只作回看</span></div>`
+            ? `<div class="${skd.acts}"><span class="${skd.doneNote}">已按选定骨架落成 ${state.beatsCount} 拍 · 这一面只作回看</span></div>`
             : asking
-              ? '<div class="sbk2-confirm"><b>选定 ' +
+              ? `<div class="${skd.confirm}"><b>选定 ` +
                 esc(option.id) +
                 '？</b><span>会把你的裁定写进骨架件的 <code>choice</code>（留痕·带时刻与署名），再让剧情总监按这份填逐拍。其余 ' +
                 (slice.options.length - 1) +
                 ' 份由它收走。</span><div><button class="act" data-sbcancel="1" type="button">再想想</button>' +
                 `<button class="act pri" data-sbgo="${esc(option.id)}" type="button">确定选定 ${esc(option.id)}</button></div></div>`
-              : '<div class="sbk2-acts">' +
+              : `<div class="${skd.acts}">` +
                 (picked
                     ? slice.designState
-                        ? `<span class="sbk2-done">已落账${
+                        ? `<span class="${skd.doneNote}">已落账${
                               slice.choice?.at ? ' · ' + esc(slice.choice.at) : ''
                           } · 等填拍</span>`
-                        : '<span class="sbk2-done">已记下 · 等剧情总监落账</span><button class="act" data-sbunpick="1" type="button">撤回选定</button>'
+                        : `<span class="${skd.doneNote}">已记下 · 等剧情总监落账</span><button class="act" data-sbunpick="1" type="button">撤回选定</button>`
                     : `<button class="act pri" data-sbpick="${esc(option.id)}" type="button">选定这份</button>`) +
                 `<button class="act" data-sbfocus="${esc(option.id)}" type="button">对这份提意见</button></div>`;
     return (
         `<div class="${sk.body}"><div class="${sk.main}">` +
         `<nav class="${sk.tabBar}" role="tablist" aria-label="候选切换">${tabs}</nav>` +
-        '<section class="sbk2-d" aria-label="候选详情">' +
-        `<div class="sbk2-dh"><b class="oid">${esc(option.id)}</b><h4>${esc(option.title || '（未给标题）')}</h4>` +
+        `<section class="${skd.detail}" aria-label="候选详情">` +
+        `<div class="${skd.detailHead}"><b class="${skd.idChip}">${esc(option.id)}</b><h4>${esc(option.title || '（未给标题）')}</h4>` +
         `<span class="met">${st.n} 拍${st.peak > 0 ? ` · 峰值 ${st.peak}` : ''}${
             st.terms > 0 ? ` · 新术语 ${st.terms}` : ''
         }</span>` +

@@ -1,14 +1,10 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**骨架评审台：候选卡、详情、动作与状态**这一段。
  *  由 `legacy-3.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
-
-/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyOld]: rule } });
-}
+ *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。
+ *  **本件的规则已全部迁出**（M5-4 desk 换符号：结构族与详情族进 `desk/deskSkel.css.ts`、详情容器与逐拍族进
+ *  `desk/deskSkelRows.css.ts`；零产出者的死规则就地删）·件暂时留空作占位·等 M5-5 `legacy-old` 归零时
+ *  与其余过渡件一起从 barrel 退出。所以这里不再需要 `atLegacy` 样板。 */
 
 /* ---------- 骨架评审台 ---------- */
 /* 骨架评审台的结构族（`.sbk2`／`.sbk2-h`／`.sbk2-switch`／`.sbk2-body`）已迁进
@@ -17,183 +13,13 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    那组（1780px、17px/11px、单列＋≥1700px 才分两列）压过，从来不是最终值。 */
 /* `.sbk2-list`／`.sbk2-c` 一族已删（零产出者）：旧版那一列候选卡（带 `.tt`／`.mt`／`.spark` 子段）在新平台
    换成了 `.sbk2-card`／`.sbk2-t`／`.sbk2-beats` 那一套（`desk/deskSkelView.ts` 里挂）。 */
-atLegacy('.oid', {
-    display: 'inline-block',
-    minWidth: '22px',
-    textAlign: 'center',
-    padding: '0 5px',
-    borderRadius: '4px',
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    fontStyle: 'normal',
-    letterSpacing: '.04em',
-    background: 'var(--ink3)',
-    color: 'var(--on)',
-});
-atLegacy('.sbk2-dh .oid', {
-    background: 'var(--seal)',
-});
-atLegacy('.spark', {
-    display: 'flex',
-    alignItems: 'flex-end',
-    gap: '2px',
-    height: '16px',
-    minWidth: '0',
-    overflow: 'hidden',
-    width: '100%',
-});
-atLegacy('.spark>i', {
-    flex: '1 1 0',
-    maxWidth: '7px',
-    height: 'var(--h,20%)',
-    minHeight: '2px',
-    background: 'var(--ink3)',
-    opacity: '.45',
-    borderRadius: '1px',
-});
-/* `.spark.big` 两条已删（`big` 零产出者·旧候选卡里拉高的那一枚张力条）。 */
-atLegacy('.spark.none', {
-    height: '16px',
-});
-atLegacy('.sbk2-d', {
-    minWidth: '0',
-    borderLeft: '1px solid var(--line)',
-    paddingLeft: '18px',
-});
-atLegacy('.sbk2-d', {
-    '@media': {
-        '(max-width:840px)': {
-            borderLeft: '0',
-            paddingLeft: '0',
-            borderTop: '1px solid var(--line)',
-            paddingTop: '13px',
-        },
-    },
-});
-atLegacy('.sbk2-dh', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    flexWrap: 'wrap',
-});
-atLegacy('.sbk2-dh>h4', {
-    margin: '0',
-    fontFamily: 'var(--serif)',
-    fontSize: '15px',
-    fontWeight: '600',
-    letterSpacing: '.02em',
-    color: 'var(--ink)',
-});
-atLegacy('.sbk2-dh>.met', {
-    fontSize: '10.5px',
-    color: 'var(--ink3)',
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.sbk2-dh>.pk', {
-    fontStyle: 'normal',
-    fontSize: '10px',
-    color: 'var(--ok)',
-    border: '1px solid var(--ok)',
-    borderRadius: '99px',
-    padding: '0 7px',
-});
+/* 详情容器与逐拍族（`.oid`／`.spark`／`.sbk2-d`／`.sbk2-dh` 及其 `>h4`／`.met`／`.pk`）已迁进
+   `desk/deskSkelRows.css.ts`（`components` 层·M5-4 换符号）：屏件按生效值写——`legacy-skel-fine-print` 在后面
+   改过的标题 19px／统计 11.5px／「你选的」11px 才是最终值，本件的 15px／10.5px／10px 从来没赢过。 */
 /* 详情族（`.sbk2-angle`／`.sbk2-facts`／`.sbk2-f` 及其 `>i`／`>span`／`.sbk2-terms`／`.sbk2-tens`）已迁进
    `desk/deskSkel.css.ts`：本件里那几个字号与颜色（12.5px／11.5px／10px／`--ink2`）在 `legacy-old` 层里
    被排在后面的 `legacy-skel-fine-print` 压着（14px／13.5px／11px／`--ink`），从来不是最终值·屏件按生效值写。 */
-atLegacy('.sbk2-beats', {
-    listStyle: 'none',
-    margin: '11px 0 0',
-    padding: '0',
-    borderTop: '1px solid var(--line)',
-});
-atLegacy('.sbk2-beats>li', {
-    display: 'grid',
-    gridTemplateColumns: '46px minmax(0,1fr) auto',
-    gap: '10px',
-    padding: '8px 0',
-    borderBottom: '1px solid var(--line)',
-    alignItems: 'start',
-});
-atLegacy('.sbk2-beats>li>b', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10.5px',
-    color: 'var(--ink3)',
-    fontWeight: '400',
-    paddingTop: '3px',
-});
-atLegacy('.sbk2-beats .bt', {
-    display: 'block',
-    fontSize: '12.5px',
-    color: 'var(--ink)',
-    lineHeight: '1.6',
-});
-atLegacy('.sbk2-beats .bs', {
-    display: 'block',
-    fontSize: '11px',
-    color: 'var(--ink2)',
-    lineHeight: '1.75',
-    marginTop: '2px',
-});
-atLegacy('.tq', {
-    display: 'inline-flex',
-    gap: '2px',
-    paddingTop: '6px',
-});
-atLegacy('.tq>i', {
-    width: '4px',
-    height: '4px',
-    borderRadius: '50%',
-    background: 'var(--line2)',
-});
-atLegacy('.tq>i.on', {
-    background: 'var(--amber)',
-});
-atLegacy('.sbk2-nobeat', {
-    marginTop: '11px',
-    padding: '9px 11px',
-    border: '1px dashed var(--line2)',
-    borderRadius: '8px',
-    fontSize: '11px',
-    lineHeight: '1.7',
-    color: 'var(--ink3)',
-});
-atLegacy('.sbk2-acts', {
-    display: 'flex',
-    gap: '8px',
-    justifyContent: 'flex-end',
-    marginTop: '14px',
-    flexWrap: 'wrap',
-});
-atLegacy('.sbk2-done', {
-    fontSize: '11px',
-    color: 'var(--ok)',
-    alignSelf: 'center',
-    marginRight: 'auto',
-});
-atLegacy('.sbk2-confirm', {
-    marginTop: '14px',
-    padding: '11px 13px',
-    border: '1px solid var(--seal)',
-    borderRadius: '9px',
-    background: 'rgba(184,64,44,.06)',
-});
-atLegacy('.sbk2-confirm>b', {
-    display: 'block',
-    fontFamily: 'var(--serif)',
-    fontSize: '12.5px',
-    color: 'var(--ink)',
-    letterSpacing: '.02em',
-});
-atLegacy('.sbk2-confirm>span', {
-    display: 'block',
-    marginTop: '4px',
-    fontSize: '11px',
-    lineHeight: '1.75',
-    color: 'var(--ink2)',
-});
-atLegacy('.sbk2-confirm>div', {
-    display: 'flex',
-    gap: '8px',
-    justifyContent: 'flex-end',
-    marginTop: '10px',
-});
+/* 逐拍列表与动作行（`.sbk2-beats` 族、`.tq` 三组旧声明、`.sbk2-nobeat`／`.sbk2-acts`／`.sbk2-done`／
+   `.sbk2-confirm` 族）已迁进 `desk/deskSkelRows.css.ts` 与 `desk/deskSkel.css.ts`。
+   本件的 `.tq`（inline-flex／4px 小圆点）是最靠前那一组，被 `legacy-skel-table` 里后两组压过·
+   最终生效的是「一条 34px 墨轨」（屏件按它写）；这里三组都不留。 */

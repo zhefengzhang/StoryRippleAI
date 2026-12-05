@@ -115,36 +115,9 @@ atLegacy('.sbk2-beats .bs', {
 atLegacy('.sbk2-nobeat', {
     fontSize: '12.5px',
 });
-atLegacy('.sbk2-done', {
-    fontSize: '12px',
-});
-atLegacy('.sbk2-confirm>b', {
-    fontSize: '14px',
-});
-atLegacy('.sbk2-confirm>span', {
-    fontSize: '12.5px',
-    lineHeight: '1.85',
-});
-atLegacy('.sbk2-nw>b', {
-    fontSize: '14px',
-});
-atLegacy('.sbk2-nw>span', {
-    fontSize: '12.5px',
-    lineHeight: '1.85',
-});
-atLegacy('.sbk2-card>b', {
-    fontSize: '13.5px',
-});
-atLegacy('.sbk2-card>p', {
-    fontSize: '12.5px',
-    lineHeight: '1.85',
-});
-atLegacy('.sbk2-paste', {
-    fontSize: '12.5px',
-});
-atLegacy('.sbk2-fb .inl', {
-    fontSize: '13px',
-});
+/* 本件这一段小字债收尾（`.sbk2-done`／`.sbk2-confirm>b`／`>span`／`.sbk2-nw>b`／`>span`／`.sbk2-card>b`／`>p`／
+   `.sbk2-paste`／`.sbk2-fb .inl`）已并进屏件的生效值里（`desk/deskSkel.css.ts` 与 `desk/deskSkelRows.css.ts`）：
+   它们就是当时赢的那一组（14px／13.5px／12.5px／13px／12px），搬过去后不再靠「排在末尾」。 */
 atLegacy('.bi-batch', {
     color: 'var(--ink2)',
     fontWeight: '600',

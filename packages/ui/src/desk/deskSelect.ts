@@ -4,6 +4,7 @@
  *        跳转落点闪一下就自己退（`.jump` 的动画跑完摘掉·高亮不留在屏上）；
  *        滚动按布局像素直接算（页面缩放交给浏览器·Ctrl± 对 `getBoundingClientRect` 与 `scrollTop` 等比影响），
  *        跳转类动作把目标顶到列表最上面，键盘移动只做「保证看得见」的最小滚动。 */
+import * as skd from '@ui/desk/deskSkelRows.css';
 
 /** 一种可选中行的贴法：选择器＋选中 class＋行上的序号／标识（`data-*` 去掉前缀那一段）。 */
 export interface RowSel {
@@ -204,7 +205,7 @@ export function createFaceSel(host: FaceSelHost): FaceSel {
 export const beatRowSel: RowSel = { selector: '.bitem[data-i]', cls: 'cur', dataKey: 'i' };
 export const paraRowSel: RowSel = { selector: '.pv-row[data-pi]', cls: 'sel', dataKey: 'pi' };
 export const skelBeatRowSel: RowSel = {
-    selector: '.sbk2-beats > li[data-sbbeat]',
+    selector: `.${skd.beats} > li[data-sbbeat]`,
     cls: 'cur',
     dataKey: 'sbbeat',
 };

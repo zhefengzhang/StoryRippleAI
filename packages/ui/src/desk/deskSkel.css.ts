@@ -261,7 +261,7 @@ export const emptyNote = style({
 });
 globalStyle(`${emptyNote} > b`, {
     '@layer': {
-        [componentsLayer]: { display: 'block', fontFamily: 'var(--serif)', fontSize: '13px', color: 'var(--ink)' },
+        [componentsLayer]: { display: 'block', fontFamily: 'var(--serif)', fontSize: '14px', color: 'var(--ink)' },
     },
 });
 globalStyle(`${emptyNote} > span`, {
@@ -269,8 +269,8 @@ globalStyle(`${emptyNote} > span`, {
         [componentsLayer]: {
             display: 'block',
             marginTop: '4px',
-            fontSize: '11px',
-            lineHeight: '1.8',
+            fontSize: '12.5px',
+            lineHeight: '1.85',
             color: 'var(--ink2)',
         },
     },
@@ -308,11 +308,13 @@ export const pathCard = style({
 });
 globalStyle(`${pathCard} > b`, {
     '@layer': {
-        [componentsLayer]: { display: 'block', fontSize: '12px', color: 'var(--ink)', letterSpacing: '.02em' },
+        [componentsLayer]: { display: 'block', fontSize: '13.5px', color: 'var(--ink)', letterSpacing: '.02em' },
     },
 });
 globalStyle(`${pathCard} > p`, {
-    '@layer': { [componentsLayer]: { margin: '5px 0 9px', fontSize: '11px', lineHeight: '1.8', color: 'var(--ink2)' } },
+    '@layer': {
+        [componentsLayer]: { margin: '5px 0 9px', fontSize: '12.5px', lineHeight: '1.85', color: 'var(--ink2)' },
+    },
 });
 
 /** 贴文本落件那一块（旧 `.sbk2-paste`／`.sbk2-pacts`／`.sbk2-prev`）。这一条通道本版未接·控件只禁点。 */
@@ -323,7 +325,7 @@ export const paste = style({
             boxSizing: 'border-box',
             resize: 'vertical',
             minHeight: '104px',
-            fontSize: '11.5px',
+            fontSize: '12.5px',
             fontFamily: 'var(--mono)',
             lineHeight: '1.7',
         },
@@ -351,7 +353,7 @@ export const feedback = style({
 });
 globalStyle(`${feedback} .inl`, {
     '@layer': {
-        [componentsLayer]: { flex: '1', minWidth: '0', resize: 'vertical', minHeight: '40px', fontSize: '12px' },
+        [componentsLayer]: { flex: '1', minWidth: '0', resize: 'vertical', minHeight: '40px', fontSize: '13px' },
     },
 });
 

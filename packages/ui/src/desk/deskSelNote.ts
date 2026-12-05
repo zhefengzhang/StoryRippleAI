@@ -11,6 +11,7 @@
  *        「＋加批注」那种要手选落点的场景照旧走 `common/noteCreateForm.ts` 那张重型表单·两种形态不混用。 */
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import * as sk from '@ui/desk/deskSkel.css';
+import * as skd from '@ui/desk/deskSkelRows.css';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
 import type { NoteTarget } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -70,7 +71,7 @@ function skelOptionId(host: HTMLElement): string {
     if (fromTab !== '') {
         return fromTab;
     }
-    const head = document.querySelector<HTMLElement>('.sbk2-d .sbk2-dh .oid');
+    const head = document.querySelector<HTMLElement>(`.${skd.detail} .${skd.detailHead} .${skd.idChip}`);
     return head?.textContent?.trim() ?? '';
 }
 
@@ -156,7 +157,7 @@ function selHit(sel: Selection): SelNoteHit | null {
         return { target: 'beat', where: bid, block: textBlock(host, beatCard), placeholder: `给拍 ${bid} 写批注…` };
     }
     // 骨架面：两栅的行按拍号落（还没落成设计件的拍也先记下·这是给骨架提意见的入口）
-    const skelRow = host.closest<HTMLElement>('.sbk2-beats > li[data-sbbeat], .bitem.fill[data-fillid]');
+    const skelRow = host.closest<HTMLElement>(`.${skd.beats} > li[data-sbbeat], .bitem.fill[data-fillid]`);
     if (skelRow !== null) {
         const bid = skelRow.dataset['sbbeat'] ?? skelRow.dataset['fillid'] ?? '';
         if (bid === '') {

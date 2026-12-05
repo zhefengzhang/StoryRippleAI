@@ -14,6 +14,7 @@ import { urlParam } from '@ui/common/uiState';
 import { markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
 import { fillFaceHtml, optionOf, pickFaceHtml, planRows, skBarHtml, type SkelState } from '@ui/desk/deskSkelView';
 import * as sk from '@ui/desk/deskSkel.css';
+import * as skd from '@ui/desk/deskSkelRows.css';
 
 interface SkelHooks {
     pick(id: string): void;
@@ -315,10 +316,10 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
                 return true;
             }
             // 选中哪一行就地贴 class（不递回台面重画：重画会丢掉滚动位置与正在划的字）
-            const beatRow = near('.sbk2-beats > li[data-sbbeat]');
+            const beatRow = near(`.${skd.beats} > li[data-sbbeat]`);
             if (beatRow !== null) {
                 state.selBeat = String(beatRow.dataset['sbbeat'] ?? '');
-                const box = beatRow.closest('.sbk2-beats');
+                const box = beatRow.closest(`.${skd.beats}`);
                 if (box !== null) {
                     markRow(box as HTMLElement, skelBeatRowSel, state.selBeat);
                 }

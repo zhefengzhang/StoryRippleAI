@@ -11,6 +11,7 @@ import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteFormHandle } from '@ui/common/noteCreateForm';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import * as skd from '@ui/desk/deskSkelRows.css';
 import { deskStateKey } from '@ui/desk/deskProse';
 import { createDeskSelNote } from '@ui/desk/deskSelNote';
 
@@ -238,7 +239,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         form = box;
         box.setTarget(at.target, at.where);
         box.setQuote(at.quote, '', '');
-        const host = anchor?.closest('.bitem, .pv-row, .sbk2-beats > li') ?? deps.list();
+        const host = anchor?.closest(`.bitem, .pv-row, .${skd.beats} > li`) ?? deps.list();
         host?.append(box.node);
         box.focus();
     }
@@ -259,7 +260,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             return;
         }
         const box = deps.list();
-        const anchor = box?.querySelector<HTMLElement>(`.sbk2-beats > li[data-sbbeat="${beatId}"]`) ?? null;
+        const anchor = box?.querySelector<HTMLElement>(`.${skd.beats} > li[data-sbbeat="${beatId}"]`) ?? null;
         const quote = anchor?.textContent?.trim().slice(0, 120) ?? `骨架里的 ${beatId}`;
         openNoteForm(anchor, { target: 'beat', where: beatId, quote });
     }
