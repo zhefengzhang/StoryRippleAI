@@ -260,8 +260,8 @@ export function bodyHtml(state: SkelState): string {
                       (beat.syn === '' ? '' : `<span class="bs">${esc(beat.syn)}</span>`) +
                       '</div>' +
                       (n > 0
-                          ? `<span class="${sk.tensionDots}" title="张力 ${n}/5"><i style="--w:${Math.round((n / 5) * 100)}%"></i></span>`
-                          : `<span class="${sk.tensionDots} none" title="这份候选没给这一拍的张力">—</span>`) +
+                          ? `<span class="${skd.tensionDots}" title="张力 ${n}/5"><i style="--w:${Math.round((n / 5) * 100)}%"></i></span>`
+                          : `<span class="${skd.tensionDots} none" title="这份候选没给这一拍的张力">—</span>`) +
                       (did === ''
                           ? ''
                           : `<button class="sbk2-jl" data-jb="${esc(did)}" type="button" title="这一拍已落成设计件里的 ${esc(did)}·点去剧情面看">去剧情面</button>`) +

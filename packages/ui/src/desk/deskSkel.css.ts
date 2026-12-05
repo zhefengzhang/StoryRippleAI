@@ -26,6 +26,7 @@ export const face = style({
             border: '1px solid var(--line2)',
             borderRadius: '11px',
             background: 'var(--on)',
+            containerType: 'inline-size',
         },
     },
 });
@@ -65,6 +66,7 @@ export const switchBox = style({
             flex: '0 0 auto',
         },
     },
+    '@container': { '(max-width: 460px)': { marginLeft: '0' } },
 });
 
 // 带后代的耦合走 `globalStyle`＋符号插值；`.act`／`.on` 是共用类与状态短名，保持字面量。
@@ -96,6 +98,7 @@ export const body = style({
         },
         '(max-width: 840px)': { gridTemplateColumns: 'minmax(0,1fr)' },
     },
+    '@container': { '(max-width: 660px)': { gridTemplateColumns: 'minmax(0,1fr)' } },
 });
 
 /** 候选列与详情列的容器（旧 `.sbk2-main`／`.sbk2-list` 里活下来的那一个）。 */
@@ -293,6 +296,7 @@ export const twoCol = style({
         [componentsLayer]: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' },
     },
     '@media': { '(max-width: 840px)': { gridTemplateColumns: 'minmax(0,1fr)' } },
+    '@container': { '(max-width: 660px)': { gridTemplateColumns: 'minmax(0,1fr)' } },
 });
 
 /** 一条路一张卡（旧 `.sbk2-card`）。 */
@@ -357,34 +361,8 @@ globalStyle(`${feedback} .inl`, {
     },
 });
 
-/** 对比表（旧 `.sbk2-cmp`：表格本体已随旧版死规则退出，只剩这一段间距）。 */
-export const cmp = style({ '@layer': { [componentsLayer]: { marginTop: '13px' } } });
-
-/** 拍行上的张力读数（旧 `.tq`）：旧版生效的就是「一条 34px 墨轨」那一组，**没有 `gap`、也没有
- *  `padding-top`**（旧版实测 `padding-top:0`）。带上 `padding-top:8px` 后轨道变 34×8、`>i` 的
- *  `height:100%` 在 `overflow:hidden` 下算出内容高 0 → 只剩灰轨、朱红填充画不出来（负责人指出）。 */
-export const tensionDots = style({
-    '@layer': {
-        [componentsLayer]: {
-            display: 'inline-block',
-            width: '34px',
-            height: '4px',
-            borderRadius: '2px',
-            background: 'var(--line2)',
-            overflow: 'hidden',
-            marginTop: '9px',
-        },
-    },
+/** 对比表（旧 `.sbk2-cmp`：表格本体已随旧版死规则退出，只剩这段间距与窄容器下可横向滚）。 */
+export const cmp = style({
+    '@layer': { [componentsLayer]: { marginTop: '13px' } },
+    '@container': { '(max-width: 460px)': { overflowX: 'auto' } },
 });
-globalStyle(`${tensionDots} > i`, {
-    '@layer': {
-        [componentsLayer]: {
-            display: 'block',
-            height: '100%',
-            width: 'var(--w,0)',
-            borderRadius: '2px',
-            background: 'var(--amber)',
-        },
-    },
-});
-globalStyle(`${tensionDots} > i.on`, { '@layer': { [componentsLayer]: { background: 'var(--seal)' } } });

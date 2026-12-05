@@ -222,3 +222,60 @@ globalStyle(`${confirm} > div`, {
 
 // 「去剧情面」那一钮（旧 `.sbk2-jl`）不搬：过渡件里搜不到它的任何规则（全靠继承）·没样式可换→
 // 类名保持字面量（见 `desk/deskSkelView.ts`）。
+
+/** 拍行上的张力读数（旧 `.tq`）：旧版生效的是「一条 34px 墨轨」那一组·**没有 `gap`、也没有
+ *  `padding-top`**（真源是下面 `${beats} .${tensionDots}` 那条把内边距清掉的规则·旧版实测
+ *  `padding-top:0`）。带上 `padding-top:8px` 后轨道变 34×8、`>i` 的 `height:100%` 在 `overflow:hidden`
+ *  下算出内容高 0 → 只剩灰轨、朱红填充画不出来（负责人 2026-12-05 指出）。 */
+export const tensionDots = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'inline-block',
+            width: '34px',
+            height: '4px',
+            borderRadius: '2px',
+            background: 'var(--line2)',
+            overflow: 'hidden',
+            marginTop: '9px',
+        },
+    },
+});
+globalStyle(`${tensionDots} > i`, {
+    '@layer': {
+        [componentsLayer]: {
+            display: 'block',
+            height: '100%',
+            width: 'var(--w,0)',
+            borderRadius: '2px',
+            background: 'var(--amber)',
+        },
+    },
+});
+globalStyle(`${tensionDots} > i.on`, { '@layer': { [componentsLayer]: { background: 'var(--seal)' } } });
+// 逐拍行里的张力墨轨（旧 `.sbk2-beats .tq`）与「这一拍没给张力」那一档（旧 `.sbk2-beats .tq.none`：
+// 画成一条短横而不是空轨）。
+globalStyle(`${beats} .${tensionDots}`, { '@layer': { [componentsLayer]: { padding: '0', marginTop: '9px' } } });
+globalStyle(`${beats} .${tensionDots}.none`, {
+    '@layer': {
+        [componentsLayer]: {
+            width: 'auto',
+            height: 'auto',
+            background: 'none',
+            color: 'var(--ink3)',
+            fontSize: '10px',
+            letterSpacing: '.06em',
+        },
+    },
+});
+// 评审台自己的宽度自适应（旧版那一整段 `@container`·断点不看视口而看评审台有多宽：右边常驻 420px
+// 的批注栏·1440 窗口里正文区只剩 ~960）：详情栏在 ≤660px 时把左竖线改成上横线。
+globalStyle(detail, {
+    '@container': {
+        '(max-width: 660px)': {
+            borderLeft: '0',
+            paddingLeft: '0',
+            borderTop: '1px solid var(--line)',
+            paddingTop: '13px',
+        },
+    },
+});

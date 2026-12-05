@@ -57,104 +57,16 @@ atLegacy('.sbk2-tens>.spark', {
 /* ---------- 评审台的宽度自适应 ----------
    断点不能看视口：右边常驻 420px 的批注栏，1440 的窗口里正文区只剩 ~960。
    所以按「评审台自己有多宽」判（container query），窗口再宽、栏一展开也不会挤成两栏窄条。 */
-atLegacy('.sbk2', {
-    containerType: 'inline-size',
-});
-atLegacy('.sbk2-body', {
-    '@container': {
-        '(max-width: 660px)': {
-            gridTemplateColumns: 'minmax(0,1fr)',
-        },
-    },
-});
-atLegacy('.sbk2-d', {
-    '@container': {
-        '(max-width: 660px)': {
-            borderLeft: '0',
-            paddingLeft: '0',
-            borderTop: '1px solid var(--line)',
-            paddingTop: '13px',
-        },
-    },
-});
-atLegacy('.sbk2-list', {
-    '@container': {
-        '(max-width: 660px)': {
-            flexDirection: 'row',
-            overflowX: 'auto',
-            paddingBottom: '2px',
-        },
-    },
-});
-atLegacy('.sbk2-c', {
-    '@container': {
-        '(max-width: 660px)': {
-            flex: '0 0 auto',
-            minWidth: '150px',
-            maxWidth: '210px',
-        },
-    },
-});
-atLegacy('.sbk2-two', {
-    '@container': {
-        '(max-width: 660px)': {
-            gridTemplateColumns: 'minmax(0,1fr)',
-        },
-    },
-});
-atLegacy('.sbk2-table thead th:first-child', {
-    '@container': {
-        '(max-width: 660px)': {
-            width: '86px',
-        },
-    },
-});
-atLegacy('.sbk2-note', {
-    '@container': {
-        '(max-width: 460px)': {
-            WebkitLineClamp: '3',
-        },
-    },
-});
-atLegacy('.sbk2-switch', {
-    '@container': {
-        '(max-width: 460px)': {
-            marginLeft: '0',
-        },
-    },
-});
-atLegacy('.sbk2-cmp', {
-    '@container': {
-        '(max-width: 460px)': {
-            overflowX: 'auto',
-        },
-    },
-});
-atLegacy('.sbk2-table', {
-    '@container': {
-        '(max-width: 460px)': {
-            minWidth: '520px',
-        },
-    },
-});
+/* ---------- 评审台的宽度自适应（旧 `.sbk2{container-type:inline-size}` 与那一整段 `@container`）已迁进
+   `desk/deskSkel.css.ts`（`face` 带上 `containerType`·`body`／`twoCol`／`cmp`／`switchBox` 各自带 `@container`）
+   与 `desk/deskSkelRows.css.ts`（`detail`）。
+   断点不能看视口：右边常驻 420px 的批注栏·1440 的窗口里正文区只剩 ~960·所以按「评审台自己有多宽」判。
+   其中 `.sbk2-list`／`.sbk2-c`／`.sbk2-note`／`.sbk2-table` 那几条 `@container` 随它们那一族一起退出（零产出者）。 */
 /* 待形成面的三段轨：按可用宽度自动折行（不写死 3 列） */
 atLegacy('.pch-track', {
     gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))',
 });
-/* 张力墨轨的收尾：上面那条 `padding-top:8px` 会把 4px 高的轨道撑成 8px（border-box 下 padding 压不下去），
-   内层填充因此恒为 0——这里把内边距清掉，并把「这一拍没给张力」画成一条短横而不是空轨。 */
-atLegacy('.sbk2-beats .tq', {
-    padding: '0',
-    marginTop: '9px',
-});
-atLegacy('.sbk2-beats .tq.none', {
-    width: 'auto',
-    height: 'auto',
-    background: 'none',
-    color: 'var(--ink3)',
-    fontSize: '10px',
-    letterSpacing: '.06em',
-});
+/* 张力墨轨的收尾（`.sbk2-beats .tq` 清内边距、`.tq.none` 画成短横）已迁进 `desk/deskSkelRows.css.ts`。 */
 /* 骨架面：已落成章的说明条（这一面只作回看） */
 atLegacy('.sbk2-ro', {
     marginTop: '10px',
