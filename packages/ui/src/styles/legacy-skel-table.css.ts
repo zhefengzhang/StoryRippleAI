@@ -40,8 +40,6 @@ atLegacy('.pch-track', {
 /* 张力墨轨的收尾（`.sbk2-beats .tq` 清内边距、`.tq.none` 画成短横）已迁进 `desk/deskSkelRows.css.ts`。 */
 /* 骨架面的说明条（`.sbk2-ro`）与头标徽标（`.sbk2-badge` 含 `.warn`／`.ok`）已迁进 `desk/deskSkelRows.css.ts`
    （`readOut`／`badge`）：按生效值写——字号与内边距取 `legacy-skel-fine-print` 在后头压过的那一组。 */
-/* 三个审查面并排：第三个「骨架」按钮别把整条撑高（`.dtbar .dseg-b` 属 desk 工具条那一族·留给那一刀）。 */
-atLegacy('.dtbar .dseg-b', {
-    minWidth: '46px',
-    padding: '5px 11px',
-});
+/* 三个审查面并排：第三个「骨架」按钮别把整条撑高——这一族（旧 `.dtbar .dseg-b`）已随 M5-4 换符号
+   迁进 `desk/deskBar.css.ts`：本件那组 46px／5px 11px 已被后面的 `desk.css`（3px 12px）压过·
+   屏件按最终生效值写。 */

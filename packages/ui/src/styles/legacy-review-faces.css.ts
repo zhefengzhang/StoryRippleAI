@@ -11,34 +11,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- 工作台两个审查面：剧情（按拍）／正文（按段） ---------- */
-atLegacy('.dtbar .dseg', {
-    display: 'inline-flex',
-    border: '1px solid var(--line2)',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    flex: '0 0 auto',
-});
-atLegacy('.dtbar .dseg-b', {
-    border: '0',
-    background: 'transparent',
-    color: 'var(--ink2)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    padding: '5px 14px',
-    minWidth: '52px',
-    cursor: 'pointer',
-});
-atLegacy('.dtbar .dseg-b + .dseg-b', {
-    borderLeft: '1px solid var(--line)',
-});
-atLegacy('.dtbar .dseg-b.on,.dtbar .dseg-b[aria-pressed="true"]', {
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.dtbar .dseg-b:hover', {
-    color: 'var(--ink)',
-});
+/* 工作台两个审查面的页签族（旧 `.dtbar .dseg`／`.dseg-b` 及 `+`／`.on`／`:hover`）已随 M5-4 换符号
+   迁进 `desk/deskBar.css.ts`（`seg`／`segBtn`）：按生效值写——`border-radius` 取 `desk.css` 在后头压过的 7px
+   （不是本件的 8px），页签内边距与宽度取 `legacy-skel-table`、`desk.css` 逐层压完的最终 3px 12px／46px。 */
 atLegacy('body[data-mode="prose"] #d-curve,body[data-mode="prose"] .dcurve', {
     display: 'none',
 });

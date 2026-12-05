@@ -9,6 +9,7 @@
  *        旧样式按 `body[data-mode]`／`body[data-curve]` 排（`ink.css:127`、`legacy-1.css:431`）·这两个写入点在本件；
  *        曲线钮的按下态（`.on`）只有点过才贴（旧版开局不贴·别在重画里补·补了像素就变）。 */
 import { localGet, localSet, urlParam } from '@ui/common/uiState';
+import { bar, note, seg, segBtn } from '@ui/desk/deskBar.css';
 import type { DeskFace } from '@ui/desk/deskSelect';
 
 /** 页签序（`locate` 也按它认面名）。 */
@@ -70,13 +71,13 @@ function readMode(): DeskFace {
 export function createDeskBar(deps: DeskBarDeps): DeskBar {
     let mode: DeskFace = readMode();
     const node = document.createElement('div');
-    node.className = 'dtbar';
+    node.className = bar;
     node.innerHTML =
-        '<div class="dseg" role="group" aria-label="审查面">' +
+        `<div class="${seg}" role="group" aria-label="审查面">` +
         faceOrder
             .map(
                 (key) =>
-                    `<button class="dseg-b${key === mode ? ' on' : ''}" data-mode="${key}" type="button" aria-pressed="${key === mode}" ` +
+                    `<button class="${segBtn}${key === mode ? ' on' : ''}" data-mode="${key}" type="button" aria-pressed="${key === mode}" ` +
                     `title="${modeTips[key]}">${modeWords[key]}</button>`
             )
             .join('') +
@@ -87,13 +88,13 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         '<button class="act ic" id="d-toread" type="button" title="去阅读页（只读正文）" aria-label="去阅读">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>' +
-        '<button class="dnote zero" id="d-note" type="button"></button>';
+        `<button class="${note} zero" id="d-note" type="button"></button>`;
     const curveBtn = node.querySelector<HTMLElement>('#d-curve');
     const noteBtn = node.querySelector<HTMLElement>('#d-note');
 
     /** 重画页签的选中态（点面签与换面都走这一条）。 */
     function paintTabs(): void {
-        for (const one of node.querySelectorAll<HTMLElement>('.dseg-b')) {
+        for (const one of node.querySelectorAll<HTMLElement>(`.${segBtn}`)) {
             const on = one.dataset['mode'] === mode;
             one.classList.toggle('on', on);
             one.setAttribute('aria-pressed', String(on));
@@ -131,7 +132,9 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
     }
 
     // 监听只挂在自己那几枚钮上（屏拆掉就跟着没了·不挂 `document`）。
-    for (const btn of node.querySelectorAll<HTMLElement>('.dseg-b')) {
+    // 注意查询用的是符号类名：换符号后 DOM 上不再有 `dseg-b` 这个字面量，
+    // 按旧类名查询会查到空集合、监听静默挂不上（页签点了没反应·2026-12-05 实测）。
+    for (const btn of node.querySelectorAll<HTMLElement>(`.${segBtn}`)) {
         btn.addEventListener('click', () => {
             const key = btn.dataset['mode'] as DeskFace | undefined;
             if (key !== undefined && faceOrder.includes(key)) {

@@ -97,28 +97,6 @@ atLegacy('.dtbar .act.ic svg', {
     height: '17px',
     display: 'block',
 });
-/* 本章待处理批注：张力曲线那一行右侧的一行小注（无框无底无圆点·不跟图标钮争） */
-atLegacy('.dtbar .dnote', {
-    marginLeft: 'auto',
-    flex: '0 0 auto',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    minHeight: '26px',
-    padding: '0 2px',
-    border: '0',
-    background: 'none',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs2)',
-    letterSpacing: '.02em',
-    whiteSpace: 'nowrap',
-    cursor: 'pointer',
-});
-atLegacy('.dtbar .dnote b', {
-    fontFamily: 'var(--mono)',
-    fontWeight: '600',
-    color: 'var(--warn)',
-});
-atLegacy('.dtbar .dnote:hover', {
-    color: 'var(--ink2)',
-});
+/* 台面面板栏那一族（旧 `.dtbar .dnote` 及 `b`／`:hover`）已随 M5-4 换符号迁进
+   `desk/deskBar.css.ts`（`note`）：按生效值写——`gap`／`min-height`／`font-size` 取 `desk.css`
+   在后头压过的那一组（5px／22px／`--fs1`），不是本件原先的 6px／26px／`--fs2`。 */

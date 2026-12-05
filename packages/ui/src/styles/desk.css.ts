@@ -135,36 +135,11 @@ atLegacy('.cchip .cdot', {
     marginRight: '6px',
 });
 
-atLegacy('.dtbar', {
-    rowGap: '4px',
-    gap: '8px',
-    padding: '5px 14px',
-});
-
-atLegacy('.dtbar .dseg', {
-    borderRadius: '7px',
-});
-
-atLegacy('.dtbar .dseg-b', {
-    padding: '3px 12px',
-    minWidth: '46px',
-});
-
-atLegacy('.dtbar .act.ic', {
-    width: '28px',
-    height: '24px',
-});
-
-atLegacy('.dtbar .act.ic svg', {
-    width: '15px',
-    height: '15px',
-});
-
-atLegacy('.dtbar .dnote', {
-    minHeight: '22px',
-    gap: '5px',
-    fontSize: 'var(--fs1)',
-});
+/* 面板栏那一族全部迁进 `desk/deskBar.css.ts` 了（旧 `.dtbar`、`.dtbar .dseg`、`.dtbar .dseg-b`、
+   `.dtbar .act.ic` 及 `svg`、`.dtbar .dnote`）：按生效值写。
+   注：图标钮那两条（`.act.ic` 及 `svg`）的**前缀也跟着换**了——`.act`／`.ic` 本身仍是共用类字面量
+   （属「共用件」那一刀），但旧规则挂在 `.dtbar` 下·面板栏换符号后就命不到了（实测钮里的 svg 塔成空框·
+   5.6%～6.0% 的屏差）；屏件里用「符号前缀＋共用类字面量」的 `globalStyle` 接着写。 */
 
 atLegacy('.pv-layer', {
     gap: '8px',

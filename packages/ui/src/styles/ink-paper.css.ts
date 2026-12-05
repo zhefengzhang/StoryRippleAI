@@ -107,7 +107,7 @@ atLegacy('.winhead .stat,.chip,.stbtn,.act,.kbd,.dcurve-h,.cv-lab', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */
-atLegacy('.top,.status,.winhead,.ar-h,.dtbar,.dcurve', {
+atLegacy('.top,.status,.winhead,.ar-h,.dcurve', {
     borderColor: 'transparent',
     backgroundImage:
         'linear-gradient(90deg,transparent 0,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent 100%)',

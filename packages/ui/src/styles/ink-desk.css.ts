@@ -187,9 +187,8 @@ atLegacy('.cv-key', {
     color: 'var(--ink3)',
     letterSpacing: '.08em',
 });
-atLegacy('.dtbar', {
-    padding: '10px 26px',
-});
+/* `.dtbar` 的 `padding:10px 26px` 已删：换符号后旧字面量不再命中（屏件 `desk/deskBar.css.ts` 按生效值写
+   `5px 14px`——本件那一条在层内被后面的 `desk.css` 压过、从来没落到过台面上）。 */
 atLegacy('.cchip', {
     padding: '4px 11px',
     fontSize: 'var(--fs2)',
