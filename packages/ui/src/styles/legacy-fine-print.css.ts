@@ -20,11 +20,6 @@ atLegacy('.brand span', {
 atLegacy('#proto-badge', {
     fontSize: '12px',
 });
-atLegacy('.dtbar-hint', {
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.06em',
-    color: 'var(--ink3)',
-});
 atLegacy('.dcurve', {
     flex: '0 0 auto',
     position: 'relative',
@@ -175,11 +170,6 @@ atLegacy('.bi-tens i.on', {
     background: 'var(--accent)',
     borderColor: 'var(--accent)',
 });
-atLegacy('.bi-chips', {
-    display: 'inline-flex',
-    gap: '6px',
-    alignItems: 'center',
-});
 atLegacy('.bi-acts', {
     marginLeft: 'auto',
     display: 'inline-flex',
@@ -188,12 +178,6 @@ atLegacy('.bi-acts', {
 });
 atLegacy('.bi-syn .synv', {
     cursor: 'text',
-});
-atLegacy('.bi-lab', {
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.14em',
-    color: 'var(--ink3)',
-    margin: '12px 0 6px',
 });
 atLegacy('.bi-dl', {
     padding: '6px 10px',
@@ -244,15 +228,7 @@ atLegacy('.bi-say', {
 atLegacy('.bi-say .dv', {
     cursor: 'text',
 });
-atLegacy('.bi-prose .para', {
-    gridTemplateColumns: '46px minmax(0,1fr) auto',
-    padding: '8px 0',
-});
-atLegacy('.bi-p', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink3)',
-    padding: '6px 0',
-});
+/* `.bi-prose .para` 与 `.bi-p` 已删（零产出者·页面实测 0）：旧「批注展开块」里的正文段。 */
 atLegacy('textarea.inl,input.inl', {
     width: '100%',
     background: 'var(--layer3)',
