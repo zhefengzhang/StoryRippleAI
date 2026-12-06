@@ -125,24 +125,9 @@ atLegacy('body.ar-resizing', {
     cursor: 'ew-resize',
     userSelect: 'none',
 });
-atLegacy('.ar-h', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '9px 10px',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    flexWrap: 'nowrap',
-    minWidth: '0',
-});
-atLegacy('.ar-h>b', {
-    flex: 'none',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.ar-h b', {
-    fontSize: 'var(--fs2)',
-    letterSpacing: '.1em',
-});
+/* 右栏那一行头（旧 `.ar-h` 及 `>b`／` b`）已删：三条零挂点的死规则（页面上实测 `.ar-h`=0·
+   新平台的右栏头在 `shell/aiRail.css.ts` 里按符号产出）。值可在 git 历史里找（`e47c31d` 之后、
+   由 `ci:arch` 的失效引用闸门拓出）。 */
 /* 旧 AI 栏头部那一族（`.ar-scope`、`.ar-metaline` 及 `.ar-metaline .ar-meta`、`.ar-scope .sbtn` 及 `:disabled`）
    已删：`ar-scope`／`ar-metaline`／`ar-meta` 零产出者、页面实测 0（栏头现在在 `shell/aiRail.ts` 里另画）。 */
 atLegacy('.ar-fold', {

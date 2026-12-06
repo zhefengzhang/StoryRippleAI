@@ -32,45 +32,9 @@ atLegacy('.chapstrip', {
 atLegacy('body[data-win="desk"] #body', {
     overflow: 'hidden',
 });
-atLegacy('.dtbar', {
-    flex: '0 0 auto',
-    display: 'flex',
-    flexWrap: 'wrap',
-    rowGap: '6px',
-    gap: '10px',
-    alignItems: 'center',
-    padding: '8px 14px',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer)',
-});
-atLegacy('.dtbar .act.on', {
-    borderColor: 'var(--accent)',
-    color: 'var(--ink)',
-    background: 'var(--accent-soft)',
-});
-atLegacy('.dtbar .act.ic', {
-    width: '32px',
-    height: '26px',
-    padding: '0',
-    borderColor: 'transparent',
-    background: 'transparent',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-});
-atLegacy('.dtbar .act.ic:hover', {
-    borderColor: 'var(--line2)',
-});
-atLegacy('.dtbar .act.ic.on', {
-    borderColor: 'var(--accent)',
-    color: 'var(--ink)',
-    background: 'var(--accent-soft)',
-});
-atLegacy('.dtbar .act.ic svg', {
-    width: '17px',
-    height: '17px',
-    display: 'block',
-});
+/* 旧台面页签条那一族（`.dtbar` 及其中 `.act.on`／`.act.ic` 及 `:hover`／`.on`／`svg`）已删：六条零挂点
+   的死规则（页面上实测 `.dtbar`=0·四面页签条现在在 `desk/deskBar.css.ts` 里按符号产出·那件当时就是
+   按「旧层互压完的生效值」写的·不在这里补第二遍）。值可在 git 历史里找（由 `ci:arch` 的失效引用闸门拓出）。 */
 /* 台面面板栏那一族（旧 `.dtbar .dnote` 及 `b`／`:hover`）已随 M5-4 换符号迁进
    `desk/deskBar.css.ts`（`note`）：按生效值写——`gap`／`min-height`／`font-size` 取 `desk.css`
    在后头压过的那一组（5px／22px／`--fs1`），不是本件原先的 6px／26px／`--fs2`。 */

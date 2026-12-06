@@ -74,15 +74,8 @@ atLegacy('.kv:last-child', {
     borderBottom: 'none',
 });
 
-atLegacy('.kv .k', {
-    flex: '0 0 110px',
-    color: 'var(--ink-soft)',
-});
-
-atLegacy('.kv .v', {
-    flex: '1',
-    wordBreak: 'break-all',
-});
+/* `.kv .k` 与 `.kv .v` 已删：两条零挂点的死规则（页面上实测 `.k`／`.v` 均为 0·`kvNode()` 与
+   改动史那几行挂的是 `b`／`span`·没有 `.k`／`.v`）。由 `ci:arch` 的失效引用闸门拓出（`e47c31d` 之后）。 */
 
 atLegacy('table.grid', {
     width: '100%',

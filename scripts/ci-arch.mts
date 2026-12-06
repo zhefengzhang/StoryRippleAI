@@ -15,6 +15,7 @@ import { checkEmbedProtocol } from './ci-arch-embed.mts';
 import { checkMigratedClassNames } from './ci-arch-migrated.mts';
 import { checkStyleSymbolClashes } from './ci-arch-symbol-clash.mts';
 import { checkSelectorDots } from './ci-arch-selector-dot.mts';
+import { checkDeadClassRefs } from './ci-arch-dead-ref.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -420,6 +421,7 @@ function main(): void {
     checkMigratedClassNames(findings);
     checkStyleSymbolClashes(files, findings);
     checkSelectorDots(files, findings);
+    checkDeadClassRefs(files, findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');
