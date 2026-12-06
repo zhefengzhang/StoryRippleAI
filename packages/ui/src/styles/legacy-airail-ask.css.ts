@@ -13,53 +13,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 序号详情浮层（旧 `.ar-qpop` 及 `[hidden]`）已随 M5-4 换符号迁进 `shell/quoteChip.css.ts`（`chipPop`）。 */
-atLegacy('.aq-h', {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '6px',
-    flexWrap: 'wrap',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-});
-atLegacy('.aq-h b', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--accent)',
-    fontSize: 'var(--fs2)',
-});
-atLegacy('.aq-h em', {
-    marginLeft: 'auto',
-    fontStyle: 'normal',
-    fontSize: '10px',
-    padding: '1px 6px',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    color: 'var(--ink3)',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.aq-q', {
-    margin: '7px 0 5px',
-    padding: '4px 8px',
-    borderLeft: '2px solid var(--accent)',
-    background: 'var(--layer3)',
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.7',
-    color: 'var(--ink2)',
-    maxHeight: '96px',
-    overflow: 'auto',
-});
-atLegacy('.aq-c', {
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.75',
-    color: 'var(--ink)',
-    whiteSpace: 'pre-wrap',
-    maxHeight: '150px',
-    overflow: 'auto',
-});
-atLegacy('.aq-t', {
-    marginTop: '6px',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-});
+/* 引用浮层那一族（旧 `.aq-h` 及 `b`／`em`、`.aq-q`、`.aq-c`、`.aq-t`·共 6 条）已随 M5-4 换符号迁进
+   `shell/quotePop.css.ts`：产出者在 `shell/quotePop.ts` 与 `shell/quotePopRow.ts`。
+   `.aq-acts`／`.aq-e`／`.aq-msg` 本件没有它们的样式规则（`.aq-e` 走共用微件 `.inl`）·而 `quotePop.ts`
+   有两处按 `.aq-acts` 查询（保存钮换文案、重画后接回焦点）·所以那三个类名有意留着不换。 */
 /* 旧「AI 回执提醒」（左上角一条条弹、带批注序号跳转）整族已删：`.ai-flash`、`.ai-flash-i`（含 `:hover`／
    `:focus-visible`／`b`／`> span`）、`.ai-flash-ids`、`.ai-flash-id`（含 `:hover`／`:focus-visible`）——
    按挂法搜（含 `apps/`）与页面实测都是 0；新平台里 AI 回执现在落在右栏与会话面，不再左上角弹。 */

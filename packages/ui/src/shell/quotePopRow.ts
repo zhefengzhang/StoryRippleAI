@@ -6,6 +6,7 @@
  *  样式：钮吃现成的 `.act-btn`／`.act-pri`／`.act-reject`（`base.css`＋`review.css`），确认态 `.act-armed`、
  *        输入框 `.aq-e` 与那一行的排布在自家 `quoteChip.css`；逐字节件一个字节不动。 */
 import { el } from '@ui/runtime/dom';
+import * as qp from '@ui/shell/quotePop.css';
 import type { QuoteNoteDetail } from '@ui/shell/quoteNote';
 
 /** 那一行现在该长成什么样（都由浮层那一侧的状态说了算）。 */
@@ -87,7 +88,7 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
                 ),
                 button('取消', 'act-btn act-clear', '丢掉框里没保存的字，退回看正文', () => deps.onQuit())
             );
-            acts.append(el('span', { class: 'aq-t', text: 'Ctrl+Enter 保存 · Esc 退回' }));
+            acts.append(el('span', { class: qp.hint, text: 'Ctrl+Enter 保存 · Esc 退回' }));
             return acts;
         }
         if (state.kind === 'note') {
@@ -104,7 +105,7 @@ export function createQuotePopRow(deps: QuotePopRowDeps): QuotePopRow {
         // 详情层只能由点序号开（悬浮不出·负责人 2026-11-29 定），这一行就把出口说清。
         acts.append(
             el('span', {
-                class: 'aq-t',
+                class: qp.hint,
                 text: state.armedDelete
                     ? '再点一次「确认删?」才真的摘掉（写前会备份）'
                     : '已打开 · 再点序号或点别处收起',

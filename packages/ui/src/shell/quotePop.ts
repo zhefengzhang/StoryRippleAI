@@ -13,6 +13,7 @@
  *        样式：浮层壳与四段在逐字节件 `legacy-1.css:242-251`（不动一个字节），编辑态与确认态在自家 `quoteChip.css`。 */
 import type { UiContext } from '@ui/common/panelSlot';
 import { chipPop } from '@ui/shell/quoteChip.css';
+import * as qp from '@ui/shell/quotePop.css';
 import { el } from '@ui/runtime/dom';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { deleteQuoteNote, emptyWord, noteDetailOf, writeNoteComment, type QuoteNoteDetail } from '@ui/shell/quoteNote';
@@ -122,7 +123,7 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
     }
 
     function headRow(got: QuoteNoteDetail): HTMLElement {
-        const head = el('div', { class: 'aq-h' });
+        const head = el('div', { class: qp.head });
         head.append(el('b', { text: got.id === '' ? got.label : `#${got.id}` }));
         // 位置引用（`第1章·拍1.1`）的标签串本身已经带着章与拍，再说一遍就是两串同义文字挤一行。
         const where = [got.chapter, got.where].filter((part) => part !== '').join(' · ');
@@ -139,10 +140,10 @@ export function createQuotePop(deps: QuotePopDeps): QuotePop {
         host.replaceChildren();
         host.classList.toggle('edit', editing !== '');
         host.append(headRow(got));
-        if (got.quote !== '') host.append(el('div', { class: 'aq-q', text: got.quote }));
+        if (got.quote !== '') host.append(el('div', { class: qp.quote, text: got.quote }));
         host.append(
             editing === ''
-                ? el('div', { class: 'aq-c', text: got.comment === '' ? emptyWord(got.kind) : got.comment })
+                ? el('div', { class: qp.comment, text: got.comment === '' ? emptyWord(got.kind) : got.comment })
                 : row.area(got.comment)
         );
         host.append(row.row({ kind: got.kind, editing: editing !== '', armedDelete }));
