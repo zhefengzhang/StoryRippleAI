@@ -13,6 +13,7 @@ import { checkContractDimensions } from './ci-arch-scope.mts';
 import { checkRebuildGates } from './ci-arch-rebuild.mts';
 import { checkEmbedProtocol } from './ci-arch-embed.mts';
 import { checkMigratedClassNames } from './ci-arch-migrated.mts';
+import { checkStyleSymbolClashes } from './ci-arch-symbol-clash.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -416,6 +417,7 @@ function main(): void {
     checkRebuildGates(findings);
     checkEmbedProtocol(findings);
     checkMigratedClassNames(findings);
+    checkStyleSymbolClashes(files, findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');

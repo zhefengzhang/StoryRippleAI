@@ -105,8 +105,8 @@ export function matchRows(state: SkelState, optionId: string): FillRow[] {
     if (slice === null || optionId === '') {
         return [];
     }
-    const sk = slice.options.find((item) => item.id === optionId)?.beats ?? [];
-    if (sk.length === 0) {
+    const optionBeats = slice.options.find((item) => item.id === optionId)?.beats ?? [];
+    if (optionBeats.length === 0) {
         return [];
     }
     const byKey = new Map<string, string>();
@@ -118,8 +118,8 @@ export function matchRows(state: SkelState, optionId: string): FillRow[] {
             byKey.set('t' + key, row.beatId);
         }
     }
-    const allDone = state.design.length >= sk.length;
-    return sk.map((beat) => {
+    const allDone = state.design.length >= optionBeats.length;
+    return optionBeats.map((beat) => {
         const did =
             byKey.get(beat.id) ??
             byKey.get(beat.id.split('.').pop() ?? beat.id) ??
