@@ -148,12 +148,9 @@ export const idLiteral: readonly { group: 'scaffold' | 'panelHost' | 'readoutSlo
     { group: 'panelHost', name: 'd-svg' },
     { group: 'panelHost', name: 'ar-bound' },
     // 读数位的 id：旧平台搬过来的几格计数与当前步。
-    { group: 'readoutSlot', name: 'curstep' },
-    { group: 'readoutSlot', name: 'flowopen' },
     { group: 'readoutSlot', name: 'acnt' },
     { group: 'readoutSlot', name: 'aview' },
     { group: 'readoutSlot', name: 'livepill' },
-    { group: 'readoutSlot', name: 'proto-badge' },
     { group: 'readoutSlot', name: 'ctlbtn' },
     { group: 'readoutSlot', name: 'ai-btn' },
 ];

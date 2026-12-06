@@ -41,10 +41,4 @@ atLegacy('.tabs', {
         },
     },
 });
-atLegacy('#proto-badge a', {
-    '@media': {
-        '(max-width:1000px)': {
-            padding: '5px 9px',
-        },
-    },
-});
+/* `#proto-badge a`（窄屏下给徒章链接加大点击区）已删·随本体一起实测判死。 */

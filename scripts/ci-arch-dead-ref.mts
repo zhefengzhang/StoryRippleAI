@@ -19,6 +19,13 @@
  *  写在 `keepLiteral` 里：按口径本来就该保持字面量的类（`index.html` 静态骨架、跨屏共用微件、
  *  状态短名宿主）。每一条带一句为什么。新加一条要有理由，迁走一族就把对应条目删掉。
  *
+ *  ## 两个方向都查：类名与 id
+ *  上一版只查类名段·id 段不查。于是 `#proto-badge` 那两条（在 `legacy-fine-print.css.ts` 与
+ *  `legacy-read-page.css.ts`）在全仓已经没有任何地方造这个元素、也没人按它取东西·闸门一声不吐
+ *  （M6-2 前置普查量出来的：11 屏浏览器侧命中 0、产出者侧零挂点）。
+ *  id 的「有用法」＝产出者里 `id="X"`／`.id = 'X'`／`el(…, { id: 'X' })`／`getElementById('X')`／
+ *  `querySelector('#X')` 任一出现；样式侧（过渡件与屏件里的 `#X`）不算用法·否则一条样式会自己作证。
+ *
  *  使用时机：`ci-arch.mts` 调 `checkDeadClassRefs(files, findings)`。级别＝warn（换符号还在进行中，
  *  命中要先人工判「是死规则还是漏改」，不直接判红）。 */
 import { readFileSync } from 'node:fs';
@@ -35,6 +42,24 @@ const legacyDir = 'packages/ui/src/styles';
 const callRe = /atLegacy\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
 /** 选择器里的类名段（`.foo`／`.foo-bar`·不吃伪类与元素段）。 */
 const classRe = /\.([a-zA-Z_][\w-]*)/g;
+/** 选择器里的 id 段（`#foo`）。上一版不查这一类·见文件头。 */
+const idRe = /#([a-zA-Z_][\w-]*)/g;
+
+/** 产出者侧「用到这个 id」的写法（与类名同一口径：宁可漏报、不可误报）。 */
+const idUseRes: readonly RegExp[] = [
+    /\bid\s*=\s*(?:"([^"`\n]*)"|'([^'`\n]*)'|`([^`\n]*)`)/g, // markup 里 id="x"／DOM 赋值 id = 'x'
+    /\bid\s*:\s*(?:"([^"`\n]*)"|'([^'`\n]*)'|`([^`\n]*)`)/g, // el(…, { id: 'x' }) 与属性表
+    /getElementById\(\s*["']([^"'\n]+)["']\s*\)/g, // 按 id 取
+    /querySelector(?:All)?\(\s*[`'"]#([\w-]+)/g, // 按 id 查
+];
+
+/** 从 id 用法串里拆出合法 id（模板插值与带空格的串都不算）。 */
+function piecesOfId(group: string, into: Set<string>): void {
+    const stripped = group.replace(/\$\{[^}]*\}/g, ' ').trim();
+    if (/^[a-zA-Z_][\w-]*$/.test(stripped)) {
+        into.add(stripped);
+    }
+}
 
 /** 全仓「挂上这个类名」的写法（宽松·见文件头判据）。 */
 const mountRes: readonly RegExp[] = [
@@ -141,9 +166,39 @@ function collectMounted(files: readonly string[], into: Set<string>): void {
     }
 }
 
+/** 一份代码里出现过的 id 用法（按四种写法接）。 */
+function addIdsFromText(text: string, into: Set<string>): void {
+    for (const re of idUseRes) {
+        re.lastIndex = 0;
+        for (const match of text.matchAll(re)) {
+            for (const group of [match[1], match[2], match[3]]) {
+                if (typeof group === 'string') {
+                    piecesOfId(group, into);
+                }
+            }
+        }
+    }
+}
+
+/** 同上·但收的是 id 用法。样式件（过渡件与屏件 `*.css.ts`）里的 `#x` 是样式定义不是用法·跳过。 */
+function collectIdUse(files: readonly string[], into: Set<string>): void {
+    for (const file of files) {
+        const rel = path.relative(ROOT, file).split(path.sep).join('/');
+        if (rel.startsWith(`${legacyDir}/`) || rel.endsWith('.css.ts')) {
+            continue;
+        }
+        if (!rel.startsWith('packages/') && !rel.startsWith('apps/')) {
+            continue;
+        }
+        addIdsFromText(readFileSync(file, 'utf8'), into);
+    }
+}
+
 export function checkDeadClassRefs(files: readonly string[], findings: StyleFinding[]): void {
     const mounted = new Set<string>();
     collectMounted(files, mounted);
+    const idUsed = new Set<string>();
+    collectIdUse(files, idUsed);
     // 静态骨架里的类名也算挂法（`index.html` 不在 `files` 里·它不是 `.ts`）。
     try {
         const html = readFileSync(path.join(ROOT, 'packages/ui/index.html'), 'utf8');
@@ -154,8 +209,20 @@ export function checkDeadClassRefs(files: readonly string[], findings: StyleFind
                 }
             }
         }
+        for (const match of html.matchAll(/id\s*=\s*"([^"]*)"/g)) {
+            piecesOfId(match[1] ?? '', idUsed);
+        }
     } catch {
         // 读不到骨架就少一批挂法·宁可少报（下面命中会多·人工会看出来）。
+    }
+    // 骨架声明件（M6-1）：id 由 `hostId` 那组常量给出·写法是 `stage: 'stage'` 这类键值对。
+    try {
+        const scaffoldText = readFileSync(path.join(ROOT, 'packages/ui/src/shell/scaffold.ts'), 'utf8');
+        for (const match of scaffoldText.matchAll(/:\s*'([\w-]+)'/g)) {
+            piecesOfId(match[1] ?? '', idUsed);
+        }
+    } catch {
+        // 没有这一份就少一批 id·同样宁可少报。
     }
 
     for (const file of files) {
@@ -178,6 +245,20 @@ export function checkDeadClassRefs(files: readonly string[], findings: StyleFind
                     message:
                         `选择器「${selector.split('\n')[0]?.slice(0, 60) ?? selector}」里的类名「.${name}」全仓已经没有任何挂法` +
                         '（换符号后这条命不中·要么按符号搬进屏件、要么当死规则删掉·确认该保持字面量就加进 keepLiteral）',
+                    level: 'warn',
+                });
+            }
+            for (const idMatch of selector.matchAll(idRe)) {
+                const name = idMatch[1] ?? '';
+                if (name === '' || idUsed.has(name)) {
+                    continue;
+                }
+                findings.push({
+                    file,
+                    line,
+                    message:
+                        `选择器「${selector.split('\n')[0]?.slice(0, 60) ?? selector}」里的 id「#${name}」全仓没有任何地方造这个元素、也没人按它取东西` +
+                        '（这条命不中·当死规则删掉；确实要保留就在产出者里把它挂出来）',
                     level: 'warn',
                 });
             }

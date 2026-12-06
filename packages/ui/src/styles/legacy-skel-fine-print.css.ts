@@ -28,9 +28,10 @@ atLegacy('.act,.sbtn,.tab,.chip', {
 /* `.fcol h4`／`.fcol h4 em` 已从这一组里摘出（随 M5-4 进 `desk/deskFlow.css.ts`·字号 12px 按生效值
    写进屏件）：本组只留 `.trow` 那两条与几个 id 读数位。 */
 /* 这一组里的 `.trow .tk`／`.trow .tk em` 两个成员已随 M5-4 换符号迁进 `desk/deskFlow.css.ts`
-   （字号 12px 就是现在引的标尺 `--fs-meta`）：事务行换符号后按旧字面量写会命不到。
-   本组至此只剩四个读数位的 id（`#curstep`／`#flowopen`／`#acnt`／`#aview`）。 */
-atLegacy('#curstep,#flowopen,#acnt,#aview', {
+   （字号 12px 就是现在引的标尺 `--fs-meta`）。
+   四个读数位里 `#curstep`／`#flowopen` 已实测判死（资产屏与台面各面都没有这两个元素·
+   失效引用闸门的 id 方向报出的）·本组只剩资产屏那两个读数：`#acnt`／`#aview`。 */
+atLegacy('#acnt,#aview', {
     fontSize: '12px',
 });
 /* `.ar-cnt` 两条已删（零产出者）；下面这条只留活着的 `#ar-bound`——死成员 `.ar-sess .act`、

@@ -16,9 +16,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('.brand span', {
     fontSize: '12px',
 });
-atLegacy('#proto-badge', {
-    fontSize: '12px',
-});
+/* `#proto-badge` 已删（实测判死：全仓没有任何地方造这个元素、也没人按它取东西·
+   失效引用闸门新加的 id 方向报出的）。 */
 /* 曲线带外壳（旧 `.dcurve`／`body[data-curve="off"] .dcurve`／`.dcurve-h`／`.dcurve::after`）已随 M5-4
    迁进 `desk/deskCurve.css.ts`：本族同名散在 5 份过渡件互压·屏件按现场 computed 合成一份·
    本件的 layer2 背景与 6px 内边距、`.1em` 字距、accent／.6 底线都被后面几份压了·不是生效值。 */
