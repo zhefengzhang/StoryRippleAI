@@ -50,65 +50,10 @@ atLegacy('.md .panel .ops,\n    .md p .ops', {
 /* ── 事实条（资产卡与世界观测屏共用·`docView.ts` 的 `appendFactEntry` 产出）──
    一条事实＝一张矮卡：左边缘一条可见档色条、字段名粗一号、徽标与改／删靠右、正文下一行。
    这里只管排版；颜色由 JS 用令牌写到 `border-left-color` / 徽标上（`written` 不上色）。 */
-atLegacy('.fentry', {
-    border: '1px solid var(--line)',
-    borderLeft: '3px solid var(--line2)',
-    borderRadius: 'var(--r2)',
-    background: 'var(--layer2)',
-    padding: '9px 12px 10px',
-    margin: '0 0 7px',
-    boxShadow: 'none',
-});
-
-atLegacy(".fentry[data-visibility='author-only']", {
-    background: 'var(--accent-soft)',
-});
-
-atLegacy('.fentry-head', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--s2)',
-    minWidth: '0',
-});
-
-atLegacy('.fentry-key', {
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--fs1)',
-    fontWeight: '600',
-    letterSpacing: '0.02em',
-    color: 'var(--ink3)',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-
-atLegacy('.fentry-tag', {
-    marginLeft: 'auto',
-    flex: '0 0 auto',
-});
-
-atLegacy('.fentry-value', {
-    marginTop: '5px',
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.72',
-    color: 'var(--ink2)',
-    overflowWrap: 'anywhere',
-});
-
-atLegacy(
-    ".fentry[data-visibility='author-only'] .fentry-value,\n.fentry[data-visibility='to-reveal'] .fentry-value,\n.fentry[data-visibility='undecided'] .fentry-value",
-    {
-        color: 'var(--ink)',
-    }
-);
-
-atLegacy('.fentry-cite', {
-    marginTop: '4px',
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    opacity: '0.85',
-});
+/* 事实条那一族（旧 `.fentry`／三条 `[data-visibility=…]`／`.fentry-head`／`-key`／`-tag`／`-value`／`-cite`·
+   共 8 条）已随 M5-4 换符号迁进 `design-system/factEntry.css.ts`：产出者是共用件 `common/docView.ts`·
+   资产卡抽屉／世界観观测屏／图谱详情三处共用·按已裁定归属进设计系统。引用行的字号一条同步搬进屏件
+   （从 `fontScale.css.ts` 的清单里摘出这一成员）。本件至此不再寄居共用族。 */
 
 /* ── 世界观屏（工具条、结构化档的档面、新建弹窗）已迁进 `library/libraryView.css.ts`（M5-4 换符号）。
    原本这 17 条寄在本件里（本件是「故事图谱屏」的过渡件）：现在按屏归屏，其中

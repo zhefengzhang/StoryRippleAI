@@ -164,7 +164,7 @@ fs('.mkdlg textarea.mk-in', '--fs-syn-sm');
    下面那条 `textarea.mk-in` 对应的样式零挂点、仍留在旧层·所以不动。 */
 
 /* 其余几屏的内容行（查重结果、资产卡、世界观条目、阅读预览、书库正文摘要、批注屏其余行）。 */
-fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at, .fentry-cite', '--fs-syn-sm');
+fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at', '--fs-syn-sm');
 fs('.ck-meta, .ck-none', '--fs-meta');
 fs('.pv-tx', '--fs-body');
 fs('.books-prose', '--fs-syn-sm');

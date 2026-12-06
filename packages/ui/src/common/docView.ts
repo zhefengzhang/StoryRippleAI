@@ -10,6 +10,7 @@ import { appendFactGrids } from '@ui/common/docViewGrids';
 import { appendAddRow, appendItemOps, colorOf, ensureMd, labelOf } from '@ui/common/docViewParts';
 import { el } from '@ui/runtime/dom';
 import * as ds from '@ui/design-system/pill.css';
+import * as fe from '@ui/design-system/factEntry.css';
 
 /** 渲染选项。`startLine`＝虚拟行号的起点（默认 1）；`acts`＝章节件的动作表（动作记在事实档里，章节件本体没有）；
  *  `onFactOp`／`onQuestionOp`＝每条事实／未定右侧的改与删（不传就不渲染那两枚钮：图详情、只读场景不需要写入口）。 */
@@ -108,17 +109,17 @@ function appendFactEntry(
     index: number,
     onOp?: (index: number, op: 'edit' | 'delete') => void
 ): void {
-    const box = el('div', { class: 'fentry' });
+    const box = el('div', { class: fe.entry });
     box.dataset.line = String(cursor.take());
     box.dataset.visibility = entry.visibility;
     const color = colorOf(entry.visibility);
     if (color !== '') {
         box.style.borderLeftColor = color;
     }
-    const head = el('div', { class: 'fentry-head' });
-    const key = el('b', { class: 'fentry-key', text: entry.key });
+    const head = el('div', { class: fe.head });
+    const key = el('b', { class: fe.key, text: entry.key });
     head.append(key);
-    const badge = el('span', { class: `${ds.pill} fentry-tag`, text: labelOf(entry.visibility) });
+    const badge = el('span', { class: `${ds.pill} ${fe.tag}`, text: labelOf(entry.visibility) });
     if (color !== '') {
         badge.style.color = color;
         badge.style.borderColor = color;
@@ -128,14 +129,14 @@ function appendFactEntry(
         appendItemOps(head, index, onOp);
     }
     box.append(head);
-    box.append(el('div', { class: 'fentry-value', text: entry.value }));
+    box.append(el('div', { class: fe.value, text: entry.value }));
     if (entry.note !== '') {
-        box.append(el('div', { class: 'fentry-cite', text: `注：${entry.note}` }));
+        box.append(el('div', { class: fe.cite, text: `注：${entry.note}` }));
     }
     if (entry.cites.length > 0) {
         box.append(
             el('div', {
-                class: 'fentry-cite',
+                class: fe.cite,
                 text: entry.cites
                     .map((one) => [one.chapter, one.line, one.beat].filter((part) => part !== '').join(' '))
                     .join(' · '),
@@ -188,17 +189,17 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
     for (const spec of plan.sections) {
         const found = byKey.get(spec.key) ?? [];
         if (found.length === 0) {
-            const row = el('div', { class: 'fentry' });
+            const row = el('div', { class: fe.entry });
             row.dataset.line = String(cursor.take());
             row.dataset.visibility = 'undecided';
             row.style.borderLeftColor = 'var(--ink3)';
-            const head = el('div', { class: 'fentry-head' });
-            head.append(el('b', { class: 'fentry-key', text: spec.key }));
+            const head = el('div', { class: fe.head });
+            head.append(el('b', { class: fe.key, text: spec.key }));
             if (opts?.onAddSection !== undefined) {
                 appendItemOps(head, 0, () => opts.onAddSection!(spec.key), false);
             }
             row.append(head);
-            row.append(el('div', { class: 'fentry-value', text: `（还没写）${spec.hint}` }));
+            row.append(el('div', { class: fe.value, text: `（还没写）${spec.hint}` }));
             host.append(row);
             continue;
         }
