@@ -43,8 +43,20 @@ const mountRes: readonly RegExp[] = [
     /classList\.(?:add|toggle|remove|contains)\(\s*(?:"([^"]*)"|'([^']*)')/g, // 状态类
     /class\s*:\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g, // el(…, { class: … })
     /classList\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
+    // 配置字段式挂法：`headClass: 'desk-head'`／`draggingClass: 'ar-resizing'` 这种——面板／工具把类名
+    // 当选项递给对方，对方自己 `className = opts.headClass`（实测漏报过 `.desk-head`／`.ar-resizing`）。
+    /[a-zA-Z][\w$]*[cC]lass\w*\s*:\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g,
+    // 图标钮工厂：`railIcon(className, id, title, paths)`——第一个实参就是类名·对方内部
+    // `button.className = className`（实测漏报过 `.ar-clr` 五条·而它页面上有 1 个）。
+    // 只认这一具名工厂·不泛化到所有函数实参（那会把 id／title 实参当成挂法·就是上一版的漏洞）。
+    /\brailIcon\(\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g,
     /setAttribute\(\s*['"]class['"]\s*,\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g, // SVG 与模板里常用这一种
-    /(^|[\s,([=])['"]([a-zA-Z_][\w-]*)['"](?=\s*[,)\];:])/g, // 独立字符串字面量（拼接挂上的状态短名走这条）
+    // 类名存在变量里再挂上的写法（拼接挂法靠这一条＋下面的 className 赋值接住）。
+    /(?:const|let|var)\s+\w*(?:class|cls|Class)\w*\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g,
+    // 注意：这里**不收**「任意位置的独立字符串」。上一版收过，代价是把 `railIcon(cssFold, 'ar-fold', …)`
+    // 这种 id／title 实参当成挂法·于是 `.ar-fold` 那三条早已命不中的死规则一直没报出来（实测：
+    // 钮上的类是符号 `cssFold`·`'ar-fold'` 只是 `button.id`）。宁缺勿滥：宁可少报几条，
+    // 也不能把非挂法的字符串算成挂法。
 ];
 
 /** 按口径本来就该保持字面量的类（只减不增·每条带一句为什么）。 */
@@ -96,6 +108,16 @@ function piecesOf(group: string, into: Set<string>): void {
 
 /** 一份代码里出现过的类名（挂法与独立字符串字面量都算）。 */
 function collectFromText(text: string, into: Set<string>): void {
+    // 条件赋值那一类要按行接：`b.className = cond ? A : 'scroll'` 里每个字串都算挂法
+    // （正则只匹紧跟 `=` 那一个会漏掉分支·实测误报过 `.scroll`）。
+    for (const line of text.split('\n')) {
+        if (!/\b(?:className|classList)\s*=/.test(line)) {
+            continue;
+        }
+        for (const m of line.matchAll(/['"`]([^'"`]*)['"`]/g)) {
+            piecesOf(m[1] ?? '', into);
+        }
+    }
     for (const re of mountRes) {
         re.lastIndex = 0;
         for (const match of text.matchAll(re)) {

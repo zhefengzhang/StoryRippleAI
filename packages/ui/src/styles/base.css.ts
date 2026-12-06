@@ -42,13 +42,10 @@ atLegacy('body', {
     textRendering: 'optimizeLegibility',
 });
 
-atLegacy('.desk', {
-    display: 'grid',
-    gridTemplateColumns: '200px 1fr',
-    gridTemplateRows: 'auto 1fr auto',
-    gridTemplateAreas: "'header header' 'nav main' 'status status'",
-    minHeight: '100vh',
-});
+/* `.desk` 已删（零挂点的死规则）：旧平台台面那一套「header/nav/main/status 四格」版面·新平台用
+   `.wrap`＋`body[data-win]` 属性态排（见本件上方的 `.wrap` 与 `legacy-airail-rail` 里那几条）。
+   双重证据：按挂法搜全仓无产 `.desk` 类的地方（`'desk'` 只出现在面板 id 与路由参数里）·
+   六屏页面实测均 0。 */
 
 /* 旧平台的「工作台壳」与「自检面板」两族（`.desk-header`／`.desk-nav`／`.desk-main`／`.desk-status`／
    `.panel-self-check`／`.check-grid`／`.check-wide-column`／`.table-scroll`）已删：八个类名在全仓**零产出者**

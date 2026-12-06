@@ -46,15 +46,7 @@ atLegacy('.flow-edit-area:focus-visible', {
 /* 偏好抽屉里 `.prefs .pfld`／`.pftext` 这四条已删：它们是**第二真源**——`styles/shell-prefs.css.ts` 里已有
    逐字同值的一组（那一族按口径属 M5-4「外壳那一刀」·见 `prefs/prefsView.css.ts` 头注）。本件不再写它。 */
 
-atLegacy('.desk', {
-    '@media': {
-        '(max-width: 900px)': {
-            gridTemplateColumns: '1fr',
-            gridTemplateRows: 'auto auto 1fr auto',
-            gridTemplateAreas: "'header' 'nav' 'main' 'status'",
-        },
-    },
-});
+/* `.desk` 的窄屏断点一条已随 `.desk` 本体删掉（见 `base.css.ts`·零挂点的死规则）。 */
 
 /* `.desk-nav` 的两条响应式规则已随工作台壳一族删除（零产出者·见 `styles/base.css.ts`）。 */
 

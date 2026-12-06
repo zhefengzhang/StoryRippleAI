@@ -11,12 +11,11 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 会话绑定（批注交给哪个会话处理）：顶栏绑定控件·会话 chip·批注框里的绑定行 */
-atLegacy('.sess', {
-    position: 'relative',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '8px',
-});
+/* `.sess` 已删（零挂点的死规则）：旧顶栏「会话绑定」控件的外层容器·那一族（`.sessbtn` 及 `.ic`／
+   `.lab`／`.nm`／`.rl` 等）早已整族退出·会话绑定现在在右栏 `shell/railSettings.ts` 里按符号画。
+   双重证据：按挂法搜无产 `.sess` 类的地方（`'sess'` 只出现在面板 id 里）·含展开右栏的实测均 0。
+   注：`.schip`／`.nbind` 没删·它们在划选批注浮层（`common/selectionNotePop.ts`）里有挂法·
+   默认屏上实测 0 只是因为浮层没起——实测 0 不等于死。 */
 /* 旧顶栏的「会话绑定」钮一族已删（`.sessbtn` 及 `.ic`／`.lab`／`.nm`／`.rl`／`.on`／`.on .ic`／`.need`／
    `.need .lab`／`.need .ic`）：按挂法搜（现在也扫 `apps/` 与 `templates/`）与页面实测都是 0。
    `.needbind` 与 `.noteadd .nbind` 同族也删（`needbind`／`noteadd` 零产出者）。保留 `.schip` 与 `.nbind`：
@@ -32,10 +31,8 @@ atLegacy('.schip', {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
 });
-atLegacy('.schip.me', {
-    borderColor: 'var(--accent)',
-    color: 'var(--ink2)',
-});
+/* `.schip.me` 已删：`schip` 容器在划选批注浮层里有挂法（`selectionNotePop.ts` 产 `schip none`）·
+   但 `me` 这一态全仓零挂法（按挂法搜与页面实测都是 0）·不会有人把芯片标成「自己」。 */
 atLegacy('.schip.none', {
     borderStyle: 'dashed',
 });

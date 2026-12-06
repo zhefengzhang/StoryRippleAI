@@ -130,30 +130,10 @@ atLegacy('body.ar-resizing', {
    由 `ci:arch` 的失效引用闸门拓出）。 */
 /* 旧 AI 栏头部那一族（`.ar-scope`、`.ar-metaline` 及 `.ar-metaline .ar-meta`、`.ar-scope .sbtn` 及 `:disabled`）
    已删：`ar-scope`／`ar-metaline`／`ar-meta` 零产出者、页面实测 0（栏头现在在 `shell/aiRail.ts` 里另画）。 */
-atLegacy('.ar-fold', {
-    flex: '0 0 auto',
-    marginLeft: 'auto',
-    width: '26px',
-    height: '24px',
-    display: 'grid',
-    placeItems: 'center',
-    padding: '0',
-    cursor: 'pointer',
-    color: 'var(--ink2)',
-    background: 'transparent',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r2)',
-});
-atLegacy('.ar-fold svg', {
-    width: '14px',
-    height: '14px',
-    display: 'block',
-});
-atLegacy('.ar-fold:hover', {
-    color: 'var(--ink)',
-    borderColor: 'var(--ink3)',
-    background: 'var(--layer3)',
-});
+/* 收起整栏那一枚（旧 `.ar-fold` 三条）已删：它早已换符号进 `shell/aiRail.css.ts`（`fold`）·
+   产出者现在是 `railIcon(cssFold, 'ar-fold', …)`——第一个实参是类（已符号）、第二个才是 id·
+   所以旧层这三条按字面量写已经命不中（六屏页面实测 `.ar-fold`=0）。
+   失效引用闸门当时没报这一族·因为 `'ar-fold'` 作为 id 实参被当成了挂法·已修那条判据。 */
 /* 清空对话记录（只在「对话」面出现）：点两下确认·清完在列表里递撤销 */
 atLegacy('.ar-clr', {
     display: 'none',

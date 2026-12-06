@@ -88,10 +88,8 @@ atLegacy('.chip.ok', {
     borderColor: 'var(--ok)',
     color: '#7fd6a4',
 });
-atLegacy('.chip.p', {
-    borderColor: 'var(--warn)',
-    color: '#f0c37a',
-});
+/* `.chip.p` 已删：`chip` 容器在偏好屏里有挂法·但 `p` 这一态全仓零挂法
+   （按挂法搜无一处、页面实测 `.chip.p`=0·`el('p', …)` 里那个 `p` 是标签名不是类）。 */
 atLegacy('.chip.todo', {
     borderColor: 'var(--todo)',
     color: '#f2a1a1',
