@@ -19,6 +19,7 @@ import { checkDeadClassRefs } from './ci-arch-dead-ref.mts';
 import { checkLiteralAllowlist } from './ci-arch-literal.mts';
 import { checkOrphanClasses } from './ci-arch-orphan.mts';
 import { checkShellPageIsGenerated } from './ci-arch-html.mts';
+import { checkAttrStateValues } from './ci-arch-attr-state.mts';
 import { checkFileDiscipline } from './ci-arch-lines.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -353,6 +354,7 @@ function main(): void {
     checkLiteralAllowlist(files, findings);
     checkOrphanClasses(files, findings);
     checkShellPageIsGenerated(files, findings);
+    checkAttrStateValues(files, findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');
