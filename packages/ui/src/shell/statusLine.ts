@@ -2,6 +2,7 @@
  *  使用时机：壳装配时建一个，每次挂屏与换章后 `render()` 一次；写回结果只走浮层提示，不进这一行。
  *  限制：只呈读数，不取数（章数与键位由壳喂进来·键位取面板登记的 `keymap`·一处一份）。 */
 import type { PanelKeymapRow } from '@ui/common/panelSlot';
+import * as ds from '@ui/design-system/kbd.css';
 
 export interface StatusReadings {
     /** 服务地址（`location.host`·没起服务时写清楚）。 */
@@ -57,17 +58,17 @@ export function createStatusLine(): StatusLine {
             keys.style.marginLeft = 'auto';
             keys.append(document.createTextNode('键盘 '));
             for (const row of readings.keymap.slice(0, 8)) {
-                const kbd = document.createElement('span');
-                kbd.className = 'kbd';
-                kbd.textContent = row.keys;
-                keys.append(kbd, document.createTextNode(` ${row.action} `));
+                const kbdBox = document.createElement('span');
+                kbdBox.className = ds.kbd;
+                kbdBox.textContent = row.keys;
+                keys.append(kbdBox, document.createTextNode(` ${row.action} `));
             }
             const globalKeys = ['Alt+[ ] 字号', 'R 重取', 'Esc 收'];
             for (const text of globalKeys) {
-                const kbd = document.createElement('span');
-                kbd.className = 'kbd';
-                kbd.textContent = text.split(' ')[0] ?? '';
-                keys.append(kbd, document.createTextNode(` ${text.split(' ').slice(1).join(' ') ?? ''} `));
+                const kbdBox = document.createElement('span');
+                kbdBox.className = ds.kbd;
+                kbdBox.textContent = text.split(' ')[0] ?? '';
+                keys.append(kbdBox, document.createTextNode(` ${text.split(' ').slice(1).join(' ') ?? ''} `));
             }
             host.append(keys);
         },

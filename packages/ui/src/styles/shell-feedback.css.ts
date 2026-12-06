@@ -23,13 +23,7 @@ atLegacy('.keys', {
     background: 'var(--layer)',
     flexWrap: 'wrap',
 });
-atLegacy('.kbd', {
-    fontFamily: 'var(--mono)',
-    border: '1px solid var(--line2)',
-    borderRadius: '4px',
-    padding: '0 5px',
-    fontSize: '10px',
-});
+/* 键位提示（旧 `.kbd`）已随 M5-4 换符号迁进 `design-system/kbd.css.ts`。 */
 atLegacy('.flowcols', {
     display: 'grid',
     gridTemplateColumns: 'repeat(9,minmax(214px,1fr))',

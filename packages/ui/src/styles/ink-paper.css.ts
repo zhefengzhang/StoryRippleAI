@@ -103,7 +103,9 @@ atLegacy('.winhead h2', {
     fontWeight: '400',
     letterSpacing: '.06em',
 });
-atLegacy('.winhead .stat,.chip,.stbtn,.act,.kbd,.dcurve-h,.cv-lab', {
+/* `.kbd` 已从这一组里摘出（随 M5-4 换符号进 `design-system/kbd.css.ts`·同一个 `font-family:var(--sans)`
+   在屏件里写）：本组只留本轮不换的跨屏共用类。 */
+atLegacy('.winhead .stat,.chip,.stbtn,.act,.dcurve-h,.cv-lab', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */

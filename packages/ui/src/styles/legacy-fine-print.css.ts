@@ -11,9 +11,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 小字债：键盘提示／品牌行／原型徽标抬到 12px（生成件里是 10–11px，定稿后回写 platform.css） */
-atLegacy('.kbd', {
-    fontSize: '12px',
-});
+/* `.kbd` 已随 M5-4 换符号迁进 `design-system/kbd.css.ts`（本件那 12px 与 `shell-feedback` 的本体、
+   `ink-paper` 的 sans 已在屏件里按产物先后合成一条）。 */
 atLegacy('.brand span', {
     fontSize: '12px',
 });
