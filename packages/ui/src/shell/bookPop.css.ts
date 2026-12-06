@@ -26,7 +26,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 
 /** 胶囊本体（`.bkbtn`）留在 `styles/legacy-book-btn.css.ts`：它的类名写在 HTML 骨架里（
- *  `packages/ui/index.html` 的 `class="bkbtn"`），哈希名写不进去·属外壳那一刀。 */
+ *  `骨架声明件 `packages/ui/src/shell/scaffold.ts`（出码生成 HTML·M6-1）` 的 `class="bkbtn"`），哈希名写不进去·属外壳那一刀。 */
 
 /** 胶囊里的书图标（旧 `.bkic`·字号取覆盖后的 12px）。 */
 export const icon = style({

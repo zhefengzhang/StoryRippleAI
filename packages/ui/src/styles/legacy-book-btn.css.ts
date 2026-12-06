@@ -3,7 +3,7 @@
  *  都已迁进 `shell/bookPop.css.ts` 并按实际生效值合成一份，只有这三条留下。
  *
  *  ## 为什么这三条不换符号
- *  胶囊的类名写在 **HTML 骨架**里（`packages/ui/index.html:31` 的 `class="bkbtn" id="bkbtn"`），
+ *  胶囊的类名写在 **HTML 骨架**里（`骨架声明件 `packages/ui/src/shell/scaffold.ts`（出码生成 HTML·M6-1）:31` 的 `class="bkbtn" id="bkbtn"`），
  *  不是 JS 产出的节点——哈希类名没法写进静态骨架。它属 M5-4「外壳那一刀」的对象（骨架与壳类名一起收），
  *  这一轮先留在原位、留在原层：换层会跨层压制（`docs/ui-rebuild-m5-plan.md` §2 的教训）。
  *  胶囊**里面**的三个子节点（书图标、书名 `<b>`、下拉箭头）由 `shell/bookBtn.ts` 产出，其中图标与箭头

@@ -199,9 +199,10 @@ export function checkDeadClassRefs(files: readonly string[], findings: StyleFind
     collectMounted(files, mounted);
     const idUsed = new Set<string>();
     collectIdUse(files, idUsed);
-    // 静态骨架里的类名也算挂法（`index.html` 不在 `files` 里·它不是 `.ts`）。
+    // 骨架的类名与 id 也算挂法。M6-1 之后手写源已退出·这里读的是**出码产物**（由骨架声明生成）：
+    // 拿产物作证就同时做到了「HTML 是生成物」·不会再出现「改了声明、闸门还在按旧手写文件判」。
     try {
-        const html = readFileSync(path.join(ROOT, 'packages/ui/index.html'), 'utf8');
+        const html = readFileSync(path.join(ROOT, 'dist/index.html'), 'utf8');
         for (const match of html.matchAll(/class\s*=\s*"([^"]*)"/g)) {
             for (const piece of (match[1] ?? '').split(/\s+/)) {
                 if (/^[a-zA-Z_][\w-]*$/.test(piece)) {

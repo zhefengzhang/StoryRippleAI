@@ -59,7 +59,7 @@
 ## 样式与换符号（M5 期间踩实的规则）
 
 - **换符号前先搜两件事**：① 这一族有没有**多个产出者共用同一批类名**（如右栏 `/` 面板在 `skillPicker.ts`、`@` 面板在 `atPicker.ts`＋`atView.ts`·只换一边另一边就命不到）；② 有没有**多族共用一条组合选择器**（实测：`.ar-note.off,.ar-chat.off,.ar-sk.off,.ar-skchip.off,.ar-quotes.off{display:none}` 这一条·换掉其中两族后那两族的「没内容就整块收掉」默默失效——芯片行常占位、输入框撑高 8px、贴在它上沿的面板跟着上移·17 探针里 12 处报差）。这种条不能只按被换的那族搜·要反过来搜整条里的**每个成员**。**挂点也要按类名搜全仓**·不能只看自己改过的那个函数（实测：`topBar.ts` 里 `dropGroup()` 与 `renderTabs()` 各挂一次 `.tgroup`·漏了后者就导致 desk 三屏差 0.046%～0.075%）。同理·**搜旧类名时要连已经符号化的屏件一起搜·别只搜 `styles/` 过渡件**：实测漏过一条「半符号化」的规则 `notes/notes.css.ts` 写 `.${fold} .note-replies`（前半已是符号、后半还是旧字面量）·它给 `margin:6px 0 0` 压过过渡件里的 `margin-top:8px`·换符号后它命不到→往来那块 margin 变 8px、15 探针里 7 处报差。符号名与产出件里的局部变量／函数同名会相互遮蔽（已犯两次：`scanBtn(scanBtn,…)`、`${dropGroup}` 插的是同名函数）·一律用别名·lint 报「未使用」就是信号。
-- **写在静态骶架里的类名换不成符号**：`packages/ui/index.html` 的顶栏壳（`.top`／`.brand`／`.tabs`／`.tools`）与 `#tabs`／`#tools` 这类 id·换成编译期哈希后 HTML 里写不进去·而且 `.top` 还被 `shell/topBarHeight.ts` 按类名查询（把高度写进 `--topbar-h`）。所以这一族只收 JS 动态造的那一半。遇到这种先定范围再说。
+- **骨架的真源在 TS、但类名仍是全局契约（M6-1）**：`packages/ui/index.html` 的顶栏壳（`.top`／`.brand`／`.tabs`／`.tools`）与 `#tabs`／`#tools` 这类 id·换成编译期哈希后 HTML 里写不进去·而且 `.top` 还被 `shell/topBarHeight.ts` 按类名查询（把高度写进 `--topbar-h`）。所以这一族只收 JS 动态造的那一半。遇到这种先定范围再说。
 - **层序高于特异性·换层会把旧层的高特异性规则打废**。实测（2026-12-06·`#agridinfo`）：改前给资产面读数胶囊 12px 的是旧层里
   `#agridinfo,.keys,.keys b,.keys code{font-size:12px}`（id 选择器·特异性最高所以赢）；`.pill` 换符号进 `components` 层后·
   旧层那条 id 规则反而**比不过**新层的 `.pill{font-size:var(--fs1)}`——胶囊 12px→11px、srcbar 矮 2px、资产三屏整块上移

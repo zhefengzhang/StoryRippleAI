@@ -45,7 +45,7 @@ atLegacy('.tabs', {
    `.tdrop em`、`.tdrop .car`、`.tdrop.open .car`、`.nav-pop` 及 `[hidden]`、`.nav-pop-in`、`.nav-i` 及
    `b`／`span`／`:hover`／`.on`／`.on b`）已随 M5-4 换符号迁进 `shell/topBarNav.css.ts`。
    本件只留写在静态骶架里的壳类（`.top`／`.brand`／`.tabs`／`.tools`／`#tabs`）与共用页签类 `.tab`：
-   那些写在 `packages/ui/index.html` 里·换不成编译期符号（`.top` 还被 `shell/topBarHeight.ts` 按类名查）。
+   那些写在 `骨架声明件 `packages/ui/src/shell/scaffold.ts`（出码生成 HTML·M6-1）` 里·换不成编译期符号（`.top` 还被 `shell/topBarHeight.ts` 按类名查）。
    旧 `.tgroup-lab`（窄窗口隐藏那一档）已删：全仓无产出者、页面实测命中 0。 */
 atLegacy('.tab', {
     padding: '5px 10px',

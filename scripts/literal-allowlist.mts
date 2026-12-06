@@ -16,7 +16,8 @@
  *  按 `tmp/m5/genallow.mts` 对旧层 `atLegacy()` 选择器的实盘扫描登记（2026-12-06：类 99／id 20／属性 4·
  *  共 324 条选择器条目）。改名后的层（P2-C1）同样吃这张账。 */
 
-/** 写在 `packages/ui/index.html` 静态骨架里的类与 id：骨架件不 import 符号，换不了。
+/** 写在骨架声明里（M6-1 后由 `packages/ui/src/shell/scaffold.ts` 生成 HTML）的类与 id：
+//  骨架按全局名排版、面板按 id 找挂载点，换不成编译期符号（真源已在 TS，但名字仍是契约的一部分）。
  *  实测来源：`index.html` 里的 `class="…"` 与 `id="…"`（不是凭印象——见 `AGENTS.md` 的硬口径）。 */
 export const staticScaffold: readonly { kind: '类' | 'id'; name: string }[] = [
     { kind: '类', name: 'wrap' },

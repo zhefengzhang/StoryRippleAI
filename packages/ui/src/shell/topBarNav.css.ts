@@ -2,7 +2,7 @@
  *  `.nav-pop`／`.nav-pop-in`／`.nav-i` 一族（16 条）。
  *
  *  ## 为什么只换这一半
- *  顶栏的壳 `.top`／`.brand`／`.tabs`／`.tools` 写在 `packages/ui/index.html` 的静态骨架里（第 22–37 行），
+ *  顶栏的壳 `.top`／`.brand`／`.tabs`／`.tools` 写在 `骨架声明件 `packages/ui/src/shell/scaffold.ts`（出码生成 HTML·M6-1）` 的静态骨架里（第 22–37 行），
  *  换成编译期哈希类名后 HTML 里写不进去；`.top` 还被 `shell/topBarHeight.ts` 按类名查询（把高度写进
  *  `--topbar-h`）。`.tab` 是跨屏共用的页签类、按口径不换。所以本件只收 **JS 动态造的那一半**：
  *  `shell/topBar.ts` 的 `dropGroup()` 造出来的分组、触发钮状态、展开层与里面的屏项。

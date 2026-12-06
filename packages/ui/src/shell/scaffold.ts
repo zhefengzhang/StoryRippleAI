@@ -1,7 +1,7 @@
 /** 壳的骨架＝前端唯一的 DOM 结构真源（M6-1·负责人 2026-12-06 定「完全 TS 化」）。
  *
  *  ## 为什么要这一份
- *  在此之前壳的骨架手写在一个 TS 之外的文件里（`packages/ui/index.html`），于是：
+ *  在此之前壳的骨架手写在一个 TS 之外的文件里（手写的 `packages/ui/index.html`·M6-1 已删），于是：
  *  ① 改壳的布局要同时动 CSS 与 HTML 两个源文件；② 这块在护栏之外——字面量账的 `staticScaffold` 组
  *  是手工登记的，HTML 改了而账没改，`ci:arch` 不报警；③ 契约两端分居两处——`body` 上三个态属性写在
  *  HTML 里、写它们的是 TS（已经因此错判过一次：旧层按 `body[data-win="flow"]` 写规则，而四面实际走
@@ -173,9 +173,13 @@ export const scaffoldBody: readonly ScaffoldNode[] = [
     { tag: 'div', attrs: { class: hostClass.toast, id: hostId.toast, role: 'status', hidden: null } },
 ];
 
-/** `body` 自身的起始属性（三个态的开局值照旧平台：开局停台面、右栏收起、三面未定＝`plot`）。 */
+/** `body` 自身的起始属性（三个态的开局值）。
+ *  〔M6-1 修正〕原来手写骨架里开局写的是 `data-mode="plot"`——旧平台三面时代的遗留值·全仓没有任何规则
+ *  按它写（只有 `prose` 与已迁走的 `flow`）·也没有 `:not` 反向依赖·新加的「壳页对平」闸门把它报成
+ *  不在名单里的取值。这里改成 `deskBar` 的真实默认面 `beat`（`readMode()` 的兜底就是 `beat`）·
+ *  开局值与运行期写入值同一口径。`data-win` 开局 `desk`、`data-rail` 开局 `off` 照旧。 */
 export const bodyAttrs: Readonly<Record<string, string>> = {
     [bodyState.win.attr]: 'desk',
     [bodyState.rail.attr]: 'off',
-    [bodyState.mode.attr]: 'plot',
+    [bodyState.mode.attr]: 'beat',
 };
