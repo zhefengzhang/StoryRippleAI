@@ -34,28 +34,9 @@ atLegacy('.flowcols', {
     flex: '1',
     minHeight: '0',
 });
-atLegacy('.fcol', {
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r3)',
-    background: 'var(--layer)',
-    padding: 'var(--s2)',
-});
-atLegacy('.fcol h4', {
-    margin: '0 0 var(--s2)',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: '6px',
-    alignItems: 'baseline',
-    fontWeight: '700',
-});
-atLegacy('.fcol h4 em', {
-    color: 'var(--ink2)',
-    fontStyle: 'normal',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-});
+/* 流程列那一族（旧 `.fcol`／`.fcol h4`／`.fcol h4 em`）已随 M5-4 换符号迁进 `desk/deskFlow.css.ts`：
+   产出者只有 `desk/deskFlow.ts`。`h4` 的字号不在本件（是 `legacy-skel-fine-print.css.ts` 那条大组合给的
+   12px·现场 computed 证实）·屏件里按生效值写。 */
 atLegacy('.trow', {
     padding: '6px 0',
     borderBottom: '1px dashed var(--line)',

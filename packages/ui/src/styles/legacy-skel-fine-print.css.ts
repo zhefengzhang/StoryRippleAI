@@ -25,7 +25,9 @@ atLegacy('.act,.sbtn,.tab,.cchip,.chip', {
 /* `.winhead .pill` 已随 M5-4 换符号迁进 `design-system/pill.css.ts`（屏件里按 `.winhead` 字面量＋符号尾段写）。 */
 /* `.bi-batch`／`.bi-fold span`／`.bi-fold b` 的字号已随 M5-4 换符号收进 `desk/deskBeats.css.ts`（引 `--fs-meta`）：
    这一条按旧字面量写·换符号后既命不到又会被字号闸门当作「写死绝对值」报红。 */
-atLegacy('.fcol h4,.fcol h4 em,.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
+/* `.fcol h4`／`.fcol h4 em` 已从这一组里摘出（随 M5-4 进 `desk/deskFlow.css.ts`·字号 12px 按生效值
+   写进屏件）：本组只留 `.trow` 那两条与几个 id 读数位。 */
+atLegacy('.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
     fontSize: '12px',
 });
 /* `.ar-cnt` 两条已删（零产出者）；下面那条只摘掉死成员 `.ar-sess .act`、留下活着的

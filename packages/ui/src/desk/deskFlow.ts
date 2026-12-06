@@ -16,6 +16,7 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import { col as flowCol } from '@ui/desk/deskFlow.css';
 
 const stateLabels: Record<FlowState, string> = {
     done: '☑ 已做',
@@ -116,7 +117,7 @@ function renderFlowCols(
     onEvidence: (task: FlowTaskView) => void
 ): void {
     for (const step of slice.steps) {
-        const col = el('div', { class: 'fcol' });
+        const col = el('div', { class: flowCol });
         const head = el('h4');
         head.append(`${circ(step.id)} ${step.name}`);
         head.append(el('em', { text: `${step.tasks.length} 项` }));

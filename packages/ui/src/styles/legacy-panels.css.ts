@@ -113,19 +113,9 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .flowcols', {
     rowGap: '18px',
     gridTemplateColumns: 'repeat(auto-fill,minmax(232px,1fr))',
 });
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .fcol', {
-    border: '0',
-    borderRadius: '0',
-    background: 'transparent',
-    padding: '0 14px 6px 0',
-    minWidth: '0',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .fcol h4', {
-    margin: '0 0 2px',
-    padding: '10px 0 8px',
-    borderBottom: '1px solid var(--line)',
-    fontWeight: '600',
-});
+/* 旧 `body:not([data-win="desk"]):not([data-win="read"]) .fcol`（及 `h4`）两条已删：死规则。
+   `.fcol` 只由 `desk/deskFlow.ts` 产出、流程面只在工作台里（现场实测 `data-win="desk"`）·
+   那两条的选择器排除了 desk·永远命不到。活着的三条迁进 `desk/deskFlow.css.ts`。 */
 atLegacy(
     'body:not([data-win="desk"]):not([data-win="read"]) .trow .tk,\nbody:not([data-win="desk"]):not([data-win="read"]) .trow .tk em',
     {
