@@ -5,6 +5,17 @@ import type { BookRowView } from '@contracts';
 import type { PanelModule, PanelRegistry } from '@ui/common/panelSlot';
 import { createBookPop } from '@ui/shell/bookPop';
 import { createBookBtn } from '@ui/shell/bookBtn';
+// 本件局部变量本来就有 caret／pop／inner 这些名字·导入用别名避开（caret 撞过一次：写成
+// `caret.className = caret` 时局部变量把自己遮蔽了）。
+import {
+    caret as caretCls,
+    dropGroup as dropGroupCls,
+    dropTrigger,
+    navItem,
+    popBox,
+    popInner,
+    tabGroup,
+} from '@ui/shell/topBarNav.css';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -144,10 +155,10 @@ export function createTopBar(deps: TopBarDeps): TopBar {
 
     function dropGroup(label: string, panels: readonly PanelModule[], active: string): HTMLElement {
         const wrap = document.createElement('span');
-        wrap.className = 'tgroup tgroup-drop';
+        wrap.className = `${tabGroup} ${dropGroupCls}`;
         const trigger = document.createElement('button');
         trigger.type = 'button';
-        trigger.className = `tab tdrop${active !== '' ? ' on' : ''}`;
+        trigger.className = `tab ${dropTrigger}${active !== '' ? ' on' : ''}`;
         trigger.setAttribute('aria-haspopup', 'true');
         trigger.setAttribute('aria-controls', 'nav-pop');
         trigger.setAttribute('aria-expanded', 'false');
@@ -162,20 +173,20 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             }
         }
         const caret = document.createElement('i');
-        caret.className = 'car';
+        caret.className = caretCls;
         caret.setAttribute('aria-hidden', 'true');
         trigger.append(caret);
         const pop = document.createElement('div');
-        pop.className = 'nav-pop';
+        pop.className = popBox;
         pop.hidden = true;
         pop.setAttribute('role', 'group');
         pop.setAttribute('aria-label', label);
         const inner = document.createElement('div');
-        inner.className = 'nav-pop-in';
+        inner.className = popInner;
         for (const panel of panels) {
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = `nav-i${panel.id === active ? ' on' : ''}`;
+            item.className = `${navItem}${panel.id === active ? ' on' : ''}`;
             const name = document.createElement('b');
             name.textContent = panel.title;
             item.append(name);
@@ -232,7 +243,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             }
             if (group.drop !== true) {
                 const span = document.createElement('span');
-                span.className = 'tgroup';
+                span.className = tabGroup;
                 for (const panel of mine) {
                     const button = tabButton(panel.title, panel.id === active, panel.id);
                     // 旧 `99b-layer.js:73`：工作台那一枚带 `new` 类（旧版把新台面标出来·样式给它一份字重）。
