@@ -32,6 +32,7 @@
 
 ## 样式与换符号（M5 期间踩实的规则）
 
+- **换符号前先搜两件事**：① 这一族有没有**多个产出者共用同一批类名**（如右栏 `/` 面板在 `skillPicker.ts`、`@` 面板在 `atPicker.ts`＋`atView.ts`·只换一边另一边就命不到）；② 有没有**多族共用一条组合选择器**（实测：`.ar-note.off,.ar-chat.off,.ar-sk.off,.ar-skchip.off,.ar-quotes.off{display:none}` 这一条·换掉其中两族后那两族的「没内容就整块收掉」默默失效——芯片行常占位、输入框撑高 8px、贴在它上沿的面板跟着上移·17 探针里 12 处报差）。这种条不能只按被换的那族搜·要反过来搜整条里的**每个成员**。
 - **相互覆盖的规则必须作为一个整体一起搬**：若一个元素同时被两条规则压·而胜负靠**特异性**（类个数）而非层内顺序·只搬其中一条到具名层就会改变胜负——具名层高于 `legacy-old`·搬上去那条对旧层的任何规则都算赢·无论怎么写 `:not()` 都补不回来。实测（2026-12-05·卡内动作排）：`.bi-acts .act`（2 个类·宽 28px）与 `.bitem .bi-acts .bi-ai`（3 个类·宽 auto／min-width max-content）互相压·AI 钮靠特异性才是「图标＋AI」的宽钮；只搬前者进 `components` 层后 AI 钮被压成 28px、卡头错位、desk 三屏差 5.4%～7.7%。把这一闭环（含 `.bi-ai svg` 与 fill 侧变体）整体搬、保持各自特异性与先后·一次通过。**遇到搬不动不要逐条试、更不要撤销**：搬不动只说明闭环没拆完整。
 - **类名符号当选择器用必须自己加前导点**：vanilla-extract 的 `style()` 回的是不带点的类名，写进 `querySelector`／`closest`／`matches` 会永远命中 0 行。现象是**点了没反应**，而样式完全正常（`globalStyle` 由 vanilla-extract 加点），自比和截图都看不出。自查跑 `tmp/m5/dotcheck.mts`；**常量定义里的 `selector` 字段要手查**（扫描器只看调用点）。
 - **换一族必搜旧字面量的「查询／监听」而不只是样式**：`querySelectorAll('.dseg-b')` 这类查到空集合会静默挂不上监听。改完 `grep -rn <旧类名> packages apps --include=*.ts --include=*.html | grep -v src/styles/` 搜净。
