@@ -15,6 +15,7 @@ import { markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
 import { fillFaceHtml, optionOf, pickFaceHtml, planRows, skBarHtml, type SkelState } from '@ui/desk/deskSkelView';
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
+import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
 
 interface SkelHooks {
     pick(id: string): void;

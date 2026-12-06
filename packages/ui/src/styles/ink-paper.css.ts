@@ -115,37 +115,14 @@ atLegacy('.top,.status,.winhead,.dcurve', {
     backgroundPosition: 'bottom',
     backgroundRepeat: 'no-repeat',
 });
-atLegacy('.bitem', {
-    borderBottom: 'none',
-    padding: '22px 26px 24px',
-});
-atLegacy('.bitem::after', {
-    content: "''",
-    position: 'absolute',
-    left: '6%',
-    right: '26%',
-    bottom: '0',
-    height: '1px',
-    opacity: '.55',
-    background: 'linear-gradient(90deg,transparent,var(--line) 18%,var(--line2) 55%,transparent)',
-});
+/* 纸墨层对卡的覆盖（旧 `.bitem` 的去下边线与宽内边距、`.bitem::after` 那条渐隐墨痕、
+   `.bitem.gstart` 与 `::before` 的分批线）已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`：
+   屏件按两组同名规则叠完的最末值写（不是 `legacy-fine-print` 先那组）。 */
 
 /* 注：`gstart` 不是死类名——它是**条件拼接**挂上去的（章首那一块），不在按挂法搜索的五种模式里，
    差点被误删（实测 desk 页上 `.bitem.gstart` 有 2 个·删后 desk 三屏差 5.5%～5.7%）。教训：定性除了
    按挂法搜与字符串口径，还要看页面上该选择器到底命中几个元素。 */
-atLegacy('.bitem.gstart', {
-    borderTop: 'none',
-});
-atLegacy('.bitem.gstart::before', {
-    content: "''",
-    position: 'absolute',
-    left: '0',
-    right: '0',
-    top: '0',
-    height: '1px',
-    opacity: '.9',
-    background: 'linear-gradient(90deg,transparent,var(--line2) 20%,var(--line2) 70%,transparent)',
-});
+
 /* `.para` 已删：旧正文段那一族零产出者——新平台的正文段在 `read/` 屏件里按哈希类写
    （实测读屏上挂的是 `read_seg__…`·旧名 `.para` 命中 0）。 */
 /* ---------- 控件：方角·细墨边·不堆阴影 ---------- */

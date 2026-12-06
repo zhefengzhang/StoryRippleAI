@@ -85,11 +85,9 @@ atLegacy('.dfill-h span', {
 atLegacy('.dfill-h .act', {
     flex: '0 0 auto',
 });
-atLegacy('.bitem.fill', {
-    border: '0',
-    background: 'transparent',
-    boxShadow: 'inset 2px 0 0 var(--line2)',
-});
+/* 卡的排版与状态（旧 `.bitem.fill` 及 `:hover`／`.done`／`.done:hover`）已随 M5-4 换符号迁进
+   `desk/deskBeats.css.ts`（`beatCard`＋`fillCard`）。本件剩下的 `.bitem.fill .bi-*` 那组（卡内结构）
+   归下一刀。 */
 /* 骨架面顶部那条视图切换带（骨架选择 ↔ 待生成剧情） */
 atLegacy('.skbar', {
     display: 'flex',
@@ -159,16 +157,7 @@ atLegacy('.bitem.fill .bi-syn .synv', {
     lineHeight: '1.78',
     color: 'var(--ink2)',
 });
-atLegacy('.bitem.fill:hover', {
-    background: 'var(--wash)',
-});
-/* 骨架面里已落成的拍：淡一档＋「已落成」标记（落成的也能引用到会话框·负责人 m02747） */
-atLegacy('.bitem.fill.done', {
-    opacity: '.7',
-});
-atLegacy('.bitem.fill.done:hover', {
-    opacity: '.95',
-});
+
 atLegacy('.bitem.fill.done .bi-ti', {
     color: 'var(--ink3)',
 });

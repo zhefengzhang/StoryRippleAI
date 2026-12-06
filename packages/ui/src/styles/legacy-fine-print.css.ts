@@ -114,14 +114,8 @@ atLegacy('.dempty', {
     color: 'var(--ink3)',
     fontSize: 'var(--fs2)',
 });
-atLegacy('.bitem', {
-    borderBottom: '1px solid var(--line)',
-    padding: '12px 18px 14px',
-    position: 'relative',
-});
-atLegacy('.bitem.gstart', {
-    borderTop: '2px solid var(--line2)',
-});
+/* 卡的排版与分批线（旧 `.bitem`、`.bitem.gstart`）已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`·
+   屏件按两组同名规则叠完的最末生效值写。 */
 /* `.bitem.cur`（选中态的渐隐暖底＋朱印）已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`（`beatCard`）·
    屏件按叠完的生效值写（`inset 4px var(--seal)` 与那条 seal-mark 渐隐·不是本件的 3px／accent-soft）。 */
 atLegacy('.bi-batch', {
