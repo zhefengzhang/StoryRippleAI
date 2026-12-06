@@ -8,6 +8,9 @@
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import * as css from '@ui/notes/notes.css';
+// 批注行一族的符号·用命名空间导入避开同名遮蔽（ci:arch 的符号名冲突闸门就是防这一类）。本件局部变量
+// 里本来就有 line／list／box／head／form／by／text／acts 这些名字·不逐个起别名。
+import * as nr from '@ui/common/noteRows.css';
 
 /** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
 const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
@@ -55,7 +58,7 @@ export function isSettledRow(row: NoteRowView): boolean {
 
 /** 引文一格：把划选时的前后文也带上（旧基线 `prefix/suffix` 同口径·只在悬停里给全文）。 */
 function quoteCell(row: NoteRowView): HTMLElement {
-    const node = el('div', { class: 'note-quote', text: `「${row.quote}」` });
+    const node = el('div', { class: nr.noteQuote, text: `「${row.quote}」` });
     if (row.prefix !== '' || row.suffix !== '') {
         node.title = `划选处上下文：…${row.prefix}【${row.quote}】${row.suffix}…`;
     }
@@ -77,7 +80,7 @@ function repliesBlock(row: NoteRowView): HTMLElement {
     const on = (): boolean => openedReplies.has(key);
     const head = el('button', { class: css.foldHead });
     head.setAttribute('type', 'button');
-    const list = el('div', { class: 'note-replies' });
+    const list = el('div', { class: nr.noteReplies });
     list.hidden = !on();
     const paintHead = (): void => {
         head.textContent = `${on() ? '▾' : '▸'} 方案回复 ${row.replies.length}`;
@@ -98,12 +101,12 @@ function repliesBlock(row: NoteRowView): HTMLElement {
     });
     paintHead();
     for (const reply of row.replies) {
-        const line = el('div', { class: 'note-reply' });
+        const line = el('div', { class: nr.noteReply });
         const verdict = reply.verdict === undefined || reply.verdict === '' ? '' : ` · 裁定 ${reply.verdict}`;
         line.append(
-            el('span', { class: 'note-reply-by', text: reply.by }),
-            el('span', { class: 'note-reply-text', text: reply.text }),
-            el('span', { class: 'note-reply-at', text: `${reply.created}${verdict}` })
+            el('span', { class: nr.noteReplyBy, text: reply.by }),
+            el('span', { class: nr.noteReplyText, text: reply.text }),
+            el('span', { class: nr.noteReplyAt, text: `${reply.created}${verdict}` })
         );
         list.append(line);
     }
@@ -135,15 +138,15 @@ export function renderNoteRow(
     handlers: NoteRowHandlers,
     opts: { showChapter?: boolean } = {}
 ): void {
-    const line = el('div', { class: 'note-row' });
+    const line = el('div', { class: nr.noteRow });
     line.tabIndex = 0;
     line.dataset.nid = String(row.id);
-    const head = el('div', { class: 'note-head' });
+    const head = el('div', { class: nr.noteHead });
     if (opts.showChapter === true) {
         head.append(el('span', { class: 'note-ch', text: row.chapter }));
     }
     head.append(
-        el('span', { class: 'note-id', text: `#${row.id}` }),
+        el('span', { class: nr.noteId, text: `#${row.id}` }),
         el('span', { class: 'note-target', text: targetLabel(row) }),
         el('span', { class: statusChipClass(row.status), text: row.status }),
         el('span', { class: 'note-sess', text: row.stit === '' ? '未绑定会话' : row.stit }),
@@ -153,11 +156,11 @@ export function renderNoteRow(
     if (row.quote !== '') {
         line.append(quoteCell(row));
     }
-    line.append(el('div', { class: 'note-comment', text: row.comment }));
+    line.append(el('div', { class: nr.noteComment, text: row.comment }));
     if (row.replies.length > 0) {
         line.append(repliesBlock(row));
     }
-    const acts = el('div', { class: 'note-acts' });
+    const acts = el('div', { class: nr.noteActs });
     if (!isSettledRow(row)) {
         const pass = el('button', { class: 'act-btn act-pri', text: '通过验收' });
         pass.setAttribute('type', 'button');
@@ -219,14 +222,14 @@ export function renderNoteRow(
             replyForm = null;
             return;
         }
-        const form = el('div', { class: 'note-rf' });
+        const form = el('div', { class: nr.noteRf });
         const by = document.createElement('input');
-        by.className = 'note-rf-by';
+        by.className = nr.noteRfBy;
         by.placeholder = '署名';
         by.value = '负责人';
         by.title = '署「负责人」只能从本机页面发；AI 会话在这里署自己的角色名（如「作家」「剧情总监」）';
         const text = document.createElement('textarea');
-        text.className = 'note-rf-text';
+        text.className = nr.noteRfText;
         text.placeholder = '这条怎么处理／你的方案是什么';
         const send = el('button', { class: 'act-btn act-pri', text: '送出去' });
         send.setAttribute('type', 'button');

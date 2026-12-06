@@ -6,6 +6,7 @@
  *        引文必填（旧基线同口径：批注要指到原文里的一句话）。 */
 import type { NoteTarget } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import * as nr from '@ui/common/noteRows.css';
 
 export interface NoteDraft {
     target: NoteTarget;
@@ -43,9 +44,9 @@ const targetRows: readonly { value: NoteTarget; label: string; hint: string }[] 
 
 /** 建一个录入表单（`onSubmit` 回是否写成·写成才清空表单）。 */
 export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>): NoteFormHandle {
-    const box = el('div', { class: 'note-form' });
+    const box = el('div', { class: nr.noteForm });
     const targetSelect = document.createElement('select');
-    targetSelect.className = 'note-form-target';
+    targetSelect.className = nr.noteFormTarget;
     for (const row of targetRows) {
         const option = document.createElement('option');
         option.value = row.value;
@@ -53,15 +54,15 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
         targetSelect.append(option);
     }
     const where = document.createElement('input');
-    where.className = 'note-form-where';
+    where.className = nr.noteFormWhere;
     where.type = 'text';
-    const hint = el('span', { class: 'note-form-hint', text: targetRows[0]?.hint ?? '' });
+    const hint = el('span', { class: nr.noteFormHint, text: targetRows[0]?.hint ?? '' });
     const quoteArea = document.createElement('textarea');
-    quoteArea.className = 'note-form-quote';
+    quoteArea.className = nr.noteFormQuote;
     quoteArea.rows = 2;
     quoteArea.placeholder = '引文（必填·划选带进来或手写一句原话）';
     const commentArea = document.createElement('textarea');
-    commentArea.className = 'note-form-comment';
+    commentArea.className = nr.noteFormComment;
     commentArea.rows = 3;
     commentArea.placeholder = '写批注…（这一处要改什么·交给哪个会话处理由分区那一屏管）';
 
@@ -74,7 +75,7 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
         where.placeholder = row?.hint ?? '';
     }
 
-    const row1 = el('div', { class: 'note-form-row' });
+    const row1 = el('div', { class: nr.noteFormRow });
     row1.append(el('span', { class: 'panel-label', text: '落在' }), targetSelect, where, hint);
     const submit = el('button', { class: 'act-btn act-pri', text: '提交批注' });
     submit.setAttribute('type', 'button');
@@ -83,8 +84,8 @@ export function createNoteForm(onSubmit: (draft: NoteDraft) => Promise<boolean>)
     cancel.addEventListener('click', () => {
         box.remove();
     });
-    const row2 = el('div', { class: 'note-form-row' });
-    row2.append(submit, cancel, el('span', { class: 'note-form-keys', text: 'Ctrl+Enter 提交 · Esc 取消' }));
+    const row2 = el('div', { class: nr.noteFormRow });
+    row2.append(submit, cancel, el('span', { class: nr.noteFormKeys, text: 'Ctrl+Enter 提交 · Esc 取消' }));
     box.append(row1, quoteArea, commentArea, row2);
 
     targetSelect.addEventListener('change', syncHint);

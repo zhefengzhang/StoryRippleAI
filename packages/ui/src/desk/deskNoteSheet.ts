@@ -17,6 +17,7 @@
 import type { NoteRowView } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
+import * as nr from '@ui/common/noteRows.css';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { wireDismiss } from '@ui/spatial/dismiss';
 import { handleWriteFailure } from '@ui/common/conflictBar';
@@ -158,16 +159,16 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
                 notify: (message, level) => deps.ctx()?.notify(message, level),
                 forceRetry: () => void retry(),
                 reload: () => void load(),
-                anchor: () => body.querySelector(`.note-row[data-nid="${target.id}"]`),
+                anchor: () => body.querySelector(`.${nr.noteRow}[data-nid="${target.id}"]`),
             }),
     });
 
     /** 就地改正文那一格（与批注屏 `notesPanel.startEdit` 同一套框与键位）。 */
     function startEdit(row: NoteRowView, line: HTMLElement): void {
-        if (line.querySelector('.note-edit') !== null) {
+        if (line.querySelector(`.${nr.noteEdit}`) !== null) {
             return;
         }
-        const box = el('div', { class: 'note-edit' });
+        const box = el('div', { class: nr.noteEdit });
         const area = document.createElement('textarea');
         area.rows = 3;
         area.value = row.comment;

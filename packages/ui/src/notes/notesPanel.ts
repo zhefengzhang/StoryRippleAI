@@ -9,6 +9,7 @@
  *        屏头读数胶囊已换成「删除当前结果」钮（作者 2026-12-03 提）：删的是当前筛选圈里的全部批注，两下确认才落盘。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
+import * as nr from '@ui/common/noteRows.css';
 import { createFilterMenu } from './filterMenu';
 import * as css from '@ui/notes/notes.css';
 import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from '@ui/common/noteRows';
@@ -230,7 +231,7 @@ const panel: PanelModule = {
             const out = await writes.removeMany(
                 targets,
                 false,
-                (target) => body.querySelector(`.note-row[data-nid="${target.id}"]`) ?? body
+                (target) => body.querySelector(`.${nr.noteRow}[data-nid="${target.id}"]`) ?? body
             );
             if (out.stopped !== '') {
                 ctx.notify(`批删没跑完：${out.stopped}`, 'error');
@@ -280,17 +281,17 @@ const panel: PanelModule = {
                     notify: (message, level) => ctx.notify(message, level),
                     forceRetry: () => void retry(),
                     reload: () => void loadNotes(),
-                    anchor: () => body.querySelector(`.note-row[data-nid="${target.id}"]`),
+                    anchor: () => body.querySelector(`.${nr.noteRow}[data-nid="${target.id}"]`),
                 }),
         });
 
         /** 开／关录入表单那一套随「＋加批注」钮一起撤了（负责人 2026-11-24：批注只由划词起） */
 
         function startEdit(row: NoteRowView, line: HTMLElement): void {
-            if (line.querySelector('.note-edit') !== null) {
+            if (line.querySelector(`.${nr.noteEdit}`) !== null) {
                 return;
             }
-            const box = el('div', { class: 'note-edit' });
+            const box = el('div', { class: nr.noteEdit });
             const area = document.createElement('textarea');
             area.rows = 3;
             area.value = row.comment;

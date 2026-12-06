@@ -147,8 +147,9 @@ fs('.sbk2-f > i', '--fs1');
    `desk/deskBeats.css.ts`：那三处字号现在由屏件直接引 `--fs-meta`（这一层按旧字面量写·换符号后会断）。 */
 
 /* 批注屏：标题行、回复、引用原文与批注本身。 */
-fs('.note-head, .note-reply', '--fs-meta');
-fs('.note-rf-text, .note-rf-by, .nchd-note', '--fs-syn-sm');
+/* `.note-head, .note-reply` 这一条已随 M5-4 换符号迁进屏件 `common/noteRows.css.ts`（字号写在屏件里·
+   引的是同一个标尺 `--fs-meta`）：`fs()` 按字面选择器写·换符号后会命不到。 */
+/* `.note-rf-text, .note-rf-by` 已迁进 `common/noteRows.css.ts`（`.nchd-note` 早已当死样式删掉）。 */
 
 /* 档面标题（旧外壳件里写死 19/17/15/13.5px）：跟顶栏字号档。 */
 fs('.md h1', '--fs-doc-h1');
@@ -157,7 +158,7 @@ fs('.md h3', '--fs-body');
 fs('.md h4', '--fs-fact');
 
 /* 就地改正文的两个输入框（批注编辑、标记弹窗）。 */
-fs('.note-edit textarea, .mkdlg textarea.mk-in', '--fs-syn-sm');
+fs('.mkdlg textarea.mk-in', '--fs-syn-sm');
 fs('.mkdlg .mk-in', '--fs-lead');
 fs('.mkdlg h3', '--fs4');
 
@@ -166,6 +167,6 @@ fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at, .fentry-c
 fs('.ck-meta, .ck-none', '--fs-meta');
 fs('.pv-tx', '--fs-body');
 fs('.books-prose', '--fs-syn-sm');
-fs('.note-form-hint, .note-form-keys', '--fs-meta');
+/* `.note-form-hint, .note-form-keys` 已迁进 `common/noteRows.css.ts`。 */
 fs('.ch-live', '--fs-meta');
 fs('.flow-edit-area', '--fs-syn-sm');

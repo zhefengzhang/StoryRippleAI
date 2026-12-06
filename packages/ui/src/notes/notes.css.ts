@@ -23,6 +23,9 @@
  */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
+// 批注行本体在 `common/noteRows.css.ts`（M5-4 换符号）：本件那两条「折叠钮块里」的覆盖要接它的符号类名·
+// 否则后半按旧字面量写就命不到（实测：`.note-replies` 的 margin 从 6px 变成屏件里的 8px）。
+import { noteReplies } from '@ui/common/noteRows.css';
 import { tokens } from '@ui/design-system/tokens.css';
 
 /** 屏容器。 */
@@ -322,7 +325,7 @@ export const foldHead = style({
 });
 
 /** 展开后往来那一段的上边距。 */
-globalStyle(`.${fold} .note-replies`, {
+globalStyle(`.${fold} .${noteReplies}`, {
     '@layer': {
         [componentsLayer]: {
             marginTop: '6px',

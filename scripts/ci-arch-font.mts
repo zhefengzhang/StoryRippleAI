@@ -49,7 +49,11 @@ const contentSelectors: readonly string[] = [
     '.dguide b',
     '.dguide span',
     '.note-fold-h',
-    '.note-edit textarea',
+    // `.note-edit textarea` 已随 M5-4 换符号变成编译期哈希类名·按字面选择器列不出来了；
+    // 它的字号现在写在屏件 `common/noteRows.css.ts`（`fontSize: var(--fs-syn-sm)`）·本来就引用标尺。
+    // 同理 `.note-head`／`.note-reply`／`.note-rf-text`／`.note-rf-by`／`.note-form-hint`／`.note-form-keys`
+    // 也在屏件里引标尺·不再往本清单里补条目（反向闸门按段首类名判·哈希名也不以 `.note-` 开头·这一缺口
+    // 与换符号当时已存在·补法属〔待裁定〕·见上面那段注）。
     '.ch-me',
     '.ch-ai',
     '.ch-live',

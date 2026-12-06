@@ -160,27 +160,6 @@ globalStyle('.pn-sheet-b::-webkit-scrollbar-thumb:hover', {
 });
 
 /* 窗窄（560px），行卡里那排钮比批注屏多一档留白：只调换行与字号，不重定义钮本身。 */
-globalStyle('.pn-sheet .note-acts', {
-    '@layer': {
-        [legacyOld]: {
-            gap: '5px',
-        },
-    },
-});
-
-globalStyle('.pn-sheet .note-acts .act-btn', {
-    '@layer': {
-        [legacyOld]: {
-            fontSize: 'var(--fs1)',
-            padding: '3px 8px',
-        },
-    },
-});
-
-globalStyle('.pn-sheet .note-row', {
-    '@layer': {
-        [legacyOld]: {
-            background: 'var(--field)',
-        },
-    },
-});
+/* 窗窄那一版的三条覆盖（旧 `.pn-sheet .note-acts`／`.pn-sheet .note-acts .act-btn`／
+   `.pn-sheet .note-row`）已随 M5-4 换符号迁进 `common/noteRows.css.ts` 末尾：`.pn-sheet` 本轮不换·
+   只把批注段换成符号。本件只留窗体外壳自己的那一族。 */

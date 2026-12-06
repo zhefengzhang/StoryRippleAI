@@ -6,6 +6,7 @@
 import type { BeatRowView, ProseRowView } from '@contracts';
 import { askNewBeat, askNewPara } from '@ui/common/askEntries';
 import { mkDialog } from '@ui/common/mkDialog';
+import * as nr from '@ui/common/noteRows.css';
 import type { UiContext } from '@ui/common/panelSlot';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
@@ -216,7 +217,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             return;
         }
         // 点到卡／行本身＝选中这一条（三面都有落点）：表单里与正在划字时不抢
-        if (target.closest('.note-form, textarea, input, select, [contenteditable="true"]') !== null) {
+        if (target.closest(`.${nr.noteForm}, textarea, input, select, [contenteditable="true"]`) !== null) {
             return;
         }
         if (selectingText()) {
