@@ -5,6 +5,7 @@
  *        正文条上那枚「导出」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成一个连续段落的 UTF-8 txt；
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 import {
     acts,
     accept,
@@ -153,7 +154,7 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
     const { slice, beatIdByPid, selIndex } = args;
     if (!args.hasBody) {
         return (
-            '<div class="dempty dguide"><b>本章暂未生成正文。</b><span>先确认剧本是否生成？后续可以根据剧本创建正文。</span>' +
+            `<div class="dempty ${guideCls}"><b>本章暂未生成正文。</b><span>先确认剧本是否生成？后续可以根据剧本创建正文。</span>` +
             '<button class="act pri" data-goto-mode="beat" type="button">去剧情 · 逐拍创建正文</button></div>'
         );
     }

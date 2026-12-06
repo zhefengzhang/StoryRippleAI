@@ -16,6 +16,7 @@ import { fillFaceHtml, optionOf, pickFaceHtml, planRows, skBarHtml, type SkelSta
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 interface SkelHooks {
     pick(id: string): void;
@@ -236,7 +237,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
                     !stale && state.lastError !== ''
                         ? `骨架件读不到：${state.lastError}`
                         : `取「${want}」的骨架件中…（候选与选型都在骨架件里·现读）`;
-                return `<div class="dempty${!stale && state.lastError !== '' ? ' dguide' : ''}">${esc(why)}</div>`;
+                return `<div class="dempty${!stale && state.lastError !== '' ? ` ${guideCls}` : ''}">${esc(why)}</div>`;
             }
             const bar = skBarHtml(state);
             return state.faceView === 'fill'

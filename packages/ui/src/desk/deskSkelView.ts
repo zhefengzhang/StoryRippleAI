@@ -9,6 +9,7 @@ import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
 import { cardActs, cardHead, cardId, cardSyn, cardTens, cardTitle, landedTag } from '@ui/desk/deskBeats.css';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -158,7 +159,7 @@ export function fillFaceHtml(state: SkelState): string {
     if (rows.length === 0) {
         // 这一栅只摆选定骨架的拍：没选定就没行可列，给一句引导递到骨架选择那栅（不留一片空白）。
         return (
-            '<div class="dempty dguide"><b>这一章还没有选定骨架。</b>' +
+            `<div class="dempty ${guideCls}"><b>这一章还没有选定骨架。</b>` +
             '<span>先在骨架选择那一栅比候选、定一份，这里才按选定那份逐拍落剧情。</span>' +
             '<button class="act pri" data-skview="pick" type="button">去骨架选择 · 比候选</button></div>'
         );

@@ -8,6 +8,7 @@
 import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 import {
     cardActs,
     cardBatch,
@@ -182,12 +183,12 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
 function beatFaceGuideHtml(args: BeatFaceArgs): string {
     if (!args.designState) {
         return (
-            '<div class="dempty dguide"><b>这一章还没有剧情件。</b><span>十三歩流程里，逐拍剧情在第⑥步落进剧情件——骨架选型过了就先排拍，再由负责人验收，正文按已验收的逐拍写。</span>' +
+            `<div class="dempty ${guideCls}"><b>这一章还没有剧情件。</b><span>十三歩流程里，逐拍剧情在第⑥步落进剧情件——骨架选型过了就先排拍，再由负责人验收，正文按已验收的逐拍写。</span>` +
             '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
         );
     }
     return (
-        '<div class="dempty dguide"><b>当前剧情还未排拍。</b><span>这一章的拍还没落进剧情件——骨架选型过了就先排拍（第⑥步），正文按已验收的逐拍写；选型前先到骨架面比候选、定一份骨架。</span>' +
+        `<div class="dempty ${guideCls}"><b>当前剧情还未排拍。</b><span>这一章的拍还没落进剧情件——骨架选型过了就先排拍（第⑥步），正文按已验收的逐拍写；选型前先到骨架面比候选、定一份骨架。</span>` +
         '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
     );
 }

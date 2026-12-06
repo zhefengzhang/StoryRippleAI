@@ -133,8 +133,8 @@ fs('.fcol h4, .fcol h4 em', '--fs-meta');
 fs('.trow .tk, .trow .tk em', '--fs-meta');
 fs('.ni-af-t', '--fs-syn-sm');
 fs('.ch-me, .ch-ai', '--fs-syn-sm');
-fs('.dguide b', '--fs-body');
-fs('.dguide span, .keys', '--fs-meta');
+/* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）：
+   下面那行只剩 `.keys`·而 `.keys` 早已换符号进 `design-system/keys.css.ts`·按旧字面量写命不到·一并清掉。 */
 
 /* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）。 */
 fs('.sbk2-dh > h4', '--fs-title');

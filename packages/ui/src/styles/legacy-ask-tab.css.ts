@@ -34,25 +34,9 @@ atLegacy('.d-addrow span', {
     fontSize: '11px',
     color: 'var(--ink3)',
 });
-atLegacy('.dguide', {
-    display: 'grid',
-    justifyItems: 'start',
-    gap: '8px',
-    padding: '36px 26px',
-});
-atLegacy('.dguide b', {
-    fontSize: '15px',
-    color: 'var(--ink)',
-    fontFamily: 'var(--serif)',
-    fontWeight: '400',
-});
-atLegacy('.dguide span', {
-    fontSize: '12px',
-    color: 'var(--ink3)',
-});
-atLegacy('.dguide .act', {
-    marginTop: '6px',
-});
+/* 台面四面那段引导句（旧 `.dguide` 及 `b`／`span`／`.act`·共 4 条）已随 M5-4 换符号迁进
+   `desk/deskGuide.css.ts`：产出者全在 `desk/`（六处挂法·无查询点）。其中两条字号本来就被
+   `fontScale.css.ts` 的标尺压着·那条引用同步搬进屏件·本件至此不再持有这一族。 */
 /* 旧批注栏的「批注／创作」双 tab（`.ar-tabs`、`.ar-tab-b` 及其 `+`／`.on`／`:hover`）已删：零产出者、页面实测 0。
    下面那条 `.ar-quotes.off` 等一组的成员（`ar-note`／`ar-chat`／`ar-sk`／`ar-skchip`／`ar-quotes`）里
    `ar-quotes` 是活的（`shell/aiRail.ts`）·整条保留不动。 */

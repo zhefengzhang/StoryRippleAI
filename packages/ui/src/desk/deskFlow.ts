@@ -17,6 +17,7 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { col as flowCol } from '@ui/desk/deskFlow.css';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 const stateLabels: Record<FlowState, string> = {
     done: '☑ 已做',
@@ -279,7 +280,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
             const want = chapterOf();
             if (want === '') {
                 // 这一本没章（清空内容重写这类状态）：流程面没有可取的对象·摆引导句·一次都不取。
-                const guide = el('div', { class: 'dempty dguide' });
+                const guide = el('div', { class: `dempty ${guideCls}` });
                 guide.append(
                     el('b', { text: '这一本还没有章。' }),
                     el('span', { text: '流程件跟着章走·先在上方章轨的「＋ 新章」把建章请求交给创作会话。' })
@@ -300,7 +301,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 host.append(
                     failure.node,
                     el('div', {
-                        class: `dempty${loadedChapter === want && lastError !== '' ? ' dguide' : ''}`,
+                        class: `dempty${loadedChapter === want && lastError !== '' ? ` ${guideCls}` : ''}`,
                         text: why,
                     })
                 );

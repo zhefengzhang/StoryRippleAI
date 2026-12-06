@@ -16,6 +16,7 @@ import type { DeskBar } from '@ui/desk/deskBar';
 import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
 import * as cv from '@ui/desk/deskCurve.css';
+import { guide as guideCls } from '@ui/desk/deskGuide.css';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
 import { createDeskLive } from '@ui/desk/deskLive';
@@ -288,7 +289,7 @@ export function createDeskPanel(): PanelModule {
         if (chapter === '') {
             // 没章：四面都没东西可画·只摆一句引导（章轨上的「＋ 新章」是入口）·不进各面的自愈。
             list.innerHTML =
-                '<div class="dempty dguide"><b>这一本还没有章。</b>' +
+                `<div class="dempty ${guideCls}"><b>这一本还没有章。</b>` +
                 '<span>先用上方章轨的「＋ 新章」把建章请求交给创作会话·章落了盘这一屏就有东西了。</span></div>';
             return;
         }
