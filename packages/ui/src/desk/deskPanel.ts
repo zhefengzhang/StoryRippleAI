@@ -15,6 +15,7 @@ import { createDeskBar, faceOrder } from '@ui/desk/deskBar';
 import type { DeskBar } from '@ui/desk/deskBar';
 import { createDeskEditSheet } from '@ui/desk/deskEditSheet';
 import { drawDeskCurve } from '@ui/desk/deskCurve';
+import * as cv from '@ui/desk/deskCurve.css';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
 import { createDeskLive } from '@ui/desk/deskLive';
@@ -457,10 +458,10 @@ export function createDeskPanel(): PanelModule {
             curveBox.hidden = !curve;
             curveBox.innerHTML =
                 '<div class="dcurve-h">' +
-                '<span class="cv-key"><i style="background:var(--amber)"></i>张力</span>' +
-                '<span class="cv-key"><i style="background:var(--ok)"></i>已验收</span>' +
-                '<span class="cv-key"><i style="background:var(--warn)"></i>待处理批注</span>' +
-                '<span class="cv-key">点一个点跳到那一拍</span></div>' +
+                `<span class="${cv.key}"><i style="background:var(--amber)"></i>张力</span>` +
+                `<span class="${cv.key}"><i style="background:var(--ok)"></i>已验收</span>` +
+                `<span class="${cv.key}"><i style="background:var(--warn)"></i>待处理批注</span>` +
+                `<span class="${cv.key}">点一个点跳到那一拍</span></div>` +
                 '<svg id="d-svg" height="112" preserveAspectRatio="none" role="img" aria-label="本章张力曲线"></svg>';
             curveSvg = curveBox.querySelector<SVGSVGElement>('#d-svg');
             list = document.createElement('div');

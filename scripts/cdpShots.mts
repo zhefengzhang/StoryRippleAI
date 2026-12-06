@@ -8,7 +8,7 @@
  *  （资产屏是虚拟列表＋异步分页，不等就会拍到「长到一半」的一帧——实测抖动源）。
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -120,7 +120,12 @@ export async function shootPlans(
     plan: readonly ShootPlanItem[],
     options: { wait: number; geo: readonly string[] }
 ): Promise<Shot[]> {
-    const profile = mkdtempSync(path.join(os.tmpdir(), 'uicdp-profile-'));
+    // profile 根目录要先建出来：`os.tmpdir()` 会被调用侧的 TMPDIR 指到仓内（如
+    // `npm run ci:schemas` 那套 `TMPDIR=./tmp/citmp`），那一层不存在时 mkdtempSync 直接抛错·
+    // 报的是 `Command failed: node scripts/ui-baseline.mts …`·看上去像像素回归其实是环境坑。
+    const tmpRoot = path.join(os.tmpdir(), 'uicdp');
+    mkdirSync(tmpRoot, { recursive: true });
+    const profile = mkdtempSync(path.join(tmpRoot, 'profile-'));
     const proc = spawn(
         findChrome(),
         [

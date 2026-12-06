@@ -7,6 +7,9 @@
  *        带子的左右内边距同时在 `styles/desk.css` 里收掉·曲线铺满整条带子。工作台那把尺因此与旧侧不同。 */
 import type { BeatRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
+// 命名空间导入：本件里局部变量 `const line = …`（折线那串）与样式导出的 `line` 同名·
+// 直接具名导入会互相遮蔽（正是 ci-arch 的符号名冲突闸门拦的那一类）。
+import * as cv from '@ui/desk/deskCurve.css';
 
 const H = 112;
 // 网格与曲线整幅铺满（ML／MR 收 0）：带底那条线（`.dcurve::after`·按带子内缩 26px）就是图的宽度·
@@ -55,45 +58,45 @@ export function drawDeskCurve(svg: SVGSVGElement, args: DeskCurveArgs): void {
 
     let g =
         '<defs><linearGradient id="cv-wash" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" class="cv-wash-a"/><stop offset="1" class="cv-wash-b"/></linearGradient></defs>';
+        `<stop offset="0" class="${cv.washA}"/><stop offset="1" class="${cv.washB}"/></linearGradient></defs>`;
     const first = pxy[0];
     const last = pxy[pxy.length - 1];
     if (first !== undefined && last !== undefined) {
         const line = pxy.map((p) => `${p[0]},${p[1]}`).join(' L');
-        g += `<path class="cv-area" d="M0,${first[1]} L${line} L${w},${last[1]} L${w},${H} L0,${H} Z"></path>`;
+        g += `<path class="${cv.area}" d="M0,${first[1]} L${line} L${w},${last[1]} L${w},${H} L0,${H} Z"></path>`;
     }
     for (let t = 1; t <= 5; t++) {
         const y = yy(t);
-        g += `<line x1="${ML}" y1="${y}" x2="${w - MR}" y2="${y}" class="cv-grid"></line><text x="6" y="${y + 3}" class="cv-lab">${t}</text>`;
+        g += `<line x1="${ML}" y1="${y}" x2="${w - MR}" y2="${y}" class="${cv.grid}"></line><text x="6" y="${y + 3}" class="${cv.lab}">${t}</text>`;
     }
     let prev = '';
     rows.forEach((row, i) => {
         const lab = row.sceneLabel;
         if (i > 0 && lab !== prev) {
-            g += `<line x1="${x(i) - gap / 2}" y1="${TOP}" x2="${x(i) - gap / 2}" y2="${BOT + 8}" class="cv-batch"></line>`;
+            g += `<line x1="${x(i) - gap / 2}" y1="${TOP}" x2="${x(i) - gap / 2}" y2="${BOT + 8}" class="${cv.batch}"></line>`;
         }
         prev = lab;
     });
-    g += `<polyline points="${pts}" class="cv-line"></polyline>`;
+    g += `<polyline points="${pts}" class="${cv.line}"></polyline>`;
     rows.forEach((row, i) => {
         const cls = `${args.accepted(row) ? 'ok' : ''}${i === args.selIndex ? ' cur' : ''}`;
         const y = yy(row.tension);
         g +=
-            `<circle cx="${x(i)}" cy="${y}" r="${i === args.selIndex ? 5 : 3.4}" class="cv-pt ${cls}" data-i="${i}" ` +
+            `<circle cx="${x(i)}" cy="${y}" r="${i === args.selIndex ? 5 : 3.4}" class="${cv.pt} ${cls}" data-i="${i}" ` +
             `data-bid="${esc(row.beatId)}"><title>拍 ${esc(row.beatId)} ${esc(row.title)} · 张力 ${row.tension ?? '—'}</title></circle>`;
         const open = args.openNotes(row);
         if (open > 0) {
-            g += `<circle cx="${x(i) + 7}" cy="${y - 7}" r="5" class="cv-badge"></circle><text x="${x(i) + 5}" y="${y - 4}" class="cv-blab">${open}</text>`;
+            g += `<circle cx="${x(i) + 7}" cy="${y - 7}" r="5" class="${cv.badge}"></circle><text x="${x(i) + 5}" y="${y - 4}" class="${cv.blab}">${open}</text>`;
         }
     });
     rows.forEach((row, i) => {
         if (i % 5 === 0) {
-            g += `<text x="${x(i) - 6}" y="${BOT + 16}" class="cv-lab">${esc(row.beatId)}</text>`;
+            g += `<text x="${x(i) - 6}" y="${BOT + 16}" class="${cv.lab}">${esc(row.beatId)}</text>`;
         }
     });
     svg.innerHTML = g;
     svg.onclick = (event) => {
-        const hit = (event.target as Element).closest<SVGCircleElement>('.cv-pt');
+        const hit = (event.target as Element).closest<SVGCircleElement>(`.${cv.pt}`);
         if (hit === null) {
             return;
         }

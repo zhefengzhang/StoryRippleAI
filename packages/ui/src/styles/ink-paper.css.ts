@@ -107,7 +107,7 @@ atLegacy('.winhead h2', {
 });
 /* `.kbd` 已从这一组里摘出（随 M5-4 换符号进 `design-system/kbd.css.ts`·同一个 `font-family:var(--sans)`
    在屏件里写）：本组只留本轮不换的跨屏共用类。 */
-atLegacy('.winhead .stat,.chip,.stbtn,.act,.dcurve-h,.cv-lab', {
+atLegacy('.winhead .stat,.chip,.stbtn,.act,.dcurve-h', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */
@@ -263,13 +263,7 @@ atLegacy('.sec.on', {
    `.para .tx`／`.dsyn .p`／`.ni-c`、`.bi-lab`／`.ar-meta`——这些类名全仓零产出者（两种口径搜过、
    且在 desk 页面上实测命中数也确为 0）。同一组里的活成员（`.act`／`.sbtn`／`.tab`／`.cchip`／`.stbtn`／
    `.chip`／`.kbd`／`.dcurve-h`／`.cv-lab`／`.bitem.gstart` 等）保留。 */
-atLegacy('.cv-key i', {
-    width: '7px',
-    height: '7px',
-    borderRadius: '50%',
-    display: 'inline-block',
-    marginRight: '5px',
-});
+/* `.cv-key i`（图例前那枚小圆点）已随 M5-4 迁进 `desk/deskCurve.css.ts`（并入 `.cv-key` 那一族）。 */
 atLegacy('.dcurve-h', {
     display: 'flex',
     alignItems: 'center',

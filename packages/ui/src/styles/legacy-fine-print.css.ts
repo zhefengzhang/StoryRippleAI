@@ -50,31 +50,11 @@ atLegacy('#d-svg', {
     display: 'block',
     cursor: 'crosshair',
 });
-atLegacy('.cv-grid', {
-    stroke: '#242e39',
-    strokeWidth: '1',
-});
-atLegacy('.cv-batch', {
-    stroke: '#33404e',
-    strokeWidth: '1',
-    strokeDasharray: '3 3',
-});
-atLegacy('.cv-line', {
-    fill: 'none',
-    stroke: 'var(--accent)',
-    strokeWidth: '2',
-});
-atLegacy('.cv-area', {
-    fill: 'url(#cv-wash)',
-});
-atLegacy('.cv-wash-a', {
-    stopColor: 'var(--accent)',
-    stopOpacity: '.22',
-});
-atLegacy('.cv-wash-b', {
-    stopColor: 'var(--accent)',
-    stopOpacity: '.02',
-});
+/* 张力曲线那一族（旧 `.cv-grid`／`.cv-batch`／`.cv-line`／`.cv-area`／`.cv-wash-a`／`.cv-wash-b`／
+   `.cv-pt` 及 `.ok`／`.cv-badge`／`.cv-blab`／`.cv-lab`）已随 M5-4 迁进 `desk/deskCurve.css.ts`：
+   本件这些条与 `ink-desk.css.ts` 同名、而装配序上 `ink-desk` 在后·所以只有本件没被重写的那几项
+   （`strokeWidth:1`、`.cv-pt` 的 `cursor:pointer`）进了生效值——屏件里按现场 computed 合成一条
+   （`tmp/m5/cv-effective.json`）。 */
 atLegacy('.dcurve::after', {
     content: "''",
     position: 'absolute',
@@ -85,24 +65,7 @@ atLegacy('.dcurve::after', {
     background: 'var(--accent)',
     opacity: '.6',
 });
-atLegacy('.cv-pt', {
-    fill: 'var(--accent)',
-    cursor: 'pointer',
-});
-atLegacy('.cv-pt.ok', {
-    fill: 'var(--ok)',
-});
-atLegacy('.cv-badge', {
-    fill: 'var(--warn)',
-});
-atLegacy('.cv-blab', {
-    fill: '#1b1206',
-    fontSize: '9px',
-});
-atLegacy('.cv-lab', {
-    fill: '#7b8899',
-    fontSize: '10px',
-});
+/* `.cv-pt` 及 `.ok`／`.cv-badge`／`.cv-blab`／`.cv-lab` 同上、已迁进 `desk/deskCurve.css.ts`。 */
 atLegacy('.dscroll', {
     flex: '1',
     minHeight: '0',

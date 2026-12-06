@@ -27,6 +27,12 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 
 const full = process.argv.includes('--full');
 
+/** 对照集（基线目录）：换过一轮基线就要指到新集·别写死在命令里。
+ *  踩过的坑：默认指到旧的 `act-c`（33＋三条动作屏＝42 张），而新加的 `desk-atpanel`／`desk-skillpanel`
+ *  不在里面·快路直接报红退出·看上去像像素回归其实是对照集陈了。现默认 `act-d`（48 屏）。 */
+const baselineAt = process.argv.indexOf('--baseline');
+const baseline = baselineAt >= 0 ? (process.argv[baselineAt + 1] ?? 'tmp/m5/act-d') : 'tmp/m5/act-d';
+
 /** 功能域目录 → 基线屏名（映射不上回空＝退回全批自比）。 */
 const screenByDir: readonly { dir: string; screens: readonly string[] }[] = [
     { dir: 'desk', screens: ['desk-', 'desk-railoff', 'desk-notesheet', 'desk-notebox'] },
@@ -44,14 +50,12 @@ const screenByDir: readonly { dir: string; screens: readonly string[] }[] = [
     { dir: 'common', screens: ['desk-notebox', 'notes-', 'desk-notesheet'] },
 ];
 
-function run(label: string, cmd: string): void {
+function run(label: string, cmd: string, env?: Record<string, string>): void {
     const start = Date.now();
     process.stdout.write(`  ${label.padEnd(26, ' ')} ${cmd}\n`);
-    execSync(cmd, {
-        cwd: ROOT,
-        stdio: 'inherit',
-        env: { ...process.env, TMP: './tmp/citmp', TMPDIR: './tmp/citmp', TEMP: './tmp/citmp' },
-    });
+    // 只有 ci:schemas 需要把临时目录指进仓（受限沙箱写不进 %TEMP%）；
+    // 自比不能跟着继承 TMPDIR——它要在临时目录下建 Chrome profile（见 cdpShots.mts）。
+    execSync(cmd, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...(env ?? {}) } });
     console.log(`     ↳ ${((Date.now() - start) / 1000).toFixed(1)}s`);
 }
 
@@ -102,11 +106,15 @@ run('ci:arch', 'node scripts/ci-arch.mts');
 
 if (full || styleOrUiChanged) {
     const only = full || onlyScreens.size === 0 ? '' : ` --only ${[...onlyScreens].join(',')}`;
-    run('42 屏自比', `node scripts/ui-baseline.mts --check tmp/m5/act-c --port 8767${only}`);
+    run('屏自比', `node scripts/ui-baseline.mts --check ${baseline} --port 8767${only}`);
 } else {
     console.log('  自比                        跳过（本轮没改 packages/ui·像素不可能变）');
 }
 
 if (full) {
-    run('ci:schemas', 'node scripts/ci-schemas.mts');
+    run('ci:schemas', 'node scripts/ci-schemas.mts', {
+        TMP: './tmp/citmp',
+        TMPDIR: './tmp/citmp',
+        TEMP: './tmp/citmp',
+    });
 }

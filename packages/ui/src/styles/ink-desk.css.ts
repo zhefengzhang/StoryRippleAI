@@ -27,23 +27,10 @@ atLegacy('.dcurve', {
 atLegacy('body[data-curve="off"] .dcurve', {
     display: 'none',
 });
-atLegacy('.cv-line', {
-    fill: 'none',
-    stroke: 'var(--amber)',
-    strokeWidth: '1.6',
-});
-/* 曲线下方：一层往下渐隐的暖墨面 */
-atLegacy('.cv-area', {
-    fill: 'url(#cv-wash)',
-});
-atLegacy('.cv-wash-a', {
-    stopColor: 'var(--amber)',
-    stopOpacity: '.26',
-});
-atLegacy('.cv-wash-b', {
-    stopColor: 'var(--amber)',
-    stopOpacity: '.07',
-});
+/* 张力曲线那一族（旧 `.cv-line`／`.cv-area`／`.cv-wash-a`／`.cv-wash-b`／`.cv-pt` 及 `.ok`／`.cur`／
+   `.ok.cur`／`.cv-badge`／`.cv-blab`／`.cv-grid`／`.cv-batch`／`.cv-lab`／`.cv-key`）已随 M5-4 换符号
+   迁进 `desk/deskCurve.css.ts`：产出者在 `desk/deskCurve.ts`（innerHTML）与 `desk/deskPanel.ts`（图例），
+   查询点 `.closest('.cv-pt')` 也跟着换符号。本件只留 `.dcurve::after`（图窗下边缘·不属 `.cv-*` 族）。 */
 /* 曲线图窗口的下边缘：与曲线图区域同宽的一条琥珀边缘色（两头不渐隐）*/
 atLegacy('.dcurve::after', {
     content: "''",
@@ -55,52 +42,8 @@ atLegacy('.dcurve::after', {
     background: 'var(--amber)',
     opacity: '.85',
 });
-atLegacy('.cv-pt', {
-    fill: 'var(--amber)',
-});
-atLegacy('.cv-pt.ok', {
-    fill: 'var(--ok)',
-});
-/* 当前被选中的拍：柔和的夕阳黄昏色（与已验收的绿、未验收的赭墨区分开）*/
-atLegacy('.cv-pt.cur', {
-    fill: 'var(--dusk)',
-    stroke: 'var(--amber)',
-    strokeWidth: '1.4',
-    filter: 'drop-shadow(0 0 5px rgba(224,163,90,.7))',
-});
-atLegacy('.cv-pt.ok.cur', {
-    fill: 'var(--dusk)',
-    stroke: 'var(--ok)',
-    strokeWidth: '1.6',
-});
-atLegacy('.cv-badge', {
-    fill: 'var(--warn)',
-});
-atLegacy('.cv-blab', {
-    fill: 'var(--bg)',
-    fontSize: '9px',
-});
-atLegacy('.cv-grid', {
-    stroke: 'var(--line)',
-});
-atLegacy('.cv-batch', {
-    stroke: 'var(--line2)',
-    strokeDasharray: '2 4',
-});
-atLegacy('.cv-lab', {
-    fill: 'var(--ink3)',
-    fontSize: '10px',
-    fontFamily: 'var(--sans)',
-});
-atLegacy('.cv-key', {
-    display: 'inline-flex',
-    gap: '5px',
-    alignItems: 'center',
-    marginRight: '14px',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    letterSpacing: '.08em',
-});
+/* 曲线族剩下的几条（`.cv-pt` 及三档状态、`.cv-badge`／`.cv-blab`／`.cv-grid`／`.cv-batch`／`.cv-lab`／
+   `.cv-key`）同上、已迁进 `desk/deskCurve.css.ts`。 */
 /* `.dtbar` 的 `padding:10px 26px` 已删：换符号后旧字面量不再命中（屏件 `desk/deskBar.css.ts` 按生效值写
    `5px 14px`——本件那一条在层内被后面的 `desk.css` 压过、从来没落到过台面上）。 */
 /* 选章条胶囊一族（旧 `.cchip` 及 `:hover`／`.cdot`／四个章态小点／`.on`）已随 M5-4 换符号迁进
