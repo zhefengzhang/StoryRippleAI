@@ -45,7 +45,15 @@ export const staticScaffold: readonly { kind: '类' | 'id'; name: string }[] = [
 ];
 
 /** 跨屏共用微件：两个以上功能域各自挂同一个类名、且在不同宿主下值不同（改名要同步所有产出者，
- *  收益不抵风险）。按 M5-4 已定口径：这类不换，等 C1 之后另立微件件再收。 */
+ *  收益不抵风险）。
+ *  〔口径改写·M6-0·负责人 2026-12-06 指出〕这一组**不是「换不了」**：实测这些类名一个都不在
+ *  `index.html` 静态骨架里、全部由 JS 挂——所以它们留在旧层只是成本判断，不是物理约束。
+ *  物理上换不了的只有 `staticScaffold` 那一组（HTML 不参与构建·哈希类名写不进去）。
+ *  两者的区别必须在账上说清，否则后来的人会误读成架构约束。
+ *  本组已列入 M6-2 的模块化范围（见 `docs/ui-rebuild-m6-plan.md`）：真共用的进 `design-system/`、
+ *  有单一归属的并进该域屏件。实盘挂点数（按文件计）：`act` 33／`act-btn` 12／`line` 12／`inl` 9／
+ *  `panel` 9／`act-pri` 6／`chip` 6／`act-reject` 4／`act-clear` 3／`tab` 3／`ops` 3／`sbtn` 2／
+ *  `kv` 2／`stat` 2／`stbtn` 1／`grid` 1／`cols` 1／`prefs` 1／`chap` 1。 */
 export const sharedWidget: readonly string[] = [
     'act',
     'act-btn',
