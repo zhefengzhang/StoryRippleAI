@@ -16,9 +16,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 旧 `:root` 那一大块已删：它是一套深色主题的值（`--bg:#0c1015`／`--ink:#e6edf3`…）·在新形态下
    被 `tokens` 层的浅色主题整个压住·页面上从没生效过（实测生效值就是契约那一套 oklch 浅色）。
    本件余下的是结构规则（`*`／`html,body`／滚动条…）·照旧。 */
-atLegacy('*', {
-    boxSizing: 'border-box',
-});
+/* `*` 的 `boxSizing` 与滚动条隐藏在本件重复了三遗（`base.css.ts` 里已经有一条同层同名的）·
+   M6-4b 去重：同一层里逐字相同的副本删掉不改变生效值（留 `base.css.ts` 那一份）。
+   下面只留 `html,body` 与 `::-webkit-scrollbar`（两条各自唯一·且与 `*::-webkit-scrollbar` 不是同一条）。 */
 atLegacy('html,body', {
     margin: '0',
     height: '100%',
@@ -28,10 +28,6 @@ atLegacy('::-webkit-scrollbar', {
     width: '0',
     height: '0',
     display: 'none',
-});
-atLegacy('*', {
-    scrollbarWidth: 'none',
-    msOverflowStyle: 'none',
 });
 atLegacy('body', {
     background: 'var(--bg)',

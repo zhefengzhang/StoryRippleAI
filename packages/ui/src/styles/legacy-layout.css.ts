@@ -50,11 +50,11 @@ atLegacy('.top', {
 /* `:root` 的 ≤620 档 `--railw` 同上·已搬进 `design-system/railWidth.css.ts`。 */
 /* 右栏栏头窄窗口那两条（旧 `.ar-h>b` 在 max-width:620px 下隐藏标题、`.ar-h` 的 gap 收成 6px）
    已随 M5-4 换符号迁进 `shell/aiRail.css.ts`（写在屏件的 `@media` 里）。 */
-/* 不显示滚动条（负责人 2026-11-18）：滚动照用·条不出现也不占位 */
-atLegacy('*', {
-    scrollbarWidth: 'none',
-    msOverflowStyle: 'none',
-});
+/* 不显示滚动条（负责人 2026-11-18）：滚动照用·条不出现也不占位。
+   本件那两条 `*` 的重复副本（`scrollbarWidth`／`msOverflowStyle`）已随 M6-4b 去重删掉·
+   同层同名的逐字相同声明留 `base.css.ts` 一份·删副本不改生效值。
+   下面这条 `*::-webkit-scrollbar` 与 `shell-base.css.ts` 的 `::-webkit-scrollbar` **不是同一条**
+   （选择器不同·特异性相同·但保守不井）·两条都留。 */
 atLegacy('*::-webkit-scrollbar', {
     width: '0',
     height: '0',
