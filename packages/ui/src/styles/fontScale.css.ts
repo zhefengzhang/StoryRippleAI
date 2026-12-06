@@ -133,8 +133,10 @@ fs('.fcol h4, .fcol h4 em', '--fs-meta');
 fs('.trow .tk, .trow .tk em', '--fs-meta');
 fs('.ni-af-t', '--fs-syn-sm');
 fs('.ch-me, .ch-ai', '--fs-syn-sm');
-/* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）：
-   下面那行只剩 `.keys`·而 `.keys` 早已换符号进 `design-system/keys.css.ts`·按旧字面量写命不到·一并清掉。 */
+/* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）。
+   `.keys` 还留在旧层（尚未换符号）·它的标尺引用单独保留在下面——删掉这一条会让本体里的 12px 暴露、
+   被字号闸门报红（实测：页面上 `.keys` 有 1 个、生效就是 `--fs-meta` 的 12px）。 */
+fs('.keys', '--fs-meta');
 
 /* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）。 */
 fs('.sbk2-dh > h4', '--fs-title');

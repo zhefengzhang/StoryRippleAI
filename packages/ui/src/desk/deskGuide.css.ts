@@ -10,8 +10,9 @@
  *  旧侧 `fs('.dguide b','--fs-body')` 与 `fs('.dguide span, .keys','--fs-meta')` 排在 `legacy-ask-tab`
  *  之后，所以标题与说明的字号生效是标尺值而不是本体的 15px／12px。照 `.note-*`／`.mkdlg` 那一刀的做法：
  *  把标尺引用搬进屏件（同一个标尺、不是第二真源），并从 `fontScale.css.ts` 的正向清单里摘掉这两个成员。
- *  顺带处理：那第二条是 `.dguide span, .keys` 的组合·而 `.keys` 早已换符号（`design-system/keys.css.ts`）·
- *  它在旧层按字面量写已经命不到——摘出 `.dguide span` 后那一组只剩 `.keys`·一并清掉。
+ *  顺带说明：那第二条原本是 `.dguide span, .keys` 的组合·摘出 `.dguide span` 后在 `fontScale.css.ts` 里
+ *  单独给 `.keys` 留了一条 `fs('.keys','--fs-meta')`——`.keys` 还没换符号、仍在旧层活着（页面上实测有
+ *  1 个、生效就是 `--fs-meta` 的 12px）·一并清掉会让本体里的 12px 暴露、被字号闸门报红。
  *
  *  ## 什么没换
  *  `.dempty` 不换：它是跨屏共用的空态容器（台面四面与阅读屏的目录空态都在用·`legacy-fine-print.css.ts`
