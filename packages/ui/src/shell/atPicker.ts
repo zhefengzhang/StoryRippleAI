@@ -12,6 +12,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { createAtSource } from '@ui/shell/atSource';
 import { group, levelItems, splitSeg, trailPath, walk, type AtItem, type TrailStep } from '@ui/shell/atTree';
 import { renderAtPanel } from '@ui/shell/atView';
+import { pickerBox, pickerFoot, pickerHead, pickerList } from '@ui/shell/railPicker.css';
 
 export interface AtPickerDeps {
     /** 面板挂哪儿＝`.ar-inwrap`（`.ar-sk` 靠这一格 `bottom:100%` 定位）。 */
@@ -45,19 +46,19 @@ interface Mark {
 
 export function createAtPicker(deps: AtPickerDeps): AtPicker {
     const { host, input, ctx } = deps;
-    const box = el('div', { class: 'ar-sk ar-at off' });
+    const box = el('div', { class: `${pickerBox} ar-at off` });
     box.id = 'ar-at';
     box.setAttribute('role', 'listbox');
     box.setAttribute('aria-label', '引用书籍内容');
-    const head = el('div', { class: 'ar-sk-h' });
+    const head = el('div', { class: pickerHead });
     const crumb = el('span', { class: 'at-crumb' });
     crumb.id = 'ar-at-crumb';
     const level = el('em');
     level.id = 'ar-at-lv';
     head.append(crumb, level);
-    const body = el('div', { class: 'ar-sk-l' });
+    const body = el('div', { class: pickerList });
     body.id = 'ar-at-l';
-    const foot = el('div', { class: 'ar-sk-f' });
+    const foot = el('div', { class: pickerFoot });
     foot.id = 'ar-at-f';
     box.append(head, body, foot);
     host.append(box);

@@ -6,6 +6,7 @@
 
 import { el } from '@ui/runtime/dom';
 import { trailCrumb, type AtItem, type TrailStep } from '@ui/shell/atTree';
+import { itemDesc, itemName, pickerItem, pickerNone } from '@ui/shell/railPicker.css';
 
 export interface AtPanelView {
     /** 面包屑那一格 `.at-crumb`。 */
@@ -61,7 +62,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
     view.body.replaceChildren();
 
     if (state.items.length === 0) {
-        const none = el('div', { class: 'ar-sk-none' });
+        const none = el('div', { class: pickerNone });
         none.textContent = state.empty;
         view.body.append(none);
         view.foot.innerHTML = '<span>← 返回上一级 · Esc 关闭</span>';
@@ -69,11 +70,13 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
     }
 
     state.items.forEach((item, index) => {
-        const row = el('div', { class: index === state.sel ? 'ar-sk-i at-i on' : 'ar-sk-i at-i' });
+        const row = el('div', {
+            class: index === state.sel ? `${pickerItem} at-i on` : `${pickerItem} at-i`,
+        });
         row.setAttribute('role', 'option');
         row.setAttribute('aria-selected', index === state.sel ? 'true' : 'false');
-        row.append(el('span', { class: 'ar-sk-n', text: item.label }));
-        row.append(el('span', { class: 'ar-sk-d', text: item.sub }));
+        row.append(el('span', { class: itemName, text: item.label }));
+        row.append(el('span', { class: itemDesc, text: item.sub }));
         const pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'at-pick';

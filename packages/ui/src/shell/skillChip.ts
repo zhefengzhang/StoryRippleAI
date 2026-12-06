@@ -5,6 +5,7 @@
  *  限制：这里只管画——引用怎么来（`/` 面板选中）、怎么走（发出去之后）都在弹层与右栏那一件里。 */
 
 import { el } from '@ui/runtime/dom';
+import { chipDrop, chipRow, refChip } from '@ui/shell/railPicker.css';
 
 export interface SkillChipDeps {
     /** 芯片容器＝`.ar-skchip`（挂在 `.ar-inwrap` 里的输入框上方）。 */
@@ -22,7 +23,7 @@ export interface SkillChip {
 export function createSkillChip(deps: SkillChipDeps): SkillChip {
     const { host } = deps;
     host.id = 'ar-skchip';
-    host.classList.add('ar-skchip', 'off');
+    host.classList.add(chipRow, 'off');
     host.setAttribute('aria-label', '已引用的 skill');
 
     function paint(ref: { id: string; name: string; alias: string } | null): void {
@@ -31,14 +32,14 @@ export function createSkillChip(deps: SkillChipDeps): SkillChip {
         if (ref === null) {
             return;
         }
-        const chip = el('span', { class: 'skc' });
+        const chip = el('span', { class: refChip });
         chip.title = `已引用 skill《${ref.alias}》· 说一句要做什么`;
         chip.append(el('i', { text: '◆' }));
         chip.append(el('b', { text: ref.alias }));
         chip.append(el('em', { text: ref.name }));
         const drop = document.createElement('button');
         drop.type = 'button';
-        drop.className = 'skx';
+        drop.className = chipDrop;
         drop.textContent = '✕';
         drop.title = '取消这条 skill 引用';
         drop.setAttribute('aria-label', '取消引用');

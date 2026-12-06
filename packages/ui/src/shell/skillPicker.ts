@@ -12,6 +12,17 @@ import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import { actWords, cardLab, cmdDesc, cmdKinds } from '@ui/shell/skillCards';
 import { group } from '@ui/shell/atTree';
+import {
+    itemName,
+    itemAlias,
+    itemDesc,
+    pickerBox,
+    pickerFoot,
+    pickerHead,
+    pickerItem,
+    pickerList,
+    pickerNone,
+} from '@ui/shell/railPicker.css';
 
 /** 面板里的一条：技能（`id` 非空）或页面快捷指令（`cmd` 非空）。 */
 interface SkillItem {
@@ -78,17 +89,17 @@ interface SlashHit {
 
 export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
     const { host, input } = deps;
-    const box = el('div', { class: 'ar-sk off' });
+    const box = el('div', { class: `${pickerBox} off` });
     box.id = 'ar-sk';
     box.setAttribute('role', 'listbox');
     box.setAttribute('aria-label', '引用 skill');
-    const head = el('div', { class: 'ar-sk-h' });
+    const head = el('div', { class: pickerHead });
     head.append(el('span', { text: '引用 skill' }));
     const headNote = el('em', { text: '.agents/skills' });
     head.append(headNote);
-    const list = el('div', { class: 'ar-sk-l' });
+    const list = el('div', { class: pickerList });
     list.id = 'ar-sk-l';
-    const foot = el('div', { class: 'ar-sk-f' });
+    const foot = el('div', { class: pickerFoot });
     foot.id = 'ar-sk-f';
     foot.textContent = '↑↓ 选择 · ↵ 引用 · Esc 关闭';
     box.append(head, list, foot);
@@ -204,7 +215,7 @@ export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
         headNote.title = loadError;
         list.replaceChildren();
         if (items.length === 0) {
-            const none = el('div', { class: 'ar-sk-none' });
+            const none = el('div', { class: pickerNone });
             none.textContent = `没有匹配的快捷指令或 skill${query === '' ? '' : `「${query}」`}——回车就把它原样发出去`;
             list.append(none);
             foot.innerHTML = '<span>↵ 原样发出 · Esc 关闭</span>';
@@ -213,7 +224,7 @@ export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
         items.forEach((item, index) => {
             const row = document.createElement('button');
             row.type = 'button';
-            row.className = index === sel ? 'ar-sk-i on' : 'ar-sk-i';
+            row.className = index === sel ? `${pickerItem} on` : pickerItem;
             row.setAttribute('role', 'option');
             row.setAttribute('aria-selected', index === sel ? 'true' : 'false');
             row.title = `${item.name} · ${item.alias}`;
@@ -222,14 +233,15 @@ export function createSkillPicker(deps: SkillPickerDeps): SkillPicker {
                 event.preventDefault();
                 take(items[index]);
             });
-            row.append(el('span', { class: 'ar-sk-n', text: item.name }));
-            row.append(el('span', { class: 'ar-sk-a', text: item.alias }));
-            row.append(el('span', { class: 'ar-sk-d', text: item.desc }));
+            row.append(el('span', { class: itemName, text: item.name }));
+            row.append(el('span', { class: itemAlias, text: item.alias }));
+            row.append(el('span', { class: itemDesc, text: item.desc }));
             list.append(row);
         });
         const total = cmdTotal + (rows.length === 0 ? 8 : rows.length);
         foot.innerHTML = `<span>↑↓ 移动 · ↵／Tab 选中 · Esc 关闭</span><b>${query === '' ? `共 ${total} 项` : `匹配 ${items.length} / ${total}`}</b>`;
-        const on = list.querySelector('.ar-sk-i.on');
+        // 查询要补前导点：vanilla-extract 的符号不带点·不补就永远命中 0（面板不会滚到选中那条）。
+        const on = list.querySelector(`.${pickerItem}.on`);
         if (on !== null && 'scrollIntoView' in on) {
             (on as HTMLElement).scrollIntoView({ block: 'nearest' });
         }

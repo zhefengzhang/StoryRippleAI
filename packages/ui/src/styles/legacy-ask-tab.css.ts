@@ -56,7 +56,11 @@ atLegacy('.dguide .act', {
 /* 旧批注栏的「批注／创作」双 tab（`.ar-tabs`、`.ar-tab-b` 及其 `+`／`.on`／`:hover`）已删：零产出者、页面实测 0。
    下面那条 `.ar-quotes.off` 等一组的成员（`ar-note`／`ar-chat`／`ar-sk`／`ar-skchip`／`ar-quotes`）里
    `ar-quotes` 是活的（`shell/aiRail.ts`）·整条保留不动。 */
-atLegacy('.ar-note.off,.ar-chat.off,.ar-sk.off,.ar-skchip.off,.ar-quotes.off', {
+/* 这一条原本把五个弹出块的 `off` 写在一起·其中 `.ar-sk.off` 与 `.ar-skchip.off` 已随 M5-4 换符号
+   拆进 `shell/railPicker.css.ts`（屏件里各自的 `&.off`）：它们按旧字面量写会命不到。
+   注：这类「多族共用一条」的选择器是换符号时最容易漏的一处——只换其中两族就会剩下三族还在、
+   看起来没删干净·但已换的那两族默默失效（实测：芯片行常占位·输入框那块撑高 8px·面板跟着上移）。 */
+atLegacy('.ar-note.off,.ar-chat.off,.ar-quotes.off', {
     display: 'none',
 });
 atLegacy('.ar-chat', {
