@@ -278,6 +278,10 @@ tsc／eslint 均 0；`npm run ci` 全绿；全批自比 48 屏一致（最大 0.
 与字面量闸门「未登记的旧层字面量：0」互为印证。旧层的终态就是这 245 条·它的正式身份是
 **全局命名空间的家**（装那些故意保持全局名的样式）·不是待清的临时容器。
 
+〔下一步〕这一层还要不要再收、`index.html` 这个 TS 之外的源文件要不要消掉·已立 **M6 阶段**：
+见 `docs/ui-rebuild-m6-plan.md`（含 245 条按归属分桶的实盘：骨架名 79／共用微件 90／壳宿主 29／
+重置与令牌 24／id 契约 15／态 2／状态短名 6）。本台账不再重复那些数字与刀序。
+
 1. **待迁族已清空**（`scripts/literal-allowlist.mts` 的 `notYetMigrated` 现为空数组）：最后三族
    `.jump`→`shell/chapNav.css.ts`、`.scroll`→`assets/assetsView.css.ts`、`.pv`→`desk/deskEditSheet.css.ts`。
    其中 `.jump` 换完顺手解掉一个同名隐雷：旧层 `.jump` 是章表那枚「下一处未结」钮的布局，
