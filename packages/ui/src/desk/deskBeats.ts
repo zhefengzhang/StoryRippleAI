@@ -21,6 +21,8 @@ import {
     cardTime,
     cardTitle,
     cardWho,
+    dotNote as dotNoteCls,
+    dotState as dotStateCls,
 } from '@ui/desk/deskBeats.css';
 
 /** 每拍的展开态（旧 `D.open[beatId]`）。 */
@@ -46,7 +48,7 @@ function dotChip(row: BeatRowView): string {
     const cls =
         st === 'ok' || st === 'legacy' ? 'done' : st === 'rejected' ? 'rej' : st === 'processing' ? 'proc' : 'todo';
     const lab = cls === 'done' ? '已验收' : cls === 'rej' ? '已驳回' : cls === 'proc' ? '处理中' : '待验收';
-    return `<i class="dotst ${cls}" title="验收态：${lab}（Space 翻这一拍）"></i>`;
+    return `<i class="${dotStateCls} ${cls}" title="验收态：${lab}（Space 翻这一拍）"></i>`;
 }
 
 /** 旧 `dotNote()`：批注数＝小圈里的数。 */
@@ -56,7 +58,7 @@ function dotNote(row: BeatRowView): string {
     if (open === 0 && closed === 0) {
         return '';
     }
-    return `<i class="dotnote${open ? ' open' : ''}" title="批注：${open} 待处理 · ${closed} 已收口">${open || closed}</i>`;
+    return `<i class="${dotNoteCls}${open ? ' open' : ''}" title="批注：${open} 待处理 · ${closed} 已收口">${open || closed}</i>`;
 }
 
 /** 旧 `aiBtnHtml()`：把这一拍引用到会话框。 */

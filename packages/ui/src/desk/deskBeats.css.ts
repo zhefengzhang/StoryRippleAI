@@ -401,3 +401,50 @@ globalStyle(`${beatCard}.${fillCard} ${cardHead} ${cardActs} .act`, {
         },
     },
 });
+
+/* ---------- 卡头上那两枚小标记（M5-4 换符号·旧 `.dotst` 一族 5 条＋`.dotnote` 一族 2 条）----------
+   产出者只有 `desk/deskBeats.ts` 的 `dotChip()`／`dotNote()`（全仓扫过：没有别处挂这两个类名）。
+   状态短名 `todo`／`proc`／`done`／`rej`／`open` 不换（口径：id、状态短名、跨屏共用类不换）——
+   它们跟屏件符号拼在一起就是 `${dotState}.${state}` 这一形。 */
+/** 验收态那一枚小圆点（旧 `.dotst`）。 */
+export const dotState = style({
+    '@layer': {
+        [componentsLayer]: {
+            width: '9px',
+            height: '9px',
+            borderRadius: '50%',
+            display: 'inline-block',
+            border: '1px solid var(--line2)',
+            flex: '0 0 auto',
+        },
+    },
+});
+// 四档验收态：待验收（空心朱边）／处理中（半墨黄）／已验收（实心绿）／已驳回（实心朱）。
+for (const [state, decl] of [
+    ['todo', { borderColor: 'var(--todo)', background: 'transparent' }],
+    ['proc', { background: 'var(--warn)', borderColor: 'var(--warn)', opacity: '.6' }],
+    ['done', { background: 'var(--ok)', borderColor: 'var(--ok)' }],
+    ['rej', { background: 'var(--todo)', borderColor: 'var(--todo)' }],
+] as const) {
+    globalStyle(`${dotState}.${state}`, { '@layer': { [componentsLayer]: decl } });
+}
+
+/** 批注计数那一枚小圈（旧 `.dotnote`）。 */
+export const dotNote = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--mono)',
+            fontSize: '10px',
+            lineHeight: '15px',
+            color: 'var(--ink3)',
+            border: '1px solid var(--line2)',
+            borderRadius: '99px',
+            padding: '0 6px',
+            fontStyle: 'normal',
+        },
+    },
+});
+// 有未收口批注时换琥珀色（旧 `.dotnote.open`）。
+globalStyle(`${dotNote}.open`, {
+    '@layer': { [componentsLayer]: { color: 'var(--warn)', borderColor: 'var(--warn)' } },
+});

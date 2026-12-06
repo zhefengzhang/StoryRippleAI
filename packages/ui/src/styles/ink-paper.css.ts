@@ -209,46 +209,9 @@ atLegacy('textarea.inl:focus,input.inl:focus', {
     borderColor: 'var(--accent)',
     outline: 'none',
 });
-/* ---------- 墨点状态·折叠计数 ---------- */
-atLegacy('.dotst', {
-    width: '9px',
-    height: '9px',
-    borderRadius: '50%',
-    display: 'inline-block',
-    border: '1px solid var(--line2)',
-    flex: '0 0 auto',
-});
-atLegacy('.dotst.todo', {
-    borderColor: 'var(--todo)',
-    background: 'transparent',
-});
-atLegacy('.dotst.proc', {
-    background: 'var(--warn)',
-    borderColor: 'var(--warn)',
-    opacity: '.6',
-});
-atLegacy('.dotst.done', {
-    background: 'var(--ok)',
-    borderColor: 'var(--ok)',
-});
-atLegacy('.dotst.rej', {
-    background: 'var(--todo)',
-    borderColor: 'var(--todo)',
-});
-atLegacy('.dotnote', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    lineHeight: '15px',
-    color: 'var(--ink3)',
-    border: '1px solid var(--line2)',
-    borderRadius: '99px',
-    padding: '0 6px',
-    fontStyle: 'normal',
-});
-atLegacy('.dotnote.open', {
-    color: 'var(--warn)',
-    borderColor: 'var(--warn)',
-});
+/* 卡头上那两枚小标记（旧 `.dotst` 及 `.todo`／`.proc`／`.done`／`.rej`、`.dotnote` 及 `.open`·共 7 条）
+   已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`：产出者只有 `desk/deskBeats.ts` 的 `dotChip()`／`dotNote()`
+   （全仓扫过·没有别处挂这两个类名）·本族也只有这一处定义·无跨件竞争。状态短名不换。 */
 /* 卡内结构的这一组（旧 `.bi-tens i`／`i.on`、`.bi-acts .act`、`.bi-fold` 的 baseline）已随 M5-4 换符号
    迁进 `desk/deskBeats.css.ts`：屏件取的是本件压过 `legacy-fine-print` 后的那份（6px 透明底与 amber）·
    不是先那组的 7px／layer3。 */
