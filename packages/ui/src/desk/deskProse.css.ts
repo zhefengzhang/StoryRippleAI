@@ -235,19 +235,24 @@ export const tagBtn = style({
     },
 });
 
-/** 正文文字（旧 `.pv-tx`）。 */
-export const text = style({
-    '@layer': {
-        [componentsLayer]: {
-            margin: '0',
-            fontSize: 'var(--fs-body)',
-            lineHeight: '1.85',
-            color: 'var(--ink)',
-            whiteSpace: 'pre-wrap',
-            textWrap: 'pretty',
+/** 正文文字（旧 `.pv-tx`）。第二个参数 `debugId` 写旧族名不是装饰：出码成 `deskProse_pv-tx__<hash>`·
+ *  字号闸门按 `contentSymbols` 里登记的 `pv-tx` 才能重新管到这一条（M5-4 换符号后按字面选择器
+ *  已命不到·见 `scripts/ci-arch-font.mts`）。改了 `debugId` 不改清单＝闸门失明。 */
+export const text = style(
+    {
+        '@layer': {
+            [componentsLayer]: {
+                margin: '0',
+                fontSize: 'var(--fs-body)',
+                lineHeight: '1.85',
+                color: 'var(--ink)',
+                whiteSpace: 'pre-wrap',
+                textWrap: 'pretty',
+            },
         },
     },
-});
+    'pv-tx'
+);
 
 /** 第一行与第二行（旧 `.pv-l1`／`.pv-l2`）。 */
 export const line1 = style({

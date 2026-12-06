@@ -182,10 +182,27 @@ const chromeTail: readonly string[] = [
  *  死样式清理时删掉）。账清空后留着空数组：闸门仍走同一段代码·新增的违规直接拦红。 */
 const fontScaleDebt: readonly string[] = [];
 
-/** 选择器开头落在内容族里就算（只认段首的类名·避开 `.act` 这种被包在内容里的微件）。 */
+/** 选择器开头落在内容族里就算（只认段首的类名·避开 `.act` 这种被包在内容里的微件）。
+ *  换符号后的屏件符号（`deskProse_paraRow__…`）不在这里判·走下面的 `contentSymbols` 清单——
+ *  试过把这里放宽成「段首类名含族名」·实测误配 6 条（`.det` 匹到 `deskSkelRows_detailHead`、
+ *  `.keys` 匹到 `noteBox_keys`、`.para` 匹到 `deskProse_paraNo`）·所以只能显式列。 */
 function inContentFamily(sel: string): boolean {
     const head = sel.split(/\s+/)[0] ?? sel;
     return contentFamilies.some((fam) => head.startsWith(fam));
+}
+
+/** 已换符号的内容族符号名（M5-4）：屏件里给它们挂了 `debugId`（旧族名）·出码成
+ *  `<件名>_<旧族名>__<hash>`·闸门按符号名（不含 hash）匹配段首。
+ *  只减不增＝新增内容族符号要在这里登记一行；不登记就没人管它的字号（见上方那段注）。 */
+const contentSymbols: readonly string[] = [
+    // 正文面（desk/deskProse.css.ts）：那一段正文本体·旧 `.pv-tx`。
+    'pv-tx',
+];
+
+/** 段首类名是不是已登记的内容族符号（出码形如 `.deskProse_pv-tx__1ol8b814`）。 */
+function isContentSymbolHead(sel: string): boolean {
+    const head = sel.split(/\s+/)[0] ?? sel;
+    return contentSymbols.some((sym) => head.includes(`_${sym}__`) || head.startsWith(`.${sym}__`));
 }
 
 /** 选择器最后一段是不是微件。 */
@@ -202,6 +219,7 @@ export function checkFontScale(findings: StyleFinding[]): void {
         return;
     }
     // ① 正向：内容清单里的选择器，最后生效的那条必须是标尺。
+    // 已换符号的内容族走下面单独一遍（哈希后缀会变·不能按字面选择器精确匹配）。
     for (const sel of contentSelectors) {
         const want = normSel(sel);
         const hits = rules.filter((rule) => rule.sel === want);
@@ -222,10 +240,33 @@ export function checkFontScale(findings: StyleFinding[]): void {
             level: 'error',
         });
     }
+    // ①b 正向（已换符号的内容族）：按登记的族名找最后生效的那条 `font-size`·必须引标尺。
+    for (const sym of contentSymbols) {
+        const hits = rules.filter(
+            (rule) =>
+                (rule.sel.includes(`_${sym}__`) || rule.sel.startsWith(`.${sym}__`)) && /font-size:/.test(rule.decl)
+        );
+        const last = hits[hits.length - 1];
+        if (last === undefined) {
+            continue;
+        }
+        const value = (/font-size:\s*([^;]+)/.exec(last.decl)?.[1] ?? '').trim();
+        if (value === '' || value.includes('--fs')) {
+            continue;
+        }
+        findings.push({
+            file: path.join(ROOT, last.file),
+            line: last.line,
+            message:
+                `内容族符号「${last.sel}」（旧族名 ${sym}）的字号写死了（${value}）——顶栏字号档位管不到它。` +
+                '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …·见 docs/font-scale-plan.md）',
+            level: 'error',
+        });
+    }
     // ② 反向：自家件里的内容族选择器不许写死字号／行高（已被覆盖表压回来的不算·无单位行高放行）。
     for (const [index, rule] of rules.entries()) {
         if (
-            !inContentFamily(rule.sel) ||
+            (!inContentFamily(rule.sel) && !isContentSymbolHead(rule.sel)) ||
             isChromeTail(rule.sel) ||
             fontScaleDebt.includes(rule.sel) ||
             legacyFontDebt.includes(rule.sel)
