@@ -13,40 +13,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-atLegacy(':root', {
-    vars: {
-        '--bg': '#0c1015',
-        '--layer': '#12181f',
-        '--layer2': '#161d25',
-        '--layer3': '#1b232c',
-        '--line': '#242e39',
-        '--line2': '#33404e',
-        '--ink': '#e6edf3',
-        '--ink2': '#b9c4d0',
-        '--ink3': '#7b8899',
-        '--accent': '#e0633c',
-        '--accent-soft': 'rgba(224,99,60,.14)',
-        '--info': '#2f88ff',
-        '--ok': '#2e9e63',
-        '--warn': '#d99b36',
-        '--todo': '#e5484d',
-        '--park': '#8a94a6',
-        '--mono': 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
-        '--s1': '4px',
-        '--s2': '8px',
-        '--s3': '12px',
-        '--s4': '16px',
-        '--s5': '24px',
-        '--r1': '4px',
-        '--r2': '7px',
-        '--r3': '11px',
-        '--fs1': '11px',
-        '--fs2': '12.5px',
-        '--fs3': '14px',
-        '--fs4': '16px',
-        '--fs6': '20px',
-    },
-});
+/* 旧 `:root` 那一大块已删：它是一套深色主题的值（`--bg:#0c1015`／`--ink:#e6edf3`…）·在新形态下
+   被 `tokens` 层的浅色主题整个压住·页面上从没生效过（实测生效值就是契约那一套 oklch 浅色）。
+   本件余下的是结构规则（`*`／`html,body`／滚动条…）·照旧。 */
 atLegacy('*', {
     boxSizing: 'border-box',
 });

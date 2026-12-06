@@ -17,46 +17,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 「纸墨」主题层（手写件·`--replay` 不覆盖）——原型页只这一档。
    概念：一张在黄昏光线下摊开的宣纸。层级靠墨的浓淡（value）而不是靠框线与颜色；
    朱印只落在「你现在看的那一处」。底＝宣纸·字＝浓墨·地平线余晖从页面底部打上来。 */
-atLegacy(':root', {
-    vars: {
-        '--bg': '#f1ece1',
-        '--layer': '#ece6da',
-        '--layer2': '#e6dfd1',
-        '--layer3': '#ded5c6',
-        '--line': 'rgba(58,50,40,.16)',
-        '--line2': 'rgba(58,50,40,.30)',
-        '--ink': '#2a251f',
-        '--ink2': '#524a40',
-        '--ink3': '#6f6656',
-        '--accent': '#7a4f80',
-        '--info': '#3f6285',
-        '--ok': '#37704c',
-        '--warn': '#96651c',
-        '--todo': '#a8433a',
-        '--park': '#7c7367',
-        '--amber': '#8f5a1e',
-        '--dusk': '#e0a35a',
-        '--seal': '#b8402c',
-        '--accent-soft': 'rgba(184,64,44,.09)',
-        '--on': '#faf6ee',
-        '--wash': 'rgba(42,37,31,.05)',
-        '--wash2': 'rgba(42,37,31,.09)',
-        '--grain': '#3a3226',
-        '--grain-op': '.035',
-        '--grain-blend': 'multiply',
-        '--glow': 'rgba(226,152,74,.20)',
-        '--glow2': 'rgba(150,96,140,.10)',
-        '--shade': 'rgba(60,48,32,.18)',
-        '--serif': '"Songti SC","Source Han Serif SC","Noto Serif SC","SimSun",Georgia,"Times New Roman",serif',
-        '--sans': '"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif',
-        '--fs1': '11px',
-        '--fs2': '13px',
-        '--fs3': '16px',
-        '--fs4': '19px',
-        '--fs6': '23px',
-    },
-    /* 当前拍的暖光底·不是旧橙色 */
-});
+/* 旧 `:root` 那一大块（纸墨配色与字号六档）已收进 `design-system/tokens.css.ts`：与契约那份同名同值·
+   而 `tokens` 层排在 `legacy-old` 之后·本块早就被压住、只是重复定义（实测产物里同一变量声明 3-4 次）。
+   六档字号标尺的现行真源在 `styles/fontScale.css.ts`（`calc(Npx * var(--fs-scale))`）·不在这里。 */
 /* ---------- 纸与墨 ---------- */
 atLegacy('body', {
     background: 'var(--bg)',

@@ -13,87 +13,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    概念照旧平台（tools/web/ink.css）：一张在黄昏光线下摊开的宣纸——层级靠墨的浓淡而不是靠框线与颜色；
    朱印只落在「你现在看的那一处」；底＝宣纸·字＝浓墨·地平线余晖从页面底部打上来。主题只一档，没有切换。
    其余样式件只用这一件里声明过的变量（没声明过的 var 会被 ci:arch-css 拦下）。 */
-atLegacy(':root', {
-    vars: {
-        '--bg': '#f1ece1',
-        '--layer': '#ece6da',
-        '--layer2': '#e6dfd1',
-        '--layer3': '#ded5c6',
-        '--line': 'rgba(58, 50, 40, 0.16)',
-        '--line2': 'rgba(58, 50, 40, 0.3)',
-        '--ink': '#2a251f',
-        '--ink2': '#524a40',
-        '--ink3': '#6f6656',
-        '--accent': '#7a4f80',
-        '--seal': '#b8402c',
-        '--amber': '#8f5a1e',
-        '--dusk': '#e0a35a',
-        '--accent-soft': 'rgba(184, 64, 44, 0.09)',
-        '--on': '#faf6ee',
-        '--info': '#3f6285',
-        '--ok': '#37704c',
-        '--warn': '#96651c',
-        '--todo': '#a8433a',
-        '--park': '#7c7367',
-        '--violet': '#6b5a93',
-        '--wash': 'rgba(42, 37, 31, 0.05)',
-        '--wash2': 'rgba(42, 37, 31, 0.09)',
-        '--glow': 'rgba(226, 152, 74, 0.2)',
-        '--glow2': 'rgba(150, 96, 140, 0.1)',
-        '--shade': 'rgba(60, 48, 32, 0.18)',
-        '--grain': '#3a3226',
-        '--grain-op': '0.035',
-        '--grain-blend': 'multiply',
-        '--serif': "'Songti SC', 'Source Han Serif SC', 'Noto Serif SC', 'SimSun', Georgia, 'Times New Roman', serif",
-        '--sans': "'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif",
-        '--mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-        '--fs1': '11px',
-        '--fs2': '13px',
-        '--fs3': '16px',
-        '--fs4': '19px',
-        '--fs6': '23px',
-        '--detsyn': '1.3',
-        '--s1': '4px',
-        '--s2': '8px',
-        '--s3': '12px',
-        '--s4': '16px',
-        '--s5': '24px',
-        '--r1': '4px',
-        '--r2': '7px',
-        '--r3': '11px',
-        '--topbar-h': '66px',
-        '--surface': 'var(--layer)',
-        '--surface-2': 'var(--layer2)',
-        '--ink-soft': 'var(--ink2)',
-        '--error': 'var(--todo)',
-        '--font': 'var(--sans)',
-        '--radius': '2px',
-        '--gap': 'var(--s3)',
-        '--field': '#faf6ee',
-        '--tint-ok': 'rgba(55, 112, 76, 0.12)',
-        '--line-ok': 'rgba(55, 112, 76, 0.42)',
-        '--tint-warn': 'rgba(150, 101, 28, 0.13)',
-        '--line-warn': 'rgba(150, 101, 28, 0.42)',
-        '--tint-todo': 'rgba(168, 67, 58, 0.1)',
-        '--line-todo': 'rgba(168, 67, 58, 0.42)',
-        '--tint-accent': 'rgba(122, 79, 128, 0.12)',
-        '--line-accent': 'rgba(122, 79, 128, 0.42)',
-        '--focus-ring': 'rgba(122, 79, 128, 0.22)',
-        '--seal-soft': 'rgba(184, 64, 44, 0.1)',
-        '--seal-mark': 'rgba(184, 64, 44, 0.17)',
-        '--seal-line': 'rgba(184, 64, 44, 0.55)',
-    },
-    /* 纸与墨：三档纸＋两道墨痕 */
-    /* 朱印、暖色与状态点 */
-    /* 伏笔这一类事件节点的颜色：偏紫的灰，图上与七类实体色都分得开。 */
-    /* 字：正文与梗概用墨笔衬线·元信息用无衬线小字·读数用等宽 */
-    /* 梗概字号乘子（默认比全局字号大 30%·显示控制里的 A−/A＋ 调这一档） */
-    /* 间距与圆角：控件走方角细墨边·不堆阴影 */
-    /* 顶栏高（右侧抽屉从它下面起·不压在顶栏上）：默认值兜底·壳起来后由 `shell/topBarHeight.ts` 量到真高写回根元素 */
-    /* 仓内样式件已在用的名字在这一层指向纸墨（不在别处另定一套值） */
-    /* 输入底与状态底色：靠墨的浓淡分档（不靠颜料） */
-    /* 点中那一处的两档：朱印底（比 --seal-soft 重一档·纸面上看得出落点）与朱印框 */
-});
+/* 旧 `:root` 那一大块令牌声明已收进 `design-system/tokens.css.ts`（契约 + 一份全局主题·`tokens` 层）：
+   本件这一段与契约那份同名同值（sRGB → OKLCH 逐通道误差 0）·而 `tokens` 层在装配序上排在 `legacy-old`
+   之后·所以旧层这一整块早就被压住、只是重复定义（实测产物里 `--bg`／`--ink`／`--s1`… 被声明 3-4 次）。
+   现只留一份真源。本件余下的规则（纸墨质感那几层）照旧。 */
 /* 地平线余晖：底下一层暖光往上渐隐（在纸与内容之间·不拦截点击） */
 atLegacy('body::before', {
     content: "''",

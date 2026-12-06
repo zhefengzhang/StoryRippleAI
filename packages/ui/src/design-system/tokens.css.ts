@@ -77,6 +77,20 @@ const contract = createGlobalThemeContract({
         goalOk: '--goal-ok',
         goalWarn: '--goal-warn',
         goalTodo: '--goal-todo',
+        /** 别名令牌：旧平台散在几份逐字节件里的「同一件事第二个名字」·从 M5-5 起收进契约·
+         *  值一律指向上面那个真名（不写第二份色值）。引用面已经很大（`noteRows`／`fetchFailure`／
+         *  `bookPop`／`panelParts` 等屏件都在用），改名会改观感·所以保留名字、只把定义收拢到一处。 */
+        surface: '--surface',
+        surface2: '--surface-2',
+        inkSoft: '--ink-soft',
+        error: '--error',
+        font: '--font',
+    },
+    /** 纸墨质感与阅读排版的几个系数（旧 `:root` 里的零散常量）。 */
+    texture: {
+        grainOp: '--grain-op',
+        grainBlend: '--grain-blend',
+        detSyn: '--detsyn',
     },
     font: {
         serif: '--serif',
@@ -150,6 +164,17 @@ createGlobalTheme(':root', contract, {
         goalOk: toOklch('#7fd6a4'),
         goalWarn: toOklch('#f0c37a'),
         goalTodo: toOklch('#f2a1a1'),
+        // 别名：指向上面的真名·不写第二份值（改一个色只改那一处）。
+        surface: 'var(--layer)',
+        surface2: 'var(--layer2)',
+        inkSoft: 'var(--ink2)',
+        error: 'var(--todo)',
+        font: 'var(--sans)',
+    },
+    texture: {
+        grainOp: '.035',
+        grainBlend: 'multiply',
+        detSyn: '1.3',
     },
     font: {
         // 字体栈里的引号用双引号：里面含单引号字族名时不必转义（eslint 的 singlequote 只管代码字符串字面量）。
