@@ -34,6 +34,14 @@
 
 - **换符号前先搜两件事**：① 这一族有没有**多个产出者共用同一批类名**（如右栏 `/` 面板在 `skillPicker.ts`、`@` 面板在 `atPicker.ts`＋`atView.ts`·只换一边另一边就命不到）；② 有没有**多族共用一条组合选择器**（实测：`.ar-note.off,.ar-chat.off,.ar-sk.off,.ar-skchip.off,.ar-quotes.off{display:none}` 这一条·换掉其中两族后那两族的「没内容就整块收掉」默默失效——芯片行常占位、输入框撑高 8px、贴在它上沿的面板跟着上移·17 探针里 12 处报差）。这种条不能只按被换的那族搜·要反过来搜整条里的**每个成员**。**挂点也要按类名搜全仓**·不能只看自己改过的那个函数（实测：`topBar.ts` 里 `dropGroup()` 与 `renderTabs()` 各挂一次 `.tgroup`·漏了后者就导致 desk 三屏差 0.046%～0.075%）。同理·**搜旧类名时要连已经符号化的屏件一起搜·别只搜 `styles/` 过渡件**：实测漏过一条「半符号化」的规则 `notes/notes.css.ts` 写 `.${fold} .note-replies`（前半已是符号、后半还是旧字面量）·它给 `margin:6px 0 0` 压过过渡件里的 `margin-top:8px`·换符号后它命不到→往来那块 margin 变 8px、15 探针里 7 处报差。符号名与产出件里的局部变量／函数同名会相互遮蔽（已犯两次：`scanBtn(scanBtn,…)`、`${dropGroup}` 插的是同名函数）·一律用别名·lint 报「未使用」就是信号。
 - **写在静态骶架里的类名换不成符号**：`packages/ui/index.html` 的顶栏壳（`.top`／`.brand`／`.tabs`／`.tools`）与 `#tabs`／`#tools` 这类 id·换成编译期哈希后 HTML 里写不进去·而且 `.top` 还被 `shell/topBarHeight.ts` 按类名查询（把高度写进 `--topbar-h`）。所以这一族只收 JS 动态造的那一半。遇到这种先定范围再说。
+- **层序高于特异性·换层会把旧层的高特异性规则打废**。实测（2026-12-06·`#agridinfo`）：改前给资产面读数胶囊 12px 的是旧层里
+  `#agridinfo,.keys,.keys b,.keys code{font-size:12px}`（id 选择器·特异性最高所以赢）；`.pill` 换符号进 `components` 层后·
+  旧层那条 id 规则反而**比不过**新层的 `.pill{font-size:var(--fs1)}`——胶囊 12px→11px、srcbar 矮 2px、资产三屏整块上移
+  （差 1.287%～1.504%·27058 像素）。所以换一族之前要先问：**旧层里有没有靠 id／属性选择器赢过这一族的规则**·
+  有就得把它一并搬进同一层（或拆开后只搬相关部分）·不能只搬类名那一半。
+- **主题层不该跳过、也不该整层换层**：`ink-paper` 这类（纸墨对共用微件的定义·`:root`·`body`）不是旧屏遗留·
+  留在 `legacy-old` 只会让「归零」变假的；但也不能整层搬到 `components`（实测这些共用类在产物里被 135 条规则引用·
+  `.act` 44 处）。止确做法：**按族**把互压的闭环整体搬、按生效值合成一份。
 - **相互覆盖的规则必须作为一个整体一起搬**：若一个元素同时被两条规则压·而胜负靠**特异性**（类个数）而非层内顺序·只搬其中一条到具名层就会改变胜负——具名层高于 `legacy-old`·搬上去那条对旧层的任何规则都算赢·无论怎么写 `:not()` 都补不回来。实测（2026-12-05·卡内动作排）：`.bi-acts .act`（2 个类·宽 28px）与 `.bitem .bi-acts .bi-ai`（3 个类·宽 auto／min-width max-content）互相压·AI 钮靠特异性才是「图标＋AI」的宽钮；只搬前者进 `components` 层后 AI 钮被压成 28px、卡头错位、desk 三屏差 5.4%～7.7%。把这一闭环（含 `.bi-ai svg` 与 fill 侧变体）整体搬、保持各自特异性与先后·一次通过。**遇到搬不动不要逐条试、更不要撤销**：搬不动只说明闭环没拆完整。
 - **类名符号当选择器用必须自己加前导点**：vanilla-extract 的 `style()` 回的是不带点的类名，写进 `querySelector`／`closest`／`matches` 会永远命中 0 行。现象是**点了没反应**，而样式完全正常（`globalStyle` 由 vanilla-extract 加点），自比和截图都看不出。自查跑 `tmp/m5/dotcheck.mts`；**常量定义里的 `selector` 字段要手查**（扫描器只看调用点）。
 - **换一族必搜旧字面量的「查询／监听」而不只是样式**：`querySelectorAll('.dseg-b')` 这类查到空集合会静默挂不上监听。改完 `grep -rn <旧类名> packages apps --include=*.ts --include=*.html | grep -v src/styles/` 搜净。
