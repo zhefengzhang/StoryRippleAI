@@ -15,7 +15,7 @@
  *  id 不换：`#airail`／`#ar-rz`／`#ar-sf`／`#ar-quotes`（代码里按 id 定位）。
  *  状态短名 `on` 不换。keyframes `ar-spin` 仍定义在过渡件里（本件只引用它的名字）。
  *  `.act`／`.ic` 等共用类不在本件里。 */
-import { globalStyle, style } from '@vanilla-extract/css';
+import { globalKeyframes, globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 
 /** 栏宽可拖的那条边（旧 `.ar-rz`，DOM 上是 `#ar-rz`）。 */
@@ -126,10 +126,48 @@ export const fold = style({
     },
 });
 
-// 旧 `.ar-clr.sh + .ar-fold`：清空钮处于「确认删」形态时，收起钮不再往右浮（两枚贴着）。
-// `.ar-clr` 本刀不换（它的样式与 `sh` 态都在过渡件里）、仍写字面量；尾段换成屏件符号。
-// 注：要写在 `fold` 声明之后（块级作域变量不能先用后返·tsc 报 TS2448）。
-globalStyle('.ar-clr.sh + ' + fold, {
+/** 清空对话记录那一枚（旧 `.ar-clr`·只在「对话」面出现·点两下确认）——同一刀从
+ *  `styles/legacy-airail-rail.css.ts` 迁过来（五条：本体、`.sh` 态、`svg`、`:hover`、`.armed` 态）。
+ *  旧侧本体是 `display:none`·由 `.sh` 改成 `grid`（产出者 `aiRail.ts` 建完就 `classList.add('sh')`）。
+ *  `id="ar-clr"` 不换（`railIcon(className, id, …)` 的第二个实参）。实测生效值与声明一致：
+ *  颜包 = `var(--ink2)`·边框 = `1px solid var(--line)`·无别的层压这一族。 */
+export const clr = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'none',
+            flex: '0 0 auto',
+            marginLeft: 'auto',
+            width: '26px',
+            height: '24px',
+            padding: '0',
+            placeItems: 'center',
+            cursor: 'pointer',
+            color: 'var(--ink2)',
+            background: 'transparent',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--r2)',
+            selectors: {
+                // `sh` 是跨屏状态短名（不换）：它控制这一枚出不出。
+                '&.sh': { display: 'grid' },
+                '&:hover': { color: 'var(--warn)', borderColor: 'var(--warn)', background: 'var(--layer3)' },
+                // 上膁待确认：朱色呼吸（旧 `clrarm` 关键帧·名字保真）。
+                '&.armed': {
+                    color: 'var(--warn)',
+                    borderColor: 'var(--warn)',
+                    background: 'rgba(178,58,58,.09)',
+                    animation: 'clrarm 1s ease-in-out infinite alternate',
+                },
+            },
+        },
+    },
+});
+globalStyle(`${clr} svg`, { '@layer': { [componentsLayer]: { width: '14px', height: '14px', display: 'block' } } });
+globalKeyframes('clrarm', { from: { opacity: '.7' }, to: { opacity: '1' } });
+
+// 清空钮处于「确认删」形态时，收起钮不再往右浮（两枚贴着）。
+// 旧侧这一条的前半段一直是字面量 `.ar-clr`·本刀两侧都换成屏件符号（半符号化就是上一刀踩过的坑）。
+// 注：要写在 `fold`／`clr` 声明之后（块级作域变量不能先用后返·tsc 报 TS2448）。
+globalStyle(`${clr}.sh + ${fold}`, {
     '@layer': { [componentsLayer]: { marginLeft: '0' } },
 });
 

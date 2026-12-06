@@ -134,48 +134,8 @@ atLegacy('body.ar-resizing', {
    产出者现在是 `railIcon(cssFold, 'ar-fold', …)`——第一个实参是类（已符号）、第二个才是 id·
    所以旧层这三条按字面量写已经命不中（六屏页面实测 `.ar-fold`=0）。
    失效引用闸门当时没报这一族·因为 `'ar-fold'` 作为 id 实参被当成了挂法·已修那条判据。 */
-/* 清空对话记录（只在「对话」面出现）：点两下确认·清完在列表里递撤销 */
-atLegacy('.ar-clr', {
-    display: 'none',
-    flex: '0 0 auto',
-    marginLeft: 'auto',
-    width: '26px',
-    height: '24px',
-    padding: '0',
-    placeItems: 'center',
-    cursor: 'pointer',
-    color: 'var(--ink2)',
-    background: 'transparent',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r2)',
-});
-atLegacy('.ar-clr.sh', {
-    display: 'grid',
-});
-/* `.ar-clr.sh+.ar-fold` 已搬进屏件 `shell/aiRail.css.ts`（尾段换成符号名·前段 `.ar-clr` 仍字面量）。 */
-atLegacy('.ar-clr svg', {
-    width: '14px',
-    height: '14px',
-    display: 'block',
-});
-atLegacy('.ar-clr:hover', {
-    color: 'var(--warn)',
-    borderColor: 'var(--warn)',
-    background: 'var(--layer3)',
-});
-atLegacy('.ar-clr.armed', {
-    color: 'var(--warn)',
-    borderColor: 'var(--warn)',
-    background: 'rgba(178,58,58,.09)',
-    animation: 'clrarm 1s ease-in-out infinite alternate',
-});
-globalKeyframes('clrarm', {
-    from: {
-        opacity: '.7',
-    },
-    to: {
-        opacity: '1',
-    },
-});
+/* 清空对话记录那一枚（旧 `.ar-clr` 五条：本体、`.sh` 态、`svg`、`:hover`、`.armed`）已随 M5-4 换符号
+   迁进 `shell/aiRail.css.ts`（`clr`）：产出者 `aiRail.ts` 现在挂符号类·`id="ar-clr"` 不换。
+   屏件里同时把旧侧半符号化的那条（`.ar-clr.sh + 符号 fold`）改成两侧都符号。 */
 /* 旧栏底的「已清空」行（`.ch-cleared` 及 `.lnk`）与三组计数开关（`.ar-meta`、`.ar-cnt` 及 `::before`／
    `.todo::before`）已删：零产出者、页面实测 0——新平台的栏底在 `shell/railSettings.ts`·计数开关这一形态没接。 */

@@ -19,6 +19,7 @@ import {
     acts as cssActs,
     aiBlock,
     aiHead as cssAiHead,
+    clr as clrBtn,
     fold as cssFold,
     grip as cssGrip,
     head as cssHead,
@@ -90,7 +91,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
 
     const head = el('div', { class: cssHead });
     head.append(el('b', { text: 'AI 会话' }));
-    const clr = railIcon('ar-clr', 'ar-clr', '清空这个窗口的对话记录（再点一次确认）', [
+    const clr = railIcon(clrBtn, 'ar-clr', '清空这个窗口的对话记录（再点一次确认）', [
         'M3.2 5.2h9.6',
         'M6.2 5.2V3.8h3.6v1.4',
         'M4.6 5.2 5.2 12.4h5.6l.6-7.2',
