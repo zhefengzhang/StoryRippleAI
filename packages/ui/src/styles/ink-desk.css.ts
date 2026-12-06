@@ -1,13 +1,13 @@
 /** 旧平台「纸墨」层（手写件·令牌与纸面·逐字节搬进来）——这一段装的是**工作台留白、台本段的斜体与主题色淡底、曲线下方暖墨面与选中拍**。
  *  由 `ink.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
- *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
+ *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
+/** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
+    globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
 /* ---------- 工作台：留白是结构 ---------- */

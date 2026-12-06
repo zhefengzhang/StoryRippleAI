@@ -1,4 +1,4 @@
-/** 顶栏那枚书胶囊的样式（挂 `legacy-unmigrated` 层·M5-4 不换符号的例外）。
+/** 顶栏那枚书胶囊的样式（挂 `globals` 层·M5-4 不换符号的例外）。
  *  由 `legacy-book-switcher.css.ts` 拆出：那一件里其余规则（书库行、状态圆点、标记徽标、新建作品入口）
  *  都已迁进 `shell/bookPop.css.ts` 并按实际生效值合成一份，只有这三条留下。
  *
@@ -9,11 +9,11 @@
  *  胶囊**里面**的三个子节点（书图标、书名 `<b>`、下拉箭头）由 `shell/bookBtn.ts` 产出，其中图标与箭头
  *  已换成 `shell/bookPop.css.ts` 的符号，所以本件里 `${'${arrow}'}` 那条按 `.bkbtn:hover` 前缀写。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
+    globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
 atLegacy('.bkbtn', {

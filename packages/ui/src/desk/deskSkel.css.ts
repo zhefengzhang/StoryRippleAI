@@ -1,7 +1,7 @@
 /** 骨架评审台（`components` 层）——M5-4 desk 换符号的第一批：面容器、面标题、切换钮、左右两栏。
  *
  *  ## 按生效值写，不照抄旧声明
- *  这一族原本散在三份过渡件里，靠 `legacy-unmigrated` 层内先后叠出最终效果：
+ *  这一族原本散在三份过渡件里，靠 `globals` 层内先后叠出最终效果：
  *  - `.sbk2`：`legacy-skel-review` 给全套（`max-width:1000px`、`padding:14px 16px 16px`），
  *    `legacy-skel-fine-print` 在后头只改 `max-width:1780px` 与 `padding:16px 22px 18px`（负责人 2026-11-19
  *    标注：宽屏下 1000px 的卡只占四成）→ 这里取后者，其余属性取前者。
@@ -108,7 +108,7 @@ export const main = style({
 });
 
 // ── 第二批：详情族（立论／事实行／新术语／张力）。
-// 同样按生效值写：`legacy-skel-fine-print` 在 `legacy-unmigrated` 层里排在 `legacy-skel-review` 后面，
+// 同样按生效值写：`legacy-skel-fine-print` 在 `globals` 层里排在 `legacy-skel-review` 后面，
 // 它改的那几个字号与颜色（14px／13.5px／11px／`--ink`）才是最终值，`review` 里的旧值从来没赢过。
 
 /** 立论（旧 `.sbk2-angle`）。 */

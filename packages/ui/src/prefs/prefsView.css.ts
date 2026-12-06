@@ -1,13 +1,13 @@
 /** 偏好屏的卡片墙（`components` 层）——M5-4 换符号的第三屏。
  *
  *  ## 这一件去掉了什么
- *  前身是 `styles/prefs.css.ts`（M5 从旧 `prefs.css` 逐字节搬进来的那份），它挂在 `legacy-unmigrated` 层里，
+ *  前身是 `styles/prefs.css.ts`（M5 从旧 `prefs.css` 逐字节搬进来的那份），它挂在 `globals` 层里，
  *  每条选择器都带 `body[data-win='prefs']` 前缀——那是为了压过两样东西：
  *   1. `legacy-2` 里 `.pch{max-width:860px;margin:18px auto 0;…}`（「待形成面」的容器）与本屏卡头**撞名**；
  *   2. `legacy-2` 那一族 `body:not([data-win="desk"]):not([data-win="read"]) .panel{…}` 把 `.panel` 的
  *      框线、圆角、底色、内边距一并抹掉（那几屏要「无框纸面」），而这一屏要「一节一张卡」。
  *  换符号之后 1 自动消失（卡头类名哈希化，不再与 `.pch` 同名）；2 靠层序解决——本件在 `components` 层，
- *  按 CSS 规则压过任何具名层里的 `legacy-unmigrated`，所以前缀全部去掉，选择器回到「一个符号一件事」。
+ *  按 CSS 规则压过任何具名层里的 `globals`，所以前缀全部去掉，选择器回到「一个符号一件事」。
  *
  *  ## 什么没换
  *  - `.cols`／`.panel`：壳与多屏共用的布局类（`shell-base` 那族在管它们），留在字面量里。

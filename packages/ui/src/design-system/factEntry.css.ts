@@ -7,7 +7,7 @@
  *
  *  ## 三条 `[data-visibility=…]` 属性选择器必须同层搬
  *  旧侧靠属性选择器在旧层内部赢过 `.fentry` 本体（作者可见那一档换朱底；三档未公开时正文换回主墨色）。
- *  一旦类名换进 `components` 层而这几条留在 `legacy-unmigrated`·**层序压过特异性**·三档配色全丢
+ *  一旦类名换进 `components` 层而这几条留在 `globals`·**层序压过特异性**·三档配色全丢
  *  （见 AGENTS.md「层序高于特异性」）。`data-visibility` 是宿主写的属性态·值不换。
  *
  *  ## 字号一条从 `fontScale.css.ts` 搬进来

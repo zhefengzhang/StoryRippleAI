@@ -1,13 +1,13 @@
 /** 旧平台外壳基础 CSS（旧 `tools/platform_page.py` 里的样式串·逐字节搬进来）——这一段装的是**外部改动落到实体时的闪烁提示，与卡头、键位提示**。
  *  由 `shell-legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
- *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
+ *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 /* 本件的规则已全部清空（M5-4 换符号）：卡头一族与 `livehit` 因零产出者当死样式删掉；
    键位提示迁进 `design-system/kbd.css.ts`；读数行迁进 `desk/deskFlow.css.ts`；
    创作流程面那一族（`.flowcols`／`.trow`／`.trow .tk`／`.trow .tk em`）迁进 `desk/deskFlow.css.ts`。
    样板函数与 import 随之退出（已清空件的统一写法）。
 
-   件暂时留空作占位：等 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
+   件暂时留空作占位：等 `globals` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
 
 /* `.livehit`（含 keyframes `liveflash`）已删：全仓零产出者、页面实测 0——外部改动落到某一格的闪现现在没接。 */
 /* 旧外壳的卡头一族（`.card .h`／`.card .id`／`.card .h b`／`.card .syn`）已删：`card` 零产出者

@@ -10,7 +10,7 @@
  *  所以另立一件、用 `globalStyle(':root', { vars, '@media' })`，与令牌同层。
  *
  *  ## 换层为什么安全
- *  从 `legacy-unmigrated`（弱）搬到 `tokens`（强）会改变同元素上的胜负——但 `--railw`／`--railtab`
+ *  从 `globals`（弱）搬到 `tokens`（强）会改变同元素上的胜负——但 `--railw`／`--railtab`
  *  这两个名字全仓只有这一处定义（`tokens.css.ts` 的契约里没有、别处也没有），所以没有可被压或压人的对象。
  *  运行期唯一的另一处写入是 `shell/railResize.ts` 往 `documentElement` 写**内联值**（内联永远压过任何层·
  *  与换层无关），上限那三档由 `railwCap()` 按同一组断点现算——两边共用下面那两个变量名常量，不再各写一份。

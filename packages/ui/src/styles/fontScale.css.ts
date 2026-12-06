@@ -11,24 +11,24 @@
  *  一律引用下面的标尺，闸门 `checkFontScale` 会拦裸 px。逐字节件在 M5 清退后，这里只为「仍然写死 px 的
  *  自家件」兜底，覆盖表按 `docs/ui-rebuild-m5-plan.md` §3 的 M5-5 逐条删。
  *
- *  ## 为什么挂在 `legacy-unmigrated` 层而不是 `components`
+ *  ## 为什么挂在 `globals` 层而不是 `components`
  *  这张表靠的是「排在逐字节件之后 → 同特异性下胜」。M5 逐件迁的口径是**从交付顺序的末尾往前**迁，
- *  已迁的产物拼在拼接区之后（见 `scripts/buildCss.mts` 文件头），所以它必须仍留在 `legacy-unmigrated` **同一层内**
+ *  已迁的产物拼在拼接区之后（见 `scripts/buildCss.mts` 文件头），所以它必须仍留在 `globals` **同一层内**
  *  才保持原来的胜负关系——挪到 `components` 就变成层序压制；拆子层那次实测已经证明层序压制会翻盘
  *  （33 屏全红·`docs/ui-rebuild-m5-plan.md` §2）。这一件是 M5-1 的机制验证件：它过了，
- *  「已迁件挂 `legacy-unmigrated` 层＋按交付顺序倒序迁」这条口径才成立。
+ *  「已迁件挂 `globals` 层＋按交付顺序倒序迁」这条口径才成立。
  *
  *  ## 变量名不能被哈希
  *  所以标尺走 `vars` 通道写名（与 `design-system/surface.css.ts` 同一写法），不用 `createGlobalTheme`／
  *  `createVar`——那两类会重命名变量，而逐字节件里约 150 条规则按 `var(--fs2)` 这样的字面量在引用它们。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+import { globals } from '@ui/design-system/layers.css';
 
 /** 一条覆盖：只改 `font-size`（行高与颜色留在原处），值一律引标尺。 */
 function fs(selector: string, scale: string): void {
     globalStyle(selector, {
         '@layer': {
-            [legacyUnmigrated]: {
+            [globals]: {
                 fontSize: `var(${scale})`,
             },
         },
@@ -37,14 +37,14 @@ function fs(selector: string, scale: string): void {
 
 /* ── 作用域开关已迁到 `design-system/surface.css.ts`（`surface` 层）──
    `:root` 的 `--fsstep`／`--fs-scale` 出厂值与两种 `data-fs-scope` 的求值都在那一份；
-   这里不再重复声明——`legacy-unmigrated` 层比 `surface` 弱，写两份只会让人以为改这里有用。 */
+   这里不再重复声明——`globals` 层比 `surface` 弱，写两份只会让人以为改这里有用。 */
 
 /* ── 标尺：在每个作用域边界重新求值（不叠乘）──
    `--fs1…--fs6` 沿用旧平台那六档的名字与基础值（逐字节件里约 150 条规则在引用它们），
    现在改成按作用域求值：外壳里＝静态基础值，内容区里＝乘上字号档位。 */
 globalStyle(":root, [data-fs-scope='content'], [data-fs-scope='fixed']", {
     '@layer': {
-        [legacyUnmigrated]: {
+        [globals]: {
             vars: {
                 '--fs1': 'calc(11px * var(--fs-scale))',
                 '--fs2': 'calc(12.5px * var(--fs-scale))',
@@ -78,7 +78,7 @@ globalStyle(":root, [data-fs-scope='content'], [data-fs-scope='fixed']", {
    `#body`＝壳装配时给每屏建的内容根（`ui.ts` 挂 `data-fs-scope="content"`），`#det`＝文档抽屉。 */
 globalStyle('#body, #det', {
     '@layer': {
-        [legacyUnmigrated]: {
+        [globals]: {
             fontSize: 'var(--fs-body)',
         },
     },

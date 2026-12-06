@@ -142,3 +142,25 @@ HTML 的骨架与壳契约」，它已经不算旧平台的遗留样式，名字
   这两项收益确定、判据极强（产物 `ui.css` 逐字节一致）。
 
 推荐 **C → D**（C 已完成），M6-2 在范围钉实后再定 A 还是 B。
+
+### 〔已定案·按 B 做〕M6-2 的实盘结果
+
+`tmp/m5/ownership.mts` 用两把尺筛族：① 条目只落在**一份**过渡件里；② 挂点只在**一个**功能域。
+两条都成立＝单一归属，可以按原值直接搬；任一条不成立＝真·跨屏共用，留在旧层。
+
+- **已换符号（12 族 19 条·提交 `3d1e53f`）**：`grid`→`plot/plotTable.css.ts`、`prefs`→`prefs/prefsDoc.css.ts`、
+  `dscroll`／`dpen`／`ctxbar`→`desk/deskPanel.css.ts`、`nbind`／`schip`→`common/sessBind.css.ts`、
+  `conflict-bar`／`conflict-msg`→`common/conflictBar.css.ts`、`ai-dot`／`ai-b`→`shell/topBar.css.ts`、
+  `ar-resizing`→`shell/railDrag.css.ts`。
+- **留在旧层（按 B）**：`act`(13)、`stbtn`(20)、`kv`(14)、`chip`(9)、`tab`(11)、`chap`(9)、`sbtn`(7)、
+  `panel`(6)、`inl`(4)、`cols`(4)、`toast`(4)、`line`(3)、`stat`(3)、`win`(3)、`winhead`(8)、`ops`(2)、
+  `srcbar`(2)、`chapstrip`(2)、`desk-head`(2)、`dempty`(1)、`act-btn`(4)、`act-pri`(2)、`act-clear`(1)、
+  `act-reject`(1)——都是多件或多域，胜负靠同层先后＋全局态前缀。
+
+〔搬之前的必做核对〕**单一归属只保证「族内不互压」，不保证「与同挂的共用类不互压」**。
+把旧层规则搬到 `components` 层会压过同一元素上的共用类（`.act`／`.kv` 这一族），照搬声明就改观感：
+旧 `.dpen` 写的 `fontSize:10px` 在旧盘上其实被更后的规则盖掉、生效是 `12px`（来自 `.act` 的 `var(--fs1)`），
+照搬后钮从 20.8px 变 18px、desk 面差到 1.119%。要用 `git stash` 取改前的 computed 逐属性对照，
+把「谁胜」核清再写（本例 `padding` 是 `.dpen` 胜、`fontSize` 是 `.act` 胜）。
+
+旧层：**245 → 220 条**（M6-2 前置普查删 4 条死规则、M6-4 归位 4 条 `:root`、本段迁走 19 条）。

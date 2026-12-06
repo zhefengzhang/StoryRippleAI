@@ -15,7 +15,7 @@
  *
  *  ## 命名口径
  *  契约里的值就是**真实的 CSS 变量名**（`'--layer2'` 而不是 `layer2`）——`createGlobalThemeContract`
- *  认字符串值当变量名。这样 `tokens.color.layer2` 编出来就是 `var(--layer2)`，与老样式件（`legacy-unmigrated` 层）
+ *  认字符串值当变量名。这样 `tokens.color.layer2` 编出来就是 `var(--layer2)`，与老样式件（`globals` 层）
  *  引用的名字**逐字相同**，两套系统共用同一批变量、不必改名。
  *
  *  ## 用法

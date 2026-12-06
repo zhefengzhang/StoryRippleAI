@@ -4,7 +4,7 @@
  *  `.sheet` 是跨功能域共用的抽屉外壳：`desk/deskEditSheet.ts`（`#pedit`·带 `wide`）、
  *  `assets/assetsCard.ts`（`#acard`）、`prefs/prefsSheet.ts`（`#prefsheet`）三家都用，
  *  拖把手还在 `common/sheetResize.ts`。跟 `.pill`／`.kbd` 同一情形：不是旧屏遗留，
- *  是设计系统对共用外壳的定义，留在 `legacy-unmigrated` 只会让「归零」变假的。
+ *  是设计系统对共用外壳的定义，留在 `globals` 只会让「归零」变假的。
  *
  *  ## 按生效值合成一份（不是原样搬三份）
  *  产物先后：`base.css.ts` 给本体 → `shell-sheet.css.ts` 给子结构 → `ink-rail.css.ts` 在后把浮层改成

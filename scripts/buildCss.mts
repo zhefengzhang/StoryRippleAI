@@ -6,11 +6,13 @@
  *  不再由拼接顺序决定——`scripts/styleOrder.mts` 这个顺序真源随之删除。
  *  搬迁期间的口径与实测（为什么不能拆子层、为什么要按倒序逐件迁）见 `docs/ui-rebuild-m5-plan.md` §2。
  *
- *  ## 为什么老样式必须待在 `legacy-unmigrated` 层里（留档）
- *  CSS 规范里**未分层的规则永远压过任何具名层**（与特异性无关·实测确认）。老样式一天不套层，
- *  `components`／`surface` 里写什么都没用。层序声明为 `reset < legacy-unmigrated < tokens < surface <
- *  components < utilities`——`legacy-unmigrated` 排在最前，新系统一律压过它，等价于换代前「自家件排在末尾」。
- *  已迁进 TS 的老样式件仍然挂 `layer: 'legacy-unmigrated'`：它们与别的规则之间靠「同层内先后＋特异性」定胜负，
+ *  ## 为什么全局命名空间要单独占一层（留档）
+ *  CSS 规范里**未分层的规则永远压过任何具名层**（与特异性无关·实测确认）。这一族规则一天不套层，
+ *  `components`／`surface` 里写什么都没用。层序声明为 `reset < globals < tokens < surface <
+ *  components < utilities`——`globals` 排在最前，其余五层一律压过它，等价于换代前「自家件排在末尾」。
+ *  这一层原名 `legacy-unmigrated`（M6-5 改名·理由见 `design-system/layers.css.ts`）：它现在装的是
+ *  刻意保持全局名的样式（骶架区域名／跳屏共用微件／壳宿主／状态短名），不是「还没迁的老 CSS」。
+ *  这些规则仍然挂 `layer: 'globals'`：它们与别的规则之间靠「同层内先后＋特异性」定胜负，
  *  换层（哪怕换成同一父层下的子层）都会把比较规则从「特异性优先」变成「层序压制」，实测 33 屏全红。
  *
  *  ## 为什么要去重层声明行
@@ -23,14 +25,7 @@
  */
 
 /** 六层（弱 → 强）。改这里必须同时改 `design-system/layers.css.ts`。 */
-export const layerNames: readonly string[] = [
-    'reset',
-    'legacy-unmigrated',
-    'tokens',
-    'surface',
-    'components',
-    'utilities',
-];
+export const layerNames: readonly string[] = ['reset', 'globals', 'tokens', 'surface', 'components', 'utilities'];
 
 /** 层序声明行（定稿后放在 `ui.css` 最前）。 */
 export const layerOrderLine: string = `${layerNames.map((one) => `@layer ${one};`).join('\n')}\n`;

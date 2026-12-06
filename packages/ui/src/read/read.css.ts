@@ -396,7 +396,7 @@ export const tocItem = style({
 export const tocN = style({});
 
 // ── 配色三档：`body[data-rdtheme]` 挂在全局（旧 `99b-layer.js:5053` 同一挂点），选的是本屏符号 ──
-// 旧件里这六条在 `legacy-unmigrated` 层、按先后压过基础规则；挪到 `components` 层只会更靠后，胜负不变。
+// 旧件里这六条在 `globals` 层、按先后压过基础规则；挪到 `components` 层只会更靠后，胜负不变。
 const themeRows: readonly { theme: string; scroll: string; page: string; dim: string }[] = [
     { theme: 'sepia', scroll: '#f3e8d4', page: '#463c2c', dim: '#7d715c' },
     { theme: 'dark', scroll: '#211f1c', page: '#d9d3c7', dim: '#8d8677' },

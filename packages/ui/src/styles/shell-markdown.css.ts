@@ -21,4 +21,4 @@
  *  给世界观小节标题供了 11px／10px 18px 8px／下边框／字距，换层后它压不住新层，就得按当时实测的
  *  生效值把那一整套写进世界观自己的覆盖里（见 `library/libraryView.css.ts`）。
  *
- *  件暂时留空作占位：等 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
+ *  件暂时留空作占位：等 `globals` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */

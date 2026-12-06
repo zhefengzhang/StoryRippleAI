@@ -2,11 +2,11 @@
  *  使用时机：M5-4 换符号过程中·本件已清空——所有规则都迁进 `common/noteBox.css.ts`。
  *  限制：件留着（占位·不删文件）·`styles/legacy.ts` 那份 barrel 仍按原顺序引它·清空不影响层内先后。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
+/** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
+    globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
 /* 划词批注框（旧 `.notebox` 及 `.nb-tag`／`.nb-quote`／`.nb-bind`／`textarea.inl` 及 `:focus`／

@@ -1,11 +1,17 @@
 /** 样式分层的唯一真源＝这一份的六行 `globalLayer()`，顺序即层序（先声明的弱、后声明的强）。
  *
- *  层序（弱 → 强）：`reset` < `legacy-unmigrated` < `tokens` < `surface` < `components` < `utilities`。
+ *  层序（弱 → 强）：`reset` < `globals` < `tokens` < `surface` < `components` < `utilities`。
  *
- *  - `legacy-unmigrated`：迁移期承载还没进 TS 的全部老 CSS（`build.mts` 拼 `ui.css` 时把老件整体包进这一层）。
- *    排在 `tokens` 之前＝新系统一律压过老样式，等价于 M0 之前「自家件排在拼接末尾」的语义。
- *    为什么必须给它一个真层、而不是让老样式继续「未分层」：**CSS 规范里未分层的规则永远压过任何具名层**，
- *    与特异性无关（实测确认）——老件一天不套层，`components` 里写什么都没用。
+ *  - `globals`：**全局命名空间的家**——装那些刻意保持全局名的样式：壳骶架的区域名（`#body`／`.top`／`.nav`）、
+ *    跳屏共用的微件类（`.act`／`.kv`／`.tab`）、壳与跳屏容器的宿主类、状态短名（`on`／`pri`／`ok`）、
+ *    以及按 id 写的读数位。它们的名字本身就是契约（面板挂载、深链定位、滚动记忆按它找落点），
+ *    换成编译期哈希会制造第二真源。
+ *    〔改名留档〕原名 `legacy-unmigrated`（「还没迁过来的老 CSS」）·M6-5 改为本名：
+ *    这一层从 517 条降到 220 条后·留下的已不是「待清的老样式」而是上述四类刻意保留项·
+ *    旧名不再名副其实。历史文档（`docs/ui-rebuild-m5-plan.md` 等）里出现的 `legacy-unmigrated` 指同一层。
+ *    排在 `tokens` 之前＝其余五层一律压过它·等价于 M0 之前「自家件排在拼接末尾」的语义。
+ *    为什么必须给它一个真层、而不是让这些规则继续「未分层」：**CSS 规范里未分层的规则永远压过任何具名层**·
+ *    与特异性无关（实测确认）——它们一天不套层·`components` 里写什么都没用。
  *  - `tokens`：设计令牌（色板、字号阶梯、间距、圆角）。
  *  - `surface`：三种表面契约（`shell` 恒定标尺 / `content` 跟字号 / `fixedIsland` 逃生舱）。
  *  - `components`：普通组件样式。**跨组件禁用后代选择器**，变体走 `recipes`。
@@ -21,8 +27,8 @@ import { globalLayer } from '@vanilla-extract/css';
 /** 最弱：重置。 */
 export const reset = globalLayer('reset');
 
-/** 迁移期老样式层（排在令牌之前＝永远被新系统压过）。 */
-export const legacyUnmigrated = globalLayer('legacy-unmigrated');
+/** 全局命名空间层（原名 `legacy-unmigrated`·M6-5 改名）：排在令牌之前＝其余各层一律压过它。 */
+export const globals = globalLayer('globals');
 
 /** 设计令牌。 */
 export const tokens = globalLayer('tokens');

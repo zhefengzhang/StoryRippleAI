@@ -5,4 +5,4 @@
  *  零产出者、页面实测命中 0：新平台不再挂右下角的原型水印角标。`atLegacy` 样板与 import 随之退出
  *  （已清空件的统一写法）。
  *
- *  件暂时留空作占位：等 M5-5 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
+ *  件暂时留空作占位：等 M5-5 `globals` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */

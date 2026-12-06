@@ -1,12 +1,12 @@
 /** M5 从 `packages/ui/src/styles/tokens.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·搬迁判据见对账）：
- *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-unmigrated` 层是为了保住与还没迁的件的相对胜负关系
+ *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
+    globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
 /* 纸墨主题令牌与纸面（样式第一件·拼在最前·改主题只改这一件）。
@@ -14,7 +14,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    朱印只落在「你现在看的那一处」；底＝宣纸·字＝浓墨·地平线余晖从页面底部打上来。主题只一档，没有切换。
    其余样式件只用这一件里声明过的变量（没声明过的 var 会被 ci:arch-css 拦下）。 */
 /* 旧 `:root` 那一大块令牌声明已收进 `design-system/tokens.css.ts`（契约 + 一份全局主题·`tokens` 层）：
-   本件这一段与契约那份同名同值（sRGB → OKLCH 逐通道误差 0）·而 `tokens` 层在装配序上排在 `legacy-unmigrated`
+   本件这一段与契约那份同名同值（sRGB → OKLCH 逐通道误差 0）·而 `tokens` 层在装配序上排在 `globals`
    之后·所以旧层这一整块早就被压住、只是重复定义（实测产物里 `--bg`／`--ink`／`--s1`… 被声明 3-4 次）。
    现只留一份真源。本件余下的规则（纸墨质感那几层）照旧。 */
 /* 地平线余晖：底下一层暖光往上渐隐（在纸与内容之间·不拦截点击） */
