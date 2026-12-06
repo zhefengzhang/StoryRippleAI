@@ -15,6 +15,7 @@ import type { PrefsWriteDeps } from '@ui/prefs/prefsWrites';
 import { toSections, wirePrefsAddRow } from '@ui/prefs/prefsWrites';
 import { requestApi } from '@ui/common/requestApi';
 import { makeResizable } from '@ui/common/sheetResize';
+import * as sh from '@ui/design-system/sheet.css';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -95,28 +96,28 @@ export interface PrefsSheet {
 
 export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsSheet {
     const sheet = document.createElement('div');
-    sheet.className = 'sheet';
+    sheet.className = sh.box;
     sheet.id = 'prefsheet';
     const handle = document.createElement('div');
-    handle.className = 'rz';
+    handle.className = sh.rz;
     handle.id = 'prefs-rz';
     handle.title = '拖宽';
     makeResizable(handle, sheet, 460, 1000);
     const head = document.createElement('div');
-    head.className = 'sh';
-    const title = Object.assign(document.createElement('span'), { className: 'dt', id: 'ps-title' });
+    head.className = sh.sh;
+    const title = Object.assign(document.createElement('span'), { className: sh.dt, id: 'ps-title' });
     const pathLabel = Object.assign(document.createElement('span'), {
-        className: 'dp',
+        className: sh.dp,
         id: 'ps-path',
         textContent: '章节创作偏好.json',
     });
     head.append(title, pathLabel);
     const tabButtons = new Map<PrefsTab, HTMLButtonElement>();
     const body = document.createElement('div');
-    body.className = 'sb';
+    body.className = sh.sb;
     body.id = 'ps-body';
     const foot = document.createElement('div');
-    foot.className = 'sf';
+    foot.className = sh.sf;
     const save = document.createElement('button');
     save.className = 'act pri';
     save.type = 'button';
@@ -203,7 +204,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
                 notify: (message, level) => ctx.notify(message, level),
                 forceRetry: () => void sendSave(true),
                 reload: () => onSaved(),
-                anchor: () => sheet.querySelector('.sf'),
+                anchor: () => sheet.querySelector(`.${sh.sf}`),
             });
         } finally {
             save.disabled = false;

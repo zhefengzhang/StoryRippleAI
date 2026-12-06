@@ -22,6 +22,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { makeResizable } from '@ui/common/sheetResize';
 import { createCardMeta, paintCardMeta } from '@ui/assets/assetCardMeta';
 import { requestApi } from '@ui/common/requestApi';
+import * as sh from '@ui/design-system/sheet.css';
 
 /** 正文摆哪一面：`read`＝卡面本身（默认）；`hist`＝这一份的 git 改动史。 */
 type BodyView = 'read' | 'hist';
@@ -74,7 +75,7 @@ export interface AssetSheet {
 
 export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSheet {
     const sheet = document.createElement('div');
-    sheet.className = 'sheet';
+    sheet.className = sh.box;
     sheet.id = 'acard';
     const handle = document.createElement('div');
     handle.className = 'rz';
@@ -269,7 +270,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
                     openCard(card.path, cardName(card.path));
                 }
             },
-            anchor: () => sheet.querySelector('.sf'),
+            anchor: () => sheet.querySelector(`.${sh.sf}`),
         };
     }
 

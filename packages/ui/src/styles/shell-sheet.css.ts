@@ -10,68 +10,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-atLegacy('.sheet', {
-    position: 'fixed',
-    top: '0',
-    bottom: '0',
-    right: '0',
-    width: 'min(720px,56vw)',
-    background: 'var(--layer)',
-    borderLeft: '1px solid var(--line2)',
-    boxShadow: '-18px 0 60px rgba(0,0,0,.45)',
-    zIndex: '45',
-    display: 'none',
-    flexDirection: 'column',
-    minHeight: '0',
-});
-atLegacy('.sheet.on', {
-    display: 'flex',
-});
-atLegacy('.sheet.wide', {
-    width: 'min(860px,62vw)',
-});
-atLegacy('.sheet .rz', {
-    position: 'absolute',
-    left: '-4px',
-    top: '0',
-    bottom: '0',
-    width: '8px',
-    cursor: 'col-resize',
-});
-atLegacy('.sheet .sh', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--s2)',
-    padding: 'var(--s3) var(--s4)',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    flexWrap: 'wrap',
-});
-atLegacy('.sheet .sh .dt', {
-    fontSize: 'var(--fs4)',
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.sheet .sh .dp', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-});
-atLegacy('.sheet .sb', {
-    flex: '1',
-    minHeight: '0',
-    overflow: 'auto',
-    display: 'flex',
-    flexDirection: 'column',
-});
-atLegacy('.sheet .sf', {
-    display: 'flex',
-    gap: 'var(--s2)',
-    alignItems: 'center',
-    padding: 'var(--s3) var(--s4)',
-    borderTop: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    flexWrap: 'wrap',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-});
+/* 抽屉外壳全部 9 条（旧 `.sheet`／`.on`／`.wide`／`.rz`／`.sh`／`.sh .dt`／`.sh .dp`／`.sb`／`.sf`）
+   已随 M5-4 换符号迁进 `design-system/sheet.css.ts`（按产物先后与 `ink-rail` 的纸墨浮层、
+   `base.css` 的 `top:var(--topbar-h)` 合成一条）。状态短名 `on`／`wide` 在屏件里仍按字面量贴。 */
+void atLegacy;

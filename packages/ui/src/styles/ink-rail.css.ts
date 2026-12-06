@@ -36,9 +36,9 @@ atLegacy('body[data-rail="off"] #airail::before', {
    `.ni-acts` 及 `.nitem:hover .ni-acts`／`.ni-acts .act`）。新平台的右栏在 `shell/aiRail.ts`·不用这一套。 */
 /* ---------- 浮层与抽屉：纸上浮纸 ---------- */
 /* 划词批注框（旧 `.notebox` 与 `nb-*` 子族）已随 M5-4 换符号迁进 `common/noteBox.css.ts`。
-   本条的三个共用成员里：`.det` 写在 `index.html` 的静态骶架里换不成符号、`.sheet` 本轮不换·
+   本条的三个共用成员里：`.det` 写在 `index.html` 的静态骨架里换不成符号、`.sheet` 本轮不换·
    所以这一条留着给它们两个用·只对 `.notebox` 在屏件里重写同一组声明。 */
-atLegacy('.det,.sheet', {
+atLegacy('.det', {
     background: 'var(--layer)',
     border: '1px solid var(--line2)',
     borderRadius: '3px',

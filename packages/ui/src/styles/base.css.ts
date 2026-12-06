@@ -14,10 +14,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    不用框架；桌面 1440×900 为主，窄屏按列堆。 */
 /* 右侧抽屉（`.sheet`＝文档／资产卡／偏好三张）从顶栏下面起：旧基线写死 `top:0`，
    而顶栏在 `legacy-1.css:40` 抬到 `z-index:70`（抽屉只有 45）——`.sh` 那一行标题与页签就被顶栏盖住按不到。
-   顶栏高走令牌 `--topbar-h`（默认 66px·壳起来后由 `shell/topBarHeight.ts` 量真高写回·顶栏换行也不会再压）。 */
-atLegacy('.sheet', {
-    top: 'var(--topbar-h)',
-});
+   顶栏高走令牌 `--topbar-h`（默认 66px·壳起来后由 `shell/topBarHeight.ts` 量真高写回·顶栏换行也不会再压）。
+   这一条已随 M5-4 换符号迁进 `design-system/sheet.css.ts`（写在抽屉本体里·`top: var(--topbar-h)`）。 */
 
 /* 阅读屏那一层：`.panel-read` 已换符号迁进 `read/read.css.ts`（M5-4）——旧字面量在这里没用了。 */
 atLegacy('*', {

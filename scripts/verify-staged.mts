@@ -64,7 +64,17 @@ function changedFiles(): string[] {
 }
 
 const files = changedFiles();
-const touched = new Set(files.map((one) => (one.split('/')[0] === 'packages' ? one.split('/')[2] : one.split('/')[0])));
+// 功能域取法：`packages/ui/src/<域>/…` 的第 4 段·其余按顶层目录名。
+// （早先写成 split('/')[2]·对 `packages/ui/src/desk/x.ts` 取到的是 `src`·映射不上就误判成
+//  『没改界面』而跳过自比·那是会漏像素回归的 bug·已修。）
+const domainOf = (one: string): string => {
+    const parts = one.split('/');
+    if (parts[0] === 'packages' && parts[1] === 'ui' && parts[2] === 'src') {
+        return parts[3] ?? '';
+    }
+    return parts[0] ?? '';
+};
+const touched = new Set(files.map(domainOf));
 const uiTouched = [...touched].filter((one) => screenByDir.some((row) => row.dir === one));
 const onlyScreens = new Set<string>();
 for (const one of uiTouched) {

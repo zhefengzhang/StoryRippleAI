@@ -10,6 +10,7 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { makeResizable } from '@ui/common/sheetResize';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import * as sh from '@ui/design-system/sheet.css';
 
 export interface DeskEditSheetDeps {
     ctx(): UiContext | null;
@@ -51,15 +52,15 @@ function paintWordDiff(host: HTMLElement, before: string, after: string): void {
 }
 
 export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
-    const sheet = el('div', { class: 'sheet wide' });
+    const sheet = el('div', { class: `${sh.box} wide` });
     sheet.id = 'pedit';
-    const grip = el('div', { class: 'rz' });
+    const grip = el('div', { class: sh.rz });
     grip.id = 'pe-rz';
     grip.title = '拖宽';
-    const head = el('div', { class: 'sh' });
-    const title = el('span', { class: 'dt', text: '改稿' });
+    const head = el('div', { class: sh.sh });
+    const title = el('span', { class: sh.dt, text: '改稿' });
     title.id = 'petitle';
-    const path = el('span', { class: 'dp' });
+    const path = el('span', { class: sh.dp });
     path.id = 'pepath';
     const cancel = el('button', { class: 'act', text: '✕' });
     cancel.id = 'pecancel';
@@ -78,7 +79,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
     preview.id = 'pepv';
     grid.append(area, preview);
 
-    const foot = el('div', { class: 'sf' });
+    const foot = el('div', { class: sh.sf });
     const save = el('button', { class: 'act pri', text: '保存修改 Ctrl+S' });
     save.id = 'pesave';
     const counts = el('span');
@@ -189,7 +190,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
                     notify: (message, level) => deps.ctx()?.notify(message, level),
                     forceRetry: () => send(true),
                     reload: () => deps.reload(),
-                    anchor: () => sheet.querySelector('.sf'),
+                    anchor: () => sheet.querySelector(`.${sh.sf}`),
                 });
             });
     }
