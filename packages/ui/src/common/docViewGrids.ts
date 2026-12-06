@@ -7,6 +7,7 @@ import { factDocRowFields } from '@contracts';
 import { appendAddRow, appendItemOps } from '@ui/common/docViewParts';
 import { el } from '@ui/runtime/dom';
 import type { LineCursor } from '@ui/common/docView';
+import * as ds from '@ui/design-system/pill.css';
 
 /** 一列：`key` 是契约里的字段名，`label` 是屏上的话。 */
 export interface GridColumn {
@@ -89,7 +90,7 @@ function gridHeading(host: HTMLElement, cursor: LineCursor, text: string, count:
     const head = el('h3');
     head.dataset.line = String(cursor.take());
     head.append(document.createTextNode(text));
-    head.append(el('span', { class: 'pill', text: `${count} 条` }));
+    head.append(el('span', { class: ds.pill, text: `${count} 条` }));
     host.append(head);
 }
 

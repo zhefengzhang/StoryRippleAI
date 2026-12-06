@@ -73,6 +73,17 @@ export const text = style({
     '@layer': { [componentsLayer]: { color: 'var(--ink)', whiteSpace: 'pre-wrap' } },
 });
 
+/** 那一笔的四个状态行（投递中／已送到／没发出去／它已回话）。
+ *  旧名 `.ch-card-s`·声明从移植原件里取回（`legacy-2.css`·`git show 6bfa978`）：
+ *  上一刀把旧「动作卡」一族当死样式删掉时，连这一条一起删了·但产出者还活着
+ *  （`aiRailChat.ts` 给交出去的那一笔写状态话术）·于是那一行只剩裸文字·
+   字号与间距全丢。现补回屏件·挂点换成符号。 */
+export const state = style({
+    '@layer': {
+        [componentsLayer]: { fontSize: '11px', color: 'var(--ink3)', marginTop: '3px', lineHeight: '1.6' },
+    },
+});
+
 /** 消息里挂的引用徽章（旧 `.ch-rf` 及其中 `i`／`em`）。 */
 export const refBadge = style({
     '@layer': {

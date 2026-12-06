@@ -175,7 +175,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
         // 四态只长在「交出去的那一笔」上：回话与系统记录不跟着报状态。
         const word = entry.by === 'me' ? stateWord(entry) : '';
         if (word !== '') {
-            bubble.append(el('div', { class: 'ch-card-s', text: word }));
+            bubble.append(el('div', { class: ch.state, text: word }));
         }
         if (entry.by === 'me' && entry.state === 'failed') {
             // 明确没发出去才给「再交一次」；没回执那一态不给（重发就是把同一笔投两遍）。

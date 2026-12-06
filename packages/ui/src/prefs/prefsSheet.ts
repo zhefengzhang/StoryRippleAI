@@ -17,6 +17,7 @@ import { requestApi } from '@ui/common/requestApi';
 import { makeResizable } from '@ui/common/sheetResize';
 import * as sh from '@ui/design-system/sheet.css';
 import * as eg from '@ui/design-system/editGrid.css';
+import { docSheet } from '@ui/design-system/docSheet.css';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -271,7 +272,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
             area.value = file.raw;
             editArea = area;
             const preview = document.createElement('div');
-            preview.className = 'pv md';
+            preview.className = `${docSheet}`;
             preview.id = 'ps-pv';
             const paintPreview = (): void => {
                 preview.replaceChildren();
