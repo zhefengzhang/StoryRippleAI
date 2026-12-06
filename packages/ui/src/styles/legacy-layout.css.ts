@@ -1,18 +1,18 @@
 /** 旧平台改版层手写件（旧 `layer.css`）拆成的三段之一——逐字节移植：拆段只为单文件行数，拼回来与旧件逐字节相同。
  *  这一段＝版面与顶栏／阅读宽度那一族规则。
  *  M5 由 `scripts/migrate-legacy-css.mts` 从旧件机械搬进 TS（选择器与声明值原样·只做属性名驼峰化·注释原样带过去）；
- *  挂 `legacy-old` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  挂 `legacy-unmigrated` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
 
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**版面口径与窄档让位（不钉一档、底部行、滚动条、body grid 列宽）**这一段。
  *  由 `legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
- *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
+ *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
+import { legacyUnmigrated } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
+/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyOld]: rule } });
+    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
 /* 原型重放·改版层样式（手写件·`--replay` 不覆盖）。

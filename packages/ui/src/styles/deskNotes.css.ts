@@ -6,15 +6,15 @@
  *  颜色与字号只吃 `tokens.css` 里已声明过的令牌；壳的观感照同族浮层（`.ar-qpop`／`.nsel-pop`／`.ar-setpop`）。
  *
  *  M5 从 `styles/deskNotes.css` 机械搬进 TS（由 `tmp/m5/css2ts.mts` 生成·对账见 `tmp/m5/diff-ui.mts`）：
- *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系
+ *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-unmigrated` 层是为了保住与还没迁的件的相对胜负关系
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
+import { legacyUnmigrated } from '@ui/design-system/layers.css';
 
 /* 窗壳：挂在 `document.body` 上、摆在钮下方（`deskNoteSheet.place()` 算位置并夹视口）。 */
 globalStyle('.pn-sheet', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             position: 'fixed',
             zIndex: '95',
             width: 'min(560px, calc(100vw - 24px))',
@@ -34,7 +34,7 @@ globalStyle('.pn-sheet', {
 
 globalStyle('.pn-sheet[hidden]', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             display: 'none',
         },
     },
@@ -42,7 +42,7 @@ globalStyle('.pn-sheet[hidden]', {
 
 globalStyle('.pn-sheet-h', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -54,7 +54,7 @@ globalStyle('.pn-sheet-h', {
 
 globalStyle('.pn-sheet-h b', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             fontSize: 'var(--fs2)',
             fontWeight: '600',
             color: 'var(--ink)',
@@ -65,7 +65,7 @@ globalStyle('.pn-sheet-h b', {
 
 globalStyle('.pn-sheet-c', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             marginLeft: 'auto',
             fontSize: 'var(--fs1)',
             color: 'var(--ink3)',
@@ -76,7 +76,7 @@ globalStyle('.pn-sheet-c', {
 
 globalStyle('.pn-sheet-x', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             flex: 'none',
             border: '1px solid var(--line)',
             borderRadius: '999px',
@@ -93,7 +93,7 @@ globalStyle('.pn-sheet-x', {
 
 globalStyle('.pn-sheet-x:hover', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             color: 'var(--seal)',
             borderColor: 'var(--seal-line)',
             background: 'var(--seal-soft)',
@@ -106,7 +106,7 @@ globalStyle('.pn-sheet-x:hover', {
    这一窗要看得见的滞条，先摸回来再摆样式（写法与右栏会话那一串、引用芯片区同档）。 */
 globalStyle('.pn-sheet-b', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             overflowY: 'auto',
             padding: '10px 6px 0 0',
             scrollbarWidth: 'auto',
@@ -117,7 +117,7 @@ globalStyle('.pn-sheet-b', {
 
 globalStyle('.pn-sheet-e', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             padding: '14px 4px',
             color: 'var(--ink3)',
             fontSize: 'var(--fs2)',
@@ -127,7 +127,7 @@ globalStyle('.pn-sheet-e', {
 
 globalStyle('.pn-sheet-b::-webkit-scrollbar', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             width: '6px',
             display: 'block',
         },
@@ -136,7 +136,7 @@ globalStyle('.pn-sheet-b::-webkit-scrollbar', {
 
 globalStyle('.pn-sheet-b::-webkit-scrollbar-track', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             background: 'transparent',
         },
     },
@@ -144,7 +144,7 @@ globalStyle('.pn-sheet-b::-webkit-scrollbar-track', {
 
 globalStyle('.pn-sheet-b::-webkit-scrollbar-thumb', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             background: 'var(--line2)',
             borderRadius: '99px',
         },
@@ -153,7 +153,7 @@ globalStyle('.pn-sheet-b::-webkit-scrollbar-thumb', {
 
 globalStyle('.pn-sheet-b::-webkit-scrollbar-thumb:hover', {
     '@layer': {
-        [legacyOld]: {
+        [legacyUnmigrated]: {
             background: 'var(--ink3)',
         },
     },

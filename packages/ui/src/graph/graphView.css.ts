@@ -22,7 +22,7 @@ import { globalKeyframes, globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 
 /** 工具条（旧 `.srcbar.gv-bar`）：只补一个居中——**不写 `gap`**。
- *  旧版里 `.gv-bar{gap: var(--s2)}` 从来没生效：壳的 `.srcbar{gap: 4px}` 在 `legacy-old` 区内排在它后面（同层同特异性·后者胜），
+ *  旧版里 `.gv-bar{gap: var(--s2)}` 从来没生效：壳的 `.srcbar{gap: 4px}` 在 `legacy-unmigrated` 区内排在它后面（同层同特异性·后者胜），
  *  所以工具条的间隙一直是 4px。本件在 `components` 层会天然压过 `.srcbar`，照搬旧声明会把间隙改成 8px：
  *  实测工具条每个子元素从第二个起右移 4px，窄屏（1024）直接换行——那一屏的 4.8% 差异就是它。 */
 export const bar = style({

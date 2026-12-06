@@ -1,5 +1,5 @@
 /** M5 从 `styles/overview.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据），
- *  挂 `legacy-old` 层的口径见 `docs/ui-rebuild-m5-plan.md` §2。
+ *  挂 `legacy-unmigrated` 层的口径见 `docs/ui-rebuild-m5-plan.md` §2。
  *
  *  **本件的规则已全部删除**（M5-4 清理·2026-12-05）：`.panel-chapterstatus`／`table.table-chapterstatus`／
  *  `.cs-body`／`.cs-search`／`.cs-stat`／`.cs-totals`／`.cs-chapter`／`.cs-files`／`.cs-file`／`.cs-num`／
@@ -9,4 +9,4 @@
  *  library／notes／plot／prefs／read／sessions／shell，`register.ts` 里也没有这一项，顶栏实测九屏。
  *  每章的读数现在由选章条（`.cchip` 上的点数与序号）与工作台章页签承担，不再单开一屏。
  *
- *  件暂时留空作占位：等 M5-5 `legacy-old` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
+ *  件暂时留空作占位：等 M5-5 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */

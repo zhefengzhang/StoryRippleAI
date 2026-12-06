@@ -66,13 +66,13 @@
   （差 1.287%～1.504%·27058 像素）。所以换一族之前要先问：**旧层里有没有靠 id／属性选择器赢过这一族的规则**·
   有就得把它一并搬进同一层（或拆开后只搬相关部分）·不能只搬类名那一半。
 - **主题层不该跳过、也不该整层换层**：`ink-paper` 这类（纸墨对共用微件的定义·`:root`·`body`）不是旧屏遗留·
-  留在 `legacy-old` 只会让「归零」变假的；但也不能整层搬到 `components`（实测这些共用类在产物里被 135 条规则引用·
+  留在 `legacy-unmigrated` 只会让「归零」变假的；但也不能整层搬到 `components`（实测这些共用类在产物里被 135 条规则引用·
   `.act` 44 处）。止确做法：**按族**把互压的闭环整体搬、按生效值合成一份。
-- **相互覆盖的规则必须作为一个整体一起搬**：若一个元素同时被两条规则压·而胜负靠**特异性**（类个数）而非层内顺序·只搬其中一条到具名层就会改变胜负——具名层高于 `legacy-old`·搬上去那条对旧层的任何规则都算赢·无论怎么写 `:not()` 都补不回来。实测（2026-12-05·卡内动作排）：`.bi-acts .act`（2 个类·宽 28px）与 `.bitem .bi-acts .bi-ai`（3 个类·宽 auto／min-width max-content）互相压·AI 钮靠特异性才是「图标＋AI」的宽钮；只搬前者进 `components` 层后 AI 钮被压成 28px、卡头错位、desk 三屏差 5.4%～7.7%。把这一闭环（含 `.bi-ai svg` 与 fill 侧变体）整体搬、保持各自特异性与先后·一次通过。**遇到搬不动不要逐条试、更不要撤销**：搬不动只说明闭环没拆完整。
+- **相互覆盖的规则必须作为一个整体一起搬**：若一个元素同时被两条规则压·而胜负靠**特异性**（类个数）而非层内顺序·只搬其中一条到具名层就会改变胜负——具名层高于 `legacy-unmigrated`·搬上去那条对旧层的任何规则都算赢·无论怎么写 `:not()` 都补不回来。实测（2026-12-05·卡内动作排）：`.bi-acts .act`（2 个类·宽 28px）与 `.bitem .bi-acts .bi-ai`（3 个类·宽 auto／min-width max-content）互相压·AI 钮靠特异性才是「图标＋AI」的宽钮；只搬前者进 `components` 层后 AI 钮被压成 28px、卡头错位、desk 三屏差 5.4%～7.7%。把这一闭环（含 `.bi-ai svg` 与 fill 侧变体）整体搬、保持各自特异性与先后·一次通过。**遇到搬不动不要逐条试、更不要撤销**：搬不动只说明闭环没拆完整。
 - **类名符号当选择器用必须自己加前导点**：vanilla-extract 的 `style()` 回的是不带点的类名，写进 `querySelector`／`closest`／`matches` 会永远命中 0 行。现象是**点了没反应**，而样式完全正常（`globalStyle` 由 vanilla-extract 加点），自比和截图都看不出。自查跑 `tmp/m5/dotcheck.mts`；**常量定义里的 `selector` 字段要手查**（扫描器只看调用点）。
 - **换一族必搜旧字面量的「查询／监听」而不只是样式**：`querySelectorAll('.dseg-b')` 这类查到空集合会静默挂不上监听。改完 `grep -rn <旧类名> packages apps --include=*.ts --include=*.html | grep -v src/styles/` 搜净。
 - **挂在旧前缀下的规则要一起搬**：以旧类名为前缀的共用类（`.act.ic`、`svg` 等）换符号后命不到；用「符号前缀＋共用类字面量」的 `globalStyle` 写进屏件，并在过渡件里删掉。
-- **屏件里写死的 `display`／`visibility` 会压过旧层的隐藏规则**（层序 `legacy-old < components`）。旧层的收起／折叠态常写成 `body[data-x=…] #id > *{display:none}`，换符号不会让它失效但会被新层具名声明盖掉——屏件里只要写 `display`，就去旧层搜同一元素有没有 `display:none`，有就在同层补一条更具体的。
+- **屏件里写死的 `display`／`visibility` 会压过旧层的隐藏规则**（层序 `legacy-unmigrated < components`）。旧层的收起／折叠态常写成 `body[data-x=…] #id > *{display:none}`，换符号不会让它失效但会被新层具名声明盖掉——屏件里只要写 `display`，就去旧层搜同一元素有没有 `display:none`，有就在同层补一条更具体的。
 - **`selectors` 键不接受「复合后再接东西」**：`'& b'`、`'&.stale b'`、`'&.arch .cdot'` 会被 build 拒。这类组合改用 `globalStyle` 插值符号类名。状态短名（`on`／`stale`／`arch` 等）按口径保持字面量。
 - **屏件的 `globalStyle` 不要转手给本地 helper**：包进 `at(…)`／`inLayer(…)` 后那些调用可能一条都不进产物（同件 `style()` 正常出码），浮层与联动态静默失去样式。过渡件里的 `atLegacy` 包装是出码的，但别照搬到屏件。查：`grep -c "<选择器>" dist/app/ui.css`。
 - **`effective.mts` 的读数不能直接当「最终生效值」**：它按属性名收集后者胜，但**不认 CSS 简写展开**（`border-bottom` 会重置 `border-color`，它把两者当不同属性），也**不认 `@media`**（把媒体查询里的声明当无条件声明列出来）。涉及简写或动画／过渡时，用两版 `getComputedStyle` 实测对比，或按产物顺序把同一选择器的声明块看全。

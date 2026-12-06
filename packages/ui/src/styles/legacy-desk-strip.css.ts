@@ -1,13 +1,13 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**工作台：横向选章条、张力曲线带、本章待批小注**这一段。
  *  由 `legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
- *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
+ *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
+import { legacyUnmigrated } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
+/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyOld]: rule } });
+    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
 /* ---------- D 工作台：横向选章条＋曲线可展开＋一个合并大列表 ---------- */

@@ -1,24 +1,24 @@
 /** 旧平台的「纸墨」层（手写件）——逐字节移植：令牌与纸面底色都在这一份里。
  *  M5 由 `scripts/migrate-legacy-css.mts` 从旧件机械搬进 TS（选择器与声明值原样·只做属性名驼峰化·注释原样带过去）；
- *  挂 `legacy-old` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  挂 `legacy-unmigrated` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
 
 /** 旧平台「纸墨」层（手写件·令牌与纸面·逐字节搬进来）——这一段装的是**纸与墨：底色与暖光、字体分工、去框线改墨痕、控件方角、墨点状态与折叠计数**。
  *  由 `ink.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
- *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。
- *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
+ *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
-import { legacyOld } from '@ui/design-system/layers.css';
+import { legacyUnmigrated } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */
+/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyOld]: rule } });
+    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
 /* 「纸墨」主题层（手写件·`--replay` 不覆盖）——原型页只这一档。
    概念：一张在黄昏光线下摊开的宣纸。层级靠墨的浓淡（value）而不是靠框线与颜色；
    朱印只落在「你现在看的那一处」。底＝宣纸·字＝浓墨·地平线余晖从页面底部打上来。 */
 /* 旧 `:root` 那一大块（纸墨配色与字号六档）已收进 `design-system/tokens.css.ts`：与契约那份同名同值·
-   而 `tokens` 层排在 `legacy-old` 之后·本块早就被压住、只是重复定义（实测产物里同一变量声明 3-4 次）。
+   而 `tokens` 层排在 `legacy-unmigrated` 之后·本块早就被压住、只是重复定义（实测产物里同一变量声明 3-4 次）。
    六档字号标尺的现行真源在 `styles/fontScale.css.ts`（`calc(Npx * var(--fs-scale))`）·不在这里。 */
 /* ---------- 纸与墨 ---------- */
 atLegacy('body', {

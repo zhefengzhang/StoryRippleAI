@@ -18,7 +18,7 @@
  *  - **TS 里的字面量引用 = error**：那是活的代码，类名一换它就找不到节点（运行时行为直接错）。
  *  - **样式件里的旧选择器**：逐字节移植件（`legacy-*`／`shell-legacy-*`）= **warn**，其余 = **error**。
  *    移植件里的旧选择器在类名换掉后就是**死代码**（不报错也没有害处，只是永远不会命中），
- *    按批注⑧它们会随 M5 清 `legacy-old` 整个层一起退出——那时这些规则一并消失。
+ *    按批注⑧它们会随 M5 清 `legacy-unmigrated` 整个层一起退出——那时这些规则一并消失。
  *    现在报 error 会逼人当下就去删逐字节件（违反「旧件一个字节不改到 M5」那条），报 warn 则提醒到 M5 一并处理。
  *
  *  ## 怎么维护
@@ -191,7 +191,7 @@ function literalRe(prefix: string): RegExp {
 }
 
 /** 过渡件＝`src/styles/` 里那些还没按屏拆散的件（由 `styles/legacy.ts` barrel 按交付顺序导入·M5-4 逐屏搬走）。
- *  它们里面的旧选择器在对应屏换符号后就是死规则（不报错也没有害处）→ warn，随 M5-5 清 `legacy-old` 一起退出。
+ *  它们里面的旧选择器在对应屏换符号后就是死规则（不报错也没有害处）→ warn，随 M5-5 清 `legacy-unmigrated` 一起退出。
  *  屏自己的件（`ui/<屏>/*.css.ts`）里再出现旧字面量＝error：那条规则已经静默失效。 */
 function isPortedPiece(rel: string): boolean {
     return rel.includes('/src/styles/');
@@ -199,7 +199,7 @@ function isPortedPiece(rel: string): boolean {
 
 /** 查样式件：还有谁按旧字面量选这些类名。
  *
- *  逐字节移植件里的命中**汇总成一条 warn**（不逐行报）：那些规则随 M5 清整个 `legacy-old` 层一起退，
+ *  逐字节移植件里的命中**汇总成一条 warn**（不逐行报）：那些规则随 M5 清整个 `legacy-unmigrated` 层一起退，
  *  现在逐行报会把 14 条同类噪声倒进 warn 栏，真正的 warn（行数上限之类）反而被淹没。
  *  逐行位置写在汇总那条的消息里（前 5 条 + 总数），要查时按文件搜就行。
  */
@@ -255,7 +255,7 @@ function checkStyles(findings: MigratedFinding[]): void {
             level: 'warn',
             message:
                 `「${screen}」屏迁走之后，逐字节移植件里还有 ${hits.length} 条 \`.${prefix}…\` 选择器是死规则` +
-                `（${shown}${more}）——不报错也没有害处，只是永远不会命中；M5 清 \`legacy-old\` 整层时一并退出。`,
+                `（${shown}${more}）——不报错也没有害处，只是永远不会命中；M5 清 \`legacy-unmigrated\` 整层时一并退出。`,
         });
     }
 }

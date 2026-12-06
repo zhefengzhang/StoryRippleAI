@@ -5,7 +5,7 @@
  *  也为 M5-4「按屏换符号」把边界先划出来。
  *
  *  为什么安全：切点**只落在原注释分区的边界上**，规则一条都不重排——按原顺序连续切段，
- *  新件在 barrel 里按同样的顺序导入 → `legacy-old` 层内的先后与原来逐字节相同（同名压层不受影响）。
+ *  新件在 barrel 里按同样的顺序导入 → `legacy-unmigrated` 层内的先后与原来逐字节相同（同名压层不受影响）。
  *  脚本自己校验「各段拼回去 ≡ 原 body」，出码后再用 `tmp/m5/diff-ui.mts` 对账三元组＋33 屏基线。
  *
  *  用法：`node scripts/split-legacy-css.mts [--check]`（`--check` 只校验不写文件）
@@ -281,8 +281,10 @@ function makeHead(part: string, srcName: string, label: string, origin: string):
     const lines: string[] = [];
     lines.push(`/** ${origin}——这一段装的是**${label}**。`);
     lines.push(` *  由 \`${srcName}\` 按界面族切出（\`scripts/split-legacy-css.mts\`）：规则顺序与原文完全一致，`);
-    lines.push(' *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-old` 层内的先后不变（同名压层不受影响）。');
-    lines.push(' *  挂 `legacy-old` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */');
+    lines.push(
+        ' *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。'
+    );
+    lines.push(' *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */');
     lines.push("import { globalStyle } from '@vanilla-extract/css';");
     if (part.includes('globalKeyframes(')) {
         lines.push("import { globalKeyframes } from '@vanilla-extract/css';");
@@ -290,11 +292,11 @@ function makeHead(part: string, srcName: string, label: string, origin: string):
     if (part.includes('createGlobalVar(')) {
         lines.push("import { createGlobalVar } from '@vanilla-extract/css';");
     }
-    lines.push("import { legacyOld } from '@ui/design-system/layers.css';");
+    lines.push("import { legacyUnmigrated } from '@ui/design-system/layers.css';");
     lines.push('');
-    lines.push('/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处）。 */');
+    lines.push('/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */');
     lines.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
-    lines.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
+    lines.push("    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });");
     lines.push('}');
     lines.push('');
     return lines.join('\n');

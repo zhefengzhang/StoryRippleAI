@@ -1,7 +1,7 @@
 /** 骨架评审台的「详情容器与逐拍列表」（`components` 层）——从 `desk/deskSkel.css.ts` 按界面族拆出
  *  （M5-4 换符号·第四批：一件一屏族，别把行数堆过软上限 400）。
  *
- *  按生效值写：`legacy-skel-fine-print` 在 `legacy-old` 层里排在 `legacy-skel-review` 后面，它改过的那几个
+ *  按生效值写：`legacy-skel-fine-print` 在 `legacy-unmigrated` 层里排在 `legacy-skel-review` 后面，它改过的那几个
  *  字号才是最终值——详情标题 19px（不是 15px）、统计 11.5px、「你选的」11px、逐拍序号 11px、拍字面 14px、
  *  梗概 12.5px／1.85、无逐拍提示 12.5px、「已落成 N 拍」12px。
  *

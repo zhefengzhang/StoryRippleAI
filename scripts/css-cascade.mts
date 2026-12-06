@@ -91,7 +91,7 @@ export function normSel(sel: string): string {
  *  只**透传**——跳过它自己的花括号，里面的规则按全文坐标系接着收（与外层同级）。
  *
  *  为什么不再递归：递归只能往下传偏移，而原来传的是**字符偏移**、又当成行数加（`base + 换行数`）。
- *  只有 `@media` 那几处时偏差小、没人注意到；老样式整批进 `@layer legacy-old { … }` 之后，
+ *  只有 `@media` 那几处时偏差小、没人注意到；老样式整批进 `@layer legacy-unmigrated { … }` 之后，
  *  一次递归就把后面所有规则的行号推到别的文件去了（报出来的行号全是错的）。
  *  顺带：孤立的花括号闭合会把选择器起点重置，否则闭合括号会泄进下一条规则的选择器里。 */
 export function parseRules(rel: string, text: string): CssRule[] {

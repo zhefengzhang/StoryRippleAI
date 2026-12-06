@@ -1,8 +1,8 @@
 /** 样式分层的唯一真源＝这一份的六行 `globalLayer()`，顺序即层序（先声明的弱、后声明的强）。
  *
- *  层序（弱 → 强）：`reset` < `legacy-old` < `tokens` < `surface` < `components` < `utilities`。
+ *  层序（弱 → 强）：`reset` < `legacy-unmigrated` < `tokens` < `surface` < `components` < `utilities`。
  *
- *  - `legacy-old`：迁移期承载还没进 TS 的全部老 CSS（`build.mts` 拼 `ui.css` 时把老件整体包进这一层）。
+ *  - `legacy-unmigrated`：迁移期承载还没进 TS 的全部老 CSS（`build.mts` 拼 `ui.css` 时把老件整体包进这一层）。
  *    排在 `tokens` 之前＝新系统一律压过老样式，等价于 M0 之前「自家件排在拼接末尾」的语义。
  *    为什么必须给它一个真层、而不是让老样式继续「未分层」：**CSS 规范里未分层的规则永远压过任何具名层**，
  *    与特异性无关（实测确认）——老件一天不套层，`components` 里写什么都没用。
@@ -22,7 +22,7 @@ import { globalLayer } from '@vanilla-extract/css';
 export const reset = globalLayer('reset');
 
 /** 迁移期老样式层（排在令牌之前＝永远被新系统压过）。 */
-export const legacyOld = globalLayer('legacy-old');
+export const legacyUnmigrated = globalLayer('legacy-unmigrated');
 
 /** 设计令牌。 */
 export const tokens = globalLayer('tokens');

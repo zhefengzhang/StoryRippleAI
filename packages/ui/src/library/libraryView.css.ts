@@ -8,7 +8,7 @@
  *  ## 三处口径
  *  1. **去掉 `body:not([data-win='desk']):not([data-win='read'])` 前缀**：原注释解释过，加前缀是为了压过
  *     `legacy-2` 的 `body:not([data-win="desk"]) .panel{padding:0}`（特异性比单纯一个类高）。本件在
- *     `components` 层，按 CSS 规则天然压过任何具名层里的 `legacy-old` → 前缀不再需要（与偏好屏同一处理）。
+ *     `components` 层，按 CSS 规则天然压过任何具名层里的 `legacy-unmigrated` → 前缀不再需要（与偏好屏同一处理）。
  *  2. **拆开与图谱屏共用的那条**：原文是 `.lf-fact-host .md p:has(.ops), .gv-detail .md p:has(.ops)` 一条两屏，
  *     这里只接走世界观这一半，图谱那一半（`.gv-detail`）留在过渡件里，等图谱屏那一刀再迁。
  *  3. **`.md` 与 `.ops`／`.act`／`.panel`／`.cols`／`.empty` 保持字面量**：档面排版族留在原位（M5-4 的 markdown

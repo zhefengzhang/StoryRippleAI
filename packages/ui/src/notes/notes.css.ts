@@ -12,7 +12,7 @@
  *
  *  ## 与 `fontScale.css` 的关系
  *  这一屏有两处字号被覆盖表压过（`.panel-notes .nsel` 与 `.ns-del` → `--fs-ui-sm`；
- *  `.note-fold-h` → `--fs-meta`）。覆盖表在 `legacy-old` 层、本件在 `components` 层，
+ *  `.note-fold-h` → `--fs-meta`）。覆盖表在 `legacy-unmigrated` 层、本件在 `components` 层，
  *  **本件更强**——所以这里**不写字号**（写了就压掉覆盖表，字号档位会失灵），
  *  与实际生效值保持一致。实测：`.nsel` 计算值 12px、`.note-fold-h` 12px 都来自覆盖表。
  *
@@ -45,10 +45,10 @@ export const panel = style({
  *  旧件 `notesScreen.css:19-27` 写了 `body[data-win='notes'] .winhead { padding: 6px var(--s4); gap: 0 }`
  *  与 `.winhead .stat { width: 100%; justify-content: flex-end }`，但前两条被 `legacy-2.css:22-24` 的
  *  `body:not([data-win="desk"]):not([data-win="read"]) .winhead` 盖住了：那边特异性（0,2,1）比这里（0,1,1）高，
- *  与层序无关（同一个 `legacy-old` 层里先写的也会输）。
+ *  与层序无关（同一个 `legacy-unmigrated` 层里先写的也会输）。
  *
  *  实测（迁移前后各量一次）：迁移前 `padding: 8px 14px`、`gap: 10px`、胶囊 x=1045；把它们搬到本层
- *  （`components` 比 `legacy-old` 强）之后变成 `6px 16px`、`gap: 0`、胶囊 x=1043——三个视口共 156 像素差。
+ *  （`components` 比 `legacy-unmigrated` 强）之后变成 `6px 16px`、`gap: 0`、胶囊 x=1043——三个视口共 156 像素差。
  *  所以：**照抄文件里写的规则会改观感，必须按实际生效值搬**。
  *  `.stat` 那条**要搬**：
  *  它是 `body[data-win='notes'] .winhead .stat`（特异性 0,3,1），与 `legacy-2.css` 的

@@ -19,7 +19,7 @@
  *  **只加 `container-type`、不要顺带加 `contain`**——后者会真的捕获 fixed。
  *
  *  ## 与老样式的关系
- *  这一份接管 `fontScale.css` 里原来那三条作用域开关（`legacy-old` 层里的同名规则被 `surface` 层压过，
+ *  这一份接管 `fontScale.css` 里原来那三条作用域开关（`legacy-unmigrated` 层里的同名规则被 `surface` 层压过，
  *  已从那件里删掉，不留两份）。`--fs1…--fs6` 与语义标尺仍在 `fontScale.css`，随 M5 一起迁进来。
  */
 import { globalStyle } from '@vanilla-extract/css';

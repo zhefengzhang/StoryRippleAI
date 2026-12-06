@@ -3,7 +3,7 @@
  *  ## 这一族正是「层序高于特异性」的陷阱·必须把 id 前缀那几条一起搬
  *  旧侧有 4 条写成 `#tools .uictl` / `#tools.showctl .uictl` / `body[data-win=read] #tools.showctl .uictl`·
  *  靠 id 特异性在旧层内部赢过 `.uictl` 本体。一旦 `.uictl` 换符号进 `components` 层、那几条还留在
- *  `legacy-old`·**层序压过特异性**·旧层的显隐规则就全废（字号控件会一直显出来·不再受「Aa」钮与
+ *  `legacy-unmigrated`·**层序压过特异性**·旧层的显隐规则就全废（字号控件会一直显出来·不再受「Aa」钮与
  *  阅读面管着）。所以本件把带 `#tools` 前缀的几条一并写进同一层·保持彼此先后。
  *  `#tools` 与 `#ctlbtn` 是静态骨架与写入点的 id、`showctl`／`on`／`read` 是宿主与状态短名·都不换。
  *

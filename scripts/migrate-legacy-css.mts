@@ -1,4 +1,4 @@
-/** M5 一次性迁移件：把 `packages/ui/src/styles/<名>.css` 生成挂在 `legacy-old` 层里的 `*.css.ts`。
+/** M5 一次性迁移件：把 `packages/ui/src/styles/<名>.css` 生成挂在 `legacy-unmigrated` 层里的 `*.css.ts`。
  *
  *  用法：`node scripts/migrate-legacy-css.mts deskNotes [--from <源路径>] [--split-at <行上限>]`
  *
@@ -354,7 +354,9 @@ for (const block of parsed.blocks) {
 function makeHead(part: readonly string[], lead: readonly string[]): string[] {
     const out: string[] = [...lead];
     out.push(`/** M5 从 \`${srcRel}\` 机械搬进 TS（\`scripts/migrate-legacy-css.mts\` 出码·搬迁判据见对账）：`);
-    out.push(' *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-old` 层是为了保住与还没迁的件的相对胜负关系');
+    out.push(
+        ' *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-unmigrated` 层是为了保住与还没迁的件的相对胜负关系'
+    );
     out.push(' *  （`docs/ui-rebuild-m5-plan.md` §2）。 */');
     out.push("import { globalStyle } from '@vanilla-extract/css';");
     if (part.some((one) => one.includes('globalKeyframes('))) {
@@ -363,11 +365,13 @@ function makeHead(part: readonly string[], lead: readonly string[]): string[] {
     if (part.some((one) => one.includes('createGlobalVar('))) {
         out.push("import { createGlobalVar } from '@vanilla-extract/css';");
     }
-    out.push("import { legacyOld } from '@ui/design-system/layers.css';");
+    out.push("import { legacyUnmigrated } from '@ui/design-system/layers.css';");
     out.push('');
-    out.push('/** 本件的规则一律挂在 `legacy-old` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */');
+    out.push(
+        '/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */'
+    );
     out.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
-    out.push("    globalStyle(selector, { '@layer': { [legacyOld]: rule } });");
+    out.push("    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });");
     out.push('}');
     out.push('');
     return out;
