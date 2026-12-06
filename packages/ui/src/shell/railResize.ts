@@ -9,6 +9,7 @@
  *        位移直接就是布局像素（页面缩放交给浏览器·不再有 `zoom` 折算层）。 */
 import { localGet, localSet } from '@ui/common/uiState';
 import { wireResizeHandle } from '@ui/spatial/resizeHandle';
+import { hostId } from '@ui/shell/scaffold';
 
 const railwKey = 'novel-platform:railw';
 
@@ -79,7 +80,7 @@ export function wireRailWidthDrag(): void {
         draggingClass: 'ar-resizing',
         cursor: 'col-resize',
         start: () => {
-            const rail = document.getElementById('airail');
+            const rail = document.getElementById(hostId.rail);
             const width = rail?.offsetWidth ?? savedRailWidth();
             dragged = width;
             return width;

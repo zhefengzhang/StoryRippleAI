@@ -1,6 +1,8 @@
 /** 浮层提示＝写回成功、失败、被拒都要看得见（旧平台 `#toast`·接口失败不静默·§0.2 ②）。
  *  使用时机：壳装配时建一个；`UiContext.notify` 与全局 `unhandledrejection` 都往这里送。
- *  限制：只显最近一条（与旧平台一致）·2.6 秒自动收；要留在屏上的证据仍走面板内的失败条。 */
+ *  限制：只显最近一条（与旧平台一致）·2.6 秒自动收；要留在屏上的证据仍走面板内的失败条。
+ *  宿主名走骨架声明（M6-1·`@ui/shell/scaffold`）：改名只改声明·这一处编译期跟着走。 */
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 export interface Toast {
     show(message: string, level?: 'info' | 'warn' | 'error'): void;
@@ -13,9 +15,9 @@ const showMs = 2600;
 
 export function createToast(): Toast {
     // 页面结构里已经有 `#toast`（旧平台同名）时直接用那一枚；没有才自己造一个（造出来也顶同一个名字·共享入口拿到的就是同一只）。
-    const node = document.getElementById('toast') ?? document.createElement('div');
-    node.id = 'toast';
-    node.className = 'toast';
+    const node = document.getElementById(hostId.toast) ?? document.createElement('div');
+    node.id = hostId.toast;
+    node.className = hostClass.toast;
     node.setAttribute('role', 'status');
     node.hidden = true;
     let timer: number = 0;

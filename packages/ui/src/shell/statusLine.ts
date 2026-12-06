@@ -3,6 +3,7 @@
  *  限制：只呈读数，不取数（章数与键位由壳喂进来·键位取面板登记的 `keymap`·一处一份）。 */
 import type { PanelKeymapRow } from '@ui/common/panelSlot';
 import * as ds from '@ui/design-system/kbd.css';
+import { hostId } from '@ui/shell/scaffold';
 
 export interface StatusReadings {
     /** 服务地址（`location.host`·没起服务时写清楚）。 */
@@ -35,7 +36,7 @@ function piece(label: string, value: string): HTMLElement {
 }
 
 export function createStatusLine(): StatusLine {
-    const host = document.getElementById('status');
+    const host = document.getElementById(hostId.status);
 
     return {
         render: (readings) => {

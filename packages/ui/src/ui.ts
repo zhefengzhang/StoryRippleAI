@@ -37,6 +37,7 @@ import type { Embed } from '@ui/shell/embed';
 import { chapterFromUrl, createDeepLink, panelIdFromUrl, writeUrl } from '@ui/runtime/router';
 import { createBookSwitch } from '@ui/shell/bookSwitch';
 import { createBookRebase } from '@ui/shell/bookRebase';
+import { hostId } from '@ui/shell/scaffold';
 
 const registry = new PanelRegistry();
 
@@ -44,7 +45,7 @@ registerPanels(registry);
 
 const store = new SliceStore();
 
-const stage = document.getElementById('stage');
+const stage = document.getElementById(hostId.stage);
 
 const toast = createToast();
 

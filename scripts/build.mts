@@ -18,6 +18,7 @@ import { vanillaExtractPlugin } from '@vanilla-extract/esbuild-plugin';
 import { bookCliOptionsOf, bookCliScript } from './bookCli.mts';
 import { initHomeOptionsOf } from './initHomeCli.mts';
 import { finalizeUiCss } from './buildCss.mts';
+import { buildShellHtml } from './buildHtml.mts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
@@ -117,19 +118,10 @@ function aliasPlugin(external: readonly string[] = []): { name: string; setup(bu
  *  只在 `runStaticCopy()` 里原地定稿一次（层声明去重·见 `./buildCss.mts`）。
  *  老样式的先后不再靠拼接顺序：它们全在 `packages/ui/src/styles/legacy.ts` 那份 barrel 里按交付顺序导入。 */
 const staticRows: readonly { from: string; to: string }[] = [
-    { from: 'packages/ui/index.html', to: 'dist/index.html' },
+    // 壳页不在这里：它由 `packages/ui/src/shell/scaffold.ts` 那份声明生成（M6-1·见 `./buildHtml.mts`）。
     // 书侧 StoryGraph CLI 的命令壳：原样拷到 `dist/tools/`（建书注入书目录时从这里取；引擎单件见 `bookCliOptions`）。
     { from: bookCliScript, to: 'dist/tools/storygraph.mjs' },
 ];
-
-/** 壳页写出去之前给 `./app/*` 与 `./vendor/*` 的资源引用加上 `?v=<出码戳>`（§4 R·源文件 `packages/ui/index.html` 不动·
- *  只在内存里替换再写出）。按引号里的路径匹·不按属性名：`href`／`src` 与 importmap 里的 `"./vendor/…"` 同一个口径。
- *  属性值里没有引号，匹到引号前为止；已经带 `?`／`#` 的不重复加。 */
-async function writeStampedHtml(fromAbs: string, toAbs: string): Promise<void> {
-    const html = await readFile(fromAbs, 'utf8');
-    const stamped = html.replace(/("\.\/(?:app|vendor)\/[^"?#]+)/g, `$1?v=${buildStamp}`);
-    await writeFile(toAbs, stamped, 'utf8');
-}
 
 /** 产物末尾那句 `sourceMappingURL` 也带上同一个出码戳（§4 R）：DevTools 取 map 的 URL 跟着换，
  *  不会拿上一轮那张旧 map（跑的是新码、断点与行号却是旧的＝白验）。只改产物·源文件不动。 */
@@ -150,16 +142,19 @@ async function stampSourceMaps(): Promise<void> {
     }
 }
 
+/** 壳页：按骨架声明生成（M6-1）。资源引用带上 `?v=<出码戳>`（§4 R·与原来同一口径·由 `buildShellHtml` 加）。
+ *  硬判据：生成结果与旧手写版逐字节一致（`tmp/m5/htmlcheck.mts` 可比）——结构改动一律改声明，不改产物。 */
+async function writeShellHtml(toAbs: string): Promise<void> {
+    await writeFile(toAbs, await buildShellHtml(buildStamp), 'utf8');
+}
+
 async function copyStatic(): Promise<void> {
     for (const row of staticRows) {
         const to = outPath(row.to);
         await mkdir(path.dirname(to), { recursive: true });
-        if (row.to.endsWith('.html')) {
-            await writeStampedHtml(path.join(root, row.from), to);
-            continue;
-        }
         await copyFile(path.join(root, row.from), to);
     }
+    await writeShellHtml(outPath('dist/index.html'));
 }
 
 /** `ui.css` 定稿：esbuild 已经把它写到交付位置，这里只做「层声明去重＋层头补在最前」。

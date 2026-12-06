@@ -258,6 +258,22 @@ module.exports = {
             },
         },
         {
+            /* 出码生成器读 UI 侧的声明（M6-1）：`scripts/buildHtml.mts` 要按 `packages/ui/src/shell/scaffold.ts`
+               那份骨架声明生成 `index.html`·这是设计意图（声明只有一份·生成器与运行期共用）。
+               这里只放开**一层**相对路径（`../packages/...`）·两层以上（`../../../*`）照旧禁·
+               不在这一条上放全局口子。 */
+            files: ['scripts/buildHtml.mts'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        paths: ['.', '..', './', '../'],
+                        patterns: ['../../../*'],
+                    },
+                ],
+            },
+        },
+        {
             /* 两端共享的最内层与页面侧：不得出现 Node 全局（§五 铁律·与 ci:arch 的 `node:` import 扫描配对） */
             files: ['packages/contracts/**/*.ts', 'packages/ui/**/*.ts'],
             rules: {

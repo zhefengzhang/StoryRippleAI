@@ -19,6 +19,7 @@ import {
 import * as ds from '@ui/design-system/pill.css';
 import * as dc from '@ui/design-system/displayCtl.css';
 import { stTodo } from '@ui/shell/topBar.css';
+import { hostId } from '@ui/shell/scaffold';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -132,9 +133,9 @@ function aiButton(deps: TopBarDeps): HTMLButtonElement {
 }
 
 export function createTopBar(deps: TopBarDeps): TopBar {
-    const tabsHost = document.getElementById('tabs');
-    const toolsHost = document.getElementById('tools');
-    const brandSub = document.getElementById('brandSub');
+    const tabsHost = document.getElementById(hostId.tabs);
+    const toolsHost = document.getElementById(hostId.tools);
+    const brandSub = document.getElementById(hostId.brandSub);
     let openPop: HTMLElement | null = null;
     /** 书胶囊点开的「书库」菜单（旧 `bookPop()`）：开合与切书都在这一处·菜单里不取数。 */
     const bookPop = createBookPop({

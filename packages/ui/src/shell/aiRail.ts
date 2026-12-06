@@ -10,6 +10,7 @@ import type { SessionsSlice } from '@contracts';
 import type { AskDraft, AskSessionResult, UiContext } from '@ui/common/panelSlot';
 import { el } from '@ui/runtime/dom';
 import { createAiRailChat } from '@ui/shell/aiRailChat';
+import { hostId } from '@ui/shell/scaffold';
 import { createAiRailAsk } from '@ui/shell/aiRailAsk';
 import { createRailSettings } from '@ui/shell/railSettings';
 import { createQuoteChips } from '@ui/shell/quoteChip';
@@ -82,7 +83,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     /* ---------- 四块外壳（照 `railHtml()` 一份的壳·`.ar-note` 批注块已上位到顶栏「批注」屏） ---------- */
     // 旧版直接把 `.ar-rz`/`.ar-h`/`.ar-chat`/`.ar-ai` 填进 `#airail`（`legacy-1.css:96` 定 `#airail` 那一列）：
     // 这里不再套一层自家容器，否则旧样式的 flex 分配找不到子块。
-    const host = document.getElementById('airail');
+    const host = document.getElementById(hostId.rail);
     const node: HTMLElement = host ?? document.createElement('div');
 
     const grip = el('div', { class: cssGrip });

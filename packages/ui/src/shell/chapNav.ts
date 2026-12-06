@@ -6,6 +6,7 @@
 import type { ChapterStatusRow } from '@contracts';
 import { sortChapters } from '@ui/common/cells';
 import * as cn from '@ui/shell/chapNav.css';
+import { hostId } from '@ui/shell/scaffold';
 import type { UiContext } from '@ui/common/panelSlot';
 
 export interface ChapNav {
@@ -39,7 +40,7 @@ function stageOf(row: ChapterStatusRow): string {
 }
 
 export function createChapNav(ctx: UiContext, onJumpNext?: () => void): ChapNav {
-    const host = document.getElementById('nav');
+    const host = document.getElementById(hostId.nav);
     let rows: readonly ChapterStatusRow[] = [];
 
     function paint(): void {

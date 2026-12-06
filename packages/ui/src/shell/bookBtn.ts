@@ -4,6 +4,7 @@
  *        点开＝书库菜单（`shell/bookPop.ts`），这一段监听只挂一次，重画时不再挂第二遍。
  *  限制：只画不取数（书名由调用侧喂进来）；钮不在页面上＝什么也不做（不拦启动）。 */
 import * as styles from './bookPop.css';
+import { hostId } from '@ui/shell/scaffold';
 
 export interface BookBtn {
     /** 按书名重画这一枚（空书名摆「…」，与启动时读数还没到的那一帧同口径）。 */
@@ -15,7 +16,7 @@ export function createBookBtn(onToggle: (anchor: HTMLElement) => void): BookBtn 
     let wired = false;
 
     function paint(title: string): void {
-        const button = document.getElementById('bkbtn');
+        const button = document.getElementById(hostId.bookBtn);
         if (button === null) {
             return;
         }
