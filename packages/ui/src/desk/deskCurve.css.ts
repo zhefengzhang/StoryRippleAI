@@ -101,3 +101,62 @@ globalStyle(`${key} i`, {
         },
     },
 });
+
+/* ---------- 曲线带的外壳（M5-4 换符号·旧 `.dcurve`／`.dcurve-h`／`.dcurve::after`）----------
+   这一族散在 5 份过渡件（desk／ink-desk／fine-print／ink-paper／review-faces）·同名三条互压·
+   屏件按现场 computed 合成一份（`tmp/m5/dcurve-probe.json`）：
+   · `--cvpad` 生效 26px（`desk.css` 在后压过 `ink-desk` 的 22px）·内边距与伪底线的 left/right 都读它；
+   · 底线颜色生效 amber、`opacity:.85`（`ink-desk` 版赢·不是 `fine-print` 的 accent／.6）；
+   · 带子的 `border-bottom` 与 `background` 都透（ink-paper 去框线那一组压过 fine-print 的 layer2）·
+     那一组的 `background-image` 渐变实测未生效·所以不写；
+   · 列头 `letter-spacing` 生效 .08em（ink-paper 版赢·不是 fine-print 的 .1em）。
+   显隐两条不是死规则：实测 `data-curve="off"` 与 `data-mode="prose"` 两种情式下带子确实 `display:none`·
+   它们跟 `deskPanel` 的 DOM 层收放（`hidden`）是两道各自生效的控制·换符号时必须同层搬过来·
+   否则层序一换就丢（见 AGENTS.md「层序高于特异性」）。`#d-curve` 与 `body` 上的属性态不换。 */
+/** 曲线带本体（旧 `.dcurve`·挂在 `#d-curvebox`）。 */
+export const band = style({
+    '@layer': {
+        [componentsLayer]: {
+            vars: { '--cvpad': '26px' },
+            flex: '0 0 auto',
+            position: 'relative',
+            zIndex: '1',
+            borderBottom: '1px solid transparent',
+            background: 'transparent',
+            padding: '10px var(--cvpad) 6px',
+            overflow: 'hidden',
+        },
+    },
+});
+// 两道显隐：开关收起时、以及正文面里（都读 body 上的属性态）。
+globalStyle(`body[data-curve="off"] ${band}`, { '@layer': { [componentsLayer]: { display: 'none' } } });
+globalStyle(`body[data-mode="prose"] ${band}`, { '@layer': { [componentsLayer]: { display: 'none' } } });
+// 带子下边缘那一条（与图区域同宽·两头不渐隐）。
+globalStyle(`${band}::after`, {
+    '@layer': {
+        [componentsLayer]: {
+            content: "''",
+            position: 'absolute',
+            left: 'var(--cvpad)',
+            right: 'var(--cvpad)',
+            bottom: '0',
+            height: '2px',
+            background: 'var(--amber)',
+            opacity: '.85',
+        },
+    },
+});
+
+/** 带子上那一行图例（旧 `.dcurve-h`）。 */
+export const bandHead = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'center',
+            fontSize: 'var(--fs1)',
+            letterSpacing: '.08em',
+            color: 'var(--ink3)',
+            marginBottom: '4px',
+        },
+    },
+});

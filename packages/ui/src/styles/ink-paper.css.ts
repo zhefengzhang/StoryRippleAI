@@ -107,11 +107,11 @@ atLegacy('.winhead h2', {
 });
 /* `.kbd` 已从这一组里摘出（随 M5-4 换符号进 `design-system/kbd.css.ts`·同一个 `font-family:var(--sans)`
    在屏件里写）：本组只留本轮不换的跨屏共用类。 */
-atLegacy('.winhead .stat,.chip,.stbtn,.act,.dcurve-h', {
+atLegacy('.winhead .stat,.chip,.stbtn,.act', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */
-atLegacy('.top,.status,.winhead,.dcurve', {
+atLegacy('.top,.status,.winhead', {
     borderColor: 'transparent',
     backgroundImage:
         'linear-gradient(90deg,transparent 0,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent 100%)',
@@ -227,9 +227,5 @@ atLegacy('.sec.on', {
    且在 desk 页面上实测命中数也确为 0）。同一组里的活成员（`.act`／`.sbtn`／`.tab`／`.cchip`／`.stbtn`／
    `.chip`／`.kbd`／`.dcurve-h`／`.cv-lab`／`.bitem.gstart` 等）保留。 */
 /* `.cv-key i`（图例前那枚小圆点）已随 M5-4 迁进 `desk/deskCurve.css.ts`（并入 `.cv-key` 那一族）。 */
-atLegacy('.dcurve-h', {
-    display: 'flex',
-    alignItems: 'center',
-    letterSpacing: '.08em',
-    color: 'var(--ink3)',
-});
+/* 曲线带那一行图例（旧 `.dcurve-h`）已随 M5-4 迁进 `desk/deskCurve.css.ts`：字距 .08em 就是本件那份
+   （压过 `fine-print` 的 .1em）·屏件按生效值写。上面两条大组合里的 `.dcurve-h`／`.dcurve` 成员也已摘出。 */

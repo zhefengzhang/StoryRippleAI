@@ -14,9 +14,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 工作台两个审查面的页签族（旧 `.dtbar .dseg`／`.dseg-b` 及 `+`／`.on`／`:hover`）已随 M5-4 换符号
    迁进 `desk/deskBar.css.ts`（`seg`／`segBtn`）：按生效值写——`border-radius` 取 `desk.css` 在后头压过的 7px
    （不是本件的 8px），页签内边距与宽度取 `legacy-skel-table`、`desk.css` 逐层压完的最终 3px 12px／46px。 */
-atLegacy('body[data-mode="prose"] #d-curve,body[data-mode="prose"] .dcurve', {
-    display: 'none',
-});
+/* 正文面收起曲线带那一条（旧 `body[data-mode="prose"] #d-curve,.dcurve{display:none}`）已随 M5-4 迁进
+   `desk/deskCurve.css.ts`：现场实测它确实生效（不是死规则）·跟 `deskPanel` 的 DOM 层收放是两道各自生效的
+   控制·必须跟已换符号的带子同层。`#d-curve` 是页签钮的 id·不换。 */
 /* 正文屏段落行那一族（旧 `.pv-row` 及 `:hover`／`.sel`／`.stale`、`.pv-gut`、`.pv-no`、`.pv-st` 及四个状态、
    `.pv-acc` 及 `:hover`／`.on`／`.on:hover`／`.no`／`opacity`、`.pv-acts`、`.pv-bt` 及 `:hover`、`.pv-tx`）
    已随 M5-4 换符号迁进 `desk/deskProse.css.ts`：屏件按三份过渡件叠完的最终生效值写

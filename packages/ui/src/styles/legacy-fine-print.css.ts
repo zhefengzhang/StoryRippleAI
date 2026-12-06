@@ -19,18 +19,9 @@ atLegacy('.brand span', {
 atLegacy('#proto-badge', {
     fontSize: '12px',
 });
-atLegacy('.dcurve', {
-    flex: '0 0 auto',
-    position: 'relative',
-    zIndex: '1',
-    borderBottom: '1px solid var(--line)',
-    background: 'var(--layer2)',
-    padding: '6px var(--cvpad, 12px) 2px',
-    overflow: 'hidden',
-});
-atLegacy('body[data-curve="off"] .dcurve', {
-    display: 'none',
-});
+/* 曲线带外壳（旧 `.dcurve`／`body[data-curve="off"] .dcurve`／`.dcurve-h`／`.dcurve::after`）已随 M5-4
+   迁进 `desk/deskCurve.css.ts`：本族同名散在 5 份过渡件互压·屏件按现场 computed 合成一份·
+   本件的 layer2 背景与 6px 内边距、`.1em` 字距、accent／.6 底线都被后面几份压了·不是生效值。 */
 atLegacy('.dscroll', {
     flex: '1 1 auto',
     minHeight: '0',
@@ -38,12 +29,6 @@ atLegacy('.dscroll', {
     position: 'relative',
     zIndex: '0',
     background: 'var(--bg)',
-});
-atLegacy('.dcurve-h', {
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.1em',
-    color: 'var(--ink3)',
-    marginBottom: '4px',
 });
 atLegacy('#d-svg', {
     width: '100%',
@@ -55,16 +40,7 @@ atLegacy('#d-svg', {
    本件这些条与 `ink-desk.css.ts` 同名、而装配序上 `ink-desk` 在后·所以只有本件没被重写的那几项
    （`strokeWidth:1`、`.cv-pt` 的 `cursor:pointer`）进了生效值——屏件里按现场 computed 合成一条
    （`tmp/m5/cv-effective.json`）。 */
-atLegacy('.dcurve::after', {
-    content: "''",
-    position: 'absolute',
-    left: 'var(--cvpad, 12px)',
-    right: 'var(--cvpad, 12px)',
-    bottom: '0',
-    height: '2px',
-    background: 'var(--accent)',
-    opacity: '.6',
-});
+/* `.dcurve::after` 同上、已迁进 `desk/deskCurve.css.ts`（生效的是 `ink-desk` 那份 amber／.85）。 */
 /* `.cv-pt` 及 `.ok`／`.cv-badge`／`.cv-blab`／`.cv-lab` 同上、已迁进 `desk/deskCurve.css.ts`。 */
 atLegacy('.dscroll', {
     flex: '1',

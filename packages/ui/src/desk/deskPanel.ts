@@ -453,11 +453,11 @@ export function createDeskPanel(): PanelModule {
             });
             mode = bar.mode();
             curveBox = document.createElement('div');
-            curveBox.className = 'dcurve';
+            curveBox.className = cv.band;
             curveBox.id = 'd-curvebox';
             curveBox.hidden = !curve;
             curveBox.innerHTML =
-                '<div class="dcurve-h">' +
+                `<div class="${cv.bandHead}">` +
                 `<span class="${cv.key}"><i style="background:var(--amber)"></i>张力</span>` +
                 `<span class="${cv.key}"><i style="background:var(--ok)"></i>已验收</span>` +
                 `<span class="${cv.key}"><i style="background:var(--warn)"></i>待处理批注</span>` +

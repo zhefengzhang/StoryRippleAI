@@ -15,33 +15,12 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    `span[data-fold="dlg"]`、`.bi-dl`／`.bi-who` 及 `.did`／`.dv.spk`／`.dv.to`／`.man`／`.bi-say`）已随 M5-4
    换符号迁进 `desk/deskBeats.css.ts`：屏件按四份过渡件叠完的最末生效值写（不是某一份的原样）。 */
 /* `.bi-prose .para .tx` 已删（`bi-prose` 零产出者）。 */
-atLegacy('.dcurve', {
-    vars: {
-        '--cvpad': '22px',
-    },
-    background: 'transparent',
-    padding: '10px var(--cvpad) 6px',
-    flex: '0 0 auto',
-    overflow: 'hidden',
-});
-atLegacy('body[data-curve="off"] .dcurve', {
-    display: 'none',
-});
-/* 张力曲线那一族（旧 `.cv-line`／`.cv-area`／`.cv-wash-a`／`.cv-wash-b`／`.cv-pt` 及 `.ok`／`.cur`／
-   `.ok.cur`／`.cv-badge`／`.cv-blab`／`.cv-grid`／`.cv-batch`／`.cv-lab`／`.cv-key`）已随 M5-4 换符号
-   迁进 `desk/deskCurve.css.ts`：产出者在 `desk/deskCurve.ts`（innerHTML）与 `desk/deskPanel.ts`（图例），
-   查询点 `.closest('.cv-pt')` 也跟着换符号。本件只留 `.dcurve::after`（图窗下边缘·不属 `.cv-*` 族）。 */
-/* 曲线图窗口的下边缘：与曲线图区域同宽的一条琥珀边缘色（两头不渐隐）*/
-atLegacy('.dcurve::after', {
-    content: "''",
-    position: 'absolute',
-    left: 'var(--cvpad)',
-    right: 'var(--cvpad)',
-    bottom: '0',
-    height: '2px',
-    background: 'var(--amber)',
-    opacity: '.85',
-});
+/* 曲线带外壳（旧 `.dcurve` 的 var／背景与内边距、`body[data-curve="off"] .dcurve` 显隐、`.dcurve::after`
+   下边缘）已随 M5-4 迁进 `desk/deskCurve.css.ts`：本族同名五条散在 5 份过渡件互压·屏件按现场 computed
+   合成一份（`tmp/m5/dcurve-probe.json`）。本件至此清空（`.dscroll` 在 `legacy-fine-print.css.ts`）·
+   文件按口径留着不删·下面一行只为保住 import 不报未使用。 */
+void atLegacy;
+/* `.dcurve::after` 同上、已迁进 `desk/deskCurve.css.ts`（生效值是 `ink-desk` 那份：amber／opacity .85）。 */
 /* 曲线族剩下的几条（`.cv-pt` 及三档状态、`.cv-badge`／`.cv-blab`／`.cv-grid`／`.cv-batch`／`.cv-lab`／
    `.cv-key`）同上、已迁进 `desk/deskCurve.css.ts`。 */
 /* `.dtbar` 的 `padding:10px 26px` 已删：换符号后旧字面量不再命中（屏件 `desk/deskBar.css.ts` 按生效值写
