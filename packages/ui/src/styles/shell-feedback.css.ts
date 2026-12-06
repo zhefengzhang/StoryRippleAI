@@ -13,16 +13,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* `.livehit`（含 keyframes `liveflash`）已删：全仓零产出者、页面实测 0——外部改动落到某一格的闪现现在没接。 */
 /* 旧外壳的卡头一族（`.card .h`／`.card .id`／`.card .h b`／`.card .syn`）已删：`card` 零产出者
    （资产卡现在在 `assets/assetsView.css.ts` 里写定）。 */
-atLegacy('.keys', {
-    display: 'flex',
-    gap: 'var(--s3)',
-    padding: 'var(--s2) var(--s4)',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-    borderTop: '1px solid var(--line)',
-    background: 'var(--layer)',
-    flexWrap: 'wrap',
-});
+/* 流程面底部那一行读数（旧 `.keys` 本体）已随 M5-4 换符号迁进 `desk/deskFlow.css.ts`（`keys`）：
+   产出者只有 `desk/deskFlow.ts`。字号不在这里——旧侧由后面的大组合与 `fontScale` 的标尺接管·
+   屏件里引的是同一个标尺。 */
 /* 键位提示（旧 `.kbd`）已随 M5-4 换符号迁进 `design-system/kbd.css.ts`。 */
 atLegacy('.flowcols', {
     display: 'grid',

@@ -53,3 +53,28 @@ globalStyle(`${col} h4 em`, {
         [componentsLayer]: { color: 'var(--ink2)', fontStyle: 'normal', fontFamily: 'var(--mono)', fontSize: '12px' },
     },
 });
+
+/** 流程面底部那一行读数（旧 `.keys`）——同一刀顺手换：旧侧两条定义在 `shell-feedback`（本体·
+ *  `fontSize: var(--fs1)`）与 `legacy-skel-fine-print`（大组合 `.keys,.keys b,.keys code{font-size:12px}`）。
+ *  装配序上后者在后、赢·所以生效字号是 12px 而不是本体的 11px（现场 computed 证实）；后来 `fontScale.css.ts`
+ *  又用 `fs('.keys','--fs-meta')` 接管这一档（`--fs-meta` 就是 12px）。现把标尺引用写进屏件、
+ *  两处旧层定义与那条 `fs()` 一起清掉。
+ *  注意：`common/noteBox.css.ts` 里也有一个导出名叫 `keys`（旧 `.nb-keys`·批注框底部那行键位提示）·
+ *  与这一族无关·只是名字碰巧相同。 */
+export const keys = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            gap: 'var(--s3)',
+            padding: 'var(--s2) var(--s4)',
+            color: 'var(--ink3)',
+            fontSize: 'var(--fs-meta)',
+            borderTop: '1px solid var(--line)',
+            background: 'var(--layer)',
+            flexWrap: 'wrap',
+        },
+    },
+});
+// 那一行里的读数与令牌路径（旧 `.keys b`／`.keys code`·字号同样取 `--fs-meta`）。
+globalStyle(`${keys} b`, { '@layer': { [componentsLayer]: { fontSize: 'var(--fs-meta)' } } });
+globalStyle(`${keys} code`, { '@layer': { [componentsLayer]: { fontSize: 'var(--fs-meta)' } } });

@@ -16,7 +16,7 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
-import { col as flowCol } from '@ui/desk/deskFlow.css';
+import { col as flowCol, keys as keysRow } from '@ui/desk/deskFlow.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 const stateLabels: Record<FlowState, string> = {
@@ -309,7 +309,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
             }
             const cols = el('div', { class: 'flowcols' });
             renderFlowCols(cols, slice, flip, openEditor);
-            const keys = el('div', { class: 'keys' });
+            const keys = el('div', { class: keysRow });
             renderKeys(keys, slice);
             host.append(failure.node, cols, keys);
         },

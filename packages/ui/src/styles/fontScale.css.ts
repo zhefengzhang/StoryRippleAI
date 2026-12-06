@@ -136,7 +136,8 @@ fs('.ch-me, .ch-ai', '--fs-syn-sm');
 /* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）。
    `.keys` 还留在旧层（尚未换符号）·它的标尺引用单独保留在下面——删掉这一条会让本体里的 12px 暴露、
    被字号闸门报红（实测：页面上 `.keys` 有 1 个、生效就是 `--fs-meta` 的 12px）。 */
-fs('.keys', '--fs-meta');
+/* `.keys` 也随 M5-4 换符号迁进 `desk/deskFlow.css.ts`（屏件里引同一个标尺 `--fs-meta`）：
+   `fs()` 按字面选择器写·换符号后会命不到。 */
 
 /* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）。 */
 fs('.sbk2-dh > h4', '--fs-title');

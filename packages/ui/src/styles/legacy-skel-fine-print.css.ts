@@ -40,9 +40,8 @@ atLegacy('#ar-bound', {
 /* 旧 `#agridinfo,.keys,.keys b,.keys code {font-size:12px}` 已拆开：`#agridinfo`（资产面读数胶囊）
    搬进 `assets/assetsView.css.ts`——它要跟已换符号的 `.pill` 同层才能比过（层序高于特异性）。
    `.keys` 那三条留在本件。 */
-atLegacy('.keys,.keys b,.keys code', {
-    fontSize: '12px',
-});
+/* `.keys` 三条已从这一组里摘出（随 M5-4 进 `desk/deskFlow.css.ts`·字号引同一个标尺 `--fs-meta`）：
+   本件至此不再持有这一族。 */
 /* 看图判的三处版面（都不是行为）：
    1) 批注栏空时「交给会话」那块浮在半空：让批注区吃掉多余高度，会话块贴栏底，
       空的是列表区（条目一多就填上），不是栏底一块无来由的空白。
