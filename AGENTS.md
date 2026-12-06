@@ -12,6 +12,17 @@
 - **端口分工**：`:8766`＝负责人正式环境（不动它、不碰它的配置）；`:8767`＝架构实验：
   `cd /d/Work/Git/novel-platform-arch && node dist/server.mjs --project "D:/Work/Git/novel-platform-arch" --port 8767 --ui-dist dist/app`。
   基线与探针只打 8767。
+
+## 校验分级（每刀提交前 `npm run verify`·阶段收口 `npm run verify:full`）
+
+实测各段耗时（2026-12-06）：42 屏全批自比 **165 秒**（单屏 55 秒）＝绝对瓶颈；eslint 全量 23.5 秒／4 文件 9.6 秒
+（固定启动开销约 7 秒·局部扫描只省 14 秒·收益有限）；prettier 8.6 秒／tsc 7.7 秒／ci:arch 3.0 秒／build 2.8 秒。
+提速的关键不是砍校验而是**按改动类型选范围**：`scripts/verify-staged.mts` 自动读 git 改动决定跑什么——
+只改闸门／工具／脚本时跳过自比（这些不进界面·像素不可能变），改了 `packages/ui` 只比相关屏（按功能域映射·
+映射不上退回全批）。实测快路 18 秒·对比之前每刀全跑约 5 分半。
+
+- 全绿判据仍是 `npm run ci`（含 ci:schemas）·`verify` 不替代它；`verify:full` 负责全量 lint＋全批自比＋schemas 对平。
+- 闸门必须在**最后一次改动之后**跑（上一笔 `b483287` 就是先跑绿后又改文件）。
 - **`dist/server.mjs` 与 `--ui-dist` 都按当前工作目录解析**：不在本仓根跑，服务返的就是别的目录的产物。自查：`curl -s http://127.0.0.1:8767/app/ui.css | grep -c graphView_`（应 >0），字节数跟 `wc -c dist/app/ui.css` 对上。
 - **`--project` 只准传平台仓根**：传成书目录会让服务把书级自述 `项目.json` 改名成 `平台登记.json`，那一本的书级自述当场失效。
 

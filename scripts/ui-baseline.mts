@@ -106,6 +106,10 @@ interface Args {
     /** 噪声底：差异百分比低于这个值按「一致」算（避免异步渲染的零星像素把闸门晃红）。
      *  定 0.01%（1440×900 上是 129 个像素）——比它小的变动肉眼不可见，也比 M0 要盖的「整层包裹」小三个量级。 */
     noiseFloor: number;
+    /** 只跑名字含这些串的屏（逗号分隔）：改哪一屏就只比那一屏·不必每刀全批 42 屏。
+     *  实测：全批自比 165 秒·是提交流程的绝对瓶颈（其余各段都是秒级：eslint 26／prettier 9／tsc 8／arch 3）。
+     *  口径见 AGENTS.md 的「校验分级」：改界面只比相关屏·收口时再整批比。 */
+    only: readonly string[];
 }
 
 function parseArgs(argv: readonly string[]): Args {
@@ -125,6 +129,10 @@ function parseArgs(argv: readonly string[]): Args {
         wait: Number(get('wait', '2600')),
         tol: Number(get('tol', '24')),
         noiseFloor: Number(get('noise', '0.01')),
+        only: get('only', '')
+            .split(',')
+            .map((one) => one.trim())
+            .filter((one) => one !== ''),
     };
 }
 
@@ -207,7 +215,7 @@ const shots = await shootPlans(
                 action: one.action,
             }))
         ),
-    ],
+    ].filter((one) => args.only.length === 0 || args.only.some((frag) => one.name.includes(frag))),
     { wait: args.wait, geo: geoSelectors }
 );
 

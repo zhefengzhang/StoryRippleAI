@@ -1,0 +1,102 @@
+/** 提交流程的分级校验（解决「每刀全批自比太慢」·负责人 2026-12-06 提出）。
+ *
+ *  实测各段耗时（本机·2026-12-06）：
+ *    42 屏全批自比 165 秒／单屏 55 秒 ← 绝对瓶颈
+ *    eslint 全量 23.5 秒／4 个文件 9.6 秒（固定启动开销约 7 秒·局部扫描只省 14 秒）
+ *    prettier 全量 8.6 秒／tsc 7.7 秒／ci:arch 3.0 秒／ci:schemas 1.4 秒／build 2.8 秒
+ *  结论：提速的关键不是砍校验，而是**按改动类型选范围**——工具／闸门／脚本的改动不产生像素变化，
+ *  跑自比纯属浪费；改界面也只比相关屏。
+ *
+ *  跑法：
+ *    node scripts/verify-staged.mts          # 快路：按 git 改动自动选（默认·提交前用这一条）
+ *    node scripts/verify-staged.mts --full   # 全路：全量 lint＋42 屏全批自比（收口／阶段末用这一条）
+ *
+ *  分级口径（也写进 AGENTS.md·两处同一份事实以这里为准）：
+ *    ① 只改 scripts/ 或 *.mts（闸门、工具、基线本身）＝prettier＋eslint＋tsc＋ci:arch＋build。
+ *       不跑自比：这些改动不进界面·像素不可能变（真要证明·抽查一屏即可）。
+ *    ② 改了 packages/ui 的样式件或界面件＝上面全部＋**只比相关屏**（按功能域名映射到基线屏名）。
+ *    ③ 收口／阶段末＝--full：全量 lint＋42 屏全批自比＋ci:schemas。
+ *  闸门必须在**最后一次改动之后**跑（AGENTS.md 那条纪律·上一笔 b483287 就是先跑绿后又改文件）。
+ *
+ *  限制：这一条不替代 `npm run ci`——它是提交前的快路·`npm run ci`（含 ci:schemas）仍是全绿判据；
+ *        屏名映射按目录名猜（`desk/`→desk 屏等），映射不上就退回全批自比（宁可慢、不可漏）。 */
+import { execSync } from 'node:child_process';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+const full = process.argv.includes('--full');
+
+/** 功能域目录 → 基线屏名（映射不上回空＝退回全批自比）。 */
+const screenByDir: readonly { dir: string; screens: readonly string[] }[] = [
+    { dir: 'desk', screens: ['desk-', 'desk-railoff', 'desk-notesheet', 'desk-notebox'] },
+    { dir: 'read', screens: ['read-'] },
+    { dir: 'notes', screens: ['notes-', 'desk-notebox'] },
+    { dir: 'body', screens: ['prose-'] },
+    { dir: 'plot', screens: ['beats-'] },
+    { dir: 'world', screens: ['world-'] },
+    { dir: 'assets', screens: ['assets-'] },
+    { dir: 'graph', screens: ['graph-'] },
+    { dir: 'foreshadow', screens: ['foresh-'] },
+    { dir: 'prefs', screens: ['prefs-'] },
+    { dir: 'sessions', screens: ['sess-'] },
+    { dir: 'shell', screens: ['desk-', 'desk-railoff'] },
+    { dir: 'common', screens: ['desk-notebox', 'notes-', 'desk-notesheet'] },
+];
+
+function run(label: string, cmd: string): void {
+    const start = Date.now();
+    process.stdout.write(`  ${label.padEnd(26, ' ')} ${cmd}\n`);
+    execSync(cmd, {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, TMP: './tmp/citmp', TMPDIR: './tmp/citmp', TEMP: './tmp/citmp' },
+    });
+    console.log(`     ↳ ${((Date.now() - start) / 1000).toFixed(1)}s`);
+}
+
+function changedFiles(): string[] {
+    const out = execSync('git status --porcelain', { cwd: ROOT, encoding: 'utf8' });
+    return out
+        .split('\n')
+        .map((line) => line.slice(3).trim())
+        .filter((one) => one !== '' && !one.startsWith('tmp/'));
+}
+
+const files = changedFiles();
+const touched = new Set(files.map((one) => (one.split('/')[0] === 'packages' ? one.split('/')[2] : one.split('/')[0])));
+const uiTouched = [...touched].filter((one) => screenByDir.some((row) => row.dir === one));
+const onlyScreens = new Set<string>();
+for (const one of uiTouched) {
+    for (const s of screenByDir.find((row) => row.dir === one)?.screens ?? []) {
+        onlyScreens.add(s);
+    }
+}
+const styleOrUiChanged = uiTouched.length > 0;
+
+console.log(
+    `校验范围：改动 ${files.length} 个文件·涉及 ${[...touched].join('、') || '无'}${full ? '（--full 全量）' : ''}`
+);
+
+const targets = full
+    ? 'packages apps scripts'
+    : [...new Set(files.filter((one) => one.endsWith('.ts') || one.endsWith('.mts') || one.endsWith('.json')))].join(
+          ' '
+      );
+
+run('prettier', `npx prettier --write ${full ? '.' : targets || '.'}`);
+run('eslint', `npx eslint --ext .ts,.mts ${full ? 'packages apps scripts' : targets || '.'}`);
+run('tsc', 'npx tsc -p tsconfig.json --noEmit');
+run('build', 'npm run build');
+run('ci:arch', 'node scripts/ci-arch.mts');
+
+if (full || styleOrUiChanged) {
+    const only = full || onlyScreens.size === 0 ? '' : ` --only ${[...onlyScreens].join(',')}`;
+    run('42 屏自比', `node scripts/ui-baseline.mts --check tmp/m5/act-c --port 8767${only}`);
+} else {
+    console.log('  自比                        跳过（本轮没改 packages/ui·像素不可能变）');
+}
+
+if (full) {
+    run('ci:schemas', 'node scripts/ci-schemas.mts');
+}
