@@ -23,6 +23,8 @@ import { makeResizable } from '@ui/common/sheetResize';
 import { createCardMeta, paintCardMeta } from '@ui/assets/assetCardMeta';
 import { requestApi } from '@ui/common/requestApi';
 import * as sh from '@ui/design-system/sheet.css';
+import { docSheet } from '@ui/design-system/docSheet.css';
+import '@ui/assets/assetsDocSheet.css';
 
 /** 正文摆哪一面：`read`＝卡面本身（默认）；`hist`＝这一份的 git 改动史。 */
 type BodyView = 'read' | 'hist';
@@ -153,7 +155,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
             void loadCardHistory({ ctx }, box, card === null ? '' : card.path);
             return;
         }
-        const md = div('md');
+        const md = div(docSheet);
         md.style.maxHeight = 'none';
         if (card === null) {
             /* 还在取全文：保住占位话术（否则开卡那一瞬是一片空白——与取数并行）。 */

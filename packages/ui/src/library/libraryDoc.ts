@@ -6,6 +6,7 @@
  *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import { renderPlainDoc } from '@ui/common/plainTextDoc';
 import { makeResizable } from '@ui/common/sheetResize';
+import { docSheet } from '@ui/design-system/docSheet.css';
 
 type DocTab = 'read' | 'raw';
 
@@ -99,7 +100,7 @@ export function createDocSheet(): DocSheet {
         body.replaceChildren();
         const text = file?.text ?? '';
         if (tab === 'read') {
-            const md = div('md');
+            const md = div(docSheet);
             md.style.maxHeight = 'none';
             renderPlainDoc(md, text);
             body.append(md);

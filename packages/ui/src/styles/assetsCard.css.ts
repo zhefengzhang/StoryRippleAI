@@ -35,10 +35,8 @@ atLegacy('#acmeta[hidden]', {
    换符号迁进 `assets/assetsView.css.ts`（同一功能域·不另开件）。`#acmeta` 是 id、`data-area` 的中文值与
    短名 `clip`／`none` 都是不换的宿主·屏件里只换类名段。 */
 
-/* 卡面正文顶上留一口气：第一张 `.fentry` 不贴着卡头那条线。 */
-atLegacy('#acbody > .md', {
-    paddingTop: '12px',
-});
+/* 卡面正文顶上那 12px（`#acbody > .md`）已随 M5-4 换符号迁进 `assets/assetsDocSheet.css.ts`：
+   它要连层一起搬（旧层那条赢不过 `components` 层里的容器·层序高于特异性）。 */
 
 /* 卡头里的种类下拉：宽度跟着最长那一项，不撑满一行。 */
 atLegacy('#ac-type', {

@@ -1,16 +1,18 @@
 /** StoryGraph 两份数据件的渲染器（`FactDoc`／`ChapterDoc` → DOM）＝替掉资产屏那处 `<pre>` 的 JSON 原样打印。
  *  使用时机：`assets/assetsCard.ts` 点开一份 json 载体、且后端给的 `fields` 是契约形状时调这里；
  *            B 段的可视化页复用 `renderFactDoc` 渲选中节点的 facts 区。
- *  限制：**零新增 CSS**——类名照抄 `shell-legacy-2.css:11-25` 那一套（`.md h1..h4`／`.md .ln`／`.md table`）
- *        与 `shell-legacy-1.css` 的 `.pill`／`.panel`／`.kv`；只在这里用 `style.*` 设颜色，值一律 `var(--x)`；
- *        一律建节点，不拼 `innerHTML`；`data-line` 是虚拟行号，**只由 `lineCursor` 产生**（同一份 doc 两条渲染路径同号）。 */
+ *  限制：类名走 `design-system/docSheet.css.ts`（旧 `.md h1..h4`／`.md .ln`／`.md table` 那一族·
+ *        M5-4 已换符号）与 `design-system/pill.css`／`factEntry.css`；只在这里用 `style.*` 设颜色，
+ *        值一律 `var(--x)`；一律建节点，不拼 `innerHTML`；`data-line` 是虚拟行号，**只由 `lineCursor` 产生**
+ *        （同一份 doc 两条渲染路径同号）。 */
 import type { ChapterDoc, FactAct, FactDoc, FactDocRowList, FactEntry, FactDocTextField } from '@contracts';
 import { sectionsFor } from '@contracts';
 import { appendFactGrids } from '@ui/common/docViewGrids';
-import { appendAddRow, appendItemOps, colorOf, ensureMd, labelOf } from '@ui/common/docViewParts';
+import { appendAddRow, appendItemOps, colorOf, ensureDocSheet, labelOf } from '@ui/common/docViewParts';
 import { el } from '@ui/runtime/dom';
 import * as ds from '@ui/design-system/pill.css';
 import * as fe from '@ui/design-system/factEntry.css';
+import { lineNo } from '@ui/design-system/docSheet.css';
 
 /** 渲染选项。`startLine`＝虚拟行号的起点（默认 1）；`acts`＝章节件的动作表（动作记在事实档里，章节件本体没有）；
  *  `onFactOp`／`onQuestionOp`＝每条事实／未定右侧的改与删（不传就不渲染那两枚钮：图详情、只读场景不需要写入口）。 */
@@ -155,7 +157,7 @@ function appendProse(host: HTMLElement, cursor: LineCursor, text: string): void 
 
 /** 事实档：标题＋别名＋facts（按可见档着色）＋未定＋腔调／边界／知情＋出场与动作摘要。 */
 export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts): void {
-    ensureMd(host);
+    ensureDocSheet(host);
     const cursor = createLineCursor(opts?.startLine ?? 1);
     if (opts?.hideTitle !== true) {
         appendTitle(host, cursor, doc);
@@ -311,7 +313,7 @@ function actModeColor(mode: string): string {
 
 /** 章节件：正文段（带 `pid`）＋出场者＋动作表。 */
 export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: ViewOpts): void {
-    ensureMd(host);
+    ensureDocSheet(host);
     const cursor = createLineCursor(opts?.startLine ?? 1);
     appendTitle(host, cursor, doc);
 
@@ -321,8 +323,9 @@ export function renderChapterDoc(host: HTMLElement, doc: ChapterDoc, opts?: View
             const node = el('p');
             node.dataset.line = String(cursor.take());
             node.dataset.pid = para.pid;
-            /* 段 id 右对齐（试点页 `.pid{float:right}` 同形）：`.md .ln` 是现成的小字等宽，不另立一条样式。 */
-            const pid = el('span', { class: 'ln', text: para.pid });
+            /* 段 id 右对齐（试点页 `.pid{float:right}` 同形）：复用档面段号的小字等宽排版（旧 `.md .ln`·
+               现为 `docSheet.css.ts` 的 `lineNo`），不另立一条样式。 */
+            const pid = el('span', { class: lineNo, text: para.pid });
             pid.style.cssFloat = 'right';
             node.append(pid);
             node.append(document.createTextNode(para.t));

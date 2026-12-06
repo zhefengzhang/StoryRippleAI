@@ -1,13 +1,15 @@
 /** M5 从 `styles/graph.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据）：
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `legacy-unmigrated` 层是为了保住与还没迁的件的相对胜负关系
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
-
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
-}
+/** M5 从 `styles/graph.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据）。
+ *
+ *  ## 本件的规则已全部清空（M5-4 换符号）
+ *  故事图谱屏本屏的规则迁进 `graph/graphView.css.ts`；当年寄在本件里的共用族全部按屏归屏：
+ *  `.fv-*` 就地编辑面进 `common/factEdits.css.ts`、`.fentry*` 事实条进 `design-system/factEntry.css.ts`、
+ *  世界观两族进 `library/libraryView.css.ts`、档面动作钮进 `design-system/docSheet.css.ts`。
+ *  样板函数与 import 随之退出（已清空件的统一写法）。
+ *
+ *  件暂时留空作占位：等 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
 
 /* 故事图谱屏本屏的规则已全部迁进 `graph/graphView.css.ts`（M5-4 换符号）：工具条、画布与画布里的
    SVG 元素（标签／边／节点／分组）、悬停浮签、链路逐跳明细、详情、伏笔台账、章滑块。
@@ -26,26 +28,12 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* `.fv-area` 与 `.fv-area:focus` 也已迁进 `common/factEdits.css.ts`（本族到此清完）。 */
 
 /* 一条事实右侧的「改／删」：常显但收敛（淡到不抢正文），悬停／聚焦到满；
-   不能只做悬停才显——不给提示的话没人知道可以改。 */
-atLegacy('.md .panel .ops,\n.md p .ops', {
-    display: 'inline-flex',
-    gap: '2px',
-    marginLeft: 'var(--s2)',
-    opacity: '0.45',
-    transition: 'opacity 120ms ease-out',
-});
+   不能只做悬停才显——不给提示的话没人知道可以改。
+   这一族（三条）已随 M5-4 换符号迁进 `design-system/docSheet.css.ts`。 */
 
-atLegacy('.md .panel:hover .ops,\n.md .panel:focus-within .ops,\n.md p:hover .ops,\n.md p:focus-within .ops', {
-    opacity: '1',
-});
-
-atLegacy('.md .panel .ops,\n    .md p .ops', {
-    '@media': {
-        '(hover: none)': {
-            opacity: '1',
-        },
-    },
-});
+/* 档面里的动作钮那一族（旧 `.md .panel .ops`／`.md p .ops` 及其悬停态·共三条）已随 M5-4 换符号
+   迁进 `design-system/docSheet.css.ts`：它们按字面量 `.md` 写·容器换符号后会命不到·而 `.ops`／`.panel`
+   是跨屏短名·不换。 */
 
 /* ── 事实条（资产卡与世界观测屏共用·`docView.ts` 的 `appendFactEntry` 产出）──
    一条事实＝一张矮卡：左边缘一条可见档色条、字段名粗一号、徽标与改／删靠右、正文下一行。

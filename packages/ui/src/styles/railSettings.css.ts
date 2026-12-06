@@ -41,33 +41,11 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    Chrome 158 实测（`tmp/sb-test.mjs`）——不摸回来 webkit 三条完全不生效（占宽 0）；
    写 `thin` 会被 Chrome 换成自家细条（占 10px、圆角不生效）；`auto` 才是那条 6px 圆角条。
    `scrollbar-gutter: stable` 让没溢出时也不串位。 */
-atLegacy('.ar-quotes', {
-    maxHeight: 'min(48px, 8vh)',
-    overflowY: 'auto',
-    alignContent: 'flex-start',
-    gap: '3px',
-    paddingRight: '2px',
-    scrollbarWidth: 'auto',
-    scrollbarGutter: 'stable',
-});
-
-atLegacy('.ar-quotes::-webkit-scrollbar', {
-    width: '6px',
-    display: 'block',
-});
-
-atLegacy('.ar-quotes::-webkit-scrollbar-track', {
-    background: 'transparent',
-});
-
-atLegacy('.ar-quotes::-webkit-scrollbar-thumb', {
-    background: 'var(--line2)',
-    borderRadius: '99px',
-});
-
-atLegacy('.ar-quotes::-webkit-scrollbar-thumb:hover', {
-    background: 'var(--ink3)',
-});
+/* 芯片容器那一族（旧 `.ar-quotes` 及 四条 `::-webkit-scrollbar*`）已随 M5-4 换符号迁进
+   `shell/quoteChip.css.ts`（`quoteBox` ＋ 四条同层 `globalStyle`）：容器早已换符号（DOM 上是
+   `class=quoteBox` ＋ `id="ar-quotes"`），旧层这几条按字面量写已经命不中·本轮按原值搬过去。
+   注：失效引用闸门当时没报这一族·因为 `ar-quotes` 作为 id 字符串在源码里出现过·被当成「有挂法」——
+   那是那张判据的漏洞·已另行修。 */
 
 atLegacy('#airail', {
     overflow: 'hidden',

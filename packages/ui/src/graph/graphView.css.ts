@@ -20,6 +20,7 @@
  *  限制：取值仍写 `var(--x)`，换成 `tokens.*` 符号是 M5-5 的事。 */
 import { globalKeyframes, globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
+import { docSheet } from '@ui/design-system/docSheet.css';
 
 /** 工具条（旧 `.srcbar.gv-bar`）：只补一个居中——**不写 `gap`**。
  *  旧版里 `.gv-bar{gap: var(--s2)}` 从来没生效：壳的 `.srcbar{gap: 4px}` 在 `legacy-unmigrated` 区内排在它后面（同层同特异性·后者胜），
@@ -205,10 +206,10 @@ globalStyle(`${foreshadow} ul`, {
 globalStyle(`${fsRow} b`, {
     '@layer': { [componentsLayer]: { flex: '0 0 auto', minWidth: '4em', color: 'var(--ink3)', fontWeight: '600' } },
 });
-globalStyle(`${detail} .md`, { '@layer': { [componentsLayer]: { padding: 'var(--s3) var(--s4)' } } });
+globalStyle(`${detail} ${docSheet}`, { '@layer': { [componentsLayer]: { padding: 'var(--s3) var(--s4)' } } });
 
 /** 未定那一行：斜体问句（带一条左侧虚线，跟事实条区分开）。 */
-globalStyle(`${detail} .md p:has(.ops)`, {
+globalStyle(`${detail} ${docSheet} p:has(.ops)`, {
     '@layer': { [componentsLayer]: { padding: '5px 0 5px 10px', borderLeft: '2px dashed var(--line2)' } },
 });
 

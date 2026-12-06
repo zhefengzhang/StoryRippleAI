@@ -2,6 +2,7 @@
  *  使用时机：`renderFactDoc`／`renderChapterDoc` 组装内容时调这里。
  *  限制：只建节点与写内联样式（值一律 `var(--x)`），不碰数据、不持状态；类名沿用 `.md` 那一套（零新增 CSS）。 */
 import type { FactVisibility } from '@contracts';
+import { docSheet } from '@ui/design-system/docSheet.css';
 import { el } from '@ui/runtime/dom';
 
 /** 一行的可见档 → 色条（written 不上色；其余三档取 `tokens.css` 的令牌）。 */
@@ -27,12 +28,12 @@ export function labelOf(visibility: FactVisibility): string {
     return visibilityLabels.find(([name]) => name === visibility)?.[1] ?? visibility;
 }
 
-/** 容器：`host` 已经是 `.md` 时不动它（调用方已经建好那一层），否则补上（同一套档面排版）。
- *  类名不改、层也不挪：这一族在 `legacy-unmigrated` 里与档面细化、字号覆盖之间有按先后的胜负关系，
- *  改名或换层会跨层压制（实测 33 屏翻盘·见 `styles/shell-markdown.css.ts` 件头）。 */
-export function ensureMd(host: HTMLElement): void {
-    if (!host.classList.contains('md')) {
-        host.classList.add('md');
+/** 容器：`host` 已经是档面容器时不动它（调用方已经建好那一层），否则补上（同一套档面排版）。
+ *  旧名 `.md` 已随 M5-4 彻底退出（负责人 2026-12-06 裁定：markdown 渲染不再保留·还在用的排版改成
+ *  现在的渲染方式）·这里挂的是 `design-system/docSheet.css.ts` 的符号。 */
+export function ensureDocSheet(host: HTMLElement): void {
+    if (!host.classList.contains(docSheet)) {
+        host.classList.add(docSheet);
     }
 }
 

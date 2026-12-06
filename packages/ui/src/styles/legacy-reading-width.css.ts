@@ -17,4 +17,5 @@
    生成件里的同类上限（platform.css 的 .para .tx 84ch、.md p 84ch）在这一层一并放开；
    原型定稿后回写 tools/platform_page.py 的 CSS 常量。 */
 /* 正文宽度上限那两条（`.para .tx`／`.md p`）里，`.para .tx` 这一族已随旧正文段退出（零产出者·
-   实测读屏正文挂 `read_seg__…`）；`.md p` 保留。 */
+   实测读屏正文挂 `read_seg__…`）；档面正文段那一条住在 `shell-markdown.css.ts`·
+   已随 M5-4 换符号迁进 `design-system/docSheet.css.ts`（在那里直接写 `max-width:84ch`）·本件不再写。 */

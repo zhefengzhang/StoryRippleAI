@@ -124,13 +124,11 @@ const contentFamilies: readonly string[] = [
  *  「文件是移植件」免检，搬进来之后产物里分不出文件形态（出码器会并块、重排），只能按选择器挂账。
  *  只减不增：新写的不在表里、照样拦红。M5-4 按屏符号化、M5-5 清覆盖表时逐条摘掉，
  *  过渡件清空后这张表应当一起归零。 */
-const legacyFontDebt: readonly string[] = [
-    // 旧外壳件里的档面族（`shell-markdown`）：渲染器退出后仍有命中面（结构化档面产 `.ln` 与行内 `code`）。
-    // `.md` 一族已裁定不换（换层后与世界观屏件的胜负会改由 import 顺序决定·见 m5 计划 §A 台账）·
-    // 所以这两条写死字号的条目要留在账上·直到 `.md` 那层有了语义清晰的归属再收。
-    '.md .ln',
-    '.md code',
-];
+const legacyFontDebt: readonly string[] = [];
+
+/* 最后两条（`.md .ln`／`.md code`）已摘（M5-4 换符号·2026-12-06 负责人裁定彻底删除 markdown 渲染）：
+   段号一族迁进 `design-system/docSheet.css.ts`（`lineNo`·字号照旧 10px）；`.md code` 零产出者、直接退出。
+   本账至此归零——过渡件里不再有写死字号的内容族选择器。 */
 
 /* 已从本账摘掉 18 条（M5-5·2026-12-06·脚本 `tmp/m5/fontcheck.mts` 逐条对装配产物核过·均匹配不上）：
    `.ch-empty` 及 `b`／`code`／`span`、`.ch-rf` 及 `em`／`i`、`.ch-sk` 及 `i`、`.ch-who`（对话流一族已换符号

@@ -1,111 +1,24 @@
 /** 旧平台外壳基础 CSS（旧 `tools/platform_page.py` 里的样式串）拆成的第二件里**档面正文排版**这一段。
  *  由 `shell-legacy-2.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致。
  *
- *  ## 这一族为什么留在原位、不改名也不挪层
- *  M5-4 下掉 markdown 解析能力时试过把它改名成 `.doc-plain` 并挪进 `components` 层（跟着产出者走）：
- *  实测 33 屏当场翻盘——`world` 9.530%、`desk` 9.384%、`beats` 2.711%。原因与拆子层那次同源：
- *  **跨层比较时层序压过特异性**，这一族在 `legacy-unmigrated` 层里与 `graph.css` 的档面细化、`fontScale` 的字号覆盖
- *  之间存在「按先后定胜负」的关系，换层等于把这套关系换成「无条件压制」（`docs/ui-rebuild-m5-plan.md` §2）。
- *  结论：这一族留在 `legacy-unmigrated` 原位、类名照旧 `.md`（它现在的含义是「档面正文容器」，不是「markdown 语法」）。
+ *  ## 本件的规则已全部删除（M5-4 换符号·2026-12-06 负责人裁定）
+ *  负责人口径：「markdown 已经不再渲染了，`.md` 留着没意义；还在用的必须改造成现在的新渲染方式」。
+ *  实测确认这一族确实还有命中面（不是纯死规则）：世界观铺开档与资产卡抽屉里 `.md` 容器各 1 个、
+ *  内部 `h3` 10 个、`p` 9 个——它是**档面正文容器**（名字来自已删除的 `common/markdown.ts`）。
+ *  所以按裁定整族迁进 `design-system/docSheet.css.ts`（容器 `docSheet`、段号 `lineNo`），
+ *  产出者三处（`docViewParts.ensureDocSheet`／`docView` 的段号／`libraryFactPanel`、`assetsCard`、
+ *  `libraryDoc` 的容器）一并换成符号；按字面量引用它的六处覆盖（世界观 6 条、图谱 2 条、
+ *  `graph.css` 的动作钮 3 条、`assetsCard.css` 的 1 条）连层一起搬。
  *
- *  ## 与 markdown 渲染的关系
- *  `common/markdown.ts`（解析 `#`／`- `／`|` 表格／`☑◇☐`）已删除，档面改由 `common/docView.ts` 的结构化渲染
- *  或 `common/plainTextDoc.ts` 的纯文本分行产出。这一族里按元素选的那几条（`table`／`ul`／`blockquote`／`pre`）
- *  在结构化渲染下仍有命中面，先留着，随 M5-5 清 `legacy-unmigrated` 时一并收。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
-
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
-}
-
-atLegacy('.md', {
-    padding: 'var(--s4)',
-    overflow: 'auto',
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink2)',
-    lineHeight: '1.8',
-    flex: '1',
-    minHeight: '0',
-});
-atLegacy('.md h1,.md h2,.md h3,.md h4', {
-    color: 'var(--ink)',
-    lineHeight: '1.4',
-    margin: '1.1em 0 .4em',
-});
-/* 这四条的字号在 `fontScale.css.ts` 的覆盖表里被压成标尺（档面文字跟顶栏字号档）——照旧留着。 */
-atLegacy('.md h1', {
-    fontSize: '19px',
-});
-atLegacy('.md h2', {
-    fontSize: '17px',
-});
-atLegacy('.md h3', {
-    fontSize: '15px',
-});
-atLegacy('.md h4', {
-    fontSize: '13.5px',
-});
-atLegacy('.md p', {
-    margin: '.5em 0',
-    maxWidth: '84ch',
-});
-atLegacy('.md ul,.md ol', {
-    margin: '.4em 0 .7em 1.3em',
-    padding: '0',
-});
-atLegacy('.md li', {
-    margin: '.2em 0',
-});
-atLegacy('.md code', {
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-    background: 'var(--layer3)',
-    border: '1px solid var(--line)',
-    borderRadius: '4px',
-    padding: '0 4px',
-});
-atLegacy('.md pre', {
-    background: 'var(--layer3)',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r2)',
-    padding: '8px 10px',
-    overflow: 'auto',
-});
-atLegacy('.md pre code', {
-    border: 'none',
-    background: 'none',
-});
-atLegacy('.md blockquote', {
-    margin: '.5em 0',
-    padding: '4px 10px',
-    borderLeft: '2px solid var(--line2)',
-    color: 'var(--ink3)',
-});
-atLegacy('.md table', {
-    borderCollapse: 'collapse',
-    margin: '.6em 0',
-    fontSize: 'var(--fs2)',
-    maxWidth: '100%',
-});
-atLegacy('.md th,.md td', {
-    border: '1px solid var(--line)',
-    padding: '4px 8px',
-    textAlign: 'left',
-    verticalAlign: 'top',
-    minWidth: '3.5em',
-});
-atLegacy('.md th', {
-    background: 'var(--layer3)',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-});
-/* `.md .gl` 一族五条已删：零挂点的死规则（旧 markdown 解析器给「☑◇☐」判行打的状态类·解析能力已下线·
-   全仓零产出者、页面上实测 `.gl`=0）。由 `ci:arch` 的失效引用闸门拓出。 */
-atLegacy('.md .ln', {
-    fontFamily: 'var(--mono)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    marginRight: '8px',
-});
+ *  ## 随本刀退出的死成员（零产出者）
+ *  `.md code`／`.md pre`／`.md pre code`／`.md blockquote` 四条：结构化渲染（`docView`／`docViewGrids`）
+ *  与纯文本分行（`plainTextDoc`）都不产这些元素，页面实测 `code`／`pre`／`blockquote` 均为 0——
+ *  它们本来就该随 markdown 排版一起退出，当初「先留着」的口径作废。`.md .gl` 五条更早已当死规则删掉。
+ *
+ *  ## 一句话教训（留给后面几刀）
+ *  这一族当年「留在原位」的理由是跨层压制会翻盘（实测 33 屏红）。翻盘的真因不是「不能换」，
+ *  而是**换的时候没把压它的那几条一起搬**：壳的 `body:not([data-win=desk]):not([data-win=read]) .panel h3`
+ *  给世界观小节标题供了 11px／10px 18px 8px／下边框／字距，换层后它压不住新层，就得按当时实测的
+ *  生效值把那一整套写进世界观自己的覆盖里（见 `library/libraryView.css.ts`）。
+ *
+ *  件暂时留空作占位：等 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */

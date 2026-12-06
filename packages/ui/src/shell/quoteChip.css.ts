@@ -36,6 +36,23 @@ export const quoteBox = style({
     },
 });
 
+/* 那一栏的 webkit 滚动条定制（旧 `railSettings.css.ts` 里按字面量 `.ar-quotes` 写的四条）：
+   芯片容器早已换符号（DOM 上是 `class=quoteBox` ＋ `id="ar-quotes"`），旧层那四条按字面量写
+   已经命不中——本轮按原值搬进屏件（同一层、跟容器一起），不是新增观感。
+   注：`scrollbarWidth: 'auto'` 与 `scrollbarGutter` 上面已经写定（旧侧也是同一组值）。 */
+globalStyle(`${quoteBox}::-webkit-scrollbar`, {
+    '@layer': { [componentsLayer]: { width: '6px', display: 'block' } },
+});
+globalStyle(`${quoteBox}::-webkit-scrollbar-track`, {
+    '@layer': { [componentsLayer]: { background: 'transparent' } },
+});
+globalStyle(`${quoteBox}::-webkit-scrollbar-thumb`, {
+    '@layer': { [componentsLayer]: { background: 'var(--line2)', borderRadius: '99px' } },
+});
+globalStyle(`${quoteBox}::-webkit-scrollbar-thumb:hover`, {
+    '@layer': { [componentsLayer]: { background: 'var(--ink3)' } },
+});
+
 /** 一枚引用芯片（旧 `.ar-q`）。 */
 export const chip = style({
     '@layer': {

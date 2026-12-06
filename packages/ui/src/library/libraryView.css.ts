@@ -11,12 +11,14 @@
  *     `components` 层，按 CSS 规则天然压过任何具名层里的 `legacy-unmigrated` → 前缀不再需要（与偏好屏同一处理）。
  *  2. **拆开与图谱屏共用的那条**：原文是 `.lf-fact-host .md p:has(.ops), .gv-detail .md p:has(.ops)` 一条两屏，
  *     这里只接走世界观这一半，图谱那一半（`.gv-detail`）留在过渡件里，等图谱屏那一刀再迁。
- *  3. **`.md` 与 `.ops`／`.act`／`.panel`／`.cols`／`.empty` 保持字面量**：档面排版族留在原位（M5-4 的 markdown
- *     裁定），动作与布局短名全平台共用。
+ *  3. **`.ops`／`.act`／`.panel`／`.cols`／`.empty` 保持字面量**：动作与布局短名全平台共用。
+ *     （容器 `.md` 已不再保持字面量：负责人 2026-12-06 裁定彻底删除 markdown 渲染·还在用的排版
+ *     改成现在的渲染方式·见 `design-system/docSheet.css.ts`。）
  *
  *  限制：取值仍写 `var(--x)`，换成 `tokens.*` 符号是 M5-5 的事。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
+import { docSheet } from '@ui/design-system/docSheet.css';
 
 /** 结构化档那一格的面板（旧 `.panel.panel-fact`）：跨满整行，内边距自己定。 */
 export const factPanel = style({
@@ -30,7 +32,7 @@ export const factHost = style({
     '@layer': { [componentsLayer]: { minWidth: '0' } },
 });
 
-/** 档面本体（旧 `.md.lf-fact`）：排版仍走 `.md` 那一族，这里只去掉它自己的内边距与滚动。 */
+/** 档面本体（旧 `.md.lf-fact`）：排版走 `design-system/docSheet.css.ts`，这里只去掉它自己的内边距与滚动。 */
 export const factDoc = style({});
 
 /** 屏顶工具条（旧 `.lf-bar`）：右侧一枚「新建世界观」。 */
@@ -48,14 +50,14 @@ export const bar = style({
     },
 });
 
-// ── 档面内部（`.md` 保持字面量·带后代的耦合走 globalStyle＋符号插值）──
+// ── 档面内部（容器已换符号成 `docSheet`·带后代的耦合走 globalStyle＋两侧符号插值）──
 
-globalStyle(`${factHost} .md`, {
+globalStyle(`${factHost} ${docSheet}`, {
     '@layer': { [componentsLayer]: { padding: '0', overflow: 'visible', fontSize: 'var(--fs2)' } },
 });
 
 /** 档头：名字大一号 + 一行别名（与下面的条目拉开层次）。 */
-globalStyle(`${factHost} .md > h2`, {
+globalStyle(`${factHost} ${docSheet} > h2`, {
     '@layer': {
         [componentsLayer]: {
             fontSize: 'var(--fs4)',
@@ -71,19 +73,37 @@ globalStyle(`${factHost} .md > h2`, {
 });
 
 /** 小节标题（事实／未定／语言腔调…）。
- *  ⚠ 只保留旧版里**真正生效**的三个属性。旧产物里这条是 `.lf-fact-host .md > h3`（0,2,0），
- *  被壳的 `body:not([data-win=desk]):not([data-win=read]) .panel h3`（0,3,1）压住，
- *  所以它的 `margin`／`font-size`／`font-weight`／`letter-spacing`／`color` 从来没落到档面上
- *  （小节标题实际用的是壳那一套：小字、间距展开、带下边框）。本件在 `components` 层会天然压过那条，
- *  照搬旧声明会让每个标题多出 16px 上边距（实测每个 h3 多 8px、整屏累出 +32px 位移）→ 按生效值只留三个。 */
-globalStyle(`${factHost} .md > h3`, {
-    '@layer': { [componentsLayer]: { display: 'flex', alignItems: 'center', gap: 'var(--s2)' } },
+ *  旧版里它的字号／内边距／间距不是自家声明，而是被壳的
+ *  `body:not([data-win=desk]):not([data-win=read]) .panel h3`（0,3,1·旧层）供的：`margin:0`、
+ *  `padding:10px 18px 8px`、`border-bottom:1px solid var(--line)`、`font-family:var(--sans)`、
+ *  `font-size:var(--fs1)`、`font-weight:600`、`letter-spacing:.14em`、`color:var(--ink3)`。
+ *  容器换符号后档面排版进了 `components` 层（`docSheet h3` 给 `--fs-body`·15px）·旧层那条压不住它了·
+ *  所以这里按当时实测的生效值把那一整套写全（否则每个小节标题会从 11px 变 15px、丢掉下边框与字距）。
+ *  实测基准（1440 宽）：`fs=11px lh=15.4px pad=10px/18px mt=0 mb=0 fw=600`。 */
+globalStyle(`${factHost} ${docSheet} > h3`, {
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--s2)',
+            margin: '0',
+            padding: '10px 18px 8px',
+            borderBottom: '1px solid var(--line)',
+            fontFamily: 'var(--sans)',
+            fontSize: 'var(--fs1)',
+            fontWeight: '600',
+            letterSpacing: '.14em',
+            color: 'var(--ink3)',
+        },
+    },
 });
-globalStyle(`${factHost} .md > h3 .ops`, { '@layer': { [componentsLayer]: { marginLeft: 'auto' } } });
-globalStyle(`${factHost} .md > p`, { '@layer': { [componentsLayer]: { maxWidth: '92ch', lineHeight: '1.8' } } });
+globalStyle(`${factHost} ${docSheet} > h3 .ops`, { '@layer': { [componentsLayer]: { marginLeft: 'auto' } } });
+globalStyle(`${factHost} ${docSheet} > p`, {
+    '@layer': { [componentsLayer]: { maxWidth: '92ch', lineHeight: '1.8' } },
+});
 
 /** 未定那一行：斜体问句（带一条左侧虚线，跟事实条区分开）。 */
-globalStyle(`${factHost} .md p:has(.ops)`, {
+globalStyle(`${factHost} ${docSheet} p:has(.ops)`, {
     '@layer': { [componentsLayer]: { padding: '5px 0 5px 10px', borderLeft: '2px dashed var(--line2)' } },
 });
 
