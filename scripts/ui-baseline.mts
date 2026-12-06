@@ -39,14 +39,17 @@ const actionScreens: readonly { name: string; url: string; action: string }[] = 
         name: 'desk-railoff',
         url: '/desk',
         // 右栏收起态：点 `#ai-btn` 收右栏（这一态出过「收起残留竖条」的缺陷）。
-        action: "(() => { const b = document.getElementById('ai-btn'); if (b) b.click(); return 1; })()",
+        // 必须是幂等的（按当前态决定要不要点）：右栏开合存本机 localStorage·跑过探针（开过栏）之后
+        // 初始态会变·无脑点一下就把这一屏截成「开栏」（实测差 10%、几何 5 处）。
+        action: "(() => { const b = document.getElementById('ai-btn'); if (b && document.body.dataset.rail === 'on') b.click(); return document.body.dataset.rail; })()",
     },
     {
         name: 'desk-notesheet',
         url: '/desk?face=prose',
         // 批注窗：点正文面那枚 `#d-note` 开窗（弹窗态按 URL 截屏盖不到）。
         // 不用 `[id*=note]`：那会先匹到剧情面的钮·把屏切走（实测截出来的是剧情面）。
-        action: "(() => { const b = document.getElementById('d-note'); if (b) b.click(); return 1; })()",
+        // 同样要幂等：窗已开着时再点一下会把窗收掉。
+        action: "(() => { const b = document.getElementById('d-note'); if (b && !document.querySelector('[class*=pnSheet], [class*=sheet_box]')) b.click(); return 1; })()",
     },
     {
         name: 'desk-notebox',
