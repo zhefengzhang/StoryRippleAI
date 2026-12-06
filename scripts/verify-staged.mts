@@ -29,9 +29,9 @@ const full = process.argv.includes('--full');
 
 /** 对照集（基线目录）：换过一轮基线就要指到新集·别写死在命令里。
  *  踩过的坑：默认指到旧的 `act-c`（33＋三条动作屏＝42 张），而新加的 `desk-atpanel`／`desk-skillpanel`
- *  不在里面·快路直接报红退出·看上去像像素回归其实是对照集陈了。现默认 `act-d`（48 屏）。 */
+ *  不在里面·快路直接报红退出·看上去像像素回归其实是对照集陈了。现默认 `act-f`（48 屏）。 */
 const baselineAt = process.argv.indexOf('--baseline');
-const baseline = baselineAt >= 0 ? (process.argv[baselineAt + 1] ?? 'tmp/m5/act-d') : 'tmp/m5/act-d';
+const baseline = baselineAt >= 0 ? (process.argv[baselineAt + 1] ?? 'tmp/m5/act-f') : 'tmp/m5/act-f';
 
 /** 功能域目录 → 基线屏名（映射不上回空＝退回全批自比）。 */
 const screenByDir: readonly { dir: string; screens: readonly string[] }[] = [
@@ -99,7 +99,7 @@ const targets = full
       );
 
 run('prettier', `npx prettier --write ${full ? '.' : targets || '.'}`);
-run('eslint', `npx eslint --ext .ts,.mts ${full ? 'packages apps scripts' : targets || '.'}`);
+run('eslint', `npx eslint --ext .ts,.mts ${full || targets === '' ? 'packages apps scripts' : targets}`);
 run('tsc', 'npx tsc -p tsconfig.json --noEmit');
 run('build', 'npm run build');
 run('ci:arch', 'node scripts/ci-arch.mts');
