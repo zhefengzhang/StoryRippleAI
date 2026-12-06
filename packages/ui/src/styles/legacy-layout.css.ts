@@ -19,12 +19,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    平台现行样式在 platform.css（生成件·逐字来自 tools/platform_page.py 的 CSS 常量）；
    这一份只写改版要改的东西：同选择器后写即覆盖，不改生成件。
    看现行界面＝地址加 ?base=1。 */
-atLegacy(':root', {
-    vars: {
-        '--railw': 'clamp(320px,24vw,420px)',
-        '--railtab': '34px',
-    },
-});
+/* `:root` 的 `--railw`／`--railtab`（含三档 `@media`）已随 M6-4 搬进 `design-system/railWidth.css.ts`：
+   它们是**变量定义**不是版面规则·本来就该与令牌同住（全仓只有这一处定义·换层不改胜负）。 */
 /* 版面口径（负责人 2026-11-20 定）：随窗口收窄，不钉一档，也不悬浮覆盖——会话栏永远占自己那一列，
    台面跟着变窄、文字重新换行、高度自己调。≥1200 栏 320—420；≤1180 收到 280—380；≤860 收到 250—300；
    ≤620 收到 220—260；≤860 开局收起（N 或右边竖标签拉开）。整页不横向滚。 */
@@ -35,24 +31,7 @@ atLegacy('body', {
 atLegacy('footer.status', {
     display: 'none',
 });
-atLegacy(':root', {
-    '@media': {
-        '(max-width:1180px)': {
-            vars: {
-                '--railw': 'clamp(280px,26vw,380px)',
-            },
-        },
-    },
-});
-atLegacy(':root', {
-    '@media': {
-        '(max-width:860px)': {
-            vars: {
-                '--railw': 'clamp(250px,42vw,300px)',
-            },
-        },
-    },
-});
+/* 上面那三档 `@media` 的 `--railw` 已随 M6-4 搬进 `design-system/railWidth.css.ts`（与默认值写在一起）。 */
 atLegacy('.brand span', {
     '@media': {
         '(max-width:860px)': {
@@ -68,15 +47,7 @@ atLegacy('.top', {
         },
     },
 });
-atLegacy(':root', {
-    '@media': {
-        '(max-width:620px)': {
-            vars: {
-                '--railw': 'clamp(220px,46vw,260px)',
-            },
-        },
-    },
-});
+/* `:root` 的 ≤620 档 `--railw` 同上·已搬进 `design-system/railWidth.css.ts`。 */
 /* 右栏栏头窄窗口那两条（旧 `.ar-h>b` 在 max-width:620px 下隐藏标题、`.ar-h` 的 gap 收成 6px）
    已随 M5-4 换符号迁进 `shell/aiRail.css.ts`（写在屏件的 `@media` 里）。 */
 /* 不显示滚动条（负责人 2026-11-18）：滚动照用·条不出现也不占位 */

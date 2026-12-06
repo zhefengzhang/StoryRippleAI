@@ -9,6 +9,7 @@
  *        位移直接就是布局像素（页面缩放交给浏览器·不再有 `zoom` 折算层）。 */
 import { localGet, localSet } from '@ui/common/uiState';
 import { wireResizeHandle } from '@ui/spatial/resizeHandle';
+import { railWidthVar } from '@ui/design-system/railWidth.css';
 import { hostId } from '@ui/shell/scaffold';
 
 const railwKey = 'novel-platform:railw';
@@ -41,10 +42,10 @@ function savedRailWidth(): number {
 function writeRailWidth(width: number): void {
     const root = document.documentElement;
     if (width <= 0) {
-        root.style.removeProperty('--railw');
+        root.style.removeProperty(railWidthVar);
         return;
     }
-    root.style.setProperty('--railw', `${Math.round(width)}px`);
+    root.style.setProperty(railWidthVar, `${Math.round(width)}px`);
 }
 
 /** 接回上次拖过的宽（开局一次·窗口改宽时也走这一条·按视口档封顶后回弹）。 */
