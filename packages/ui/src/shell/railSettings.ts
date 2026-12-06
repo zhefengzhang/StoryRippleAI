@@ -11,6 +11,24 @@ import { requestApi } from '@ui/common/requestApi';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import { ungroupedName, workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
 import { localGet, localSet } from '@ui/common/uiState';
+import {
+    countPill,
+    curTag,
+    emptyBox,
+    ghostBtn,
+    roleTag,
+    scanBtn as scanBtnCls,
+    setBtn,
+    setGroup,
+    setGroupBody,
+    setGroupHead,
+    setHead,
+    setNote,
+    setPop,
+    setRow,
+    setTop,
+    sidTag,
+} from '@ui/shell/railSettings.css';
 
 /** 上一回选的工作区（落本机·重载后接着它）。 */
 const wsLsKey = 'novel-platform:sess:ws';
@@ -47,7 +65,7 @@ export interface RailSettings {
 }
 
 export function createRailSettings(deps: RailSettingsDeps): RailSettings {
-    const button = el<HTMLButtonElement>('button', { class: 'ar-set' });
+    const button = el<HTMLButtonElement>('button', { class: setBtn });
     button.id = 'ar-set';
     button.type = 'button';
     button.title = '会话设置：选工作区里的一条会话绑给「交给」（绑定即改绑·旧的自然解掉）';
@@ -82,7 +100,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
     svg.append(group);
     button.append(svg);
 
-    const pop = el('div', { class: 'ar-setpop' });
+    const pop = el('div', { class: setPop });
     pop.id = 'ar-setpop';
     pop.hidden = true;
     pop.setAttribute('role', 'group');
@@ -140,16 +158,16 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
 
     /** 一行会话（点一行＝绑·已绑的那行标「当前」再点＝解绑·旧 `bind` 空 sid 同口径）。 */
     function sessRow(row: { sid: string; title: string; role: string; archived?: boolean }): HTMLElement {
-        const line = el('div', { class: 'ar-set-row' });
+        const line = el('div', { class: setRow });
         line.setAttribute('role', 'button');
         line.tabIndex = 0;
         const label = `${row.role === '' ? '' : `${row.role} · `}${row.title === '' ? row.sid : row.title}`;
         if (row.role !== '') {
-            line.append(el('i', { class: 'ar-set-role', text: row.role }));
+            line.append(el('i', { class: roleTag, text: row.role }));
         }
         line.append(el('b', { text: row.title === '' ? row.sid : row.title }));
         const chip = el('span', {
-            class: row.sid === boundSid ? 'ar-set-cur' : 'ar-set-sid',
+            class: row.sid === boundSid ? curTag : sidTag,
             text: row.sid === boundSid ? '当前' : '',
         });
         chip.title = `会话 id：${row.sid}`;
@@ -189,19 +207,14 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
     /** 面板顶部：标题＋两枚钮（「获取工作区」只取区名单、「刷新工作区会话」只取选中那一区的会话）；
      *  上一次上报的结果另起一小行（报成了要看得见、没报上更要看得见）。 */
     function headRows(): HTMLElement[] {
-        const top = el('div', { class: 'ar-set-top' });
-        top.append(el('div', { class: 'ar-set-h', text: '交给哪条会话' }));
+        const top = el('div', { class: setTop });
+        top.append(el('div', { class: setHead, text: '交给哪条会话' }));
         top.append(
+            scanBtn(ghostBtn, '获取工作区', '让插件把宿主那边有哪些工作区报上来（只动区名单·会话一行不动）', () => {
+                deps.scan('wsOnly', '');
+            }),
             scanBtn(
-                'ar-set-ghost',
-                '获取工作区',
-                '让插件把宿主那边有哪些工作区报上来（只动区名单·会话一行不动）',
-                () => {
-                    deps.scan('wsOnly', '');
-                }
-            ),
-            scanBtn(
-                'ar-set-scan-btn',
+                scanBtnCls,
                 '刷新工作区会话',
                 '让插件只把选中这一区的会话重新报一遍（没选区时这一枚点不动）',
                 () => {
@@ -222,7 +235,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         } else {
             note = `刚报了 ${report.count} 条会话·改到 ${report.touched} 条`;
         }
-        return [top, el('div', { class: report.ok === true ? 'ar-set-note' : 'ar-set-note bad', text: note })];
+        return [top, el('div', { class: report.ok === true ? setNote : `${setNote} bad`, text: note })];
     }
 
     /** 清单还没取到时那一屏（顶部那一枚照样给·点了就是让插件去拉）。 */
@@ -231,7 +244,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         pop.replaceChildren(
             ...headRows(),
             el('div', {
-                class: 'ar-set-empty',
+                class: emptyBox,
                 text: '会话清单还没取到（重启宿主后这一屏要插件上报才有·上面那枚就是拉它）',
             })
         );
@@ -272,32 +285,29 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
         lastSlice = slice;
         pop.replaceChildren(...headRows());
 
-        const picker = el('div', { class: 'ar-set-grp' });
-        const pickerHead = el('div', { class: 'ar-set-grp-h' });
+        const picker = el('div', { class: setGroup });
+        const pickerHead = el('div', { class: setGroupHead });
         const shown = buckets.filter((one) => one.count > 0 || one.known || one.name === chosenWs);
-        pickerHead.append(
-            el('span', { text: '工作区' }),
-            el('span', { class: 'ar-set-n', text: String(shown.length) })
-        );
+        pickerHead.append(el('span', { text: '工作区' }), el('span', { class: countPill, text: String(shown.length) }));
         picker.append(pickerHead);
-        const pickerBody = el('div', { class: 'ar-set-grp-b' });
+        const pickerBody = el('div', { class: setGroupBody });
         if (buckets.length === 0) {
             pickerBody.append(
                 el('div', {
-                    class: 'ar-set-empty',
+                    class: emptyBox,
                     text: '还没有工作区可挑（点上面那枚「获取工作区」让插件把区名单报上来）',
                 })
             );
         }
         for (const bucket of shown) {
-            const line = el('div', { class: 'ar-set-row' });
+            const line = el('div', { class: setRow });
             line.setAttribute('role', 'button');
             line.tabIndex = 0;
             line.append(el('b', { text: bucket.name }));
-            line.append(el('span', { class: 'ar-set-n', text: String(bucket.count) }));
+            line.append(el('span', { class: countPill, text: String(bucket.count) }));
             if (bucket.name === chosenWs) {
                 line.classList.add('cur');
-                line.append(el('span', { class: 'ar-set-cur pick', text: '已选' }));
+                line.append(el('span', { class: `${curTag} pick`, text: '已选' }));
             }
             const pick = (): void => {
                 chosenWs = bucket.name;
@@ -320,20 +330,20 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
 
         const chosen = buckets.find((one) => one.name === chosenWs) ?? null;
         const rows = chosen === null ? [] : chosen.rows.filter((row) => row.archived !== true);
-        const list = el('div', { class: 'ar-set-grp sessions' });
-        const listHead = el('div', { class: 'ar-set-grp-h' });
+        const list = el('div', { class: `${setGroup} sessions` });
+        const listHead = el('div', { class: setGroupHead });
         listHead.append(
             el('span', { text: chosenWs === '' ? '会话' : chosenWs }),
-            el('span', { class: 'ar-set-n', text: String(rows.length) })
+            el('span', { class: countPill, text: String(rows.length) })
         );
         list.append(listHead);
-        const body = el('div', { class: 'ar-set-grp-b' });
+        const body = el('div', { class: setGroupBody });
         if (chosenWs === '') {
-            body.append(el('div', { class: 'ar-set-empty', text: '先选一个工作区（选完自动去拉那一区的会话）' }));
+            body.append(el('div', { class: emptyBox, text: '先选一个工作区（选完自动去拉那一区的会话）' }));
         } else if (rows.length === 0) {
             body.append(
                 el('div', {
-                    class: 'ar-set-empty',
+                    class: emptyBox,
                     text: '这个工作区这会儿没有可绑的会话（点上面那枚「刷新工作区会话」拉最新的）',
                 })
             );
