@@ -7,6 +7,7 @@
 import { renderPlainDoc } from '@ui/common/plainTextDoc';
 import { makeResizable } from '@ui/common/sheetResize';
 import { docSheet } from '@ui/design-system/docSheet.css';
+import { box as sheetBox, dt, dp, rz as sheetHandle, sh, sb, sf } from '@ui/design-system/sheet.css';
 
 type DocTab = 'read' | 'raw';
 
@@ -45,17 +46,17 @@ function button(className: string, label: string): HTMLButtonElement {
 
 export function createDocSheet(): DocSheet {
     const sheet = document.createElement('div');
-    sheet.className = 'sheet';
+    sheet.className = sheetBox;
     sheet.id = 'docsheet';
     const handle = document.createElement('div');
-    handle.className = 'rz';
+    handle.className = sheetHandle;
     handle.id = 'doc-rz';
     handle.title = '拖宽';
     makeResizable(handle, sheet, 460, 1000);
-    const head = div('sh');
-    const title = div('dt');
+    const head = div(sh);
+    const title = div(dt);
     title.id = 'ds-title';
-    const pathLabel = div('dp');
+    const pathLabel = div(dp);
     pathLabel.id = 'ds-path';
     head.append(title, pathLabel);
     const tabs = new Map<DocTab, HTMLButtonElement>();
@@ -76,10 +77,10 @@ export function createDocSheet(): DocSheet {
     close.addEventListener('click', () => sheet.classList.remove('on'));
     head.append(close);
 
-    const body = div('sb');
+    const body = div(sb);
     body.id = 'ds-body';
 
-    const foot = div('sf');
+    const foot = div(sf);
     const anchor = div('');
     anchor.id = 'ds-anchor';
     const note = document.createElement('span');

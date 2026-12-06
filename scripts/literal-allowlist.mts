@@ -138,7 +138,6 @@ export const notYetMigrated: readonly string[] = [
     'pv',
     'jump',
     'scroll',
-    'rz',
 ];
 
 /** 旧层里按 id 写的选择器：id 不换（M5-4 定口径），分三档登记。

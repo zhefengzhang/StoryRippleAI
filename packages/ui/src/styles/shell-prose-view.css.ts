@@ -74,10 +74,9 @@ atLegacy('.det.on', {
     display: 'flex',
     flexDirection: 'column',
 });
-atLegacy('.det .rz', {
-    position: 'absolute',
-    zIndex: '4',
-});
+/* `.det .rz`（把手绝对定位＋z-index）已删：`rz` 那一族已换符号进 `design-system/sheet.css.ts`·
+   而 `.det` 这张抽屉里根本没有把手（实测 `.det` 无子元素、内部 `.rz`／把手符号 均 0）。
+   本条是上一刀把产出者的 `'rz'` 换成符号后被失效引用闸门拓出的。 */
 /* 旧「可拖改尺寸抽屉」那一族已删（`.det .rz-l`／`.rz-r`／`.rz-b`／`.rz-rb` 四个拖拽把手、`.det.sized .db`、
    `.det .dh` 含 `:active`、`.det.min .db/.dnav`）：全仓零产出者——新平台的改字段抽屉在 `desk/deskEditSheet.ts`·
    不做拖拽改尺寸。 */

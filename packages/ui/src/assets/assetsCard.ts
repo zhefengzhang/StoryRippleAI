@@ -80,14 +80,14 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     sheet.className = sh.box;
     sheet.id = 'acard';
     const handle = document.createElement('div');
-    handle.className = 'rz';
+    handle.className = sh.rz;
     handle.id = 'ac-rz';
     handle.title = '拖宽';
     makeResizable(handle, sheet, 460, 1000);
 
     /* 卡头一行：卡名 → 种类（选完即切）→ 归属与检索轴 → 准入状态 → 关闭。 */
-    const head = div('sh');
-    const title = div('dt');
+    const head = div(sh.sh);
+    const title = div(sh.dt);
     title.id = 'actitle';
     const typeSel = document.createElement('select');
     typeSel.id = 'ac-type';
@@ -108,9 +108,9 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     });
     head.append(title, typeSel, meta.element, close);
 
-    const body = div('sb');
+    const body = div(sh.sb);
     body.id = 'acbody';
-    const foot = div('sf');
+    const foot = div(sh.sf);
     const del = button('act dan', '删除这张卡');
     del.id = 'adel';
     const hist = button('act', '改动史');
