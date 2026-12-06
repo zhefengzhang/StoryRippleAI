@@ -87,6 +87,26 @@ export function geoScript(selectors: readonly string[]): string {
 /** 截图前把页面「静下来」：禁动画／过渡、等网络空闲、等 DOM 指纹不变。
  *  为什么需要：资产屏是虚拟列表＋异步分页（滚到底自动 `loadMore`），刚 `load` 完那一瞬列表还在长；
  *  直接截图会拍到「长到一半」的一帧，同一屏两次拍出不同像素（实测自比自有 0.003%—0.13% 的抖动）。 */
+/** 把本机态定到对照集的默认：右栏展开、曲线带收起（面与章由 url 定·不在这里改）。
+ *  默认取的是存对照集时的那一态（`tmp/m5/act-e` 是在右栏展开下截的）·不是「收起更干净」那种偏好·
+ *  定错方向就每一屏都差（实测把默认定成收起后·批注屏反而差 1.0%–1.6%）。需要收起栅的动作屏
+ *  （`desk-railoff`）自己在动作里收·幂等。走真实钮而不是直接写 localStorage：两者的副作用不一样
+ *  （点钮会走重画与观察器）。 */
+export const resetStateScript = `(async () => {
+    const wait = (ms) => new Promise((x) => setTimeout(x, ms));
+    const railBtn = document.getElementById('ai-btn');
+    if (railBtn !== null && document.body.dataset.rail !== 'on') {
+        railBtn.click();
+        await wait(600);
+    }
+    const curveBtn = document.getElementById('d-curve');
+    if (curveBtn !== null && document.body.dataset.curve === 'on') {
+        curveBtn.click();
+        await wait(400);
+    }
+    return JSON.stringify({ rail: document.body.dataset.rail, curve: document.body.dataset.curve });
+})()`;
+
 export const settleScript = `(async () => {
     const style = document.createElement('style');
     style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
@@ -214,6 +234,11 @@ export async function shootPlans(
             await send('Page.navigate', { url: item.url });
             await loaded;
             await delay(options.wait);
+            // 进页先把本机态定到基线默认：右栏开合、曲线带开关这类都存本机 localStorage·
+            // 跑过任何开过栏的探针（或上一屏的动作自己开了栅）后续全变——不定住就会拿陈态当对照（实测差 8%）。
+            // 需要开栅的动作屏（`desk-atpanel`／`desk-skillpanel`）自己在动作里开·这一道只定默认。
+            await send('Runtime.evaluate', { expression: resetStateScript, awaitPromise: true, returnByValue: true });
+            await delay(400);
             if (item.action !== undefined && item.action !== '') {
                 // 先静下来再跑动作：否则动画与异步分页会把动作扑空（点不到要点的元素）。
                 await send('Runtime.evaluate', { expression: settleScript, awaitPromise: true, returnByValue: true });
