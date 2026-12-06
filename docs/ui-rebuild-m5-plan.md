@@ -158,6 +158,13 @@
 并没有对应提交（`design-system/toast.css.ts` 不存在）·那四族仍在旧层·归入上面「可换 46」与「未归类 75」里。
 判据口径不变：每刀要看到 computed 逐项对照＋旧字面量残留归零＋自比在噪声底·才算交。
 
+**M5-5 的白名单账已建（`62fab65`）**：`scripts/literal-allowlist.mts` 按五组登记旧层刻意保留的字面量
+（staticScaffold／sharedWidget／stateShortName／shellHost／notYetMigrated·各组带理由），id 另按
+scaffold／panelHost／readoutSlot 三档，属性四个。`scripts/ci-arch-literal.mts` 机械执行两个方向：
+旧层出现账上没有的字面量＝error（只减不增）；账上条目在旧层已找不到＝warn（条目过期·该摘）。
+现值：类 99／id 20／属性 4·双向差集均为 0。这一项是 P2-C1 改名的前置判据·也是收尾判据
+「旧层只剩白名单账里的刻意保留字面量」的载体。
+
 起点是 601 条（本轮开工时 517）·已交 13 族＋删死规则若干净。**未归类 top**：`:root`(7)·并入 `design-system/tokens`；
 `.prefs`(6)／`.toast`(3)·按共用微件进 `design-system/`；其余按屏归功能域。
 
