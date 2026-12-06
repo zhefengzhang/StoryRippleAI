@@ -34,16 +34,21 @@ const PROBE = `(() => {
     'marginBottom','marginTop','textAlign','whiteSpace','textDecorationLine','boxShadow','filter','verticalAlign',
     'flexGrow','flexBasis','minWidth','maxWidth','overflowY','visibility','cursor'];
   const pathOf = (el) => {
+    // 键**不含类名**：换符号后类名会变·用类名做键会让被改的那批元素对不齐（实测 162 个里 82 个）·
+    // 而那恰恰是最需要比的几个·等于给判据留了盲区。改用结构路径（每层子节点序号）＋ id（id 不换）·
+    // 换符号也能对齐；类名只当读数附注（看差异时好认）。序号要稳定：同一数据态下 DOM 结构不变。
     const seg = [];
     let n = el;
-    while (n && n !== document.body && seg.length < 5) {
-      const cls = typeof n.className === 'string' && n.className !== ''
-        ? '.' + n.className.split(/\\s+/).filter((x) => x !== '').slice(0, 2).join('.') : '';
-      seg.unshift(n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + cls);
+    while (n && n !== document.body && seg.length < 6) {
+      let i = 0;
+      let s = n;
+      while (s.previousElementSibling !== null) { i += 1; s = s.previousElementSibling; }
+      seg.unshift(n.tagName.toLowerCase() + ':' + i + (n.id ? '#' + n.id : ''));
       n = n.parentElement;
     }
     return seg.join('>');
   };
+  const clsOf = (el) => (typeof el.className === 'string' ? el.className.split(/\\s+/).filter((x) => x !== '').slice(0, 2).join('.') : '');
   const rows = [];
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
@@ -51,7 +56,7 @@ const PROBE = `(() => {
     const cs = getComputedStyle(el);
     const parts = [];
     for (const p of props) parts.push(p + '=' + cs[p]);
-    rows.push(pathOf(el) + ' {' + parts.join(';') + '}');
+    rows.push(pathOf(el) + ' [' + clsOf(el) + '] {' + parts.join(';') + '}');
   }
   return JSON.stringify(rows);
 })()`;
@@ -131,7 +136,8 @@ function toMap(rows: string[]): Map<string, Map<string, string>> {
     const out = new Map<string, Map<string, string>>();
     for (const row of rows) {
         const at = row.indexOf(' {');
-        const key0 = at < 0 ? row : row.slice(0, at);
+        const head = at < 0 ? row : row.slice(0, at);
+        const key0 = head.replace(/ \[[^\]]*\]$/, ''); // 类名附注不进键（它会随换符号变）
         const decls = at < 0 ? '' : row.slice(at + 2).replace(/\}$/, '');
         const m = new Map<string, string>();
         for (const d of decls.split(';')) {
