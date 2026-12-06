@@ -51,10 +51,17 @@ export const staticScaffold: readonly { kind: '类' | 'id'; name: string }[] = [
  *  `index.html` 静态骨架里、全部由 JS 挂——所以它们留在旧层只是成本判断，不是物理约束。
  *  物理上换不了的只有 `staticScaffold` 那一组（HTML 不参与构建·哈希类名写不进去）。
  *  两者的区别必须在账上说清，否则后来的人会误读成架构约束。
- *  本组已列入 M6-2 的模块化范围（见 `docs/ui-rebuild-m6-plan.md`）：真共用的进 `design-system/`、
- *  有单一归属的并进该域屏件。实盘挂点数（按文件计）：`act` 33／`act-btn` 12／`line` 12／`inl` 9／
- *  `panel` 9／`act-pri` 6／`chip` 6／`act-reject` 4／`act-clear` 3／`tab` 3／`ops` 3／`sbtn` 2／
- *  `kv` 2／`stat` 2／`stbtn` 1／`grid` 1／`cols` 1／`prefs` 1／`chap` 1。 */
+ *  本组已定案按 B 收尾（见 `docs/ui-rebuild-m6-plan.md` §5）：只换实盘判出的单一归属族（已换 12 族）·
+ *  剩下这些留在本层。
+ *  〔逐族实盘数据不在这里拄〕跑 `node scripts/style-ownership.mts` 现算：每族「旧层几条／散在几份过渡件／
+ *  挂点落在几个域」·以及哪些仍满足「单一归属可搬」。数字拄进注释就会过期（已经错过一次：旧版这里按
+ *  「挂点数／按文件计」列了一串·与普查口径对不上）。
+ *  为什么这些算「真共用」而不是漏迁：两条尺任一条不成就归本组——条目散在**多份**过渡件（同层互压·
+ *  搬走要连带搬压它的规则）或挂点在**多个域**（没有单一归属）。注意 `tab`／`chap`／`stat` 虽然只有一个域·
+ *  但条目散在 2～5 份过渡件·同样不满足单一归属。还有 `line`：条数少、域也只有一个·但规则带 `.det`
+ *  骶架宿主前缀（`.det .line b`）·而 `.det` 是骶架契约不换·搬它要拆前缀·收益不抵成本。这一族的区分
+ *  大量靠 `body:not([data-win=…])` 这种全局态前缀（旧层实测 33 条）·换符号后前缀仍是全局选择器·
+ *  护栏盲区只消除一半。 */
 export const sharedWidget: readonly string[] = [
     'act',
     'act-btn',
