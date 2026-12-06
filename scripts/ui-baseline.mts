@@ -31,6 +31,47 @@ const screens: readonly string[] = [
     'sess',
 ];
 
+/** 带动作的屏＝交互态（负责人 2026-12-06 认可补这一条）：这三类光按 URL 截屏盖不到·
+ *  之前只能靠一次性脚本采 computed 对照。动作脚本按不换的 id／`data-*` 定位·不依赖类名。
+ *  不得写数据（基线要可重复）：起完批注框只截不提交·采完不收也没关系（不写盘）。 */
+const actionScreens: readonly { name: string; url: string; action: string }[] = [
+    {
+        name: 'desk-railoff',
+        url: '/desk',
+        // 右栏收起态：点 `#ai-btn` 收右栏（这一态出过「收起残留竖条」的缺陷）。
+        action: "(() => { const b = document.getElementById('ai-btn'); if (b) b.click(); return 1; })()",
+    },
+    {
+        name: 'desk-notesheet',
+        url: '/desk?face=prose',
+        // 批注窗：点正文面那枚 `#d-note` 开窗（弹窗态按 URL 截屏盖不到）。
+        // 不用 `[id*=note]`：那会先匹到剧情面的钮·把屏切走（实测截出来的是剧情面）。
+        action: "(() => { const b = document.getElementById('d-note'); if (b) b.click(); return 1; })()",
+    },
+    {
+        name: 'desk-notebox',
+        url: '/desk?face=prose',
+        // 划词批注框：选中正文面的一段再发 mouseup 起框（不提交·不写数据）。
+        // 用 desk 的正文面而不是 `/prose` 屏：起框靠 `desk/deskSelNote.ts` 认 `paraRow[data-pid]`·
+        // 而 `/prose` 屏那一套 `selHit` 认的是它自己的行结构·随机选的元素对不上就不起框（实测 0）。
+        action: `(async () => {
+            const row = document.querySelector('[data-pid]');
+            const host = row ? row.querySelector('[class*=pv-tx], [class*=text]') || row : null;
+            const t = host && host.firstChild ? host : null;
+            if (t === null) return 0;
+            const r = document.createRange();
+            r.setStart(t.firstChild, 0);
+            r.setEnd(t.firstChild, Math.min(20, (t.textContent || '').length));
+            const s = window.getSelection();
+            s?.removeAllRanges();
+            s?.addRange(r);
+            t.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+            await new Promise((x) => setTimeout(x, 700));
+            return 1;
+        })()`,
+    },
+];
+
 /** 三档视口：主流桌面宽、窄窗、最小可用宽。 */
 const viewports: readonly { w: number; h: number }[] = [
     { w: 1440, h: 900 },
@@ -148,14 +189,25 @@ const args = parseArgs(process.argv.slice(2));
 mkdirSync(args.dir, { recursive: true });
 
 const shots = await shootPlans(
-    screens.flatMap((screen) =>
-        viewports.map((vp) => ({
-            name: `${screen}-${vp.w}`,
-            url: `http://127.0.0.1:${args.port}/${screen}`,
-            w: vp.w,
-            h: vp.h,
-        }))
-    ),
+    [
+        ...screens.flatMap((screen) =>
+            viewports.map((vp) => ({
+                name: `${screen}-${vp.w}`,
+                url: `http://127.0.0.1:${args.port}/${screen}`,
+                w: vp.w,
+                h: vp.h,
+            }))
+        ),
+        ...actionScreens.flatMap((one) =>
+            viewports.map((vp) => ({
+                name: `${one.name}-${vp.w}`,
+                url: `http://127.0.0.1:${args.port}${one.url}`,
+                w: vp.w,
+                h: vp.h,
+                action: one.action,
+            }))
+        ),
+    ],
     { wait: args.wait, geo: geoSelectors }
 );
 

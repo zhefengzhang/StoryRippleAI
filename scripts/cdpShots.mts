@@ -58,6 +58,12 @@ export interface ShootPlanItem {
     readonly url: string;
     readonly w: number;
     readonly h: number;
+    /** 截图前要在页面里跑的一段动作脚本（可选）：用来采「点开抽屉／起批注框／触发跳转」这类
+     *  交互态——光按 URL 截屏盖不到它们（负责人 2026-12-06 认可补这一条）。
+     *  写法是一个可求值的表达式（如 `(() => { … })()`）·执行时机在 settle 之前、导航之后。
+     *  注意：动作脚本不得写数据（基线要可重复）·也不得依赖类名字面量（M5-4 后类名是哈希·
+     *  要按不换的 id／data-* 属性定位）。 */
+    readonly action?: string | undefined;
 }
 
 export interface Shot {
@@ -203,6 +209,11 @@ export async function shootPlans(
             await send('Page.navigate', { url: item.url });
             await loaded;
             await delay(options.wait);
+            if (item.action !== undefined && item.action !== '') {
+                // 先静下来再跑动作：否则动画与异步分页会把动作扑空（点不到要点的元素）。
+                await send('Runtime.evaluate', { expression: settleScript, awaitPromise: true, returnByValue: true });
+                await send('Runtime.evaluate', { expression: item.action, awaitPromise: true, returnByValue: true });
+            }
             await send('Runtime.evaluate', { expression: settleScript, awaitPromise: true, returnByValue: true });
             const geoRes = await send('Runtime.evaluate', {
                 expression: geoScript(options.geo),
