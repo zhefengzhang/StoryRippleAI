@@ -22,35 +22,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    旧规则是四行各自居中、断行零碎（`legacy-2.css:182`），窄栏里会甩出孤字。
    改成左对齐的一则引导：一句主句（衬线）＋几条小注，用行距与缩进分节奏。
    只改这一处的读感，不动消息气泡与引用芯片那几条（那几条要跟旧侧像素对齐）。 */
-atLegacy('#ar-chat .ch-empty', {
-    textAlign: 'left',
-    padding: '16px 14px 18px',
-    borderLeft: '2px solid var(--line)',
-    margin: '6px 2px 0',
-});
-
-atLegacy('#ar-chat .ch-empty b', {
-    display: 'block',
-    fontFamily: 'var(--serif)',
-    fontWeight: '400',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    letterSpacing: '0.04em',
-    marginBottom: '8px',
-});
-
-atLegacy('#ar-chat .ch-empty span', {
-    display: 'block',
-    fontSize: 'var(--fs1)',
-    lineHeight: '1.85',
-    color: 'var(--ink3)',
-    paddingLeft: '10px',
-    textIndent: '-10px',
-});
-
-atLegacy('#ar-chat .ch-empty > b + span', {
-    marginBottom: '12px',
-});
+/* 对话流空态那一族（旧 `#ar-chat .ch-empty` 及 `b`／`span`／`> b + span`）已随 M5-4 换符号迁进
+   `shell/aiRailChat.css.ts`：它与 `legacy-ask-tab.css.ts` 那四条 `.ch-empty` 是两版叠加（本件这一版
+   靠 `#ar-chat` 的 id 特异性赢），屏件里按实测生效值合成一条、不再拆两半。`#ar-chat` 本身不换。 */
 
 /* 引用芯片行封顶内滚（负责人 2026-11-29 定：底部那块不该自己变高·要能露出更多正文行）。
    为什么：芯片只往横向排（`legacy-1.css:224` 的 `flex-wrap:wrap`），引用一多「交给」那一块就一行一行长高，

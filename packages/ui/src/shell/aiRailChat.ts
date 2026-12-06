@@ -10,6 +10,7 @@
 import { el } from '@ui/runtime/dom';
 import { keepMax, loadSavedChat, saveChat } from '@ui/shell/chatStore';
 import { liveWord, turnEndWord, type LiveInfo } from '@ui/shell/aiRailLive';
+import * as ch from '@ui/shell/aiRailChat.css';
 
 /** 一笔投递在对话流里的态：投递中／已送到／没发出去／它已回话，外加两种说不清的（没回执·那一轮没出文本）。 */
 export type AskState = 'sending' | 'sent' | 'failed' | 'replied' | 'noack' | 'silent';
@@ -150,7 +151,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
     }
 
     function refChip(ref: ChatRef): HTMLElement {
-        const chip = el('div', { class: 'ch-rf' });
+        const chip = el('div', { class: ch.refBadge });
         chip.append(el('i', { text: '@' }));
         chip.append(document.createTextNode(ref.label));
         chip.title = ref.path;
@@ -164,13 +165,13 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
             line.append(el('span', { text: entry.at }));
             return line;
         }
-        const wrap = el('div', { class: 'ch-it' });
-        const bubble = el('div', { class: entry.by === 'ai' ? 'ch-ai' : 'ch-me' });
-        bubble.append(el('div', { class: 'ch-who', text: `${entry.who} · ${entry.at}` }));
+        const wrap = el('div', { class: ch.item });
+        const bubble = el('div', { class: entry.by === 'ai' ? ch.ai : ch.mine });
+        bubble.append(el('div', { class: ch.who, text: `${entry.who} · ${entry.at}` }));
         for (const ref of entry.refs) {
             bubble.append(refChip(ref));
         }
-        bubble.append(el('div', { class: 'ch-tx', text: entry.text }));
+        bubble.append(el('div', { class: ch.text, text: entry.text }));
         // 四态只长在「交出去的那一笔」上：回话与系统记录不跟着报状态。
         const word = entry.by === 'me' ? stateWord(entry) : '';
         if (word !== '') {
@@ -213,7 +214,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
         saveChat(entries);
         box.replaceChildren();
         if (entries.length === 0) {
-            const empty = el('div', { class: 'ch-empty' });
+            const empty = el('div', { class: ch.empty });
             empty.append(el('b', { text: '说一句要做什么，就交给绑定的那条会话' }));
             empty.append(el('span', { text: '点过的引用折成 @ 数据件路径一起带走（只点引用不写字也能发）' }));
             empty.append(el('b', { text: '它回话会落回这一栏' }));

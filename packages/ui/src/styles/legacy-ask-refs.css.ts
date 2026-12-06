@@ -21,39 +21,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    已随 M5-4 并入 `shell/railPicker.css.ts`（与面板外壳那一族同一批面板·不另开件）。
    短名 `at-i`／`on` 与 id `#ar-at*` 不换。 */
 /* 对话里的 @引用 徽章（可多枚并排） */
-atLegacy('.ch-rf', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    margin: '0 4px 5px 0',
-    padding: '2px 7px',
-    borderRadius: '999px',
-    border: '1px dashed var(--line2)',
-    background: 'var(--layer2)',
-    fontSize: '10px',
-    color: 'var(--ink2)',
-    lineHeight: '1.6',
-    maxWidth: '100%',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    verticalAlign: 'top',
-});
-atLegacy('.ch-rf i', {
-    flex: 'none',
-    fontStyle: 'normal',
-    color: 'var(--info)',
-    fontSize: '10px',
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.ch-rf em', {
-    flex: 'none',
-    fontStyle: 'normal',
-    color: 'var(--ink3)',
-    fontFamily: 'var(--mono)',
-    fontSize: '9px',
-    marginLeft: '1px',
-});
+/* 对话流里那枚引用待章（旧 `.ch-rf` 及 `i`／`em`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`。
+   本件只留零产出者的 `.ch-sk` 一族。 */
 /* 对话里那条消息挂了哪个 skill */
 atLegacy('.ch-sk', {
     display: 'inline-flex',

@@ -69,74 +69,10 @@ atLegacy('.ar-chat', {
     overflow: 'auto',
     padding: '10px 12px',
 });
-atLegacy('.ch-it', {
-    marginBottom: '12px',
-});
-atLegacy('.ch-me,.ch-ai', {
-    maxWidth: '96%',
-    padding: '8px 10px',
-    borderRadius: '6px',
-    fontSize: '13px',
-    lineHeight: '1.7',
-});
-atLegacy('.ch-me', {
-    marginLeft: 'auto',
-    background: 'var(--accent-soft)',
-    borderRadius: '8px 2px 2px 8px',
-});
-atLegacy('.ch-ai', {
-    background: 'var(--wash)',
-    borderRadius: '2px 8px 8px 2px',
-});
-atLegacy('.ch-who', {
-    fontSize: '10px',
-    letterSpacing: '.06em',
-    color: 'var(--ink3)',
-    marginBottom: '3px',
-    fontFamily: 'var(--sans)',
-});
-atLegacy('.ch-tx', {
-    color: 'var(--ink)',
-    whiteSpace: 'pre-wrap',
-});
-atLegacy('.ch-empty', {
-    padding: '14px 12px',
-    fontSize: '12px',
-    color: 'var(--ink3)',
-    lineHeight: '1.75',
-    textAlign: 'center',
-});
-atLegacy('.ch-empty b', {
-    display: 'block',
-    fontSize: '12px',
-    fontWeight: '600',
-    color: 'var(--ink2)',
-    marginBottom: '3px',
-    letterSpacing: '.01em',
-});
-atLegacy('.ch-empty span', {
-    display: 'block',
-    fontSize: '11px',
-    lineHeight: '1.8',
-    color: 'var(--ink3)',
-});
-atLegacy('.ch-empty > b + span', {
-    marginBottom: '10px',
-});
-/* `.ch-egs`（含 `span`／`span::before`）已删：零产出者。 */
-atLegacy('.ar-chat.dim .ch-empty', {
-    opacity: '0',
-    visibility: 'hidden',
-});
-atLegacy('.ch-empty code', {
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-    color: 'var(--accent)',
-    background: 'var(--layer3)',
-    border: '1px solid var(--line2)',
-    borderRadius: '3px',
-    padding: '0 4px',
-    margin: '0 1px',
-});
+/* 对话流那一族（旧 `.ch-it`／`.ch-me`／`.ch-ai`／`.ch-who`／`.ch-tx`／`.ch-empty` 及 `b`／`span`／
+   `> b + span`／`code`／`.ar-chat.dim .ch-empty`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`：
+   产出者只有 `shell/aiRailChat.ts` 一处。`.ch-empty` 与 `railSettings.css.ts` 里那四条
+   `#ar-chat .ch-empty` 是两版叠加·屏件里按实测生效值合成一条（见该件文件头）。
+   本件只留零产出者的 `.ch-sk` 一族（等新平台接上产出者时一起换）。 */
 /* 旧「动作卡」一族（`.ch-card` 及 `.done`／`.ch-card-h` 及 `b`／`.done .ch-card-h b`／`.ch-card-t`／`.ch-card-s`／
    `.ch-card-a` 及 `.act`）已删：`ch-card*` 零产出者、页面实测 0——对话流里的动作卡现在没这一型。 */
