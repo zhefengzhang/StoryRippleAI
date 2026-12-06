@@ -6,6 +6,7 @@
  *        全文摊开是为了「读得下去、划得中」——早先按表格列截断到 28 字，读一段要看两屏，审查用不了。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
+import { cellNote } from '@ui/design-system/reviewCell.css';
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import type { SelNoteDraft, SelNoteHit } from '@ui/common/selectionNotePop';
 import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, stateLabels } from '@ui/common/cells';
@@ -18,7 +19,7 @@ import * as parts from '@ui/common/panelParts.css';
 
 /** 一行的「指纹」读数：段指纹一律现算（正文件不再存 `h`）；这一格只摆现算值，写回守卫的 `rev` 就是它。 */
 function hashCell(row: ProseRowView): HTMLElement {
-    const node = el('span', { class: 'cell-note', text: `指纹 ${row.hash}` });
+    const node = el('span', { class: cellNote, text: `指纹 ${row.hash}` });
     node.title = `这一段的内容指纹（现算）：${row.hash}——改字就变，写回守卫拿它比`;
     return node;
 }
@@ -189,7 +190,7 @@ const prosePanel: PanelModule = {
                     hashCell(row),
                     reviewStateCell({ ...row, lockedHash: row.reviewLockedHash }),
                     noteCountCell(row.openNoteCount, row.closedNoteCount),
-                    el('span', { class: 'cell-note', text: row.beatId === null ? '无拍锚' : `锚 ${row.beatId}` })
+                    el('span', { class: cellNote, text: row.beatId === null ? '无拍锚' : `锚 ${row.beatId}` })
                 );
                 const acts = el('div', { class: css.acts });
                 acts.append(judgeButton(row.ownState, '这一段', judgeTitle(row), (state) => judge(row, state)));

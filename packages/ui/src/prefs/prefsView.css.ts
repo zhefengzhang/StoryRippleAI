@@ -79,6 +79,38 @@ export const cardRow = style({});
 export const cardMore = style({});
 export const cardFoot = style({});
 
+/* ── 抽屉里那一块的两种正文（旧 `.prefs .pfld`／`.prefs .pftext` 及其中 `b`／`i`·共 4 条）──
+ *  旧侧四条全在 `styles/shell-prefs.css.ts` 一份里、挂在 `.prefs` 下·没有别的层压它们·原样搬。
+ *  产出者：`prefs/prefsSheet.ts`（表格单元与列表行）与 `prefs/prefsWrites.ts`（就地加一条那一行）。
+ *  `.prefs` 本体按口径本轮不换（跳屏共用类·在字面量账的 sharedWidget 里）·所以屏件里用
+ *  「字面量父类＋符号」的写法接着写。 */
+
+/** 表格块里的一个字段（旧 `.prefs .pfld`：标签＋值）。 */
+export const field = style({
+    '@layer': { [componentsLayer]: { margin: '3px 0', lineHeight: '1.55' } },
+});
+globalStyle(`.prefs .${field} i`, {
+    '@layer': {
+        [componentsLayer]: { fontStyle: 'normal', color: 'var(--ink3)', fontSize: 'var(--fs1)', marginRight: '6px' },
+    },
+});
+
+/** 列表块里的一条（旧 `.prefs .pftext`）。 */
+export const itemLine = style({
+    '@layer': {
+        [componentsLayer]: {
+            padding: '4px 0',
+            borderBottom: '1px dashed var(--line)',
+            fontSize: 'var(--fs2)',
+            color: 'var(--ink2)',
+            whiteSpace: 'pre-wrap',
+        },
+    },
+});
+globalStyle(`.prefs .${itemLine} b`, {
+    '@layer': { [componentsLayer]: { display: 'inline', fontWeight: '600', color: 'var(--ink)' } },
+});
+
 // ── 卡内各段：带后代的耦合走 `globalStyle`＋符号插值（`style()` 的 `selectors` 不收 `& .x` 这类写法）。
 // 卡头：序号徽标＋节名＋条数。
 globalStyle(`${wall} .${card} .${cardHead}`, {

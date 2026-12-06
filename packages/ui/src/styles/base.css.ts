@@ -120,17 +120,9 @@ atLegacy('.act-clear', {
 
 /* `.bar-label` 与 `.chapter-picker` 已删：全仓零产出者（旧平台的章选择器在顶栏 HTML 骨架里·新壳用的是另一套）。 */
 
-atLegacy('.cell-ok', {
-    color: 'var(--ok)',
-});
-
-atLegacy('.cell-warn', {
-    color: 'var(--warn)',
-});
-
-atLegacy('.cell-note', {
-    color: 'var(--ink-soft)',
-});
+/* 表格单元那一组配色（`.cell-ok`／`.cell-warn`／`.cell-note`）已随 M5-4 换符号迁进
+   `design-system/reviewCell.css.ts`：产出者只有 `common/cells.ts` 的两个共用单元
+   （`reviewStateCell` 与 `noteCountCell`）·又被正文面与剧情面共用·按跳屏共用微件口径进设计系统。 */
 
 /* 台面「创作流程」面＝十二歩窗并进工作台后照旧窗的排法：列按容器宽自动换行（旧平台只有非台面窗走这条
    auto-fill·`legacy-2.css:54`），不是台面那九列定宽横滚（`shell-legacy-1.css:163`）——不然右边几列被右栏挤到

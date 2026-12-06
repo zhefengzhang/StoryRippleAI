@@ -303,6 +303,18 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 if (loadedChapter !== want || lastError === '') {
                     void load(false).then(() => onData());
                 }
+                // 换章时手上还有上一章的流程内容：先照那份旧内容画·不摆占位（负责人 2026-12-06 真机指出
+                // 切章会闪一下：原因是这里先摆一行「取流程件中…」、取完再换成十三歩·中间那一帧就是闪）。
+                // 台面 `reload(…, swapping)` 已经先把列表 `inert` 住·那几十毫秒里点旧行上的钮不会把上一章的
+                // 事务号往新章上写·所以留旧内容不会误写。只有手上什么都没有才摆占位。
+                if (slice !== null) {
+                    const cols = el('div', { class: flowCols });
+                    renderFlowCols(cols, slice, flip, openEditor);
+                    const keys = el('div', { class: keysRow });
+                    renderKeys(keys, slice);
+                    host.append(failure.node, cols, keys);
+                    return;
+                }
                 const why =
                     loadedChapter === want && lastError !== ''
                         ? `流程件读不到：${lastError}`

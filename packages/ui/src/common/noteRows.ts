@@ -7,6 +7,7 @@
  *        中文状态串就是数据件里存的值（界面照呈·不另造一套标签）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import { cellNote, cellOk, cellWarn } from '@ui/design-system/reviewCell.css';
 import * as css from '@ui/notes/notes.css';
 // 批注行一族的符号·用命名空间导入避开同名遮蔽（ci:arch 的符号名冲突闸门就是防这一类）。本件局部变量
 // 里本来就有 line／list／box／head／form／by／text／acts 这些名字·不逐个起别名。
@@ -14,10 +15,10 @@ import * as nr from '@ui/common/noteRows.css';
 
 /** 状态 → 配色类（中文就是数据件里存的值·数据名不写成对象键·命名基线只管标识符）。 */
 const statusChipRows: readonly { status: NoteStatus; className: string }[] = [
-    { status: '☐ 待处理', className: 'cell-warn' },
-    { status: '◐ 处理中', className: 'cell-note' },
-    { status: '◇ 已改待复核', className: 'cell-warn' },
-    { status: '☑ 验收', className: 'cell-ok' },
+    { status: '☐ 待处理', className: cellWarn },
+    { status: '◐ 处理中', className: cellNote },
+    { status: '◇ 已改待复核', className: cellWarn },
+    { status: '☑ 验收', className: cellOk },
     { status: '✗ 驳回', className: 'cell-warn' },
 ];
 

@@ -267,7 +267,7 @@ export function bodyHtml(state: SkelState): string {
                           : `<span class="${skd.tensionDots} none" title="这份候选没给这一拍的张力">—</span>`) +
                       (did === ''
                           ? ''
-                          : `<button class="sbk2-jl" data-jb="${esc(did)}" type="button" title="这一拍已落成设计件里的 ${esc(did)}·点去剧情面看">去剧情面</button>`) +
+                          : `<button class="${sk.jumpToBeat}" data-jb="${esc(did)}" type="button" title="这一拍已落成设计件里的 ${esc(did)}·点去剧情面看">去剧情面</button>`) +
                       '</li>'
                   );
               })

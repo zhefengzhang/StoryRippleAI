@@ -5,6 +5,7 @@
  *        步序的真源＝`templates/流程模板.json`，上屏只走台面「创作流程」面的十二列。 */
 import type { ChapterStatusRow } from '@contracts';
 import { sortChapters } from '@ui/common/cells';
+import * as cn from '@ui/shell/chapNav.css';
 import type { UiContext } from '@ui/common/panelSlot';
 
 export interface ChapNav {
@@ -77,7 +78,7 @@ export function createChapNav(ctx: UiContext, onJumpNext?: () => void): ChapNav 
         }
         const jump = document.createElement('button');
         jump.type = 'button';
-        jump.className = 'act jump';
+        jump.className = `act ${cn.jumpNext}`;
         jump.id = 'jumpnext';
         jump.textContent = '下一处未结';
         jump.title = '跳到下一条未收口批注（旧平台 `J`）';

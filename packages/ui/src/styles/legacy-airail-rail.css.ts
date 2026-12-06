@@ -91,33 +91,19 @@ atLegacy('#ai-btn .ai-b', {
     background: 'var(--warn)',
     display: 'none',
 });
-atLegacy('#ai-btn.st-todo .ai-b.todo', {
-    display: 'block',
-});
-atLegacy('#ai-btn.st-todo svg', {
-    animation: 'aitodo 2.2s ease-in-out infinite',
-});
+/* 「待处理批注」那一态（旧 `#ai-btn.st-todo` 一组：`.ai-b.todo` 显形、svg 的 `aitodo` 呼吸动画、
+   以及 reduced-motion 下关掉）已随 M5-4 换符号迁进 `shell/topBar.css.ts`：只换 `st-todo` 这一段·
+   `#ai-btn` 是 id 不换·`.ai-b` 已是 `aiRail.css.ts` 的符号·关键帧 `aitodo` 留在那件里按名字引。 */
+/* 「待处理批注」那一态（旧 `#ai-btn.st-todo` 一组：`.ai-b.todo` 显形、svg 的 `aitodo` 呼吸动画、
+   以及 reduced-motion 下关掉）已随 M5-4 换符号迁进 `shell/topBar.css.ts`：只换 `st-todo` 这一段·
+   `#ai-btn` 是 id 不换·`.ai-b` 已是 `aiRail.css.ts` 的符号·关键帧 `aitodo` 也跟着迁进那件。 */
 atLegacy('#ai-btn.on', {
     color: 'var(--accent)',
     borderColor: 'var(--accent)',
 });
 /* `#ai-btn.pulse` 已删（`pulse` 零产出者）；下面那条 `prefers-reduced-motion` 里去掉 pulse 成员、
    保留活着的 `#ai-btn.st-todo svg`。 */
-globalKeyframes('aitodo', {
-    '0%,100%': {
-        color: 'var(--ink2)',
-    },
-    '45%': {
-        color: 'var(--warn)',
-    },
-});
-atLegacy('#ai-btn.st-todo svg', {
-    '@media': {
-        '(prefers-reduced-motion: reduce)': {
-            animation: 'none',
-        },
-    },
-});
+/* 关键帧 `aitodo` 与下面那条 reduced-motion 同上·已迁进 `shell/topBar.css.ts`。 */
 /* 栏宽可拖那一族（旧 `.ar-rz`、`::after`、`:hover::after`／`body.ar-resizing .ar-rz::after`）已随 M5-4
    换符号迁进 `shell/aiRail.css.ts`（`grip`）：`body.ar-resizing` 是 body 上的状态类·不换。
    拖这一栏的左边缘（railw 一处算·曲线跟着重画）。 */

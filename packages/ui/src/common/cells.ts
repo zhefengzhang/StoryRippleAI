@@ -2,6 +2,7 @@
  *  使用时机：面板拼行时调它们；只呈读数与证据，不作结论（验收判定归负责人·§0.2）。
  *  限制：这里不取数、不订阅切片（取数归 store 与面板）；文案是中文，枚举名只出现在悬停里。 */
 import { el } from '@ui/runtime/dom';
+import { cellNote, cellOk, cellWarn } from '@ui/design-system/reviewCell.css';
 
 /** 生效态中文：显式态那一档一字不差照旧平台那张表（`PARA_STATE`：☐ 待验收／◇ 处理中／☑ 已验收／✗ 驳回）·
  *  派生态（归档继承）另给一档。 */
@@ -34,18 +35,18 @@ export interface ReviewCellInput {
 /** 「验收态·来源」一格：只写中文；来源、现算指纹与判定锁放悬停。 */
 export function reviewStateCell(input: ReviewCellInput): HTMLElement {
     const label = stateLabels[input.reviewState] ?? input.reviewState;
-    let cls = 'cell-note';
+    let cls = cellNote;
     let text = label;
     if (input.reviewVoidState !== null) {
-        cls = 'cell-warn';
+        cls = cellWarn;
         text = `已作废（原判 ${stateLabels[input.reviewVoidState] ?? input.reviewVoidState}）`;
     } else if (input.reviewStale) {
-        cls = 'cell-warn';
+        cls = cellWarn;
         text = `${label}·待复核`;
     } else if (input.reviewState === 'ok') {
-        cls = 'cell-ok';
+        cls = cellOk;
     } else if (input.reviewState === 'rejected') {
-        cls = 'cell-warn';
+        cls = cellWarn;
     }
     const node = el('span', { class: cls, text: text });
     const parts = [`来源：${sourceLabels[input.reviewSource] ?? input.reviewSource}`, `现算指纹：${input.hash}`];
@@ -88,16 +89,16 @@ export function judgeButton(
 /** 「批注」一格：未收口标黄、全收口标绿、没有＝破折号。 */
 export function noteCountCell(open: number, closed: number): HTMLElement {
     if (open > 0) {
-        const node = el('span', { class: 'cell-warn', text: `${open} 未收口` });
+        const node = el('span', { class: cellWarn, text: `${open} 未收口` });
         node.title = `身上的批注：未收口 ${open}·已收口 ${closed}·生效态里的「处理中」由它派生`;
         return node;
     }
     if (closed > 0) {
-        const node = el('span', { class: 'cell-ok', text: `${closed} 已收口` });
+        const node = el('span', { class: cellOk, text: `${closed} 已收口` });
         node.title = '身上的批注都已收口';
         return node;
     }
-    return el('span', { class: 'cell-note', text: '—' });
+    return el('span', { class: cellNote, text: '—' });
 }
 
 /** 章的排列序（旧平台那一排：序章打头·其余按章号升序·认不出的排最后）。

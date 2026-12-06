@@ -130,6 +130,13 @@ globalStyle('#agridinfo', { '@layer': { [componentsLayer]: { fontSize: '12px' } 
    那六条只换类名段、属性部分原样保留。状态短名 `clip`／`none` 不换。 */
 
 /** 库名（旧 `.am-lib`）。 */
+/** 列表视图下 `#alist` 那一栏（旧 `.scroll`）：卡片视图用上面的 `wrap`·列表视图用这一条·
+ *  产出者只有 `assets/assetsPanel.ts`（两处按视图切）。
+ *  旧侧在 `styles/shell-sess-mgr.css.ts` 里、没有别的层压它·原样搬。 */
+export const listScroll = style({
+    '@layer': { [componentsLayer]: { overflow: 'auto', flex: '1', minHeight: '0' } },
+});
+
 export const amLib = style({ '@layer': { [componentsLayer]: { color: 'var(--ink)' } } });
 /** 库／区之间那道斜杠（旧 `.am-slash`）。 */
 export const amSlash = style({ '@layer': { [componentsLayer]: { color: 'var(--line2)', margin: '0 -2px' } } });

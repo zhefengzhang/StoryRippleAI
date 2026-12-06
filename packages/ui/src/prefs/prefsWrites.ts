@@ -218,7 +218,7 @@ export function wirePrefsAddRow(box: HTMLElement, deps: PrefsWriteDeps, sectionT
     btn.id = 'ps-additem';
     btn.textContent = '＋ 在这一节加一条';
     btn.title = '在这一节末尾加一条（先点这枚·就地写·Ctrl+Enter 保存·Esc 取消）';
-    const row = el('div', { class: 'pftext' });
+    const row = el('div', { class: view.itemLine });
     bar.append(btn, row);
     box.append(bar);
     btn.addEventListener('click', () => {

@@ -102,7 +102,16 @@ globalStyle(`${head} b`, {
     },
 });
 
-/** 收起整栏那一枚（旧 `.ar-fold`）。 */
+/** 收起整栏那一枚（旧 `.ar-fold`）。
+ *  旧侧这一族有六条·分两层两处（`legacy-airail-rail` 本体＋hover·`ink-paper` 纸墨层压 border-color／color·
+  `ink-paper` 还压一条 hover），按生效值合成：
+ *  · 本体：flex 0 0 auto／margin-left auto／26×24／grid／place-items center／padding 0／cursor pointer
+ *    ／border 1px solid var(--line)／border-radius var(--r2)／border-color transparent／**color var(--ink3)**
+ *  · hover（两层都有·纸墨那条排在后·所以生效的是它）：color var(--ink)／border-color var(--line2)／background var(--wash)
+ *  · `svg`：14×14／display block
+ *  · **`.ar-clr.sh + .ar-fold { margin-left: 0 }`**：「对话」面里清空钮显形时·收起钮不再被推到最右
+ *    （负责人 2026-12-06 真机指出这一族与旧版有差异·根因就是这一条与上面那条 svg 当时没搬、
+ *    color 误写成了 `--ink2`）。 */
 export const fold = style({
     '@layer': {
         [componentsLayer]: {
@@ -114,7 +123,7 @@ export const fold = style({
             placeItems: 'center',
             padding: '0',
             cursor: 'pointer',
-            color: 'var(--ink2)',
+            color: 'var(--ink3)',
             background: 'transparent',
             border: '1px solid var(--line)',
             borderRadius: 'var(--r2)',
@@ -125,6 +134,7 @@ export const fold = style({
         },
     },
 });
+globalStyle(`${fold} svg`, { '@layer': { [componentsLayer]: { width: '14px', height: '14px', display: 'block' } } });
 
 /** 清空对话记录那一枚（旧 `.ar-clr`·只在「对话」面出现·点两下确认）——同一刀从
  *  `styles/legacy-airail-rail.css.ts` 迁过来（五条：本体、`.sh` 态、`svg`、`:hover`、`.armed` 态）。
@@ -162,6 +172,8 @@ export const clr = style({
     },
 });
 globalStyle(`${clr} svg`, { '@layer': { [componentsLayer]: { width: '14px', height: '14px', display: 'block' } } });
+// 清空钮显形（状态短名 `sh` 不换）时·收起钮紧跟其后·不再右推（旧 `.ar-clr.sh+.ar-fold`）。
+globalStyle(`${clr}.sh + ${fold}`, { '@layer': { [componentsLayer]: { marginLeft: '0' } } });
 globalKeyframes('clrarm', { from: { opacity: '.7' }, to: { opacity: '1' } });
 
 // 清空钮处于「确认删」形态时，收起钮不再往右浮（两枚贴着）。

@@ -12,6 +12,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import * as sh from '@ui/design-system/sheet.css';
 import * as eg from '@ui/design-system/editGrid.css';
+import * as es from '@ui/desk/deskEditSheet.css';
 
 export interface DeskEditSheetDeps {
     ctx(): UiContext | null;
@@ -76,7 +77,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
     const area = document.createElement('textarea');
     area.id = 'pebody';
     area.spellcheck = false;
-    const preview = el('div', { class: 'pv' });
+    const preview = el('div', { class: es.preview });
     preview.id = 'pepv';
     grid.append(area, preview);
 

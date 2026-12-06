@@ -59,7 +59,7 @@ const panel: PanelModule = {
         info.textContent = '网格';
 
         const list = document.createElement('div');
-        list.className = view === 'card' ? aview.wrap : 'scroll';
+        list.className = view === 'card' ? aview.wrap : aview.listScroll;
         list.id = 'alist';
 
         const failure = createFetchFailure('取不到资产清单', () => void load(false));
@@ -153,7 +153,7 @@ const panel: PanelModule = {
                 node.onclick = () => {
                     if (label === '卡片' || label === '列表') {
                         view = label === '卡片' ? 'card' : 'list';
-                        list.className = view === 'card' ? aview.wrap : 'scroll';
+                        list.className = view === 'card' ? aview.wrap : aview.listScroll;
                         grid.reset();
                         paintChips();
                         paintPills();

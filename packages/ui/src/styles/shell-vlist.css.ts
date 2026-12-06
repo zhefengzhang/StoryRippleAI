@@ -10,9 +10,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
-/* 虚拟列表的滚动锚定会让顶部行在补高变化时回跳（上滞时一行位置闪动）·所有可滚盒关掉锚定
-   （档面容器 `.md` 已随 M5-4 换符号·这一成员现在写在 `design-system/docSheet.css.ts` 里）。 */
-atLegacy('#body,.nav,.pv', {
+/* 虚拟列表的滚动锚定会让顶部行在补高变化时回跳（上滞时一行位置闪动）·所有可滚盒关掉锚定：
+   `.md` 已随 M5-4 换符号迁进 `design-system/docSheet.css.ts`·`.pv` 迁进 `desk/deskEditSheet.css.ts`·
+   只剩 `#body`／`.nav` 两个外壳宿主（按口径不换）留在这条里。 */
+atLegacy('#body,.nav', {
     overflowAnchor: 'none',
 });
 /* `.vgrid`／`.acard` 一族已迁进 `assets/assetsView.css.ts`（M5-4 换符号）：旧外壳给基础值、

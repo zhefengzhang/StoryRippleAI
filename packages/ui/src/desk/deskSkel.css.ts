@@ -442,3 +442,26 @@ globalStyle(`${fillHead} span`, {
 
 /** 那一行右侧的「整章交给会话补齐」（旧 `.dfill-h .act`·共用类不换）。 */
 globalStyle(`${fillHead} .act`, { '@layer': { [componentsLayer]: { flex: '0 0 auto' } } });
+
+/** 「已落成 N 拍」那一行里跳到剧情面那一拍的链接钮（旧 `.sbk2-jl` 及 `:hover`·2 条）。
+ *  产出者只有 `desk/deskSkelView.ts`（逐拍那一栅里那一钮）·挂在 `data-jb` 上·点击接口不换。
+ *  旧侧两条在 `styles/desk.css.ts` 里连着写、没有别的层压·原样搬。 */
+export const jumpToBeat = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'none',
+            color: 'var(--ink3)',
+            fontFamily: 'var(--mono)',
+            fontSize: '11px',
+            lineHeight: '1.5',
+            padding: '0',
+            borderRadius: '0',
+            cursor: 'pointer',
+            letterSpacing: '0.02em',
+            borderBottom: '1px dashed var(--line2)',
+            whiteSpace: 'nowrap',
+        },
+    },
+    selectors: { '&:hover': { color: 'var(--seal)', borderBottomColor: 'var(--seal)' } },
+});

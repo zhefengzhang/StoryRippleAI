@@ -19,28 +19,9 @@ atLegacy('.prefs .kv span b', {
     fontWeight: '600',
     color: 'var(--ink2)',
 });
-atLegacy('.prefs .pfld', {
-    margin: '3px 0',
-    lineHeight: '1.55',
-});
-atLegacy('.prefs .pfld i', {
-    fontStyle: 'normal',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs1)',
-    marginRight: '6px',
-});
-atLegacy('.prefs .pftext', {
-    padding: '4px 0',
-    borderBottom: '1px dashed var(--line)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink2)',
-    whiteSpace: 'pre-wrap',
-});
-atLegacy('.prefs .pftext b', {
-    display: 'inline',
-    fontWeight: '600',
-    color: 'var(--ink)',
-});
+/* 抽屉里那一块的两种正文（旧 `.prefs .pfld` 及 `i`、`.prefs .pftext` 及 `b`·共 4 条）已随 M5-4
+   换符号迁进 `prefs/prefsView.css.ts`（`field`／`itemLine`）：产出者是 `prefs/prefsSheet.ts` 与
+   `prefs/prefsWrites.ts`·`.prefs` 本体按口径本轮不换（跳屏共用类）·屏件里用「字面量父类＋符号」接着写。 */
 atLegacy('.act', {
     border: '1px solid var(--line2)',
     background: 'var(--layer3)',

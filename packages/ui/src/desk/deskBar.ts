@@ -88,7 +88,7 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         '<button class="act ic" id="d-toread" type="button" title="去阅读页（只读正文）" aria-label="去阅读">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>' +
-        `<button class="${note} zero" id="d-note" type="button"></button>`;
+        `<button class="${note}" id="d-note" type="button"></button>`;
     const curveBtn = node.querySelector<HTMLElement>('#d-curve');
     const noteBtn = node.querySelector<HTMLElement>('#d-note');
 
@@ -120,7 +120,6 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
             noteBtn.innerHTML = next.proseOpenNotes
                 ? `本章正文待处理批注 <b>${next.proseOpenNotes}</b>`
                 : '本章正文无待处理批注';
-            noteBtn.classList.toggle('zero', !next.proseOpenNotes);
             noteBtn.setAttribute(
                 'title',
                 `本章正文上挂着的待处理批注 ${next.proseOpenNotes} 条：点这里开／收这一窗（就地翻状态／改正文／删／回方案·P 键同这一钮·J 键才是逐段跳落点）`

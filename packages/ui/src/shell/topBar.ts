@@ -18,6 +18,7 @@ import {
 } from '@ui/shell/topBarNav.css';
 import * as ds from '@ui/design-system/pill.css';
 import * as dc from '@ui/design-system/displayCtl.css';
+import { stTodo } from '@ui/shell/topBar.css';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -350,7 +351,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         if (badge !== null) {
             badge.textContent = open > 99 ? '99+' : String(open);
         }
-        ai.classList.toggle('st-todo', open > 0);
+        ai.classList.toggle(stTodo, open > 0);
     }
 
     /** 书胶囊那一枚：首字方块＋书名＋下拉小角（旧 `paintBookBtn()`·`legacy-2.css:83`）。书目变了只重画这一枚。

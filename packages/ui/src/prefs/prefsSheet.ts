@@ -18,6 +18,7 @@ import { makeResizable } from '@ui/common/sheetResize';
 import * as sh from '@ui/design-system/sheet.css';
 import * as eg from '@ui/design-system/editGrid.css';
 import { docSheet } from '@ui/design-system/docSheet.css';
+import * as pv from '@ui/prefs/prefsView.css';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -43,7 +44,7 @@ function blockNode(block: PrefBlockView): HTMLElement {
                     return;
                 }
                 const field = document.createElement('div');
-                field.className = 'pfld';
+                field.className = pv.field;
                 field.append(
                     Object.assign(document.createElement('i'), { textContent: block.head[cellIndex + 1] ?? '' }),
                     inlineNode('span', String(cell))
@@ -62,7 +63,7 @@ function blockNode(block: PrefBlockView): HTMLElement {
         const listWrap = document.createElement('div');
         for (const item of block.items) {
             const line = document.createElement('div');
-            line.className = 'pftext';
+            line.className = pv.itemLine;
             line.append(document.createTextNode('· '));
             renderPlainInline(line, item);
             listWrap.append(line);
@@ -70,7 +71,7 @@ function blockNode(block: PrefBlockView): HTMLElement {
         return listWrap;
     }
     const text = document.createElement('div');
-    text.className = 'pftext';
+    text.className = pv.itemLine;
     renderPlainInline(text, block.text);
     return text;
 }

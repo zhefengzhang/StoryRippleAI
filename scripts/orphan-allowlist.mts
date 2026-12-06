@@ -26,14 +26,15 @@ export const orphanAllowlist: readonly { name: string; kind: OrphanKind; why: st
     {
         name: 'panel-body',
         kind: 'styleRetired',
-        why: '旧「面板」一族随过渡件退出·`body/prosePanel.ts` 仍挂它当结构标记',
+        why: '旧「面板」一族随过渡件退出·但这一名现在是活的 JS 钩子：`shell/scrollMemory.ts` 的 `scrollHosts` 清单靠它定位可滚盒·挂了不能摘',
     },
-    { name: 'panel-empty', kind: 'styleRetired', why: '同上（空态标记）·新平台空态另有族（`.dempty`／屏件 `empty`）' },
     {
-        name: 'zero',
+        name: 'panel-empty',
         kind: 'styleRetired',
-        why: '旧「计数为零」态随 `deskBar` 一族换符号退出·现在由屏件表达·钮上仍挂 `zero` 作状态标记',
+        why: '同上（空态标记）·新平台空态另有族（`.dempty`／屏件 `empty`）·这一名在三处面板里作结构标记',
     },
+    // `zero` 已从本账摘掉：样式随 `deskBar` 一族换符号退出、全仓也没人读它·
+    // `desk/deskBar.ts` 里的模板挂法与一次无意义的 `classList.toggle('zero', …)` 已删（2026-12-06）。
 
     // ── 全历史从未有过样式声明：语义标记／定位钩子 ──
     { name: 'aab', kind: 'noStyleEver', why: '顶栏字号控件上的标记（样式由同元素的 `.act`／`.uictl` 给）' },

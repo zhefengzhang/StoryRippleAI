@@ -113,20 +113,9 @@ export const shellHost: readonly string[] = [
     'schip',
 ];
 
-/** 还没迁完的屏专属族（只减不增：迁走一族就从这里删名字）。
- *  每条都能指出产出者在哪个功能域，将来按族并进该域的屏件。 */
-export const notYetMigrated: readonly string[] = [
-    'sbk2-jl',
-    'st-todo',
-    'pfld',
-    'pftext',
-    'cell-ok',
-    'cell-warn',
-    'cell-note',
-    'pv',
-    'jump',
-    'scroll',
-];
+/** 还没迁完的屏专属族（只减不增：迁走一族就从这里删名字）·M5-4 已清空·
+ *  留着这一位作为闸门开口登记处：新出现的旧族要先登记在这里才能过 `ci-arch-literal`·下一刀再换掉。 */
+export const notYetMigrated: readonly string[] = [];
 
 /** 旧层里按 id 写的选择器：id 不换（M5-4 定口径），分三档登记。
  *  `scaffold`＝写在 `index.html` 里；`panelHost`＝面板自己造的容器 id（有产出者、名字与面板同生命周期）；

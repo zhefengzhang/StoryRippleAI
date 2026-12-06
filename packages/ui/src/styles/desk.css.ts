@@ -43,25 +43,8 @@ globalKeyframes('jumpmark', {
    `.sbk2-beats > li.landed` 删除（网格多一列那条现在在 `desk/deskSkelRows.css.ts` 里按哈希类写）。
    下面 `.sbk2-jl` 两条不删：那一钮的类名按口径保持字面量（见 `desk/deskSkelView.ts`）。 */
 
-atLegacy('.sbk2-jl', {
-    border: '0',
-    background: 'none',
-    color: 'var(--ink3)',
-    fontFamily: 'var(--mono)',
-    fontSize: '11px',
-    lineHeight: '1.5',
-    padding: '0',
-    borderRadius: '0',
-    cursor: 'pointer',
-    letterSpacing: '0.02em',
-    borderBottom: '1px dashed var(--line2)',
-    whiteSpace: 'nowrap',
-});
-
-atLegacy('.sbk2-jl:hover', {
-    color: 'var(--seal)',
-    borderBottomColor: 'var(--seal)',
-});
+/* 「去剧情面」那一钮（旧 `.sbk2-jl` 及 `:hover`）已随 M5-4 换符号迁进 `desk/deskSkel.css.ts`
+   （`jumpToBeat`）：产出者只有 `desk/deskSkelView.ts`·点击接口走 `data-jb`·不换。 */
 
 /* 旧对比视图的列头（`.sbk2-cmp thead th[data-sbsel]` 及 `:hover`、以及选中态 `.th.on`）已随换符号退出·
    旧字面量不再命中（这一族现在在 `desk/deskSkel.css.ts` 里按哈希类写）。 */

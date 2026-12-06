@@ -64,11 +64,10 @@ atLegacy('.chap .cnt', {
     fontSize: '10px',
     color: 'var(--warn)',
 });
-atLegacy('.jump', {
-    marginTop: 'var(--s3)',
-    width: '100%',
-    textAlign: 'left',
-});
+/* 「下一处未结」那一钮（旧 `.jump`）已随 M5-4 换符号迁进 `shell/chapNav.css.ts`（`jumpNext`）：
+   产出者只有 `shell/chapNav.ts`·挂法是 `'act jump'`（`.act` 不换）·`id="jumpnext"` 不换。
+   换完之后 `jump` 这个字面量只剩一种含义：台面 `deskSelect.ts` 的 `flashRow` 往行上贴的
+   落点动画状态短名（`&.jump { animation: jumpmark … }` 已在屏件里）。 */
 /* 旧侧栏的分组与图例（`.grp`、`.legend`）已删：代码零产出者、页面上 `.nav .grp`／`.legend`／`.hint` 实测也为 0
    （新侧栏只有 `.nav h4` 与 `.chap`·两者都保留）。 */
 atLegacy('.stage', {
@@ -108,11 +107,8 @@ atLegacy('.stat', {
     alignItems: 'center',
     marginLeft: 'auto',
 });
-atLegacy('.scroll', {
-    overflow: 'auto',
-    flex: '1',
-    minHeight: '0',
-});
+/* 列表视图那一栏（旧 `.scroll`）已随 M5-4 换符号迁进 `assets/assetsView.css.ts`（`listScroll`）：
+   产出者只有 `assets/assetsPanel.ts` 两处按视图切的写法。 */
 atLegacy('#body', {
     display: 'flex',
     flexDirection: 'column',
