@@ -17,6 +17,7 @@ import { checkStyleSymbolClashes } from './ci-arch-symbol-clash.mts';
 import { checkSelectorDots } from './ci-arch-selector-dot.mts';
 import { checkDeadClassRefs } from './ci-arch-dead-ref.mts';
 import { checkLiteralAllowlist } from './ci-arch-literal.mts';
+import { checkOrphanClasses } from './ci-arch-orphan.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -424,6 +425,7 @@ function main(): void {
     checkSelectorDots(files, findings);
     checkDeadClassRefs(files, findings);
     checkLiteralAllowlist(files, findings);
+    checkOrphanClasses(files, findings);
 
     const errors = findings.filter((finding) => finding.level === 'error');
     const warns = findings.filter((finding) => finding.level === 'warn');
