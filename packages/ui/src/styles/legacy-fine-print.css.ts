@@ -21,14 +21,8 @@ atLegacy('.brand span', {
 /* 曲线带外壳（旧 `.dcurve`／`body[data-curve="off"] .dcurve`／`.dcurve-h`／`.dcurve::after`）已随 M5-4
    迁进 `desk/deskCurve.css.ts`：本族同名散在 5 份过渡件互压·屏件按现场 computed 合成一份·
    本件的 layer2 背景与 6px 内边距、`.1em` 字距、accent／.6 底线都被后面几份压了·不是生效值。 */
-atLegacy('.dscroll', {
-    flex: '1 1 auto',
-    minHeight: '0',
-    overflow: 'auto',
-    position: 'relative',
-    zIndex: '0',
-    background: 'var(--bg)',
-});
+/* `.dscroll` 两条同名（后者逐属性盖在前者上·生效值是两者并集）已随 M6-2·B 段合成一条迁进
+   `desk/deskPanel.css.ts`（`faceScroll`）：单一归属·挂点只在 `deskPanel.ts`。 */
 atLegacy('#d-svg', {
     width: '100%',
     display: 'block',
@@ -41,11 +35,7 @@ atLegacy('#d-svg', {
    （`tmp/m5/cv-effective.json`）。 */
 /* `.dcurve::after` 同上、已迁进 `desk/deskCurve.css.ts`（生效的是 `ink-desk` 那份 amber／.85）。 */
 /* `.cv-pt` 及 `.ok`／`.cv-badge`／`.cv-blab`／`.cv-lab` 同上、已迁进 `desk/deskCurve.css.ts`。 */
-atLegacy('.dscroll', {
-    flex: '1',
-    minHeight: '0',
-    overflow: 'auto',
-});
+/* 后面那条同名 `.dscroll`（`flex:1`）同上·已并入 `desk/deskPanel.css.ts` 那一条。 */
 atLegacy('.dempty', {
     padding: 'var(--s5)',
     color: 'var(--ink3)',
@@ -59,18 +49,8 @@ atLegacy('.dempty', {
    `.bi-syn .synv`／`.bi-dl`／`.bi-who` 及 `.did`／`.dv`／`.man`／`.bi-say` 及 `.dv`）已随 M5-4 换符号迁进
    `desk/deskBeats.css.ts`：屏件按四份过渡件叠完的最末生效值写（本件那组字号／颜色／虚线底边
    已被后面的纸墨层压掉）。本件剩下的 `.dpen` 两档是共用微件、不在这一族里。 */
-atLegacy('.dpen', {
-    opacity: '.45',
-    width: '22px',
-    padding: '1px 4px',
-    fontSize: '10px',
-    lineHeight: '1.4',
-});
-atLegacy('.dpen:hover', {
-    opacity: '1',
-    borderColor: 'var(--accent)',
-    color: 'var(--ink)',
-});
+/* `.dpen` 两档已随 M6-2·B 段迁进 `desk/deskPanel.css.ts`（`penBtn`）：单一归属·挂点只在
+   `deskBeats.ts` 的卡上台词行·挂法 `class="act dpen"`（`.act` 是共用类不换）。 */
 
 /* `.bi-prose .para` 与 `.bi-p` 已删（零产出者·页面实测 0）：旧「批注展开块」里的正文段。 */
 atLegacy('textarea.inl,input.inl', {

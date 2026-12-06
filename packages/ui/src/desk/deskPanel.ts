@@ -30,6 +30,7 @@ import { createNoteJump } from '@ui/desk/deskNoteJump';
 import { createNoteSheet } from '@ui/desk/deskNoteSheet';
 import { createDeskWrites } from '@ui/desk/deskWrites';
 import { localGet, localSet, urlFlag, urlParam } from '@ui/common/uiState';
+import { faceScroll } from '@ui/desk/deskPanel.css';
 
 type FaceMode = DeskFace;
 
@@ -466,7 +467,7 @@ export function createDeskPanel(): PanelModule {
                 '<svg id="d-svg" height="112" preserveAspectRatio="none" role="img" aria-label="本章张力曲线"></svg>';
             curveSvg = curveBox.querySelector<SVGSVGElement>('#d-svg');
             list = document.createElement('div');
-            list.className = 'dscroll';
+            list.className = faceScroll;
             list.id = 'd-list';
             host.append(bar.node, list);
             // 曲线带：旧样式靠 `body[data-curve="off"] .dcurve{display:none}` 收（`ink.css:127`、`legacy-1.css:431`）；

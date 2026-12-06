@@ -10,16 +10,8 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
-atLegacy('.ctxbar', {
-    display: 'flex',
-    gap: 'var(--s2)',
-    alignItems: 'center',
-    padding: 'var(--s2) var(--s4)',
-    borderBottom: '1px solid var(--line)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    flexWrap: 'wrap',
-});
+/* `.ctxbar` 已随 M6-2·B 段迁进 `desk/deskPanel.css.ts`（`ctxBar`）：单一归属·挂点只在
+   `desk/deskEditSheet.ts`。 */
 /* `.curve canvas` 已删（`curve` 零产出者·页面上实测 0）。 */
 atLegacy('.det .kv', {
     position: 'relative',

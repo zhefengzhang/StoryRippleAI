@@ -2,13 +2,11 @@
  *  由 `shell-legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
  *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+/* 本件的规则已全部迁完（M6-2·B 段）：`.schip`／`.nbind` 迁进 `common/sessBind.css.ts`·
+   `.sess` 那一族早因零挂点删掉。
+   样板函数与 import 随之退出（已清空件的统一写法）。
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
-}
+   件暂时留空作占位：等旧层收完时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
 
 /* 会话绑定（批注交给哪个会话处理）：顶栏绑定控件·会话 chip·批注框里的绑定行 */
 /* `.sess` 已删（零挂点的死规则）：旧顶栏「会话绑定」控件的外层容器·那一族（`.sessbtn` 及 `.ic`／
@@ -20,32 +18,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    `.need .lab`／`.need .ic`）：按挂法搜（现在也扫 `apps/` 与 `templates/`）与页面实测都是 0。
    `.needbind` 与 `.noteadd .nbind` 同族也删（`needbind`／`noteadd` 零产出者）。保留 `.schip` 与 `.nbind`：
    本轮没逐个核过它们的产出者，不动。 */
-atLegacy('.schip', {
-    fontSize: '10px',
-    padding: '1px 8px',
-    borderRadius: '999px',
-    border: '1px solid var(--line2)',
-    color: 'var(--ink3)',
-    whiteSpace: 'nowrap',
-    maxWidth: '200px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
+/* `.schip`（含 `.none` 态）与 `.nbind`（含 `.lab` 子孙）已随 M6-2·B 段迁进
+   `common/sessBind.css.ts`（`sessChip`／`bindRow`）：单一归属·只在 本 件、挂点只在
+   `common/selectionNotePop.ts`（划选批注浮层里「绑定到哪个会话」那一行）。
+   `.lab` 仍是字面量（木件里用「符号＋字面量」写子孙选择器）。 */
 /* `.schip.me` 已删：`schip` 容器在划选批注浮层里有挂法（`selectionNotePop.ts` 产 `schip none`）·
    但 `me` 这一态全仓零挂法（按挂法搜与页面实测都是 0）·不会有人把芯片标成「自己」。 */
-atLegacy('.schip.none', {
-    borderStyle: 'dashed',
-});
-atLegacy('.nbind', {
-    display: 'inline-flex',
-    gap: '7px',
-    alignItems: 'center',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.nbind .lab', {
-    fontSize: '10px',
-    letterSpacing: '.16em',
-    color: 'var(--ink3)',
-});

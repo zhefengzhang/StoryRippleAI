@@ -19,6 +19,7 @@ import * as sh from '@ui/design-system/sheet.css';
 import * as eg from '@ui/design-system/editGrid.css';
 import { docSheet } from '@ui/design-system/docSheet.css';
 import * as pv from '@ui/prefs/prefsView.css';
+import { docBody as prefsDocBody } from '@ui/prefs/prefsDoc.css';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -253,7 +254,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
             resetMsg();
             title.textContent = section.title;
             const box = document.createElement('div');
-            box.className = 'prefs';
+            box.className = prefsDocBody;
             box.style.padding = 'var(--s4)';
             for (const block of section.blocks) {
                 box.append(blockNode(block));
@@ -307,7 +308,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
         msg.textContent = 'git 管字节史；条目级改删事件另记 可视化/事件/写回.jsonl';
         msg.style.color = '';
         const box = document.createElement('div');
-        box.className = 'prefs';
+        box.className = prefsDocBody;
         box.style.padding = 'var(--s4)';
         box.id = 'ps-hist';
         box.textContent = '读改动史…';

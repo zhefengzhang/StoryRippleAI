@@ -54,21 +54,5 @@ atLegacy('.act-btn.act-pri:hover', {
     background: 'var(--seal-soft)',
 });
 
-/* 写回 409 后那道「已提醒过·仍要写入」（旧平台同一道）。 */
-atLegacy('.conflict-bar', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    alignItems: 'center',
-    marginTop: '8px',
-    padding: '8px 10px',
-    border: '1px solid var(--warn)',
-    borderRadius: '8px',
-    fontSize: '12px',
-    color: 'var(--warn)',
-});
-
-atLegacy('.conflict-msg', {
-    flex: '1 1 auto',
-    color: 'var(--ink)',
-});
+/* 写回 409 后那道「已提醒过·仍要写入」已随 M6-2·B 段迁进 `common/conflictBar.css.ts`
+   （`bar`／`msg`）：单一归属·只在 本 件、挂点只在 `common/conflictBar.ts`。 */

@@ -13,6 +13,7 @@ import { requestApi } from '@ui/common/requestApi';
 import * as sh from '@ui/design-system/sheet.css';
 import * as eg from '@ui/design-system/editGrid.css';
 import * as es from '@ui/desk/deskEditSheet.css';
+import { ctxBar } from '@ui/desk/deskPanel.css';
 
 export interface DeskEditSheetDeps {
     ctx(): UiContext | null;
@@ -70,7 +71,7 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
     cancel.setAttribute('aria-label', '关闭');
     head.append(title, path, cancel);
 
-    const ctxbar = el('div', { class: 'ctxbar' });
+    const ctxbar = el('div', { class: ctxBar });
     ctxbar.id = 'pectx';
 
     const grid = el('div', { class: eg.grid });

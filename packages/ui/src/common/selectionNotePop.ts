@@ -12,6 +12,7 @@
 import type { NoteTarget } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import * as nb from '@ui/common/noteBox.css';
+import { bindRow, sessChip } from '@ui/common/sessBind.css';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 
 /** 选区矩形（`Range.getBoundingClientRect()`·整页缩放后的视觉坐标·定位时自己折回布局像素）。 */
@@ -164,12 +165,12 @@ export function createSelectionNotePop(deps: SelectionNoteDeps): SelectionNotePo
         const node = el('div', { class: nb.box });
         const quote = el('div', { class: nb.quote });
         const bind = el('div', { class: nb.bind });
-        const bindChip = el('span', { class: 'nbind' });
+        const bindChip = el('span', { class: bindRow });
         bindChip.title =
             '这一条先落在「未绑定」分区·要交给某个会话：提交后在批注面点「归到绑定会话」（绑定本身在「会话」那一屏做）';
         bindChip.append(
             el('span', { class: 'lab', text: '会话分区' }),
-            el('span', { class: 'schip none', text: '未绑定' })
+            el('span', { class: `${sessChip} none`, text: '未绑定' })
         );
         bind.append(bindChip);
         const area = document.createElement('textarea');

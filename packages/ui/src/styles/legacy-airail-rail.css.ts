@@ -71,32 +71,13 @@ atLegacy('#ai-btn svg', {
     display: 'block',
     margin: '0 auto',
 });
-atLegacy('#ai-btn .ai-dot', {
-    fill: 'currentColor',
-    stroke: 'none',
-    opacity: '0',
-});
-atLegacy('#ai-btn .ai-b', {
-    position: 'absolute',
-    top: '-3px',
-    right: '-4px',
-    minWidth: '14px',
-    height: '14px',
-    lineHeight: '14px',
-    padding: '0 3px',
-    borderRadius: '99px',
-    font: '700 9.5px/14px var(--mono)',
-    textAlign: 'center',
-    color: '#fdf7ee',
-    background: 'var(--warn)',
-    display: 'none',
-});
-/* 「待处理批注」那一态（旧 `#ai-btn.st-todo` 一组：`.ai-b.todo` 显形、svg 的 `aitodo` 呼吸动画、
+/* `#ai-btn .ai-dot` 与 `#ai-btn .ai-b` 已随 M6-2·B 段迁进 `shell/topBar.css.ts`（`aiDot`／`aiBadge`）：
+   单一归属（只在 本 件、挂点只在 `shell/topBar.ts`）·`#ai-btn` 是 id 不换。 */
+/* 「待处理批注」那一态（旧 `#ai-btn.st-todo` 一组：徒章显形、svg 的 `aitodo` 呼吸动画、
    以及 reduced-motion 下关掉）已随 M5-4 换符号迁进 `shell/topBar.css.ts`：只换 `st-todo` 这一段·
-   `#ai-btn` 是 id 不换·`.ai-b` 已是 `aiRail.css.ts` 的符号·关键帧 `aitodo` 留在那件里按名字引。 */
-/* 「待处理批注」那一态（旧 `#ai-btn.st-todo` 一组：`.ai-b.todo` 显形、svg 的 `aitodo` 呼吸动画、
-   以及 reduced-motion 下关掉）已随 M5-4 换符号迁进 `shell/topBar.css.ts`：只换 `st-todo` 这一段·
-   `#ai-btn` 是 id 不换·`.ai-b` 已是 `aiRail.css.ts` 的符号·关键帧 `aitodo` 也跟着迁进那件。 */
+   `#ai-btn` 是 id 不换·关键帧 `aitodo` 也跟着迁进那件。
+   〔修一条不实注释〕旧 注释 说「`.ai-b` 已是 `aiRail.css.ts` 的符号」不对：那里没有 个 导出·
+   当时 `.ai-b` 仍是字面量（就是下面那两条）·现在真源在 `shell/topBar.css.ts`。 */
 atLegacy('#ai-btn.on', {
     color: 'var(--accent)',
     borderColor: 'var(--accent)',
@@ -105,12 +86,10 @@ atLegacy('#ai-btn.on', {
    保留活着的 `#ai-btn.st-todo svg`。 */
 /* 关键帧 `aitodo` 与下面那条 reduced-motion 同上·已迁进 `shell/topBar.css.ts`。 */
 /* 栏宽可拖那一族（旧 `.ar-rz`、`::after`、`:hover::after`／`body.ar-resizing .ar-rz::after`）已随 M5-4
-   换符号迁进 `shell/aiRail.css.ts`（`grip`）：`body.ar-resizing` 是 body 上的状态类·不换。
-   拖这一栏的左边缘（railw 一处算·曲线跟着重画）。 */
-atLegacy('body.ar-resizing', {
-    cursor: 'ew-resize',
-    userSelect: 'none',
-});
+   换符号迁进 `shell/aiRail.css.ts`（`grip`）。
+   拖这一栏的左边缘（railw 一处算·曲线跟着重画）。
+   `body.ar-resizing` 已随 M6-2·B 段迁进 `shell/railDrag.css.ts`（单一归属：挂点只在 `railResize.ts`
+   的 `draggingClass:` 配置字段）·值照旧：游标 `ew-resize`、拖动期禁选中。 */
 /* 右栏那一行头（旧 `.ar-h` 及 `>b`／` b`）已删：三条零挂点的死规则（页面上实测 `.ar-h`=0·
    新平台的右栏头在 `shell/aiRail.css.ts` 里按符号产出）。值可在 git 历史里找（`e47c31d` 之后、
    由 `ci:arch` 的失效引用闸门拓出）。 */

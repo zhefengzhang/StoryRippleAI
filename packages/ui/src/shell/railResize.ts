@@ -10,6 +10,7 @@
 import { localGet, localSet } from '@ui/common/uiState';
 import { wireResizeHandle } from '@ui/spatial/resizeHandle';
 import { railWidthVar } from '@ui/design-system/railWidth.css';
+import { draggingClass as railDraggingClass } from '@ui/shell/railDrag.css';
 import { hostId } from '@ui/shell/scaffold';
 
 const railwKey = 'novel-platform:railw';
@@ -78,7 +79,7 @@ export function wireRailWidthDrag(): void {
         max: () => railwCap(),
         // 把手在栏的左边缘：往左拖＝栏变宽（与旧侧同一方向）。
         direction: -1,
-        draggingClass: 'ar-resizing',
+        draggingClass: railDraggingClass,
         cursor: 'col-resize',
         start: () => {
             const rail = document.getElementById(hostId.rail);

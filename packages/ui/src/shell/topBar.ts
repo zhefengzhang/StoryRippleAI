@@ -18,7 +18,7 @@ import {
 } from '@ui/shell/topBarNav.css';
 import * as ds from '@ui/design-system/pill.css';
 import * as dc from '@ui/design-system/displayCtl.css';
-import { stTodo } from '@ui/shell/topBar.css';
+import { stTodo, aiBadge, aiDot } from '@ui/shell/topBar.css';
 import { hostId } from '@ui/shell/scaffold';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
@@ -116,14 +116,14 @@ function aiButton(deps: TopBarDeps): HTMLButtonElement {
     svg.append(path);
     for (const cx of ['8.4', '11.9', '15.4']) {
         const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        dot.setAttribute('class', `ai-dot d${cx === '8.4' ? '1' : cx === '11.9' ? '2' : '3'}`);
+        dot.setAttribute('class', `${aiDot} d${cx === '8.4' ? '1' : cx === '11.9' ? '2' : '3'}`);
         dot.setAttribute('cx', cx);
         dot.setAttribute('cy', '9.6');
         dot.setAttribute('r', '1.15');
         svg.append(dot);
     }
     const badge = document.createElement('i');
-    badge.className = 'ai-b todo';
+    badge.className = `${aiBadge} todo`;
     badge.setAttribute('aria-hidden', 'true');
     button.append(svg, badge);
     button.addEventListener('click', () => {

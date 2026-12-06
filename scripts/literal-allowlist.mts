@@ -68,14 +68,15 @@ export const sharedWidget: readonly string[] = [
     'kv',
     'inl',
     'panel',
-    'grid',
     'cols',
     'line',
     'stat',
     'ops',
-    'prefs',
     'chap',
 ];
+
+/* 〔M6-2·B 段已换符号、从本组摘掉〕`grid`（→ `plot/plotTable.css.ts`）、`prefs`（→ `prefs/prefsDoc.css.ts`）：
+   它们其实只有一份过渡件＋一个域的挂点·不是真跳屏共用·当初误登记在这一组。
 
 /** 状态短名与受控词：由 `classList.add/toggle('on')` 这类挂上，或由契约里的受控值拼出来
  *  （`reviewState` 的 `ok`／`todo`／`partial`／`unknown`／`na`／`rejected`…）。它们是状态不是族。 */
@@ -92,35 +93,24 @@ export const stateShortName: readonly string[] = [
     'done',
     'rejected',
     'stale',
-    'none',
     'empty',
     'n',
     'sec',
     'cnt',
-    'lab',
 ];
+
+/* 〔M6-2·B 段摘掉两条〕`none` 与 `lab`：当初登记在这里是因为旧层按 `.schip.none`／`.nbind .lab`
+   写过规则·那两条已迁进 `common/sessBind.css.ts`·旧层已找不到对应选择器（字面量账报「条目过期」）。
+   两个名字本身仍在用（`sessChip` 的 `&.none`、`bindRow` 的 globalStyle 后代 `.lab`）·只是不再属于旧层账。 */
 
 /** 壳与跨屏容器：由壳（`ui.ts`／`shell/`）挂上、被多个功能域共用的版面骨架。
  *  与 `staticScaffold` 的区别：这一组不在 `index.html` 里，是 JS 挂的，但仍跨屏。 */
-export const shellHost: readonly string[] = [
-    'win',
-    'winhead',
-    'desk-head',
-    'chapstrip',
-    'dscroll',
-    'srcbar',
-    'ctxbar',
-    'dpen',
-    'dempty',
-    'toast',
-    'conflict-bar',
-    'conflict-msg',
-    'ai-dot',
-    'ai-b',
-    'ar-resizing',
-    'nbind',
-    'schip',
-];
+export const shellHost: readonly string[] = ['win', 'winhead', 'desk-head', 'chapstrip', 'srcbar', 'dempty', 'toast'];
+
+/* 〔M6-2·B 段已换符号、从本组摘掉〕`dscroll`／`dpen`／`ctxbar`（→ `desk/deskPanel.css.ts`）、
+   `conflict-bar`／`conflict-msg`（→ `common/conflictBar.css.ts`）、`nbind`／`schip`（→ `common/sessBind.css.ts`）、
+   `ai-dot`／`ai-b`（→ `shell/topBar.css.ts`）、`ar-resizing`（→ `shell/railDrag.css.ts`）：
+   这一批全部是实盘判出来的单一归属族（只在一份过渡件、挂点只在一个域）·登记在「跳屏共用」组里不准确。 */
 
 /** 还没迁完的屏专属族（只减不增：迁走一族就从这里删名字）·M5-4 已清空·
  *  留着这一位作为闸门开口登记处：新出现的旧族要先登记在这里才能过 `ci-arch-literal`·下一刀再换掉。 */

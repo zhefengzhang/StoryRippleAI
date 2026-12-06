@@ -14,8 +14,40 @@ import { components as componentsLayer } from '@ui/design-system/layers.css';
 /** 待处理态（旧 `st-todo`·挂在 `#ai-btn` 上·自己不带声明·只作选择器的一段与状态标记）。 */
 export const stTodo = style({ '@layer': { [componentsLayer]: {} } });
 
+/** 钮右上角那枚计数徒章（旧 `#ai-btn .ai-b`·挂法 `class="ai-b todo"`·`todo` 是状态短名不换）。 */
+export const aiBadge = style({
+    '@layer': {
+        [componentsLayer]: {
+            position: 'absolute',
+            top: '-3px',
+            right: '-4px',
+            minWidth: '14px',
+            height: '14px',
+            lineHeight: '14px',
+            padding: '0 3px',
+            borderRadius: '99px',
+            font: '700 9.5px/14px var(--mono)',
+            textAlign: 'center',
+            color: '#fdf7ee',
+            background: 'var(--warn)',
+            display: 'none',
+        },
+    },
+});
+
+/** 钮里那三个未点亮的小圆点（旧 `#ai-btn .ai-dot`）。 */
+export const aiDot = style({
+    '@layer': {
+        [componentsLayer]: {
+            fill: 'currentColor',
+            stroke: 'none',
+            opacity: '0',
+        },
+    },
+});
+
 /** 这一态下显形的「待处理」小徽标（旧 `#ai-btn.st-todo .ai-b.todo`）。 */
-globalStyle(`#ai-btn.${stTodo} .ai-b.todo`, {
+globalStyle(`#ai-btn.${stTodo} .${aiBadge}.todo`, {
     '@layer': { [componentsLayer]: { display: 'block' } },
 });
 

@@ -14,6 +14,7 @@ import { requestApi } from '@ui/common/requestApi';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/plot/plot.css';
 import * as parts from '@ui/common/panelParts.css';
+import { table as gridTable } from '@ui/plot/plotTable.css';
 
 function judgeTitle(row: BeatRowView): string {
     return `现在生效＝${stateLabels[row.reviewState] ?? row.reviewState}（${
@@ -27,7 +28,7 @@ function renderRows(
     onJudge: (row: BeatRowView, state: 'ok' | 'no' | '') => void,
     onDetail: (row: BeatRowView) => void
 ): void {
-    const table = el('table', { class: `grid ${css.table}` });
+    const table = el('table', { class: `${gridTable} ${css.table}` });
     const head = el('tr');
     head.append(
         el('th', null, '拍'),

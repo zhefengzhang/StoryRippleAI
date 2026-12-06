@@ -10,15 +10,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
 }
 
-/* 偏好页：段落内的 **粗体** 不得被当标签列（.kv b 的 min-width 会把一段话拆成窄列） */
-atLegacy('.prefs .kv b', {
-    minWidth: '0',
-});
-atLegacy('.prefs .kv span b', {
-    display: 'inline',
-    fontWeight: '600',
-    color: 'var(--ink2)',
-});
+/* 偏好页那一族（段落内的 **粗体** 不得被当标签列：`.kv b` 的 min-width 会把一段话拆成窄列）
+   已随 M6-2·B 段迁进 `prefs/prefsDoc.css.ts`（宿主 `docBody`·两条子孙规则按旧选择器写全）：
+   单一归属·挂点只在 `prefs/prefsSheet.ts`·`.kv` 仍是共用类不换。 */
 /* 抽屉里那一块的两种正文（旧 `.prefs .pfld` 及 `i`、`.prefs .pftext` 及 `b`·共 4 条）已随 M5-4
    换符号迁进 `prefs/prefsView.css.ts`（`field`／`itemLine`）：产出者是 `prefs/prefsSheet.ts` 与
    `prefs/prefsWrites.ts`·`.prefs` 本体按口径本轮不换（跳屏共用类）·屏件里用「字面量父类＋符号」接着写。 */

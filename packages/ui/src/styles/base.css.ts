@@ -74,24 +74,8 @@ atLegacy('.kv:last-child', {
 /* `.kv .k` 与 `.kv .v` 已删：两条零挂点的死规则（页面上实测 `.k`／`.v` 均为 0·`kvNode()` 与
    改动史那几行挂的是 `b`／`span`·没有 `.k`／`.v`）。由 `ci:arch` 的失效引用闸门拓出（`e47c31d` 之后）。 */
 
-atLegacy('table.grid', {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '13px',
-});
-
-atLegacy('table.grid th,\ntable.grid td', {
-    textAlign: 'left',
-    padding: '6px 8px',
-    borderBottom: '1px solid var(--line)',
-    fontFamily: 'var(--mono)',
-    fontSize: '12px',
-});
-
-atLegacy('table.grid th', {
-    color: 'var(--ink-soft)',
-    fontWeight: '500',
-});
+/* `table.grid` 一族（本体＋`th,td`＋`th`）已随 M6-2·B 段迁进 `plot/plotTable.css.ts`：
+   单一归属（只在 本 件、挂点只在 plot 域）·挂法在 `beatsPanel.ts` 建表时·本层没有别的规则压它。 */
 
 atLegacy('.act-btn', {
     border: '1px solid var(--line)',

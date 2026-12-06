@@ -3,6 +3,7 @@
  *  限制：只呈服务端给的现值指纹，不自算；「仍要写入」才带 `force` 重发（服务端在留痕里记 `rev-mismatch`）。 */
 import { el } from '@ui/runtime/dom';
 import { ApiError } from '@ui/common/requestApi';
+import * as cb from '@ui/common/conflictBar.css';
 
 export interface ConflictBarInput {
     /** 服务端给的冲突说明（含实体名）。 */
@@ -17,9 +18,9 @@ export interface ConflictBarInput {
 
 /** 建一条冲突提示（一次性·按钮后即由调用侧摘掉）。 */
 export function createConflictBar(input: ConflictBarInput): HTMLElement {
-    const bar = el('div', { class: 'conflict-bar' });
+    const bar = el('div', { class: cb.bar });
     const text = input.nowHash === '' ? input.message : `${input.message}（盘上现值指纹 ${input.nowHash}）`;
-    bar.append(el('span', { class: 'conflict-msg', text: text }));
+    bar.append(el('span', { class: cb.msg, text: text }));
     const reload = el('button', { class: 'act-btn', text: '先重取' });
     reload.setAttribute('type', 'button');
     reload.title = '丢掉这一笔，按盘上现值重取这一片再改（默认走这条·不盖别人的改动）';

@@ -10,6 +10,7 @@ import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
 import { addRow as addRowCls, addRowHint as addRowHintCls } from '@ui/design-system/addRow.css';
+import { penBtn } from '@ui/desk/deskPanel.css';
 import {
     cardActs,
     cardBatch,
@@ -91,7 +92,7 @@ function beatAction(row: BeatRowView): { lab: string; tip: string } {
 /** 台本一段（旧 `beatItem()` 里的 `dlg` 拼装·`data-dv` 是就地改哪一字段）。 */
 function dialogueHtml(lines: readonly BeatDialogueView[]): string {
     const pen = (field: string, tip: string): string =>
-        `<button class="act dpen" data-dv="${field}" type="button" title="${tip}">✎</button>`;
+        `<button class="act ${penBtn}" data-dv="${field}" type="button" title="${tip}">✎</button>`;
     return lines
         .map((line) => {
             return (
