@@ -20,6 +20,7 @@ import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
 import { paintFactPanel } from '@ui/library/libraryFactPanel';
 import * as view from '@ui/library/libraryView.css';
+import * as ds from '@ui/design-system/pill.css';
 
 /** 旧 `platform_data.py:1115-1116`：规则库那五份根文档的固定序（四份本体在前·规则索引速查表在最后）。 */
 const rulesOrder: readonly string[] = [
@@ -182,14 +183,14 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         const stat = ctx?.statHost() ?? null;
         if (stat !== null) {
             if (panelId === 'rules') {
-                stat.innerHTML = '<span class="pill">本体 <b id="rulecnt">0</b></span>';
+                stat.innerHTML = `<span class="${ds.pill}">本体 <b id="rulecnt">0</b></span>`;
                 const num = stat.querySelector<HTMLElement>('#rulecnt');
                 if (num !== null) {
                     num.textContent = String(rows.length);
                 }
             } else {
                 const pillId = panelId === 'world' ? 'worldcnt' : 'stdcnt';
-                stat.innerHTML = `<span class="pill">条目 <b id="${pillId}">0</b></span>`;
+                stat.innerHTML = `<span class="${ds.pill}">条目 <b id="${pillId}">0</b></span>`;
                 const num = stat.querySelector<HTMLElement>(`#${pillId}`);
                 if (num !== null) {
                     /* 旧 `drawLibrary`：world 那枚＝这一份的标题行数·standards 那枚＝份数（`ALL.length`）。

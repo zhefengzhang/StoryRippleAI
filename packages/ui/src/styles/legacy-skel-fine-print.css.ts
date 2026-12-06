@@ -22,9 +22,7 @@ atLegacy('#status,#status b', {
 atLegacy('.act,.sbtn,.tab,.cchip,.chip', {
     fontSize: '12px',
 });
-atLegacy('.winhead .pill', {
-    fontSize: '12px',
-});
+/* `.winhead .pill` 已随 M5-4 换符号迁进 `design-system/pill.css.ts`（屏件里按 `.winhead` 字面量＋符号尾段写）。 */
 /* `.bi-batch`／`.bi-fold span`／`.bi-fold b` 的字号已随 M5-4 换符号收进 `desk/deskBeats.css.ts`（引 `--fs-meta`）：
    这一条按旧字面量写·换符号后既命不到又会被字号闸门当作「写死绝对值」报红。 */
 atLegacy('.fcol h4,.fcol h4 em,.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
@@ -35,10 +33,11 @@ atLegacy('.fcol h4,.fcol h4 em,.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#
 atLegacy('.ar-ai-h,.ar-ai-h span,#ar-bound,.ar-hint', {
     fontSize: '12px',
 });
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill', {
-    fontSize: '12px',
-});
-atLegacy('#agridinfo,.keys,.keys b,.keys code', {
+/* 下面这条与 `body:not(…) .winhead .pill` 已随 M5-4 换符号迁进 `design-system/pill.css.ts`。 */
+/* 旧 `#agridinfo,.keys,.keys b,.keys code {font-size:12px}` 已拆开：`#agridinfo`（资产面读数胶囊）
+   搬进 `assets/assetsView.css.ts`——它要跟已换符号的 `.pill` 同层才能比过（层序高于特异性）。
+   `.keys` 那三条留在本件。 */
+atLegacy('.keys,.keys b,.keys code', {
     fontSize: '12px',
 });
 /* 看图判的三处版面（都不是行为）：

@@ -16,6 +16,7 @@ import {
     popInner,
     tabGroup,
 } from '@ui/shell/topBarNav.css';
+import * as ds from '@ui/design-system/pill.css';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -302,7 +303,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
             })
         );
         const live = document.createElement('span');
-        live.className = 'pill live';
+        live.className = `${ds.pill} live`;
         live.id = 'livepill';
         live.title = '服务端扫盘认外部改动·页面接事件流（只拉变了哪些切片）·点一下立即重取（R）';
         live.append(document.createTextNode('已同步 '));

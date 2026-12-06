@@ -43,6 +43,7 @@ function rowOfNode(node: Node | null): HTMLElement | null {
 }
 
 import { handleWriteFailure } from '@ui/common/conflictBar';
+import * as ds from '@ui/design-system/pill.css';
 
 const prosePanel: PanelModule = {
     id: 'prose',
@@ -75,7 +76,7 @@ const prosePanel: PanelModule = {
         const stat = ctx.statHost();
         let paraNum: HTMLElement | null = null;
         if (stat !== null) {
-            stat.innerHTML = '<span class="pill">段落 <b id="ppcount">—</b></span>';
+            stat.innerHTML = `<span class="${ds.pill}">段落 <b id="ppcount">—</b></span>`;
             paraNum = stat.querySelector<HTMLElement>('#ppcount');
         }
 

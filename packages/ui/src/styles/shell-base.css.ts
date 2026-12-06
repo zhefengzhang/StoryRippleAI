@@ -138,19 +138,5 @@ atLegacy('.tools', {
     alignItems: 'center',
     flexWrap: 'wrap',
 });
-atLegacy('.pill', {
-    border: '1px solid var(--line2)',
-    borderRadius: '99px',
-    padding: '3px 10px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink2)',
-    whiteSpace: 'nowrap',
-});
-atLegacy('.pill b', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink)',
-});
-atLegacy('.pill.warn', {
-    borderColor: 'var(--warn)',
-    color: '#f0c37a',
-});
+/* 读数胶囊那一族（旧 `.pill`／`.pill b`／`.pill.warn`）已随 M5-4 换符号迁进 `design-system/pill.css.ts`：
+   本件那份排版被纸墨层（`ink-paper`·在层内排在后）压过·屏件按叠加后的生效值写（圆角 2px 而非 99px）。 */

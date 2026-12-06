@@ -9,6 +9,7 @@ import { sectionsFor } from '@contracts';
 import { appendFactGrids } from '@ui/common/docViewGrids';
 import { appendAddRow, appendItemOps, colorOf, ensureMd, labelOf } from '@ui/common/docViewParts';
 import { el } from '@ui/runtime/dom';
+import * as ds from '@ui/design-system/pill.css';
 
 /** 渲染选项。`startLine`＝虚拟行号的起点（默认 1）；`acts`＝章节件的动作表（动作记在事实档里，章节件本体没有）；
  *  `onFactOp`／`onQuestionOp`＝每条事实／未定右侧的改与删（不传就不渲染那两枚钮：图详情、只读场景不需要写入口）。 */
@@ -74,15 +75,15 @@ function appendTitle(host: HTMLElement, cursor: LineCursor, doc: FactDoc | Chapt
     title.dataset.line = String(cursor.take());
     title.append(document.createTextNode(isFact ? doc.name : doc.title === '' ? doc.chapter : doc.title));
     if (isFact) {
-        title.append(el('span', { class: 'pill', text: factTypeLabels[doc.type] ?? doc.type }));
+        title.append(el('span', { class: ds.pill, text: factTypeLabels[doc.type] ?? doc.type }));
         if (doc.firstChapter !== '') {
-            title.append(el('span', { class: 'pill', text: `首现 ${doc.firstChapter}` }));
+            title.append(el('span', { class: ds.pill, text: `首现 ${doc.firstChapter}` }));
         }
     } else {
         if (!doc.title.startsWith(doc.chapter)) {
-            title.append(el('span', { class: 'pill', text: doc.chapter }));
+            title.append(el('span', { class: ds.pill, text: doc.chapter }));
         }
-        title.append(el('span', { class: 'pill', text: doc.lifecycle === 'canonical' ? '定稿' : '草稿' }));
+        title.append(el('span', { class: ds.pill, text: doc.lifecycle === 'canonical' ? '定稿' : '草稿' }));
     }
     host.append(title);
 }
@@ -93,7 +94,7 @@ function appendSectionTitle(host: HTMLElement, cursor: LineCursor, text: string,
     head.dataset.line = String(cursor.take());
     head.append(document.createTextNode(text));
     if (count !== undefined) {
-        head.append(el('span', { class: 'pill', text: `${count} 条` }));
+        head.append(el('span', { class: ds.pill, text: `${count} 条` }));
     }
     host.append(head);
 }
@@ -117,7 +118,7 @@ function appendFactEntry(
     const head = el('div', { class: 'fentry-head' });
     const key = el('b', { class: 'fentry-key', text: entry.key });
     head.append(key);
-    const badge = el('span', { class: 'pill fentry-tag', text: labelOf(entry.visibility) });
+    const badge = el('span', { class: `${ds.pill} fentry-tag`, text: labelOf(entry.visibility) });
     if (color !== '') {
         badge.style.color = color;
         badge.style.borderColor = color;

@@ -19,6 +19,7 @@ import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import * as css from '@ui/foreshadow/foreshadow.css';
+import * as ds from '@ui/design-system/pill.css';
 
 const stateLabels: Record<ForeshadowState, string> = {
     open: '☐ 未回收',
@@ -250,13 +251,13 @@ export function createForeshadowPanel(): PanelModule {
                 // 屏头读数＝旧 `00-core.js:208` 的「条 N」（id 照旧·面板自己填值）。
                 const statBox = ctx.statHost();
                 if (statBox !== null) {
-                    const pill = el('span', { class: 'pill' });
-                    pill.append(document.createTextNode('条 '));
+                    const pillBox = el('span', { class: ds.pill });
+                    pillBox.append(document.createTextNode('条 '));
                     const num = document.createElement('b');
                     num.id = 'fcnt';
                     num.textContent = String(slice.rows.length);
-                    pill.append(num);
-                    statBox.replaceChildren(pill);
+                    pillBox.append(num);
+                    statBox.replaceChildren(pillBox);
                 }
                 closeInlineEdit();
                 scroll.replaceChildren();

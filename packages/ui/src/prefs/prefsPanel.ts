@@ -15,6 +15,7 @@ import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
 import * as view from '@ui/prefs/prefsView.css';
+import * as ds from '@ui/design-system/pill.css';
 
 /** 一块里的条目数（旧 `drawPrefs` 里那一串 reduce 的对应：表格按行、列表按项、其余按一块一条）。 */
 function blockCount(block: PrefBlockView): number {
@@ -174,8 +175,7 @@ export function createPrefsPanel(): PanelModule {
                 const stat = ctx.statHost();
                 if (stat !== null) {
                     const total = slice.sections.reduce((sum, section) => sum + sectionCount(section.blocks), 0);
-                    stat.innerHTML =
-                        '<span class="pill">节 <b id="pfcnt">0</b></span><span class="pill">条 <b id="pfcnt2">0</b></span>';
+                    stat.innerHTML = `<span class="${ds.pill}">节 <b id="pfcnt">0</b></span><span class="${ds.pill}">条 <b id="pfcnt2">0</b></span>`;
                     const num1 = stat.querySelector<HTMLElement>('#pfcnt');
                     const num2 = stat.querySelector<HTMLElement>('#pfcnt2');
                     if (num1 !== null) {

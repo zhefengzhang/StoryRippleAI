@@ -21,6 +21,7 @@ import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
 import * as aview from '@ui/assets/assetsView.css';
 import { createAssetSheet } from '@ui/assets/assetsCard';
 import { mkDialog } from '@ui/common/mkDialog';
+import * as ds from '@ui/design-system/pill.css';
 
 const pageSize = 300;
 
@@ -53,7 +54,7 @@ const panel: PanelModule = {
         const srcbar = document.createElement('div');
         srcbar.className = 'srcbar';
         const info = document.createElement('span');
-        info.className = 'pill';
+        info.className = ds.pill;
         info.id = 'agridinfo';
         info.textContent = '网格';
 
@@ -73,8 +74,7 @@ const panel: PanelModule = {
         let countNum: HTMLElement | null = null;
         let viewWord: HTMLElement | null = null;
         if (stat !== null) {
-            stat.innerHTML =
-                '<span class="pill">档 <b id="acnt">0</b></span><span class="pill">视图 <b id="aview">卡片</b></span>';
+            stat.innerHTML = `<span class="${ds.pill}">档 <b id="acnt">0</b></span><span class="${ds.pill}">视图 <b id="aview">卡片</b></span>`;
             countNum = stat.querySelector<HTMLElement>('#acnt');
             viewWord = stat.querySelector<HTMLElement>('#aview');
         }

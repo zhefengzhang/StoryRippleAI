@@ -45,18 +45,9 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .stat', {
     alignItems: 'center',
     gap: '10px',
 });
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill', {
-    border: '0',
-    background: 'none',
-    padding: '0',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.02em',
-});
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill b', {
-    fontWeight: '600',
-    color: 'var(--ink)',
-});
+/* 屏头那一版读数胶囊的两条（旧 `body:not([data-win="desk"]):not([data-win="read"]) .winhead .pill`
+   及 `… .pill b`）已随 M5-4 换符号迁进 `design-system/pill.css.ts`：`body[data-win=…]` 与 `.winhead`
+   本轮不换·只把 `.pill` 换成符号。 */
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .srcbar', {
     padding: '6px 14px',
     gap: '4px',

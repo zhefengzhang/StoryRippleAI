@@ -188,16 +188,8 @@ atLegacy('.stbtn.todo', {
     color: 'var(--todo)',
     background: 'rgba(168,67,58,.08)',
 });
-atLegacy('.pill', {
-    border: '1px solid var(--line)',
-    background: 'var(--wash)',
-    borderRadius: '2px',
-    color: 'var(--ink2)',
-});
-atLegacy('.pill.warn', {
-    borderColor: 'rgba(150,101,28,.5)',
-    color: 'var(--warn)',
-});
+/* 读数胶囊（旧 `.pill` 与 `.pill.warn`）已随 M5-4 换符号迁进 `design-system/pill.css.ts`：
+   本件那两条是「纸墨对共用微件的定义」·不属于旧屏遗留·本来就该在设计系统里。 */
 atLegacy('.chip', {
     border: '1px dashed var(--line2)',
     color: 'var(--ink3)',

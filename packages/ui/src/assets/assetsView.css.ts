@@ -115,3 +115,10 @@ export const row = style({
 globalStyle(`${row} .nm`, { '@layer': { [componentsLayer]: { color: 'var(--ink)' } } });
 globalStyle(`${row} .ops`, { '@layer': { [componentsLayer]: { opacity: '0' } } });
 globalStyle(`${row}:hover .ops`, { '@layer': { [componentsLayer]: { opacity: '1' } } });
+
+/* 资产面读数胶囊（`#agridinfo`）的字号：旧层里它与 `.keys` 写在同一条·而 `.pill` 已换符号进了
+   `components` 层——**层序高于特异性**·旧层里那条 `#agridinfo {font-size:12px}`（id·特异性最高）
+   反而比不过新层的 `.pill {font-size:var(--fs1)}`·胶囊从 12px 变成 11px、srcbar 矮 2px、
+   资产三屏整块上移（实测差 1.287%～1.504%）。所以这一条得跟 `.pill` 同层重写一遍。
+   `.keys` 那三条不在资产面·仍留在 `legacy-skel-fine-print.css.ts`。 */
+globalStyle('#agridinfo', { '@layer': { [componentsLayer]: { fontSize: '12px' } } });

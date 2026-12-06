@@ -19,6 +19,7 @@ import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';
 import { el } from '@ui/runtime/dom';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
+import * as ds from '@ui/design-system/pill.css';
 
 const panel: PanelModule = {
     id: 'notes',
@@ -54,7 +55,7 @@ const panel: PanelModule = {
         const stat = ctx.statHost();
         let diskNum: HTMLElement | null = null;
         if (stat !== null) {
-            stat.innerHTML = '<span class="pill">磁盘 <b id="diskcnt">0</b></span>';
+            stat.innerHTML = `<span class="${ds.pill}">磁盘 <b id="diskcnt">0</b></span>`;
             diskNum = stat.querySelector<HTMLElement>('#diskcnt');
         }
         let chapter: string = ctx.chapter.current();

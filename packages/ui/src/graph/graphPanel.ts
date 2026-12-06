@@ -10,6 +10,7 @@ import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createGraphCanvas, type GraphView } from '@ui/graph/graphCanvas';
 import { paintDetail } from '@ui/graph/graphDetail';
 import * as gs from '@ui/graph/graphView.css';
+import * as ds from '@ui/design-system/pill.css';
 
 /** 局部档的节点上限（超了显示「+N」）。 */
 const localCap = 30;
@@ -194,7 +195,7 @@ const panel: PanelModule = {
         }
 
         const info = document.createElement('span');
-        info.className = 'pill';
+        info.className = `${ds.pill}`;
 
         /** 把章滑块的读数与位置摆成这一屏在看的那一章。 */
         function syncSlider(): void {
