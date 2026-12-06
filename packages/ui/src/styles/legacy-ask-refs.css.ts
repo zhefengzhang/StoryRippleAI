@@ -22,35 +22,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    短名 `at-i`／`on` 与 id `#ar-at*` 不换。 */
 /* 对话里的 @引用 徽章（可多枚并排） */
 /* 对话流里那枚引用待章（旧 `.ch-rf` 及 `i`／`em`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`。
-   本件只留零产出者的 `.ch-sk` 一族。 */
-/* 对话里那条消息挂了哪个 skill */
-atLegacy('.ch-sk', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    margin: '0 0 5px',
-    padding: '2px 7px',
-    borderRadius: '999px',
-    border: '1px solid var(--line2)',
-    background: 'var(--layer2)',
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    lineHeight: '1.6',
-    maxWidth: '100%',
-});
-atLegacy('.ch-sk i', {
-    flex: 'none',
-    fontStyle: 'normal',
-    color: 'var(--accent)',
-    fontSize: '8px',
-});
-atLegacy('.ch-sk em', {
-    fontStyle: 'normal',
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink3)',
-    opacity: '.8',
-    marginLeft: '2px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-});
+   零产出者的 `.ch-sk` 一族三条也已删（旧平台在用、新平台还没接那条「这一轮挂了哪个 skill」的消息行）：
+   按「不搬死样式」与「死规则 0」两条口径·这里不留样式·将来接上产出者时在屏件里按当时的生效值重写
+   （值可在 git 历史里找）。由 `ci:arch` 的失效引用闸门证实并拓出。本件至此清空（文件按口径留着）。 */
+void atLegacy;

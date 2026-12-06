@@ -33,13 +33,13 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    与 `desk/deskSkelRows.css.ts`（`detail`）。
    断点不能看视口：右边常驻 420px 的批注栏·1440 的窗口里正文区只剩 ~960·所以按「评审台自己有多宽」判。
    其中 `.sbk2-list`／`.sbk2-c`／`.sbk2-note`／`.sbk2-table` 那几条 `@container` 随它们那一族一起退出（零产出者）。 */
-/* 待形成面的三段轨：按可用宽度自动折行（不写死 3 列） */
-atLegacy('.pch-track', {
-    gridTemplateColumns: 'repeat(auto-fit,minmax(186px,1fr))',
-});
+/* 待形成面的三段轨（`.pch-track`）已删：死规则（`pch-track` 零产出者、页面实测 0·待形成面整族在
+   `legacy-pending-chapter.css.ts` 里已收掉）。由 `ci:arch` 的失效引用闸门拓出。 */
 /* 张力墨轨的收尾（`.sbk2-beats .tq` 清内边距、`.tq.none` 画成短横）已迁进 `desk/deskSkelRows.css.ts`。 */
-/* 骨架面的说明条（`.sbk2-ro`）与头标徽标（`.sbk2-badge` 含 `.warn`／`.ok`）已迁进 `desk/deskSkelRows.css.ts`
-   （`readOut`／`badge`）：按生效值写——字号与内边距取 `legacy-skel-fine-print` 在后头压过的那一组。 */
+/* 骨架面头标徽标（`.sbk2-badge` 含 `.warn`／`.ok`）已迁进 `desk/deskSkelRows.css.ts`（`readOut`／`badge`）：
+   按生效值写——字号与内边距取 `legacy-skel-fine-print` 在后头压过的那一组。 */
+/* 本件至此清空（文件按口径留着）。 */
+void atLegacy;
 /* 三个审查面并排：第三个「骨架」按钮别把整条撑高——这一族（旧 `.dtbar .dseg-b`）已随 M5-4 换符号
    迁进 `desk/deskBar.css.ts`：本件那组 46px／5px 11px 已被后面的 `desk.css`（3px 12px）压过·
    屏件按最终生效值写。 */

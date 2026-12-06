@@ -19,7 +19,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('#status,#status b', {
     fontSize: '12px',
 });
-atLegacy('.act,.sbtn,.tab,.cchip,.chip', {
+atLegacy('.act,.sbtn,.tab,.chip', {
     fontSize: '12px',
 });
 /* `.winhead .pill` 已随 M5-4 换符号迁进 `design-system/pill.css.ts`（屏件里按 `.winhead` 字面量＋符号尾段写）。 */
@@ -30,9 +30,10 @@ atLegacy('.act,.sbtn,.tab,.cchip,.chip', {
 atLegacy('.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
     fontSize: '12px',
 });
-/* `.ar-cnt` 两条已删（零产出者）；下面那条只摘掉死成员 `.ar-sess .act`、留下活着的
-   `.ar-ai-h`／`#ar-bound`／`.ar-hint`。 */
-atLegacy('.ar-ai-h,.ar-ai-h span,#ar-bound,.ar-hint', {
+/* `.ar-cnt` 两条已删（零产出者）；下面这条只留活着的 `#ar-bound`——死成员 `.ar-sess .act`、
+   `.ar-ai-h`（及 `span`）与 `.ar-hint` 都已由 `ci:arch` 的失效引用闸门证实零挂点（右栏头部与提示
+   现在在 `shell/aiRail.css.ts` 里按符号产出）。 */
+atLegacy('#ar-bound', {
     fontSize: '12px',
 });
 /* 下面这条与 `body:not(…) .winhead .pill` 已随 M5-4 换符号迁进 `design-system/pill.css.ts`。 */
@@ -48,12 +49,9 @@ atLegacy('.keys,.keys b,.keys code', {
    2) 创作流程换行排后第二行被底栏切掉、又没有滚动线索（滚动条全局隐藏）：
       流程板底部一层渐隐，看不全的那一行看得见「还有」。
    3) 批的分隔太轻（最淡墨色＋虚线），而批是工作台的第一层分组。 */
-atLegacy('body:not([data-rail="off"]) #airail > .ar-note:not(.off)', {
-    flex: '1',
-    minHeight: '0',
-    display: 'flex',
-    flexDirection: 'column',
-});
+/* 右栏批注块展开时占掉剩余高度那一条（旧 `body:not([data-rail="off"]) #airail > .ar-note:not(.off)`）
+   已删：死规则（`.ar-note` 零挂点·批注块已上位到顶栏「批注」屏·右栏里不再摆它）。由 `ci:arch` 的
+   失效引用闸门证实并拓出。 */
 /* 收起态下栏里任何一块都不参与版面（窄窗口里它们会把整页顶宽） */
 atLegacy('body[data-rail="off"] #airail>*', {
     display: 'none',
@@ -86,11 +84,8 @@ atLegacy('body[data-win="flow"] .flowcols', {
 /* 本件这一段小字债收尾（`.sbk2-done`／`.sbk2-confirm>b`／`>span`／`.sbk2-nw>b`／`>span`／`.sbk2-card>b`／`>p`／
    `.sbk2-paste`／`.sbk2-fb .inl`）已并进屏件的生效值里（`desk/deskSkel.css.ts` 与 `desk/deskSkelRows.css.ts`）：
    它们就是当时赢的那一组（14px／13.5px／12.5px／13px／12px），搬过去后不再靠「排在末尾」。 */
-atLegacy('.bi-batch', {
-    color: 'var(--ink2)',
-    fontWeight: '600',
-    borderBottom: '1px solid var(--line2)',
-});
+/* `.bi-batch` 已删：死规则（分批那行场景名早已换符号进 `desk/deskBeats.css.ts` 的 `cardBatch`·
+   页面上实测 `.bi-batch`=0）。由 `ci:arch` 的失效引用闸门拓出。 */
 /* 「AI 回话弹窗」（旧 `#aipops`／`.aip*` 与 keyframes `aipin`／`aipout`）已删：这一族在全仓零产出者
    （`packages`／`apps`／`templates` 都搜过·只有出码产物里有），新平台没接这个提醒面·与 `docs/ui-rebuild-m5-plan.md` §5 同一口径。 */
 atLegacy('.ch-sys', {

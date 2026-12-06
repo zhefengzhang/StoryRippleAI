@@ -101,21 +101,8 @@ atLegacy('.md th', {
     color: 'var(--ink3)',
     fontSize: 'var(--fs1)',
 });
-atLegacy('.md .gl', {
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.md .gl.ok', {
-    color: '#7fd6a4',
-});
-atLegacy('.md .gl.p', {
-    color: '#f0c37a',
-});
-atLegacy('.md .gl.todo', {
-    color: '#f2a1a1',
-});
-atLegacy('.md .gl.na', {
-    color: 'var(--ink3)',
-});
+/* `.md .gl` 一族五条已删：零挂点的死规则（旧 markdown 解析器给「☑◇☐」判行打的状态类·解析能力已下线·
+   全仓零产出者、页面上实测 `.gl`=0）。由 `ci:arch` 的失效引用闸门拓出。 */
 atLegacy('.md .ln', {
     fontFamily: 'var(--mono)',
     fontSize: '10px',

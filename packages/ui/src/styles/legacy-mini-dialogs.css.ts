@@ -69,13 +69,8 @@ atLegacy('.skfill', {
    靠特异性互相压·只搬其中一层到 `components` 层就会改变胜负（实测：AI 钮被压成 28px）。
    旧注释也说明这一点：「AI 钮要装得下图标＋两个字·上游 .bi-acts .act 是 28px 方钮口径·会把 AI 顶到框外」。 */
 /* `.bi-wait`（等待项中性态）已删：零产出者、页面实测 0。 */
-atLegacy('.mkdlg.wide', {
-    width: 'min(560px,92vw)',
-});
-atLegacy('.mkdlg textarea.mk-in', {
-    fontSize: '13px',
-    lineHeight: '1.7',
-    resize: 'vertical',
-    minHeight: '76px',
-});
+/* `.mkdlg.wide` 与 `.mkdlg textarea.mk-in` 也已删：两条零挂点的死规则（`common/mkDialog.ts` 只建
+   单行 `input`、不带 `wide`·全仓零产出者、页面实测 0）。`mkDialog` 本体已迁进
+   `design-system/mkDialog.css.ts`·将来真要宽版／多行草稿位时在屏件里重写（值在 git 历史里）。
+   由 `ci:arch` 的失效引用闸门证实并拓出。 */
 /* 旧「补位修正」块（`.fill-fix` 及 `b`／`span`）与 `.fill-lb` 已删：零产出者、页面实测 0。 */

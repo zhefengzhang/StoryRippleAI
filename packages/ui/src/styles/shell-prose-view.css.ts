@@ -41,22 +41,8 @@ atLegacy('.sbtn.on', {
     color: 'var(--ink)',
     background: 'var(--accent-soft)',
 });
-/* `.ritem`（及其 `.h`）已删：零产出者——旧正文屏的「引用项」列表。 */
-atLegacy('.ritem .h', {
-    fontSize: '10px',
-    color: 'var(--ink3)',
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'center',
-});
-atLegacy('.ritem .q', {
-    color: 'var(--ink)',
-    marginTop: '4px',
-});
-atLegacy('.ritem .c', {
-    color: 'var(--ink2)',
-    marginTop: '2px',
-});
+/* `.ritem`（及 `.h`／`.q`／`.c`）已删：零产出者的死规则——旧正文屏的「引用项」列表。
+   之前只删了本体、这三条后代规则始终还在（注释与内容不一致）·由 `ci:arch` 的失效引用闸门拓出。 */
 atLegacy('.status', {
     borderTop: '1px solid var(--line)',
     background: 'var(--layer)',
@@ -95,7 +81,6 @@ atLegacy('.det .rz', {
 /* 旧「可拖改尺寸抽屉」那一族已删（`.det .rz-l`／`.rz-r`／`.rz-b`／`.rz-rb` 四个拖拽把手、`.det.sized .db`、
    `.det .dh` 含 `:active`、`.det.min .db/.dnav`）：全仓零产出者——新平台的改字段抽屉在 `desk/deskEditSheet.ts`·
    不做拖拽改尺寸。 */
-atLegacy('.det.dragging', {
-    boxShadow: '0 24px 70px rgba(0,0,0,.6)',
-    opacity: '.96',
-});
+/* `.det.dragging` 已删：死规则——抽屉（`.det`）不做拖拽改尺寸·`common/sheetResize.ts` 也不往
+   元素上加 dragging 类（只有右栏拖宽那条走 `shell/railResize.ts`·落在 `body` 上）。页面上实测 0。
+   由 `ci:arch` 的失效引用闸门拓出。 */

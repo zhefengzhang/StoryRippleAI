@@ -140,10 +140,9 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .stbtn.unknown', {
     color: 'var(--info)',
     borderBottomColor: 'rgba(63,98,133,.55)',
 });
-/* 非工作台页没有「本章／这一拍」这回事：批注栏的范围切换收起来（负责人 2026-11-18） */
-atLegacy('body:not([data-win="desk"]) .ar-scope', {
-    display: 'none',
-});
+/* 旧 `body:not([data-win="desk"]) .ar-scope{display:none}` 已删：死规则（`ar-scope` 零产出者·
+   批注栏的范围切换现在在 `shell/aiRail.css.ts` 里按符号产出·那一侧自己管非工作台页的收起）。
+   由 `ci:arch` 的失效引用闸门拓出。 */
 /* 偏好卡那一族（`body:not(…) .pcard` 五条）已随 M5-4 换符号退出：卡墙现在在
    `prefs/prefsView.css.ts`（`components` 层）里按生效值写，旧外壳那套「固定高一节、靠上下墨痕站住」的
    补阀规则再也命不到（界面代码里没有别的产出者·已核对）。 */
