@@ -16,72 +16,14 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 
 /* 按条改的就地面（`assets/factEdits.ts` 造·资产卡与图详情共用）：
    一条事实／一条未定就在地改，输入控件走纸面令牌。 */
-atLegacy('.fv-holder', {
-    marginBottom: 'var(--s3)',
-});
+/* 事实就地编辑面那一族（旧 `.fv-holder`／`.fv-edit`／`.fv-row` 及 `> span`／`.fv-acts`／`.fv-area`）
+   已随 M5-4 换符号迁进 `common/factEdits.css.ts`：产出者只有 `common/factEdits.ts`
+   （连那两处按 `.fv-holder` 清的查询点一起换）。下面只留两条带输入框／下拉的·原因见那两条的注。 */
 
-atLegacy('.fv-edit', {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--s2)',
-    padding: 'var(--s3)',
-    border: '1px solid var(--accent)',
-    borderRadius: 'var(--r2)',
-    background: 'var(--layer3)',
-});
+/* 本族剩下的五条（含两条带输入框／下拉的组合选择器）都已迁进 `common/factEdits.css.ts`：
+   组合选择器在屏件里拆成 `${row} input, ${row} select` 两条尾段、同层同先后·胜负不变。 */
 
-atLegacy('.fv-row', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--s2)',
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink3)',
-});
-
-atLegacy('.fv-row > span', {
-    minWidth: '44px',
-});
-
-atLegacy('.fv-row input,\n.fv-row select', {
-    flex: '1',
-    minWidth: '0',
-    background: 'var(--layer)',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r1)',
-    color: 'var(--ink)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    padding: '3px 8px',
-});
-
-atLegacy('.fv-row input:focus,\n.fv-row select:focus', {
-    borderColor: 'var(--accent)',
-    outline: 'none',
-});
-
-atLegacy('.fv-acts', {
-    display: 'flex',
-    gap: 'var(--s2)',
-});
-
-atLegacy('.fv-area', {
-    width: '100%',
-    minHeight: '96px',
-    background: 'var(--layer)',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r1)',
-    color: 'var(--ink)',
-    font: 'inherit',
-    fontSize: 'var(--fs2)',
-    lineHeight: '1.7',
-    padding: '8px 10px',
-    resize: 'vertical',
-});
-
-atLegacy('.fv-area:focus', {
-    borderColor: 'var(--accent)',
-    outline: 'none',
-});
+/* `.fv-area` 与 `.fv-area:focus` 也已迁进 `common/factEdits.css.ts`（本族到此清完）。 */
 
 /* 一条事实右侧的「改／删」：常显但收敛（淡到不抢正文），悬停／聚焦到满；
    不能只做悬停才显——不给提示的话没人知道可以改。 */

@@ -6,6 +6,7 @@ import type { FactDoc, FactDocWriteRequest } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
+import * as fv from '@ui/common/factEdits.css';
 
 /** 一次编辑的形状（`index === -1` ＝新增到末尾）。 */
 export interface FactEdit {
@@ -152,9 +153,9 @@ export function openFactEditNear(
         (patch) => void sendFactWrite(deps, { list, index, patch }, false),
         onCancel
     );
-    md.querySelectorAll('.fv-holder').forEach((node) => node.remove());
+    md.querySelectorAll(`.${fv.holder}`).forEach((node) => node.remove());
     const host = document.createElement('div');
-    host.className = 'fv-holder';
+    host.className = fv.holder;
     host.append(form.node);
     md.prepend(host);
     form.focus();
@@ -176,18 +177,18 @@ export function openTextEditNear(
     onCancel: () => void
 ): void {
     const box = document.createElement('div');
-    box.className = 'fv-edit';
+    box.className = fv.edit;
     const head = document.createElement('div');
-    head.className = 'fv-row';
+    head.className = fv.row;
     const name = document.createElement('span');
     name.textContent = label;
     head.append(name);
     const area = document.createElement('textarea');
     area.value = text;
     area.rows = Math.min(14, Math.max(4, Math.ceil(text.length / 40)));
-    area.className = 'fv-area';
+    area.className = fv.area;
     const actions = document.createElement('div');
-    actions.className = 'fv-acts';
+    actions.className = fv.acts;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'act pri';
@@ -205,9 +206,9 @@ export function openTextEditNear(
     cancel.addEventListener('click', onCancel);
     actions.append(ok, clear, cancel);
     box.append(head, area, actions);
-    md.querySelectorAll('.fv-holder').forEach((node) => node.remove());
+    md.querySelectorAll(`.${fv.holder}`).forEach((node) => node.remove());
     const host = document.createElement('div');
-    host.className = 'fv-holder';
+    host.className = fv.holder;
     host.append(box);
     md.prepend(host);
     area.focus();
@@ -220,10 +221,10 @@ export function createFactEditForm(
     onCancel: () => void
 ): FactEditForm {
     const box = document.createElement('div');
-    box.className = 'fv-edit';
+    box.className = fv.edit;
     const field = (label: string, value: string): HTMLInputElement => {
         const wrap = document.createElement('label');
-        wrap.className = 'fv-row';
+        wrap.className = fv.row;
         const name = document.createElement('span');
         name.textContent = label;
         const input = document.createElement('input');
@@ -239,7 +240,7 @@ export function createFactEditForm(
     let visibility = isFact ? entry.visibility : 'written';
     if (isFact) {
         const wrap = document.createElement('label');
-        wrap.className = 'fv-row';
+        wrap.className = fv.row;
         const name = document.createElement('span');
         name.textContent = '可见档';
         const select = document.createElement('select');
@@ -262,7 +263,7 @@ export function createFactEditForm(
         box.append(wrap);
     }
     const actions = document.createElement('div');
-    actions.className = 'fv-acts';
+    actions.className = fv.acts;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'act pri';
