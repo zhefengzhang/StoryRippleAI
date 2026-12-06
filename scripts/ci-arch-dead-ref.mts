@@ -44,7 +44,7 @@ const mountRes: readonly RegExp[] = [
     /class\s*:\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g, // el(…, { class: … })
     /classList\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
     /setAttribute\(\s*['"]class['"]\s*,\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g, // SVG 与模板里常用这一种
-    /(^|[\s,(\[=])['"]([a-zA-Z_][\w-]*)['"](?=\s*[,)\];:])/g, // 独立字符串字面量（拼接挂上的状态短名走这条）
+    /(^|[\s,([=])['"]([a-zA-Z_][\w-]*)['"](?=\s*[,)\];:])/g, // 独立字符串字面量（拼接挂上的状态短名走这条）
 ];
 
 /** 按口径本来就该保持字面量的类（只减不增·每条带一句为什么）。 */
@@ -83,32 +83,39 @@ const keepLiteral: ReadonlyMap<string, string> = new Map([
     ['in', '就地编辑框那一格（`.inl` 的宿主短名）'],
 ]);
 
-/** 一份界面／工具代码里出现过的类名（挂法与独立字符串字面量都算）。 */
-function collectMounted(files: readonly string[], into: Set<string>): void {
-    for (const file of files) {
-        const rel = path.relative(ROOT, file).split(path.sep).join('/');
-        // 过渡件自己的选择器不算挂法（那正是被查的一侧）。
-        if (rel.startsWith(`${legacyDir}/`)) {
-            continue;
+/** 从一处挂法里提到的类名串中拆出合法类名（先去模板插值·再按空白拆）。 */
+function piecesOf(group: string, into: Set<string>): void {
+    // 先去插值再拆：否则「chap${row.chapter」这种半截片段会被丢掉（实测漏掉 `.chap`）。
+    const stripped = group.replace(/\$\{[^}]*\}/g, ' ').replace(/['"`]/g, ' ');
+    for (const piece of stripped.split(/\s+/)) {
+        if (/^[a-zA-Z_][\w-]*$/.test(piece)) {
+            into.add(piece);
         }
-        const text = readFileSync(file, 'utf8');
-        for (const re of mountRes) {
-            re.lastIndex = 0;
-            for (const match of text.matchAll(re)) {
-                for (const group of [match[1], match[2], match[3]]) {
-                    if (typeof group !== 'string') {
-                        continue;
-                    }
-                    // 先去模板插值·再按空白拆：否则「chap${row.chapter」这种半截片段会被丢掉（实测漏掉 `.chap`）。
-                    const stripped = group.replace(/\$\{[^}]*\}/g, ' ').replace(/['"`]/g, ' ');
-                    for (const piece of stripped.split(/\s+/)) {
-                        if (/^[a-zA-Z_][\w-]*$/.test(piece)) {
-                            into.add(piece);
-                        }
-                    }
+    }
+}
+
+/** 一份代码里出现过的类名（挂法与独立字符串字面量都算）。 */
+function collectFromText(text: string, into: Set<string>): void {
+    for (const re of mountRes) {
+        re.lastIndex = 0;
+        for (const match of text.matchAll(re)) {
+            for (const group of [match[1], match[2], match[3]]) {
+                if (typeof group === 'string') {
+                    piecesOf(group, into);
                 }
             }
         }
+    }
+}
+
+/** 扫全仓界面／工具代码（跳过过渡件本身——那里的选择器正是被查的一侧）。 */
+function collectMounted(files: readonly string[], into: Set<string>): void {
+    for (const file of files) {
+        const rel = path.relative(ROOT, file).split(path.sep).join('/');
+        if (rel.startsWith(`${legacyDir}/`)) {
+            continue;
+        }
+        collectFromText(readFileSync(file, 'utf8'), into);
     }
 }
 
@@ -148,7 +155,7 @@ export function checkDeadClassRefs(files: readonly string[], findings: StyleFind
                     line,
                     message:
                         `选择器「${selector.split('\n')[0]?.slice(0, 60) ?? selector}」里的类名「.${name}」全仓已经没有任何挂法` +
-                        `（换符号后这条命不中·要么按符号搬进屏件、要么当死规则删掉·确认该保持字面量就加进 keepLiteral）`,
+                        '（换符号后这条命不中·要么按符号搬进屏件、要么当死规则删掉·确认该保持字面量就加进 keepLiteral）',
                     level: 'warn',
                 });
             }
