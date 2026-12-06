@@ -10,47 +10,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [legacyOld]: rule } });
 }
 
-atLegacy('.editgrid', {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)',
-    gap: 'var(--s3)',
-    padding: 'var(--s3) var(--s4)',
-    flex: '1',
-    minHeight: '0',
-});
-atLegacy('.editgrid textarea', {
-    width: '100%',
-    height: '100%',
-    minHeight: '0',
-    background: 'var(--layer3)',
-    color: 'var(--ink)',
-    border: '1px solid var(--line2)',
-    borderRadius: 'var(--r2)',
-    padding: '10px',
-    font: 'inherit',
-    fontSize: 'var(--fs3)',
-    lineHeight: '1.8',
-    resize: 'none',
-});
-atLegacy('.editgrid .pv', {
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--r2)',
-    padding: '10px',
-    overflow: 'auto',
-    fontSize: 'var(--fs3)',
-    lineHeight: '1.8',
-    color: 'var(--ink2)',
-    whiteSpace: 'normal',
-});
-atLegacy('.editgrid .pv table', {
-    width: '100%',
-    tableLayout: 'auto',
-});
-atLegacy('.editgrid .pv del', {
-    color: '#e05a4e',
-});
-atLegacy('.editgrid .pv ins', {
-    color: '#8fe3b4',
-    textDecoration: 'none',
-    background: '#274434',
-});
+/* 就地编辑栅格那一族（旧 `.editgrid` 及 `textarea`／`.pv` 及 `table`／`del`／`ins`·共 6 条）已随 M5-4
+   换符号迁进 `design-system/editGrid.css.ts`（跨两个功能域共用：`desk/deskEditSheet.ts` 与
+   `prefs/prefsSheet.ts`）·本件清空。`.pv` 本轮不换（调用侧挂的是字面量·两半一致就不会断）。 */
+void atLegacy;

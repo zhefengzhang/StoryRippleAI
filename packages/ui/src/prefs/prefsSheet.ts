@@ -16,6 +16,7 @@ import { toSections, wirePrefsAddRow } from '@ui/prefs/prefsWrites';
 import { requestApi } from '@ui/common/requestApi';
 import { makeResizable } from '@ui/common/sheetResize';
 import * as sh from '@ui/design-system/sheet.css';
+import * as eg from '@ui/design-system/editGrid.css';
 
 type PrefsTab = 'read' | 'edit' | 'hist';
 
@@ -262,7 +263,7 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
         if (tab === 'edit') {
             title.textContent = '章节创作偏好.json（整份·左源右渲染）';
             const grid = document.createElement('div');
-            grid.className = 'editgrid';
+            grid.className = eg.grid;
             grid.style.height = '100%';
             const area = document.createElement('textarea');
             area.id = 'ps-text';
