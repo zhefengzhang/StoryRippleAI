@@ -17,6 +17,7 @@ import {
     tabGroup,
 } from '@ui/shell/topBarNav.css';
 import * as ds from '@ui/design-system/pill.css';
+import * as dc from '@ui/design-system/displayCtl.css';
 
 const groupOrder: readonly { key: 'create' | 'facts' | 'affairs'; label: string; drop?: boolean }[] = [
     { key: 'create', label: '创作' },
@@ -276,11 +277,11 @@ export function createTopBar(deps: TopBarDeps): TopBar {
         // 负责人 m11298：顶栏右上角不再显「第N章·已写／拍 N／待处理批注 N」三枚胶囊。
         // 章与拍的读数只留在底栏与右侧栏（需要时看那里），顶栏只留显示控件与事件胶囊。
         const fsCtl = document.createElement('span');
-        fsCtl.className = 'uictl';
+        fsCtl.className = dc.ctl;
         fsCtl.setAttribute('role', 'group');
         fsCtl.setAttribute('aria-label', '字号');
         const fsLab = document.createElement('span');
-        fsLab.className = 'lab';
+        fsLab.className = dc.label;
         fsLab.textContent = '字号';
         const fsVal = document.createElement('b');
         fsVal.id = 'fsval';

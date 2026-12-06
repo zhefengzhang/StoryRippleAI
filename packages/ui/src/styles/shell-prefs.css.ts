@@ -52,28 +52,10 @@ atLegacy('.act', {
     cursor: 'pointer',
     whiteSpace: 'nowrap',
 });
-atLegacy('.uictl', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    marginLeft: '10px',
-});
-atLegacy('.uictl .lab', {
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.06em',
-    marginRight: '2px',
-});
-atLegacy('.uictl b', {
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    minWidth: '40px',
-    textAlign: 'center',
-});
-atLegacy('.uictl .act', {
-    padding: '3px 8px',
-});
+/* 字号控件那一族（旧 `.uictl`／`.uictl .lab`／`.uictl b`／`.uictl .act`）已随 M5-4 换符号迁进
+   `design-system/displayCtl.css.ts`：本族有 4 条靠 `#tools` 的 id 特异性赢过本体·得跟屏件同层
+   （层序高于特异性·见 AGENTS.md）·所以 `legacy-topbar`／`shellChrome`／`legacy-read-page` 里那几条
+   一并搬过去了。`selectionNotePop` 也挂 `.lab`·但旧规则是 `.uictl .lab`·只在这一族内生效·不受影响。 */
 atLegacy('.act:hover', {
     color: 'var(--ink)',
     borderColor: 'var(--ink3)',

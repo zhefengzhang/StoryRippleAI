@@ -72,12 +72,9 @@ atLegacy('.tools', {
 atLegacy('#livepill', {
     display: 'none',
 });
-atLegacy('#tools .uictl', {
-    display: 'none',
-});
-atLegacy('#tools.showctl .uictl', {
-    display: 'inline-flex',
-});
+/* 字号控件的显隐两条（旧 `#tools .uictl{display:none}` 与 `#tools.showctl .uictl{inline-flex}`）
+   已随 M5-4 迁进 `design-system/displayCtl.css.ts`：它们靠 `#tools` 的 id 特异性赢过 `.uictl` 本体·
+   而屏件已进 `components` 层——留在旧层会被层序打废（字号控件会始终显出来）。 */
 atLegacy('#ctlbtn.on', {
     borderColor: 'var(--accent)',
     color: 'var(--ink)',

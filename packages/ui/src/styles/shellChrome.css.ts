@@ -44,11 +44,5 @@ atLegacy('#tools .act', {
     height: '24px',
 });
 
-atLegacy('#tools .uictl', {
-    gap: '4px',
-});
-
-atLegacy('#tools .uictl .act', {
-    minWidth: '24px',
-    padding: '0 7px',
-});
+/* `#tools .uictl` 与 `#tools .uictl .act` 已随 M5-4 迁进 `design-system/displayCtl.css.ts`：
+   它们得跟已换符号的 `.uictl` 同层·否则会被层序打废。 */

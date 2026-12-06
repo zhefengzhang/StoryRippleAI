@@ -30,9 +30,8 @@ atLegacy('body[data-win="read"] .win', {
 atLegacy('body[data-win="read"] #ctlbtn', {
     display: 'none',
 });
-atLegacy('body[data-win="read"] #tools.showctl .uictl', {
-    display: 'none',
-});
+/* 阅读面收起字号控件那一条（旧 `body[data-win="read"] #tools.showctl .uictl{display:none}`）已随
+   M5-4 迁进 `design-system/displayCtl.css.ts`（同层才比得过已换符号的 `.uictl`）。 */
 
 atLegacy('.tabs', {
     '@media': {
