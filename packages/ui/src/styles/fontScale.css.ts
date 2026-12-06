@@ -159,8 +159,9 @@ fs('.md h4', '--fs-fact');
 
 /* 就地改正文的两个输入框（批注编辑、标记弹窗）。 */
 fs('.mkdlg textarea.mk-in', '--fs-syn-sm');
-fs('.mkdlg .mk-in', '--fs-lead');
-fs('.mkdlg h3', '--fs4');
+/* `.mkdlg h3` 与 `.mkdlg .mk-in` 的字号已随 M5-4 换符号迁进 `design-system/mkDialog.css.ts`
+   （引的是同一个标尺 `--fs4`／`--fs-lead`·不是第二真源）：`fs()` 按字面选择器写·换符号后会命不到。
+   下面那条 `textarea.mk-in` 对应的样式零挂点、仍留在旧层·所以不动。 */
 
 /* 其余几屏的内容行（查重结果、资产卡、世界观条目、阅读预览、书库正文摘要、批注屏其余行）。 */
 fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at, .fentry-cite', '--fs-syn-sm');

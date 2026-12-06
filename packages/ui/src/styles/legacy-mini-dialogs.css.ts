@@ -11,57 +11,12 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* 小对话框：新章／新拍／新段共用 */
-atLegacy('.mkmask', {
-    position: 'fixed',
-    inset: '0',
-    background: 'rgba(42,37,31,.30)',
-    zIndex: '80',
-    display: 'grid',
-    placeItems: 'center',
-});
-atLegacy('.mkdlg', {
-    width: 'min(430px,88vw)',
-    background: 'var(--on)',
-    border: '1px solid var(--line2)',
-    borderRadius: '6px',
-    padding: '18px 18px 14px',
-    boxShadow: '0 18px 50px rgba(42,37,31,.35)',
-    fontFamily: 'var(--sans)',
-});
-atLegacy('.mkdlg h3', {
-    margin: '0 0 4px',
-    fontSize: '16px',
-    fontWeight: '600',
-    color: 'var(--ink)',
-    letterSpacing: '.02em',
-});
-atLegacy('.mkdlg .mk-sub', {
-    fontSize: '11px',
-    color: 'var(--ink3)',
-    marginBottom: '12px',
-    lineHeight: '1.6',
-});
-atLegacy('.mkdlg .mk-in', {
-    width: '100%',
-    boxSizing: 'border-box',
-    font: 'inherit',
-    fontSize: '14px',
-    padding: '8px 10px',
-    border: '1px solid var(--line2)',
-    borderRadius: '4px',
-    background: 'var(--layer)',
-    color: 'var(--ink)',
-});
-atLegacy('.mkdlg .mk-in:focus', {
-    borderColor: 'var(--accent)',
-    outline: 'none',
-});
-atLegacy('.mkdlg .mk-acts', {
-    display: 'flex',
-    gap: '8px',
-    justifyContent: 'flex-end',
-    marginTop: '14px',
-});
+/* 小对话框那一族（旧 `.mkmask`／`.mkdlg` 及 `h3`／`.mk-sub`／`.mk-in` 及 `:focus`／`.mk-acts`·共 7 条）
+   已随 M5-4 换符号迁进 `design-system/mkDialog.css.ts`（共用微件·按已裁定归属进设计系统）：
+   产出者只有 `common/mkDialog.ts`。字号两条（`h3`／`.mk-in`）在屏件里引同一个标尺·
+   `fontScale.css.ts` 里相应条目同步摘掉。下面两条零挂点（`.mkdlg.wide` 与 `.mkdlg textarea.mk-in`·
+   `mkDialog.ts` 只建 `input`、不带 `wide`）按口径不搬死样式、留在本件等接上产出者时一起换。 */
+/* `.mk-in:focus` 与 `.mk-acts` 同上、已迁进 `design-system/mkDialog.css.ts`。 */
 /* 待创建拍（选定骨架自带拍号与标题） */
 atLegacy('.dfill-h', {
     display: 'flex',

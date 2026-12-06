@@ -3,6 +3,7 @@
  *        `onOk` 回 false＝这一笔没成（框留着·报错由调用侧自己显性报）。
  *  限制：旧版那一格草稿位（`dkey`·填一半下次回来还在）新平台还没有草稿系统，这一件不带。 */
 import { el } from '@ui/runtime/dom';
+import * as mk from '@ui/design-system/mkDialog.css';
 
 export interface MkDialogInput {
     title: string;
@@ -21,22 +22,22 @@ export interface MkDialogInput {
 }
 
 export function mkDialog(input: MkDialogInput): HTMLElement {
-    const mask = el('div', { class: 'mkmask' });
-    const box = el('div', { class: 'mkdlg' });
+    const mask = el('div', { class: mk.mask });
+    const box = el('div', { class: mk.box });
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', input.title);
     box.append(el('h3', { text: input.title }));
     const sub = input.sub ?? '';
     if (sub !== '') {
-        box.append(el('div', { class: 'mk-sub', text: sub }));
+        box.append(el('div', { class: mk.sub, text: sub }));
     }
     const field = document.createElement('input');
-    field.className = 'mk-in';
+    field.className = mk.field;
     field.type = 'text';
     field.value = input.value ?? '';
     field.placeholder = input.placeholder ?? '';
     field.maxLength = 40;
-    const acts = el('div', { class: 'mk-acts' });
+    const acts = el('div', { class: mk.acts });
     const no = el('button', { class: 'act mk-no', text: '取消' });
     no.setAttribute('type', 'button');
     const yes = el('button', { class: 'act pri mk-ok', text: input.ok ?? '建立' });
