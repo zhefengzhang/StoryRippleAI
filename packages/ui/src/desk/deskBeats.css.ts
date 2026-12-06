@@ -448,3 +448,8 @@ export const dotNote = style({
 globalStyle(`${dotNote}.open`, {
     '@layer': { [componentsLayer]: { color: 'var(--warn)', borderColor: 'var(--warn)' } },
 });
+
+/* 旧层里还留着五条按字面量 `.bitem`／`.bitem.fill` 写的规则（卡底验收钮墨绿、引用钮与其图标、
+   填满行的卡头那排与标题色）。`.bitem` 换符号后它们命不中（实测旧 `.bitem`=0）·而这一组声明
+   早已在上面的屏件里（`cardActs`／`.act.on`／`.bi-ai`／`cardTitle`）——现场 computed 对过：补回与不补
+   每一项完全相同。所以它们是死规则、不搬不补（否则就是同一事实写两遍），只在过渡件里删掉。 */

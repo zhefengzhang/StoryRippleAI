@@ -36,11 +36,8 @@ globalKeyframes('jumpmark', {
     },
 });
 
-/* 卡上那一枚验收钮：生效态为「已验收」时给一点墨绿（旧版 `.act.on` 在卡里没有对应规则·按了看不出） */
-atLegacy('.bitem .bi-acts .act.on', {
-    color: 'var(--ok)',
-    borderColor: 'var(--line-ok)',
-});
+/* 卡上那一枚验收钮的墨绿（旧 `.bitem .bi-acts .act.on`）已补回 `desk/deskBeats.css.ts`：
+   `.bitem` 换符号后本条按字面量写、在页面上命不中（实测旧 `.bitem`=0）·属于换符号时漏改的引用。 */
 
 /* 骨架面逐拍行那一族（旧 `.sbk2-beats`）已随换符号迁进屏件·这里的旧字面量选择器不再命中：
    `.sbk2-beats > li.landed` 删除（网格多一列那条现在在 `desk/deskSkelRows.css.ts` 里按哈希类写）。

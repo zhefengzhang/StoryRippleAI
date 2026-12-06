@@ -60,28 +60,9 @@ atLegacy('.skbar>span', {
 atLegacy('.skfill', {
     marginTop: '2px',
 });
-/* 待创建拍行上的「AI」引用钮：跟同排文本钮同宽同高，图标只当前缀 */
-atLegacy('.bitem.fill .bi-acts .bi-ai', {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-});
-atLegacy('.bitem.fill .bi-acts .bi-ai svg', {
-    width: '13px',
-    height: '13px',
-    flex: 'none',
-});
-atLegacy('.bitem.fill .bi-ti', {
-    color: 'var(--ink2)',
-});
-atLegacy('.bitem.fill .bi-h .bi-acts', {
-    marginLeft: 'auto',
-    marginRight: '18px',
-    display: 'inline-flex',
-    gap: '6px',
-    alignItems: 'center',
-    flex: '0 0 auto',
-});
+/* 待创建拍行上那几条（旧 `.bitem.fill .bi-acts .bi-ai` 及 `svg`、`.bitem.fill .bi-ti`、
+   `.bitem.fill .bi-h .bi-acts`）已补回 `desk/deskBeats.css.ts`：`.bitem` 换符号后本件这几条
+   按字面量写、在页面上命不中（实测旧 `.bitem.fill`=0）·属于换符号时漏改的引用。 */
 /* 卡内动作排与引用钮那一闭环（旧 `.bitem.fill .bi-h .bi-acts`、其中 `.act`、`.bitem .bi-acts .bi-ai`
    及 `svg`、`.bitem.fill .bi-syn` 及 `.synv`、`.bitem.fill.done .bi-ti`、`.bi-land`）已随 M5-4 换符号
    整体迁进 `desk/deskBeats.css.ts`：必须一起搬·因为 `.bi-acts .act`（2 个类）与 `.bi-ai`（3 个类）
