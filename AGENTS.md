@@ -18,6 +18,7 @@
 ## 提交纪律
 
 - **`prettier --write` → `npm run build` → `npm run ci` → `git add`/`commit` 必须用 `&&` 串成一条**，不能用 `;`：否则前一步失败（常见是卡 `ci:fmt`）而提交照发生。
+- **闸门必须在「最后一次改动之后」跑**，不能引用早先那次绿的结果：实测（2026-12-05）我先跑完自比＋CI 拿到绿、之后又改了 `deskSkel` 的查询点（改了选择器忘加 import），提交时直接用了早先的绿·结果那笔带个 `tsc` 错进了仓（事后 `git checkout <那笔> && npm run ci` 退出码 2）。`npm run build` 走 esbuild·**不做类型检查**·所以出码绿不代表 tsc 绿。
 - **出码失败时，自比结果一律作废**：`ui-baseline --check` 读的是 `dist/app` 里的旧产物，"33 屏全一致"是假绿。自比前先确认 `build-exit=0`。
 - **自比的通过线**：最大像素差 ≤0.02%、几何不符 0 处、页面报错 0 条。`assets-*` 三屏的顶栏读数噪声已单独排除，其余屏仍按 0.02% 卡；不能只认「0 屏有差异」（会误回滚正确的刀）。
 - **出现真差异先做真对照**：`git checkout <上一笔>^ -- <文件>` → build → `--save` → `git checkout HEAD -- <文件>` → build → `--check`，分清是我的改动还是数据态。`git stash push` 只在改动**未提交**时能用来做对照。
