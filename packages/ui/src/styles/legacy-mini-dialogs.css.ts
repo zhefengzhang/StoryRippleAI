@@ -127,46 +127,11 @@ atLegacy('.bitem.fill .bi-h .bi-acts', {
     alignItems: 'center',
     flex: '0 0 auto',
 });
-atLegacy('.bitem.fill .bi-h .bi-acts .act', {
-    flex: 'none',
-    width: 'auto',
-    minWidth: 'max-content',
-    padding: '4px 11px',
-    textAlign: 'center',
-});
-/* 剧情面的行头：AI 钮要装得下图标＋两个字（上游 .bi-acts .act 是 28px 方钮口径·会把「AI」顶到框外） */
-atLegacy('.bitem .bi-acts .bi-ai', {
-    flex: 'none',
-    width: 'auto',
-    minWidth: 'max-content',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    padding: '4px 9px',
-});
-atLegacy('.bitem .bi-acts .bi-ai svg', {
-    width: '13px',
-    height: '13px',
-    flex: 'none',
-});
-atLegacy('.bitem.fill .bi-syn', {
-    marginTop: '7px',
-});
-atLegacy('.bitem.fill .bi-syn .synv', {
-    fontSize: '13px',
-    lineHeight: '1.78',
-    color: 'var(--ink2)',
-});
-
-atLegacy('.bitem.fill.done .bi-ti', {
-    color: 'var(--ink3)',
-});
-atLegacy('.bi-land', {
-    marginLeft: '8px',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.03em',
-});
+/* 卡内动作排与引用钮那一闭环（旧 `.bitem.fill .bi-h .bi-acts`、其中 `.act`、`.bitem .bi-acts .bi-ai`
+   及 `svg`、`.bitem.fill .bi-syn` 及 `.synv`、`.bitem.fill.done .bi-ti`、`.bi-land`）已随 M5-4 换符号
+   整体迁进 `desk/deskBeats.css.ts`：必须一起搬·因为 `.bi-acts .act`（2 个类）与 `.bi-ai`（3 个类）
+   靠特异性互相压·只搬其中一层到 `components` 层就会改变胜负（实测：AI 钮被压成 28px）。
+   旧注释也说明这一点：「AI 钮要装得下图标＋两个字·上游 .bi-acts .act 是 28px 方钮口径·会把 AI 顶到框外」。 */
 /* `.bi-wait`（等待项中性态）已删：零产出者、页面实测 0。 */
 atLegacy('.mkdlg.wide', {
     width: 'min(560px,92vw)',

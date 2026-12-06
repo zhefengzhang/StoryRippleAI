@@ -8,6 +8,7 @@ import { esc } from '@ui/desk/deskHtml';
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
+import { cardActs, cardHead, cardId, cardSyn, cardTens, cardTitle, landedTag } from '@ui/desk/deskBeats.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -180,20 +181,20 @@ export function fillFaceHtml(state: SkelState): string {
         const shown = row.done && row.did !== '' ? row.did : row.id;
         const cur = row.id === state.selFill;
         h +=
-            `<div class="bitem fill ${beatCard} ${fillCard}${row.done ? ' done' : ''}${cur ? ' cur' : ''}" data-fillid="${esc(row.id)}" tabindex="0"${
+            `<div class="${beatCard} ${fillCard}${row.done ? ' done' : ''}${cur ? ' cur' : ''}" data-fillid="${esc(row.id)}" tabindex="0"${
                 cur ? ' aria-current="true"' : ''
             }">` +
-            '<header class="bi-h"><span class="bi-id">' +
+            `<header class="${cardHead}"><span class="${cardId}">` +
             esc(shown) +
             '</span>' +
-            `<h4 class="bi-ti">${esc(row.title === '' ? '（骨架没给标题）' : row.title)}</h4>` +
-            `<span class="bi-tens" title="骨架给的张力 ${row.tension}/5">${dots}</span>` +
-            (row.done ? '<span class="bi-land">已落成</span>' : '') +
-            '<span class="bi-acts">' +
+            `<h4 class="${cardTitle}">${esc(row.title === '' ? '（骨架没给标题）' : row.title)}</h4>` +
+            `<span class="${cardTens}" title="骨架给的张力 ${row.tension}/5">${dots}</span>` +
+            (row.done ? `<span class="${landedTag}">已落成</span>` : '') +
+            `<span class="${cardActs}">` +
             aiBtnHtml(shown) +
             (row.done ? '' : `<button class="act pri" data-fill="${esc(row.id)}" type="button">创建剧情</button>`) +
             '</span></header>' +
-            (row.syn === '' ? '' : `<div class="bi-syn"><span class="synv">${esc(row.syn)}</span></div>`) +
+            (row.syn === '' ? '' : `<div class="${cardSyn}"><span class="synv">${esc(row.syn)}</span></div>`) +
             '</div>';
     }
     return h;

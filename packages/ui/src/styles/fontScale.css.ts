@@ -143,8 +143,8 @@ fs('.sbk2-angle', '--fs-lead');
 fs('.sbk2-f', '--fs-fact');
 fs('.sbk2-f > i', '--fs1');
 
-/* 剧情面卡带的场面行与折叠行。 */
-fs('.bi-batch, .bi-fold b, .bi-fold span', '--fs-meta');
+/* 剧情面卡带的场面行与折叠行（旧 `.bi-batch`／`.bi-fold b`／`.bi-fold span`）已随 M5-4 换符号收进
+   `desk/deskBeats.css.ts`：那三处字号现在由屏件直接引 `--fs-meta`（这一层按旧字面量写·换符号后会断）。 */
 
 /* 批注屏：标题行、回复、引用原文与批注本身。 */
 fs('.note-head, .note-reply', '--fs-meta');

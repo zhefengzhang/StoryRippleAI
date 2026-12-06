@@ -8,6 +8,20 @@
 import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
+import {
+    cardActs,
+    cardBatch,
+    cardDialogue,
+    cardFold,
+    cardHead,
+    cardId,
+    cardSay,
+    cardSyn,
+    cardTens,
+    cardTime,
+    cardTitle,
+    cardWho,
+} from '@ui/desk/deskBeats.css';
 
 /** 每拍的展开态（旧 `D.open[beatId]`）。 */
 export interface BeatFaceOpen {
@@ -77,15 +91,15 @@ function dialogueHtml(lines: readonly BeatDialogueView[]): string {
     return lines
         .map((line) => {
             return (
-                `<div class="bi-dl"${line.did ? ` data-did="${esc(line.did)}"` : ''}>` +
-                '<div class="bi-who">' +
+                `<div class="${cardDialogue}"${line.did ? ` data-did="${esc(line.did)}"` : ''}>` +
+                `<div class="${cardWho}">` +
                 `<span class="did">${esc(line.did)}</span>` +
                 `<span class="dv spk" data-dv="speaker">${esc(line.speaker || '?')}</span>${pen('speaker', '改说话人')}` +
                 '<span class="arr">→</span>' +
                 `<span class="dv to" data-dv="to">${esc(line.to || '?')}</span>${pen('to', '改说给谁')}` +
                 `<span class="dv man" data-dv="manner">${esc(line.manner)}</span>${pen('manner', '改怎么说（语气／场合）')}` +
                 '</div>' +
-                `<div class="bi-say"><span class="dv line" data-dv="line">${esc(line.line)}</span>${pen('line', '改这一句台词')}</div></div>`
+                `<div class="${cardSay}"><span class="dv line" data-dv="line">${esc(line.line)}</span>${pen('line', '改这一句台词')}</div></div>`
             );
         })
         .join('');
@@ -111,24 +125,22 @@ function beatItem(row: BeatRowView, i: number, newBatch: boolean, args: BeatFace
         `<div class="sec sec-${key}${open[key] ? ' on' : ''}">${inner}</div>`;
     const cur = i === args.selIndex;
     return (
-        // `bitem` 字面量暂时保留：这一族的排版规则（padding／border-bottom／position 等）还在过渡件里按
-        // `.bitem` 写·整族迁完再摘（否则卡的外观会全丢·实测过：摘了之后 desk 三屏差 11%）。
-        `<article class="bitem ${beatCard}${cur ? ' cur' : ''}${newBatch ? ' gstart' : ''}" ` +
+        `<article class="${beatCard}${cur ? ' cur' : ''}${newBatch ? ' gstart' : ''}" ` +
         `data-bid="${esc(row.beatId)}" data-i="${i}" tabindex="0"${cur ? ' aria-current="true"' : ''}>` +
-        (newBatch ? `<div class="bi-batch"><span>${esc(row.sceneLabel)}</span></div>` : '') +
-        '<header class="bi-h">' +
-        `<span class="bi-id">${esc(row.beatId)}</span>` +
-        `<h4 class="bi-ti">${esc(row.title || '（无题）')}</h4>` +
-        (row.time ? `<span class="bi-time">${esc(row.time)}</span>` : '') +
+        (newBatch ? `<div class="${cardBatch}"><span>${esc(row.sceneLabel)}</span></div>` : '') +
+        `<header class="${cardHead}">` +
+        `<span class="${cardId}">${esc(row.beatId)}</span>` +
+        `<h4 class="${cardTitle}">${esc(row.title || '（无题）')}</h4>` +
+        (row.time ? `<span class="${cardTime}">${esc(row.time)}</span>` : '') +
         dotChip(row) +
         dotNote(row) +
-        `<span class="bi-tens" title="张力 ${tension || '—'}/5">${dots}</span>` +
-        `<span class="bi-acts">${aiBtnHtml(row.beatId)}` +
+        `<span class="${cardTens}" title="张力 ${tension || '—'}/5">${dots}</span>` +
+        `<span class="${cardActs}">${aiBtnHtml(row.beatId)}` +
         `<button class="act${row.reviewState === 'ok' || row.reviewState === 'legacy' ? ' on' : ''}" data-bacc="${i}" type="button" title="${act.tip}">✓</button>` +
         `<button class="act" data-bed="${i}" type="button" title="改梗概">✎</button>` +
         `<button class="act" data-bnote="${i}" type="button" title="给这一拍写批注">＋</button></span></header>` +
-        `<div class="bi-syn"><span class="synv">${esc(row.syn || '（无梗概）')}</span></div>` +
-        '<div class="bi-fold">' +
+        `<div class="${cardSyn}"><span class="synv">${esc(row.syn || '（无梗概）')}</span></div>` +
+        `<div class="${cardFold}">` +
         (dlgCount ? `<span data-fold="dlg">台本 <b>${dlgCount}</b></span>` : '') +
         (args.hasBody
             ? `<button class="act bi-jp" data-jp="${esc(row.beatId)}" type="button" title="到「正文」面看这一拍的 ${row.paraIds.length} 段（剧情面不内嵌正文）">正文 <b>${row.paraIds.length} 段</b> ›</button>`

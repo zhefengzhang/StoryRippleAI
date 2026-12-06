@@ -118,84 +118,10 @@ atLegacy('.dempty', {
    屏件按两组同名规则叠完的最末生效值写。 */
 /* `.bitem.cur`（选中态的渐隐暖底＋朱印）已随 M5-4 换符号迁进 `desk/deskBeats.css.ts`（`beatCard`）·
    屏件按叠完的生效值写（`inset 4px var(--seal)` 与那条 seal-mark 渐隐·不是本件的 3px／accent-soft）。 */
-atLegacy('.bi-batch', {
-    display: 'flex',
-    gap: '12px',
-    alignItems: 'baseline',
-    fontSize: 'var(--fs1)',
-    letterSpacing: '.16em',
-    color: 'var(--ink3)',
-    margin: '0 0 10px',
-    padding: '0 0 6px',
-    borderBottom: '1px dashed var(--line)',
-});
-atLegacy('.bi-h', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    flexWrap: 'wrap',
-});
-atLegacy('.bi-id', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--accent)',
-    fontSize: 'var(--fs3)',
-});
-atLegacy('.bi-ti', {
-    margin: '0',
-    fontSize: 'var(--fs4)',
-    fontWeight: '600',
-    color: 'var(--ink)',
-});
-atLegacy('.bi-tens', {
-    display: 'inline-flex',
-    gap: '3px',
-    alignItems: 'center',
-});
-atLegacy('.bi-tens i', {
-    width: '7px',
-    height: '7px',
-    borderRadius: '50%',
-    background: 'var(--layer3)',
-    border: '1px solid var(--line2)',
-});
-atLegacy('.bi-tens i.on', {
-    background: 'var(--accent)',
-    borderColor: 'var(--accent)',
-});
-atLegacy('.bi-acts', {
-    marginLeft: 'auto',
-    display: 'inline-flex',
-    gap: '6px',
-    alignItems: 'center',
-});
-atLegacy('.bi-syn .synv', {
-    cursor: 'text',
-});
-atLegacy('.bi-dl', {
-    padding: '6px 10px',
-    borderLeft: '2px solid var(--info)',
-    background: 'var(--layer2)',
-    marginBottom: '6px',
-    borderRadius: '0 6px 6px 0',
-});
-atLegacy('.bi-who', {
-    display: 'flex',
-    gap: '5px',
-    alignItems: 'baseline',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    flexWrap: 'wrap',
-});
-atLegacy('.bi-who .did', {
-    fontFamily: 'var(--mono)',
-});
-atLegacy('.bi-who .dv', {
-    color: 'var(--ink2)',
-});
-atLegacy('.bi-who .man', {
-    fontStyle: 'italic',
-    color: 'var(--ink3)',
-});
+/* 卡内结构那一族（旧 `.bi-batch`／`.bi-h`／`.bi-id`／`.bi-ti`／`.bi-tens` 及 `i`／`i.on`／`.bi-acts`／
+   `.bi-syn .synv`／`.bi-dl`／`.bi-who` 及 `.did`／`.dv`／`.man`／`.bi-say` 及 `.dv`）已随 M5-4 换符号迁进
+   `desk/deskBeats.css.ts`：屏件按四份过渡件叠完的最末生效值写（本件那组字号／颜色／虚线底边
+   已被后面的纸墨层压掉）。本件剩下的 `.dpen` 两档是共用微件、不在这一族里。 */
 atLegacy('.dpen', {
     opacity: '.45',
     width: '22px',
@@ -208,18 +134,7 @@ atLegacy('.dpen:hover', {
     borderColor: 'var(--accent)',
     color: 'var(--ink)',
 });
-atLegacy('.bi-say', {
-    fontSize: 'var(--fs3)',
-    color: 'var(--ink)',
-    marginTop: '4px',
-    lineHeight: '1.8',
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'baseline',
-});
-atLegacy('.bi-say .dv', {
-    cursor: 'text',
-});
+
 /* `.bi-prose .para` 与 `.bi-p` 已删（零产出者·页面实测 0）：旧「批注展开块」里的正文段。 */
 atLegacy('textarea.inl,input.inl', {
     width: '100%',

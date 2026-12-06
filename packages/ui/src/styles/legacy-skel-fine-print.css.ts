@@ -25,9 +25,8 @@ atLegacy('.act,.sbtn,.tab,.cchip,.chip', {
 atLegacy('.winhead .pill', {
     fontSize: '12px',
 });
-atLegacy('.bi-batch,.bi-fold span,.bi-fold b', {
-    fontSize: '12px',
-});
+/* `.bi-batch`／`.bi-fold span`／`.bi-fold b` 的字号已随 M5-4 换符号收进 `desk/deskBeats.css.ts`（引 `--fs-meta`）：
+   这一条按旧字面量写·换符号后既命不到又会被字号闸门当作「写死绝对值」报红。 */
 atLegacy('.fcol h4,.fcol h4 em,.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
     fontSize: '12px',
 });

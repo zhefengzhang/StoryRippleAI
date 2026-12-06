@@ -10,7 +10,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
 import { noteBtn, paraRow } from '@ui/desk/deskProse.css';
-import { beatCard } from '@ui/desk/deskBeats.css';
+import { beatCard, cardDialogue } from '@ui/desk/deskBeats.css';
 import type { NoteScope } from '@ui/desk/deskNoteSheet';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
@@ -190,7 +190,7 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
                 return;
             }
             const card = pen.closest<HTMLElement>(`.${beatCard}[data-i]`);
-            const lineEl = pen.closest<HTMLElement>('.bi-dl');
+            const lineEl = pen.closest<HTMLElement>(`.${cardDialogue}`);
             const at = card === null ? Number.NaN : Number(card.dataset['i']);
             const row = Number.isNaN(at) ? undefined : beats[at];
             const rawField = pen.dataset.dv ?? '';

@@ -253,25 +253,9 @@ atLegacy('.dotnote.open', {
     color: 'var(--warn)',
     borderColor: 'var(--warn)',
 });
-atLegacy('.bi-tens i', {
-    width: '6px',
-    height: '6px',
-    border: '1px solid var(--line2)',
-    background: 'transparent',
-});
-atLegacy('.bi-tens i.on', {
-    background: 'var(--amber)',
-    borderColor: 'var(--amber)',
-});
-atLegacy('.bi-acts .act', {
-    width: '28px',
-    padding: '3px 0',
-    textAlign: 'center',
-    fontSize: '13px',
-});
-atLegacy('.bi-fold', {
-    alignItems: 'baseline',
-});
+/* 卡内结构的这一组（旧 `.bi-tens i`／`i.on`、`.bi-acts .act`、`.bi-fold` 的 baseline）已随 M5-4 换符号
+   迁进 `desk/deskBeats.css.ts`：屏件取的是本件压过 `legacy-fine-print` 后的那份（6px 透明底与 amber）·
+   不是先那组的 7px／layer3。 */
 atLegacy('.sec', {
     display: 'none',
 });

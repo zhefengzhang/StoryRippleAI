@@ -1,24 +1,27 @@
-/** 剧情面的拍卡（`components` 层）——M5-4 换符号：旧 `.bitem` 与它的变体 `.bitem.fill`。
+/** 剧情面的拍卡与卡内结构（`components` 层）——M5-4 换符号：旧 `.bitem`／`.bitem.fill` 与 `.bi-*` 一族。
  *
  *  ## 为什么卡与行要分两处写
- *  `desk.css.ts` 里有六条把 `.bitem` 与 `.pv-row` 写在同一组组合选择器里（可点、悬停、选中、键盘焦点、
- *  跳转落点，加 reduced-motion 那条）。`.pv-*` 那一族已迁进 `deskProse.css.ts`，两侧不同符号就拆不开混组·
+ *  `desk.css.ts` 里六条把 `.bitem` 与 `.pv-row` 写在同一组组合选择器里（可点、悬停、选中、键盘焦点、
+ *  跳转落点，加 reduced-motion 那条）。`.pv-*` 已迁进 `deskProse.css.ts`，两侧不同符号就拆不开混组·
  *  所以卡侧在本件（`beatCard`／`fillCard`）、行侧在 `deskProse.css.ts`（`paraRow`）。
  *
- *  ## `.bitem.fill` 必须同一转换
- *  它是骨架面「逐拍剧情」那一栅的行（产出者 `desk/deskSkelView.ts`），跟 `.bitem` 共用旧前缀：
- *  只换 `.bitem` 会让 `.bitem.fill` 这类复合命不到。两个符号都从本件导出·由各自的产出者挂。
- *  挂点上两个类名都留着（`bitem fill` 字面量 + 两个符号）：这一族还有没迁完的规则按 `.bitem` 写·
- *  只摘符号会让卡的排版全丢（实测 desk 三屏差 10.6%～11.6%）。整族迁完再摘字面量。
+ *  ## 相互覆盖的那几组必须整体搬（本件最重要的一条）
+ *  卡内动作排是一闭环：`.bi-acts .act`（2 个类·宽 28px／padding 3px 0／字号 13px）与
+ *  `.bitem .bi-acts .bi-ai`（3 个类·宽 auto／min-width max-content／padding 4px …）互相压·
+ *  旧版里 AI 钮靠**特异性**（3 个类）赢过通用那条·所以它是「图标＋AI」的宽钮。
+ *  只把 `.bi-acts .act` 搬进 `components` 层·它在层上就高于旧层那条 AI 规则·无论怎么写 `:not()`
+ *  都改变不了胜负·实测：AI 钮被压成 28px·卡头错位·desk 三屏差 5.4%～7.7%。
+ *  **正解**：AI 那组（含 `.bi-ai svg`）与本族的其余规则一起进 `components` 层·保持各自的特异性与先后。
  *
  *  ## 按级联最末的生效值写
- *  `.bitem` 在旧层写了两组：`legacy-fine-print` 给 `12px 18px 14px`＋`1px solid var(--line)` 下边线·
- *  `ink-paper` 在后头压成「无下边线＋`22px 26px 24px`」。本件取后者。
+ *  `.bi-*` 散在四份过渡件（`legacy-fine-print`→`ink-desk`→`ink-paper` 顺序压过）·本件写的是叠完的值：
+ *  例如 `.bi-tens i` 是 6px／透明底（`ink-paper` 在后）·不是先那组的 7px／`var(--layer3)`；
+ *  `.bi-dl` 的 `margin` 简写会把先那组的 `margin-bottom` 重置掉（简写重置长写·effective 读不出这层）。
  *
  *  ## 什么没换
- *  状态短名 `cur`／`fill`／`done`／`jump`／`gstart` 按口径保持字面量（它们是状态、不是界面族前缀）。
- *  keyframes `jumpmark` 仍定义在 `desk.css.ts`·本件按名字引用。
- *  卡内结构类（`.bi-h`／`.bi-ti`／`.bi-syn`／`.bi-acts` …）与共用类 `.act` 不在本件·归下一刀。 */
+ *  状态短名 `cur`／`fill`／`done`／`jump`／`gstart`／`on` 与共用类 `.act`／`.synv`／`.dv`／`.did`／`.man`／
+ *  `.arr`／`.bi-ai`／`.bi-jp`／`.dpen` 按口径保持字面量（它们是状态或跨屏共用微件）。
+ *  keyframes `jumpmark` 仍定义在 `desk.css.ts`·本件按名字引用。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 
@@ -26,17 +29,13 @@ import { components as componentsLayer } from '@ui/design-system/layers.css';
 const cardInteraction = {
     cursor: 'pointer',
     selectors: {
-        // 悬停＝还没点中的那一层极淡的墨；已点中的走朱印·不再叠这层。
         '&:hover:not(.cur)': { backgroundColor: 'var(--wash)' },
-        // 选中：左边一道朱印＋一层从左往右渐隐的暖底。
         '&.cur': {
             backgroundColor: 'transparent',
             backgroundImage: 'linear-gradient(90deg,var(--seal-mark) 0%,rgba(184,64,44,.05) 38%,transparent 62%)',
             boxShadow: 'inset 4px 0 0 var(--seal)',
         },
-        // 键盘焦点只给 :focus-visible（鼠标点不画框）。
         '&:focus-visible': { outline: '2px solid var(--focus-ring)', outlineOffset: '-2px' },
-        // 跳转落点：朱印框收一下、暖底退掉（keyframes `jumpmark` 仍定义在过渡件里）。
         '&.jump': { animation: 'jumpmark 1.5s ease-out 1' },
     },
     '@media': {
@@ -44,11 +43,10 @@ const cardInteraction = {
     },
 } as const;
 
-/** 剧情面的一张拍卡（旧 `.bitem`）。 */
+/** 剧情面的一张拍卡（旧 `.bitem`）。排版取旧层两组叠完的最末值。 */
 export const beatCard = style({
     '@layer': {
         [componentsLayer]: {
-            // 排版：取旧层两组叠完的最末值（见本件头注）。
             borderBottom: 'none',
             padding: '22px 26px 24px',
             position: 'relative',
@@ -66,9 +64,8 @@ export const fillCard = style({
     },
 });
 
-// 旧 `.bitem.fill` 那一组排版与状态（去边、透底、左内印；悬停一层淡墨；已落成淡一档）。
-// 注：旧层对 fill 的悬停是**无条件**的（已选中时悬停也叠一层淡墨）·与卡侧的 `:hover:not(.cur)` 不同·
-// 所以这一条不能合并进 `cardInteraction`。
+// 旧 `.bitem.fill` 的排版与状态（去边、透底、左内印；已落成淡一档）。
+// 注：旧层对 fill 的悬停是**无条件**的（已选中时悬停也叠一层淡墨）·与卡侧的 `:hover:not(.cur)` 不同。
 globalStyle(`${beatCard}.${fillCard}`, {
     '@layer': {
         [componentsLayer]: { border: '0', background: 'transparent', boxShadow: 'inset 2px 0 0 var(--line2)' },
@@ -96,8 +93,7 @@ globalStyle(`${beatCard}::after`, {
     },
 });
 
-// 新一批开场的那张卡（旧 `.bitem.gstart` 及 `::before`）：`gstart` 是状态短名不换·
-// 它是条件拼接挂上去的（不在按挂法搜的五种模式里），差点被当死类名删掉。
+// 新一批开场的那张卡（旧 `.bitem.gstart` 及 `::before`）：`gstart` 是条件拼接挂上的·不在按挂法搜的模式里。
 globalStyle(`${beatCard}.gstart`, { '@layer': { [componentsLayer]: { borderTop: 'none' } } });
 globalStyle(`${beatCard}.gstart::before`, {
     '@layer': {
@@ -114,8 +110,294 @@ globalStyle(`${beatCard}.gstart::before`, {
     },
 });
 
+/* ---------- 卡内结构（旧 `.bi-*` 一族）----------
+   下面按「叠完的最末值」写；同一元素被多份过渡件压过的·取在后的那份。 */
+
+/** 卡头那一行（旧 `.bi-h`）。 */
+export const cardHead = style({
+    '@layer': {
+        [componentsLayer]: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' },
+    },
+});
+
+/** 拍号（旧 `.bi-id`）。 */
+export const cardId = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--mono)',
+            color: 'var(--amber)',
+            fontSize: 'var(--fs2)',
+            letterSpacing: '.06em',
+        },
+    },
+});
+
+/** 标题（旧 `.bi-ti`）。 */
+export const cardTitle = style({
+    '@layer': {
+        [componentsLayer]: {
+            margin: '0',
+            fontSize: 'var(--fs4)',
+            fontWeight: '400',
+            color: 'var(--ink)',
+            fontFamily: 'var(--serif)',
+            letterSpacing: '.03em',
+        },
+    },
+});
+
+/** 时间标（旧 `.bi-time`）。 */
+export const cardTime = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--mono)',
+            color: 'var(--ink3)',
+            fontSize: 'var(--fs2)',
+            letterSpacing: '.04em',
+        },
+    },
+});
+
+/** 梗概（旧 `.bi-syn`）与其中可直接改的那段（旧 `.bi-syn .synv`）。 */
+export const cardSyn = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--serif)',
+            fontSize: 'var(--fs-syn)',
+            lineHeight: '2.05',
+            color: 'var(--ink)',
+            marginTop: '10px',
+            letterSpacing: '.012em',
+        },
+    },
+});
+globalStyle(`${cardSyn} .synv`, { '@layer': { [componentsLayer]: { cursor: 'text' } } });
+
+/** 分批那行场景名（旧 `.bi-batch`）。 */
+export const cardBatch = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            gap: '12px',
+            alignItems: 'baseline',
+            fontSize: 'var(--fs-meta)',
+            letterSpacing: '.16em',
+            color: 'var(--ink2)',
+            margin: '0 0 10px',
+            padding: '0 0 6px',
+            borderBottom: '1px solid var(--line2)',
+            fontWeight: '600',
+        },
+    },
+});
+
+/** 台词区（旧 `.bi-dl`）。 */
+export const cardDialogue = style({
+    '@layer': {
+        [componentsLayer]: {
+            background:
+                'linear-gradient(100deg,color-mix(in srgb,var(--accent) 24%,transparent) 0%,color-mix(in srgb,var(--accent) 9%,transparent) 64%,color-mix(in srgb,var(--accent) 3%,transparent) 100%)',
+            borderLeft: '3px solid var(--accent)',
+            borderRadius: '0 8px 8px 0',
+            padding: '8px 13px 9px 13px',
+            margin: '0 0 12px 2px',
+            fontStyle: 'italic',
+        },
+    },
+});
+
+/** 台词行「谁对谁」（旧 `.bi-who` 及 `.did`／`.dv`／`.man`）。 */
+export const cardWho = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            gap: '5px',
+            alignItems: 'baseline',
+            fontSize: 'var(--fs2)',
+            color: 'var(--ink3)',
+            flexWrap: 'wrap',
+            letterSpacing: '.03em',
+        },
+    },
+});
+globalStyle(`${cardWho} .did`, {
+    '@layer': {
+        [componentsLayer]: { fontFamily: 'var(--mono)', fontStyle: 'normal', fontSize: 'var(--fs1)', opacity: '.8' },
+    },
+});
+globalStyle(`${cardWho} .dv`, { '@layer': { [componentsLayer]: { color: 'var(--ink2)' } } });
+globalStyle(`${cardWho} .dv.spk, ${cardWho} .dv.to`, {
+    '@layer': { [componentsLayer]: { color: 'var(--ink)', fontWeight: '600' } },
+});
+globalStyle(`${cardWho} .man`, {
+    '@layer': { [componentsLayer]: { fontStyle: 'italic', color: 'var(--ink2)' } },
+});
+
+/** 台词正文（旧 `.bi-say` 及 `.dv`）。 */
+export const cardSay = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontSize: 'var(--fs-syn)',
+            color: 'var(--ink)',
+            marginTop: '5px',
+            lineHeight: '1.95',
+            display: 'flex',
+            gap: '6px',
+            alignItems: 'baseline',
+            fontFamily: 'var(--serif)',
+        },
+    },
+});
+globalStyle(`${cardSay} .dv`, { '@layer': { [componentsLayer]: { cursor: 'text' } } });
+
+/** 卡底那排展开开关（旧 `.bi-fold` 及 `b`／`span`／`:hover`／`span[data-fold="dlg"]`）。 */
+export const cardFold = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            gap: '14px',
+            marginTop: '14px',
+            alignItems: 'baseline',
+            fontFamily: 'var(--sans)',
+            fontSize: 'var(--fs1)',
+            color: 'var(--ink3)',
+            letterSpacing: '.08em',
+        },
+    },
+});
+globalStyle(`${cardFold} b`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--mono)',
+            color: 'var(--ink2)',
+            fontWeight: '500',
+            fontSize: 'var(--fs-meta)',
+        },
+    },
+});
+globalStyle(`${cardFold} span`, {
+    '@layer': {
+        [componentsLayer]: {
+            cursor: 'pointer',
+            borderBottom: '1px solid transparent',
+            paddingBottom: '2px',
+            fontSize: 'var(--fs-meta)',
+        },
+    },
+});
+globalStyle(`${cardFold} span:hover`, {
+    '@layer': { [componentsLayer]: { color: 'var(--ink)', borderBottomColor: 'var(--line2)' } },
+});
+globalStyle(`${cardFold} span[data-fold='dlg'], ${cardFold} span[data-fold='dlg'] b`, {
+    '@layer': { [componentsLayer]: { color: 'var(--accent)' } },
+});
+
+/** 卡右侧那排动作（旧 `.bi-acts`）。 */
+export const cardActs = style({
+    '@layer': {
+        [componentsLayer]: { marginLeft: 'auto', display: 'inline-flex', gap: '6px', alignItems: 'center' },
+    },
+});
+
 // 卡内那枚验收钮：生效态为「已验收」时给一点墨绿（旧 `.bitem .bi-acts .act.on`）。
-// `.bi-acts`／`.act` 是共用类不换·前缀换成符号。
-globalStyle(`${beatCard} .bi-acts .act.on`, {
+globalStyle(`${beatCard} ${cardActs} .act.on`, {
     '@layer': { [componentsLayer]: { color: 'var(--ok)', borderColor: 'var(--line-ok)' } },
+});
+
+// 通用动作钮（旧 `.bi-acts .act`·宽 28px）。
+globalStyle(`${cardActs} .act`, {
+    '@layer': { [componentsLayer]: { width: '28px', padding: '3px 0', textAlign: 'center', fontSize: '13px' } },
+});
+
+// 引用钮（旧 `.bitem .bi-acts .bi-ai` 及 `svg`）：必须写在上面那条之后·并保持三个类的特异性，
+// 否则「图标＋AI」会被压成 28px（见本件头注）。
+globalStyle(`${beatCard} ${cardActs} .bi-ai`, {
+    '@layer': {
+        [componentsLayer]: {
+            flex: 'none',
+            width: 'auto',
+            minWidth: 'max-content',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '4px 9px',
+        },
+    },
+});
+globalStyle(`${beatCard} ${cardActs} .bi-ai svg`, {
+    '@layer': { [componentsLayer]: { width: '13px', height: '13px', flex: 'none' } },
+});
+// 骨架面那一侧的引用钮（旧 `.bitem.fill .bi-acts .bi-ai` 及 `svg`）：宽度口径同上·间距不同。
+globalStyle(`${beatCard}.${fillCard} ${cardActs} .bi-ai`, {
+    '@layer': { [componentsLayer]: { display: 'inline-flex', alignItems: 'center', gap: '4px' } },
+});
+globalStyle(`${beatCard}.${fillCard} ${cardActs} .bi-ai svg`, {
+    '@layer': { [componentsLayer]: { width: '13px', height: '13px', flex: 'none' } },
+});
+
+/** 张力点阵（旧 `.bi-tens` 及 `i`／`i.on`）。 */
+export const cardTens = style({
+    '@layer': { [componentsLayer]: { display: 'inline-flex', gap: '3px', alignItems: 'center' } },
+});
+globalStyle(`${cardTens} i`, {
+    '@layer': {
+        [componentsLayer]: {
+            width: '6px',
+            height: '6px',
+            borderRadius: '50%',
+            background: 'transparent',
+            border: '1px solid var(--line2)',
+        },
+    },
+});
+globalStyle(`${cardTens} i.on`, {
+    '@layer': { [componentsLayer]: { background: 'var(--amber)', borderColor: 'var(--amber)' } },
+});
+
+/** 骨架面里「已落成」那个标记（旧 `.bi-land`）。 */
+export const landedTag = style({
+    '@layer': {
+        [componentsLayer]: {
+            marginLeft: '8px',
+            fontSize: 'var(--fs1)',
+            color: 'var(--ink3)',
+            letterSpacing: '.03em',
+        },
+    },
+});
+
+// fill 那一侧的覆盖（旧 `.bitem.fill .bi-ti`／`.bi-syn`／`.bi-syn .synv`／`.done .bi-ti`／
+// `.bi-h .bi-acts` 及其中 `.act`／`.bi-acts .bi-ai`）：同样整体搬·保持先后与特异性。
+globalStyle(`${beatCard}.${fillCard} ${cardTitle}`, {
+    '@layer': { [componentsLayer]: { color: 'var(--ink2)' } },
+});
+globalStyle(`${beatCard}.${fillCard}.done ${cardTitle}`, {
+    '@layer': { [componentsLayer]: { color: 'var(--ink3)' } },
+});
+globalStyle(`${beatCard}.${fillCard} ${cardSyn}`, { '@layer': { [componentsLayer]: { marginTop: '7px' } } });
+globalStyle(`${beatCard}.${fillCard} ${cardSyn} .synv`, {
+    '@layer': { [componentsLayer]: { fontSize: '13px', lineHeight: '1.78', color: 'var(--ink2)' } },
+});
+globalStyle(`${beatCard}.${fillCard} ${cardHead} ${cardActs}`, {
+    '@layer': {
+        [componentsLayer]: {
+            marginLeft: 'auto',
+            marginRight: '18px',
+            display: 'inline-flex',
+            gap: '6px',
+            alignItems: 'center',
+            flex: '0 0 auto',
+        },
+    },
+});
+globalStyle(`${beatCard}.${fillCard} ${cardHead} ${cardActs} .act`, {
+    '@layer': {
+        [componentsLayer]: {
+            flex: 'none',
+            width: 'auto',
+            minWidth: 'max-content',
+            padding: '4px 11px',
+            textAlign: 'center',
+        },
+    },
 });

@@ -11,95 +11,9 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- 工作台：留白是结构 ---------- */
-atLegacy('.bi-h', {
-    gap: '12px',
-});
-atLegacy('.bi-id', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--amber)',
-    fontSize: 'var(--fs2)',
-    letterSpacing: '.06em',
-});
-atLegacy('.bi-ti', {
-    fontSize: 'var(--fs4)',
-    fontWeight: '400',
-    letterSpacing: '.03em',
-    color: 'var(--ink)',
-});
-atLegacy('.bi-syn', {
-    fontSize: 'var(--fs-syn)',
-    lineHeight: '2.05',
-    color: 'var(--ink)',
-    marginTop: '10px',
-    letterSpacing: '.012em',
-});
-atLegacy('.bi-time', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink3)',
-    fontSize: 'var(--fs2)',
-    letterSpacing: '.04em',
-});
-atLegacy('.bi-fold', {
-    display: 'flex',
-    gap: '14px',
-    marginTop: '14px',
-    fontFamily: 'var(--sans)',
-    fontSize: 'var(--fs1)',
-    color: 'var(--ink3)',
-    letterSpacing: '.08em',
-});
-atLegacy('.bi-fold b', {
-    fontFamily: 'var(--mono)',
-    color: 'var(--ink2)',
-    fontWeight: '500',
-});
-atLegacy('.bi-fold span', {
-    cursor: 'pointer',
-    borderBottom: '1px solid transparent',
-    paddingBottom: '2px',
-});
-atLegacy('.bi-fold span:hover', {
-    color: 'var(--ink)',
-    borderBottomColor: 'var(--line2)',
-});
-/* 台本：这一段是「说出来的话」，用斜体＋主题色淡底标出来。
-   底色走 --accent（紫毫）而不是 --accent-soft（那一层是「当前拍」的朱光），两者不打架。 */
-atLegacy('.bi-dl', {
-    background:
-        'linear-gradient(100deg, color-mix(in srgb, var(--accent) 24%, transparent) 0%, color-mix(in srgb, var(--accent) 9%, transparent) 64%, color-mix(in srgb, var(--accent) 3%, transparent) 100%)',
-    borderLeft: '3px solid var(--accent)',
-    borderRadius: '0 8px 8px 0',
-    padding: '8px 13px 9px 13px',
-    margin: '0 0 12px 2px',
-    fontStyle: 'italic',
-});
-atLegacy('.bi-who', {
-    fontSize: 'var(--fs2)',
-    color: 'var(--ink3)',
-    letterSpacing: '.03em',
-});
-atLegacy('.bi-who .did', {
-    fontStyle: 'normal',
-    fontSize: 'var(--fs1)',
-    opacity: '.8',
-});
-atLegacy('.bi-who .dv.spk,.bi-who .dv.to', {
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.bi-who .man', {
-    color: 'var(--ink2)',
-});
-atLegacy('.bi-say', {
-    fontSize: 'var(--fs-syn)',
-    lineHeight: '1.95',
-    color: 'var(--ink)',
-    marginTop: '5px',
-});
-/* 台本这一节的开关标签也用主题色，一眼看出「这一节是台词」 */
-atLegacy('.bi-fold span[data-fold="dlg"],.bi-fold span[data-fold="dlg"] b', {
-    color: 'var(--accent)',
-});
+/* 卡内结构那一族（旧 `.bi-h`／`.bi-id`／`.bi-ti`／`.bi-syn`／`.bi-time`／`.bi-fold` 及 `b`／`span`／`:hover`／
+   `span[data-fold="dlg"]`、`.bi-dl`／`.bi-who` 及 `.did`／`.dv.spk`／`.dv.to`／`.man`／`.bi-say`）已随 M5-4
+   换符号迁进 `desk/deskBeats.css.ts`：屏件按四份过渡件叠完的最末生效值写（不是某一份的原样）。 */
 /* `.bi-prose .para .tx` 已删（`bi-prose` 零产出者）。 */
 atLegacy('.dcurve', {
     vars: {
