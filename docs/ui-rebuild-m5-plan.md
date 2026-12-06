@@ -130,36 +130,43 @@
 | 屏专属族（`.dtbar`／`.bitem`／`.pv-*`／`.bi-*`／`.cchip`／`.nbk-*`／`.sbk2-*`／`.ar-*` 等） | 354  | M5-4 逐屏换符号迁进屏件                     |
 | 未归类（含 `:root` 令牌 7 条、`.prefs` 同名压层 6 条等）                                    | 212  | 逐条定归属后再动                            |
 
-**A（换符号）的刀序**（每刀：按生效值写 → `prettier → build → ci → 同数据态自比（噪声底内）→ 提交`）：
+**A（换符号）已完成的刀**（每刀：按生效值写 → `prettier → build → ci → 同数据态自比（噪声底内）→ 提交`）：
 
-1. `.dtbar` 面板栏族（22）——desk 四面共用的那一行。〔完·`96736e8`＋`11e5f6d`·负责人 2026-12-05 真机已验收〕
-2. `.pv-*` 正文面族（**57**：`desk.css.ts` 17／`legacy-review-faces.css.ts` 32／`shell-prose-view.css.ts` 8）
-   → 迁进 **`desk/`**（产出者全在 `desk/deskProse.ts`、`deskClick.ts`、`deskSelect.ts`、`deskWrites.ts`、
-   `deskNoteJump.ts`、`deskSelNote.ts`）。〔更正：本表早先写“→ `read/`”与“16 条”·都不对——
-   `read/` 屏自己那一套是 `read_seg__…` 哈希类·与 `.pv-*` 无关。〕
-3. `.cchip` 选章条胶囊（13）→ `desk/deskChaps.css.ts`。〔完·`b804441`·产出者只有 `deskChaps.ts`、不与 `.bitem` 混组〕
-4. `.bi-*` 批注行族（~45：`ink-desk` 16／`legacy-fine-print` 16／`ink-paper` 5／`legacy-mini-dialogs` 4＋／`desk.css` 1）
-   → **`desk/`**（不是 `notes/`·产出者＝剧情面 `deskBeats.ts` 与骨架面 `deskSkelView.ts`）。
-   〔更正：本表早先写“→ `notes/`”不对。这一族有四条挂在 `.bitem.fill` 前缀下·与 `.bitem` 混组·
-   应当并入下面那片一起拆。〕
-5. **混组那一整片（最后做）**：`.bitem*`（18）＋ `.pv-row`／`.pv-gut`／`.pv-no`／`.pv-st`／`.pv-acc`／`.pv-bt`／`.pv-tx`
-   ＋ `.bi-*` 里挂在 `.bitem.fill` 下的那几条。它们六条以上共享组合选择器、代码侧引用最多
-   （`deskClick`／`deskNoteJump`／`deskSelNote` 按 `.pv-row[data-pid]`、`.pv-no`、`.pv-tx`、`.pv-nt-btn` 查询）。
-   那一刀拆两步提交：先改查询点、再换样式。
-6. `.nbk-*`（**50** 条）：产出者跨 `common/newBook*` 与 `shell/topBar`、`shell/bookSwitch` 两个功能域。
-   〔负责人 2026-12-05 已裁定：归 **`common/`**——建书卡片是跳屏共用的弹层·
-   顶栏（`topBar`／`bookSwitch`）只是触发方·样式不跟着入口走。〕
-7. `.ar-*` 右栏族（实测 **~40** 条·不是 ~21：`legacy-airail-ask` 16／`legacy-airail-notes` 12／
-   `legacy-airail-rail` 2／`ink-rail` 5／`ink-paper` 1）→ `shell/`（外壳那一刀）。
-   〔实测更正：引用面不止 `shell/aiRail*`·还有 `common/askEntries`、`common/sessReqQueue`、
-   `desk/deskSelNote` 等·要做先逐条定归属·不比 `.nbk-*` 容易。〕
+| 族                                                   | 去处                                                                             | 提交                                   |
+| :--------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------- |
+| `.dtbar` 面板栏                                      | `desk/deskBar.css.ts`                                                            | `96736e8`＋`11e5f6d`（负责人真机验收） |
+| `.pv-layer` 读数条、`.pv-*` 正文段行                 | `desk/deskProse.css.ts`                                                          | `be835c7`、`1df50ea`                   |
+| `.cchip` 选章胶囊                                    | `desk/deskChaps.css.ts`                                                          | `b804441`                              |
+| `.ar-q` 引用芯片、`.ar-*` 右栏外壳、`.ar-sk*` 弹出层 | `shell/quoteChip.css.ts`、`shell/aiRail.css.ts`、`shell/railPicker.css.ts`       | `5334fd1`、`ef395e3`、`be0c1d9`        |
+| `.nbk-*` 建书卡两半                                  | `common/newBookCard.css.ts`、`common/newBookForm.css.ts`                         | `a2ea86f`、`3e37a43`                   |
+| `.bitem*` 卡排版、`.bi-*` 卡内结构                   | `desk/deskBeats.css.ts`                                                          | `b483287`、`a80f98a`、`e30593b`        |
+| `.ar-set*` 会话设置面板                              | `shell/railSettings.css.ts`                                                      | `85d9f26`                              |
+| `.note-*` 批注行与表单                               | `common/noteRows.css.ts`                                                         | `738df2d`                              |
+| 顶栏分组与展开层                                     | `shell/topBarNav.css.ts`                                                         | `d40eb87`                              |
+| 共用微件主题族：`.pill`、`.kbd`、`.notebox`/`nb-*`   | `design-system/pill.css.ts`、`design-system/kbd.css.ts`、`common/noteBox.css.ts` | `0a5596d`、`e11dc3d`、`8032fed`        |
+
+**A 的剩余（按 `tmp/m5/splitcount.mts` 重算·2026-12-06）**：共 508 条选择器条目（旧层 `atLegacy(` 计 517 条·差在拆分组合选择器），分三类：
+
+| 分类                                                                                               | 条数 | 去处                             |
+| :------------------------------------------------------------------------------------------------- | :--- | :------------------------------- |
+| 按口径必须保持字面量（id／写在 `index.html` 静态骨架里的类·含抽屉 `.det`·跨屏共用类·状态短名宿主） | 259  | 不换（进了 C1 改名后的白名单账） |
+| 可换的屏专属族                                                                                     | 77   | 继续 A                           |
+| 未归类（要逐条定归属）                                                                             | 172  | 先定归属再动                     |
+
+**下一刀候选**（按旧层里出现次数排·已排除按口径不换的 `.act`(30)／`.on`(17)／`.stbtn`(15)／`.brand`(10)／`.kv`(13)）：
+`.ar-*` 剩余 27、`.md` 26（`shell-markdown`）、`.cv-*` 26（台面张力曲线）、`.ch-*` 24（右栏会话）、
+`.sheet` 10（抽屉外壳）、`.at-*` 10（`@` 面板）、`.fv-*` 9、`.chap-*` 9。
+
+**换符号的三条硬口径**（详见 `AGENTS.md`）：① 一族要按闭环整体搬、按生效值合成一份（不原样搬多份）；
+② 换层前必查旧层里有没有靠 id／属性选择器赢过这一族的规则（层序高于特异性）；
+③ 搜旧类名要连已符号化的屏件一起搜（半符号化的规则最易漏）。
 
 **收口形态（负责人 2026-12-05 已裁定：走 C1）**：“M5-5 判据＝`legacy-old` 为空”与“288 条按口径不换”直接矛盾。
 已定：拆清之后 `legacy-old` 这个名字本来就不该再用 → **改名**（C1），而不是拆层（C2）。
 
 - **C1（已定·零级联风险）**：把 `legacy-old` 整层改个语义对的名字（层序位置不变、内容不动、其他层不动）。
   级联结果完全等价（层与层的相对顺序没变·同层内先后也没变），不触发 §5 那条。
-  **M5-5 的判据随之改写**为：① 该层（改名后）只剩按口径刻意保留的字面量（id／写在 `index.html` 静态骶架里的类
+  **M5-5 的判据随之改写**为：① 该层（改名后）只剩按口径刻意保留的字面量（id／写在 `index.html` 静态骨架里的类
   （不止顶栏：还有抽屉 `.det`·见 `index.html:45`）／跳屏共用类／
   状态短名宿主），并挂一张**只减不增的白名单账**；② 死规则为 0（`deadcheck` 现 0 命中）；
   ③ `npm run ci` 绿·33 屏基线在噪声底内·负责人真机验收。
