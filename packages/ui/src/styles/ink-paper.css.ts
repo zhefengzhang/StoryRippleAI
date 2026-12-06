@@ -96,7 +96,9 @@ atLegacy('::selection', {
     color: 'var(--ink)',
 });
 /* ---------- 字：正文用墨笔衬线·元信息用无衬线小字 ---------- */
-atLegacy('h1,h2,h3,.bi-ti,.bi-syn,.bi-say,.nb-quote', {
+/* `.nb-quote` 已从这一组里摘出（随 M5-4 换符号进 `common/noteBox.css.ts`·同一个 `font-family:var(--serif)`
+   在屏件里写）。`.bi-ti`／`.bi-syn`／`.bi-say` 早已换符号进 `desk/deskBeats.css.ts`·不在本组里了。 */
+atLegacy('h1,h2,h3', {
     fontFamily: 'var(--serif)',
 });
 atLegacy('.winhead h2', {
