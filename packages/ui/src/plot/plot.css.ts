@@ -109,6 +109,20 @@ export const synopsisCell = style({
     },
 });
 
+/* 〔特异度补偿·不能省〕梗概列的字体要比表格那族更具体。
+ *  旧版：表格的 `table.grid td{font-family:var(--mono)}` 在旧层·本件的 sans 在 `components` 层·层序直接赢·
+ *  所以梗概列一直是 sans（其余单元格才是 mono）。
+ *  M6-2 把 `table.grid` 迁进 `plot/plotTable.css.ts` 后两者同层·`.哈希名 td`（0,1,1）反而压过
+ *  `.哈希名`（0,1,0）·梗概列被拉成等宽（实测 4 个单元格 fontFamily 报差）。
+ *  这里用「表格符号＋梗概列符号」两级写·特异度 (0,2,0) 高于 (0,1,1)·恢复旧胜负。 */
+globalStyle(`.${table} .${synopsisCell}`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: tokens.font.sans,
+        },
+    },
+});
+
 /** 拍详情抽屉。 */
 export const detail = style({
     '@layer': {
