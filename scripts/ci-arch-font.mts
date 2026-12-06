@@ -125,31 +125,18 @@ const contentFamilies: readonly string[] = [
  *  只减不增：新写的不在表里、照样拦红。M5-4 按屏符号化、M5-5 清覆盖表时逐条摘掉，
  *  过渡件清空后这张表应当一起归零。 */
 const legacyFontDebt: readonly string[] = [
-    // 会话面（右栏与卡片）
-    '.ch-empty',
-    '.ch-empty b',
-    '.ch-empty code',
-    '.ch-empty span',
-    '.ch-rf',
-    '.ch-rf em',
-    '.ch-rf i',
-    '.ch-sk',
-    '.ch-sk i',
-    '.ch-who',
-    // 快捷键说明行
-    '.keys b',
-    '.keys code',
-    // 阅读预览
-    '.pv-acc',
-    '.pv-bt',
-    '.pv-layer-k',
-    '.pv-layer-v',
-    '.pv-no',
-    '.pv-st',
-    // 旧外壳件里的档面族（`shell-markdown`）：渲染器退出后仍有命中面（结构化档面产 `.ln` 与行内 `code`）
+    // 旧外壳件里的档面族（`shell-markdown`）：渲染器退出后仍有命中面（结构化档面产 `.ln` 与行内 `code`）。
+    // `.md` 一族已裁定不换（换层后与世界观屏件的胜负会改由 import 顺序决定·见 m5 计划 §A 台账）·
+    // 所以这两条写死字号的条目要留在账上·直到 `.md` 那层有了语义清晰的归属再收。
     '.md .ln',
     '.md code',
 ];
+
+/* 已从本账摘掉 18 条（M5-5·2026-12-06·脚本 `tmp/m5/fontcheck.mts` 逐条对装配产物核过·均匹配不上）：
+   `.ch-empty` 及 `b`／`code`／`span`、`.ch-rf` 及 `em`／`i`、`.ch-sk` 及 `i`、`.ch-who`（对话流一族已换符号
+   进 `shell/aiRailChat.css.ts`·其中 `.ch-sk` 一族作为零产出者已删）；`.keys b`／`.keys code`（读数行已换
+   符号进 `desk/deskFlow.css.ts`·字号改引标尺 `--fs-meta`）；`.pv-acc`／`.pv-bt`／`.pv-layer-k`／`.pv-layer-v`／
+   `.pv-no`／`.pv-st`（旧正文预览一族·零产出者、已删）。 */
 
 /* 已从本账摘掉 52 条（M5-5·2026-12-05·按装配产物精确匹配核对·脚本 `tmp/m5/font-accounts.mts`）：
    ① 旧规则已当死样式删掉（M5-4 清理那一串）：`.ch-card-h b`、`.ch-card-s`、`.ch-card-t`、`.ch-egs span`、

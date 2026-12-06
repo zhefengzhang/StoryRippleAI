@@ -110,9 +110,10 @@ fs('.stbtn, .ni-acts .act, .ni-rr .act, .pv-act .act, .ch-card-a .act', '--fs-ui
 /* 右栏那一组原本就是 12px（`legacy-3.css:194`），不能降到 11px。 */
 fs('.ar-sess .act, .ar-ai-h, .ar-ai-h span, #ar-bound, .ar-hint', '--fs-ui-sm');
 
-fs("body:not([data-win='desk']):not([data-win='read']) .chip", '--fs-ui-xs');
-
-fs('.bi-acts .act', '--fs-ui-md');
+/* 下面六条已删（M5-5 清覆盖表）：它们的目标本体已经引同一个标尺·覆盖多余——
+   `body:not(…) .chip` 在产物里已不存在（`chip` 那族已换符号）；`.bi-acts .act`、`.bitem.fill .bi-syn .synv`
+   本体已是 `var(--fs-ui-md)`／`var(--fs-syn-sm)`（屏件里写的）。核对脚本 `tmp/m5/fsaudit.mts`·
+   逐条对比见提交说明。 */
 
 /* 自家件里写死 px 的控件（不在逐字节件里、不用绕到覆盖表）：直接改成标尺。
    原有的 12px 底与 `sm` 同值（100% 档逐像素不变）。带屏名前缀的那一条特异性更高，一并写上。
@@ -120,31 +121,19 @@ fs('.bi-acts .act', '--fs-ui-md');
  * 注：`.panel-notes .nsel`／`.ns-del` 与 `.note-fold-h` 三条已在 M4 随屏迁到 `notes/notes.css.ts`
  * （那边直接引 `--fs-ui-sm`／`--fs-meta`）——类名换成编译期哈希后，这里的字面量选择器匹配不上了。 */
 fs('.sbtn, .act-btn, .dtbar .dnote', '--fs-ui-sm');
-fs('.bitem.fill .bi-syn .synv', '--fs-syn-sm');
-fs('.sbk2-h > b', '--fs-syn');
-fs('.sbk2-h > em', '--fs1');
-fs('.sbk2-beats .bt', '--fs-lead');
-fs('.sbk2-beats .bs', '--fs2');
+/* `.sbk2-h > b`／`> em`、`.sbk2-beats .bt`／`.bs`、`.fill-fix b`／`span`、`.fill-lb`、`.fcol h4`／`em`、
+   `.ni-af-t`、`.ch-me`／`.ch-ai` 九条已删（M5-5）：目标本体已引同一标尺（屏件里直接写）·覆盖多余。 */
 fs('.dfill-h b', '--fs-body');
 fs('.dfill-h span', '--fs-meta');
-fs('.fill-fix b', '--fs-syn-sm');
-fs('.fill-fix span, .fill-lb', '--fs-meta');
-fs('.fcol h4, .fcol h4 em', '--fs-meta');
 fs('.trow .tk, .trow .tk em', '--fs-meta');
-fs('.ni-af-t', '--fs-syn-sm');
-fs('.ch-me, .ch-ai', '--fs-syn-sm');
 /* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）。
    `.keys` 还留在旧层（尚未换符号）·它的标尺引用单独保留在下面——删掉这一条会让本体里的 12px 暴露、
    被字号闸门报红（实测：页面上 `.keys` 有 1 个、生效就是 `--fs-meta` 的 12px）。 */
 /* `.keys` 也随 M5-4 换符号迁进 `desk/deskFlow.css.ts`（屏件里引同一个标尺 `--fs-meta`）：
    `fs()` 按字面选择器写·换符号后会命不到。 */
 
-/* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）。 */
-fs('.sbk2-dh > h4', '--fs-title');
-fs('.sbk2-dh > .met', '--fs-meta-sm');
-fs('.sbk2-angle', '--fs-lead');
-fs('.sbk2-f', '--fs-fact');
-fs('.sbk2-f > i', '--fs1');
+/* 骨架评审（候选详情卡：标题、计数行、立论、三行事实）——五条已删（M5-5）：目标本体已引
+   同一标尺（`desk/deskSkel.css.ts`／`desk/deskSkelRows.css.ts` 里直接写）·覆盖多余。 */
 
 /* 剧情面卡带的场面行与折叠行（旧 `.bi-batch`／`.bi-fold b`／`.bi-fold span`）已随 M5-4 换符号收进
    `desk/deskBeats.css.ts`：那三处字号现在由屏件直接引 `--fs-meta`（这一层按旧字面量写·换符号后会断）。 */
@@ -160,17 +149,14 @@ fs('.md h2', '--fs-syn');
 fs('.md h3', '--fs-body');
 fs('.md h4', '--fs-fact');
 
-/* 就地改正文的两个输入框（批注编辑、标记弹窗）。 */
-fs('.mkdlg textarea.mk-in', '--fs-syn-sm');
+/* 就地改正文的两个输入框（批注编辑、标记弹窗）。
+   `.mkdlg textarea.mk-in` 已删（M5-5）：那一族的样式零挂点、上一轮已当死规则删掉·这条覆盖只剩自己。 */
 /* `.mkdlg h3` 与 `.mkdlg .mk-in` 的字号已随 M5-4 换符号迁进 `design-system/mkDialog.css.ts`
    （引的是同一个标尺 `--fs4`／`--fs-lead`·不是第二真源）：`fs()` 按字面选择器写·换符号后会命不到。
    下面那条 `textarea.mk-in` 对应的样式零挂点、仍留在旧层·所以不动。 */
 
-/* 其余几屏的内容行（查重结果、资产卡、世界观条目、阅读预览、书库正文摘要、批注屏其余行）。 */
-fs('.ck-excerpt, .ck-label, .ck-section, .ck-search, .ck-kind, .ck-at', '--fs-syn-sm');
-fs('.ck-meta, .ck-none', '--fs-meta');
-fs('.pv-tx', '--fs-body');
-fs('.books-prose', '--fs-syn-sm');
+/* 其余几屏的内容行——六条已删（M5-5）：查重一族（`.ck-*`）与阅读预览（`.pv-tx`）已换符号进屏件·
+   资产卡与书库摘要（`.books-prose`）同理·目标本体已引同一标尺·覆盖多余。 */
 /* `.note-form-hint, .note-form-keys` 已迁进 `common/noteRows.css.ts`。 */
 fs('.ch-live', '--fs-meta');
 fs('.flow-edit-area', '--fs-syn-sm');
