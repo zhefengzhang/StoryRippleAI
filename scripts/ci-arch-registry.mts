@@ -131,6 +131,12 @@ export function checkPanelRegistrations(files: string[], findings: RegistryFindi
         }
         checkOnePanel(file, sliceNames, methodByKey, writtenByPanels, findings);
     }
+    // 壳的写入方也算数：面板登记不是唯一的写入口·顶栏书库菜单（`shell/bookSwitch`／`bookPop`）、
+    // 建书卡（`common/newBookCard`）、右栏会话（`shell/aiRailAsk`）都直接调 `requestApi('POST …')`。
+    // 不纳入就会误报「界面缺入口」（实测误报三条：`POST /api/book`／`/api/sessions`／`/api/delivlog`）。
+    // 口径：面板登记＝有意的入口声明（写错名字照样红）；源码里的实际调用＝补上壳那一类调用方·
+    // 只用来判「这个写回口到底有没有人写」·不替代面板登记。
+    checkShellWriters(files, methodByKey, writtenByPanels, findings);
     checkWriteEndpointsHavePanels(methodByKey, writtenByPanels, findings);
 }
 
@@ -197,7 +203,38 @@ function checkDeclaredName(
     writtenByPanels.add(declared);
 }
 
-/** 契约里的写回口必须被某个面板登记（否则界面缺入口）。 */
+/** 源码里对写回口的实际调用（`requestApi('POST /api/x', …)`）：把面板之外的调用方（壳、共用件）也算成写入方。 */
+function checkShellWriters(
+    files: readonly string[],
+    methodByKey: ReadonlyMap<string, string>,
+    written: Set<string>,
+    findings: RegistryFinding[]
+): void {
+    for (const file of files) {
+        const rel = path.relative(repoRoot, file).split(path.sep).join('/');
+        if (!rel.startsWith('packages/ui/src/') || rel === 'packages/ui/src/register.ts') {
+            continue;
+        }
+        const text = readFileSync(file, 'utf8');
+        // 只认真实口名（`/api/<词>`）：`requestApi.ts` 头注里的示例写的是 `POST /api/…`·不能当调用算。
+        for (const match of text.matchAll(/requestApi\(\s*['"](POST \/api\/[a-zA-Z][\w-]*)['"]/g)) {
+            const key = match[1]!;
+            const line = text.slice(0, match.index).split('\n').length;
+            if (methodByKey.get(key) !== 'POST') {
+                findings.push({
+                    file,
+                    line,
+                    level: 'error',
+                    message: `代码里调的写回口「${key}」不在契约表里（或不是 POST）——契约改名没跟上就是运行期 404`,
+                });
+                continue;
+            }
+            written.add(key);
+        }
+    }
+}
+
+/** 契约里的写回口必须有人写（面板登记或壳／共用件的实际调用）·两处都没有＝界面缺入口。 */
 function checkWriteEndpointsHavePanels(
     methodByKey: ReadonlyMap<string, string>,
     written: Set<string>,
