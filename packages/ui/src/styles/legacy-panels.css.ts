@@ -107,21 +107,16 @@ atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .chip', {
    现在基础值与压制值合成一份写在屏件里，不再需要前缀。 */
 /* 创作流程：九列比任何一档版面都宽（可用 ~1100px）——换行排，编号①…⑨ 自己在序里；
    单行＋横向滚在滚动条全局隐藏的口径下等于一半事务看不见也没有线索。 */
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .flowcols', {
-    padding: '0 18px',
-    columnGap: '30px',
-    rowGap: '18px',
-    gridTemplateColumns: 'repeat(auto-fill,minmax(232px,1fr))',
-});
+/* 旧 `body:not([data-win="desk"]):not([data-win="read"]) .flowcols` 已删：死规则。
+   `.flowcols` 只由 `desk/deskFlow.ts` 产出、流程面只在工作台里（实测 `data-win="desk"`），
+   这一条排除了 desk·永远命不到。它的四条声明与 `base.css` 里那条活的（`body[data-win=desk][data-mode=flow]`）
+   完全同值·后者已按生效值搬进 `desk/deskFlow.css.ts`。 */
 /* 旧 `body:not([data-win="desk"]):not([data-win="read"]) .fcol`（及 `h4`）两条已删：死规则。
    `.fcol` 只由 `desk/deskFlow.ts` 产出、流程面只在工作台里（现场实测 `data-win="desk"`）·
    那两条的选择器排除了 desk·永远命不到。活着的三条迁进 `desk/deskFlow.css.ts`。 */
-atLegacy(
-    'body:not([data-win="desk"]):not([data-win="read"]) .trow .tk,\nbody:not([data-win="desk"]):not([data-win="read"]) .trow .tk em',
-    {
-        overflowWrap: 'anywhere',
-    }
-);
+/* 旧 `body:not([data-win="desk"]):not([data-win="read"]) .trow .tk`（及 `em`）已删：同样是死规则
+   （事务行只在工作台的流程面产出·实测 `data-win="desk"`）·它那一条 `overflowWrap:anywhere`
+   从来没落到屏上·不搬。 */
 /* 「☑ 已做」这一类状态钮：同样去掉框，用颜色与一条虚线下划线表示可点 */
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .stbtn', {
     border: '0',

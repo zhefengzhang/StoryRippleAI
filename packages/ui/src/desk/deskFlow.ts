@@ -16,7 +16,16 @@ import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
-import { col as flowCol, keys as keysRow } from '@ui/desk/deskFlow.css';
+import {
+    col as flowCol,
+    evidenceArea,
+    evidenceBox,
+    flowCols,
+    keys as keysRow,
+    taskEvidence,
+    taskKey,
+    taskRow,
+} from '@ui/desk/deskFlow.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 const stateLabels: Record<FlowState, string> = {
@@ -40,12 +49,12 @@ function openEvidenceEditor(
     task: FlowTaskView,
     onEvidence: (task: FlowTaskView, text: string) => Promise<boolean>
 ): void {
-    if (row.querySelector('.flow-edit') !== null) {
+    if (row.querySelector(`.${evidenceBox}`) !== null) {
         return;
     }
-    const box = el('div', { class: 'flow-edit' });
+    const box = el('div', { class: evidenceBox });
     const area = document.createElement('textarea');
-    area.className = 'flow-edit-area';
+    area.className = evidenceArea;
     area.value = task.evidence;
     area.placeholder = '证据（写回流程件的 evidence·清空＝去掉这一条的证据）';
     area.setAttribute('aria-label', `事务 ${task.tid} 的证据`);
@@ -72,12 +81,12 @@ function flowTaskRow(
     onFlip: (task: FlowTaskView, next: FlowState) => void,
     onEvidence: (task: FlowTaskView) => void
 ): HTMLElement {
-    const row = el('div', { class: 'trow' });
+    const row = el('div', { class: taskRow });
     row.tabIndex = 0;
     row.dataset.tid = task.tid;
-    const key = el('span', { class: 'tk' });
+    const key = el('span', { class: taskKey });
     key.append(task.title || task.tid);
-    key.append(el('em', { text: task.evidence || '（无 evidence）' }));
+    key.append(el('em', { class: taskEvidence, text: task.evidence || '（无 evidence）' }));
     // 配色沿用 `.stbtn.<状态>` 那几张现成规则（`ink.css`／`shell-legacy-1.css`）·下拉自身只在下面 `base.css` 补一条。
     const select = document.createElement('select');
     select.className = `stbtn ${task.state}`;
@@ -225,7 +234,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                     void load(true).then(() => {
                         onData();
                     }),
-                anchor: () => document.querySelector(`.trow[data-tid="${task.tid}"]`),
+                anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
             });
         });
     }
@@ -260,7 +269,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                     void load(true).then(() => {
                         onData();
                     }),
-                anchor: () => document.querySelector(`.trow[data-tid="${task.tid}"]`),
+                anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
             });
             return false;
         });
@@ -268,7 +277,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
 
     /** 按 E 才开证据格（旧页面没这入口·默认态不摆）。 */
     function openEditor(task: FlowTaskView): void {
-        const row = document.querySelector<HTMLElement>(`#d-list .trow[data-tid="${task.tid}"]`);
+        const row = document.querySelector<HTMLElement>(`#d-list .${taskRow}[data-tid="${task.tid}"]`);
         if (row !== null) {
             openEvidenceEditor(row, task, editEvidence);
         }
@@ -307,7 +316,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 );
                 return;
             }
-            const cols = el('div', { class: 'flowcols' });
+            const cols = el('div', { class: flowCols });
             renderFlowCols(cols, slice, flip, openEditor);
             const keys = el('div', { class: keysRow });
             renderKeys(keys, slice);

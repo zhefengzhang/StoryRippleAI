@@ -123,9 +123,10 @@ fs('.ar-sess .act, .ar-ai-h, .ar-ai-h span, #ar-bound, .ar-hint', '--fs-ui-sm');
 fs('.sbtn, .act-btn, .dtbar .dnote', '--fs-ui-sm');
 /* `.sbk2-h > b`／`> em`、`.sbk2-beats .bt`／`.bs`、`.fill-fix b`／`span`、`.fill-lb`、`.fcol h4`／`em`、
    `.ni-af-t`、`.ch-me`／`.ch-ai` 九条已删（M5-5）：目标本体已引同一标尺（屏件里直接写）·覆盖多余。 */
-fs('.dfill-h b', '--fs-body');
-fs('.dfill-h span', '--fs-meta');
-fs('.trow .tk, .trow .tk em', '--fs-meta');
+/* `.dfill-h b`／`.dfill-h span` 两条已删（M5-4 换符号）：标尺引用现在写在
+   `desk/deskSkel.css.ts` 里（同一个标尺·不是第二真源）。 */
+/* `.trow .tk`／`.trow .tk em` 与 `.flow-edit-area` 三条已删（M5-4 换符号）：标尺引用现在直接写在
+   `desk/deskFlow.css.ts` 里（同一个标尺·不是第二真源）。 */
 /* `.dguide b` 与 `.dguide span` 已从这一组里摘出（随 M5-4 进 `desk/deskGuide.css.ts`·引的是同一个标尺）。
    `.keys` 还留在旧层（尚未换符号）·它的标尺引用单独保留在下面——删掉这一条会让本体里的 12px 暴露、
    被字号闸门报红（实测：页面上 `.keys` 有 1 个、生效就是 `--fs-meta` 的 12px）。 */
@@ -157,4 +158,4 @@ fs('.trow .tk, .trow .tk em', '--fs-meta');
    资产卡与书库摘要（`.books-prose`）同理·目标本体已引同一标尺·覆盖多余。 */
 /* `.note-form-hint, .note-form-keys` 已迁进 `common/noteRows.css.ts`。 */
 fs('.ch-live', '--fs-meta');
-fs('.flow-edit-area', '--fs-syn-sm');
+/* `.flow-edit-area` 已删（M5-4 换符号·同上）。 */

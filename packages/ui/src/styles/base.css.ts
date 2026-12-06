@@ -135,12 +135,9 @@ atLegacy('.cell-note', {
 /* 台面「创作流程」面＝十二歩窗并进工作台后照旧窗的排法：列按容器宽自动换行（旧平台只有非台面窗走这条
    auto-fill·`legacy-2.css:54`），不是台面那九列定宽横滚（`shell-legacy-1.css:163`）——不然右边几列被右栏挤到
    要横向滚动才能看到。滚动归台面自己的 `.dscroll`·旧窗那层底部渐隐不复制。 */
-atLegacy("body[data-win='desk'][data-mode='flow'] .flowcols", {
-    padding: '0 18px',
-    columnGap: '30px',
-    rowGap: '18px',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(232px, 1fr))',
-});
+/* 流程面那一列（旧 `body[data-win='desk'][data-mode='flow'] .flowcols`）已随 M5-4 换符号迁进
+   `desk/deskFlow.css.ts`：这一条是活的（实测 `data-win="desk"` 与 `data-mode="flow"` 都成立）·
+   它的四个值就胜在 `shell-feedback` 的本体上·屏件里按这一份生效值写·不再需要属性前缀。 */
 
 /* 流程事务的状态下拉＝原来那枚翻状态钮（负责人 2026-12 定：改成下拉选状态）。
    配色与字体沿用现成的 `.stbtn.<状态>` 那几张规则（`ink.css:62-65`、`shell-legacy-1.css:125-131`），

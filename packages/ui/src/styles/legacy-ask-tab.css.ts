@@ -2,38 +2,16 @@
  *  由 `legacy-2.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `legacy-unmigrated` 层内的先后不变（同名压层不受影响）。
  *  挂 `legacy-unmigrated` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
-import { globalStyle } from '@vanilla-extract/css';
-import { legacyUnmigrated } from '@ui/design-system/layers.css';
+/* 本件的规则已全部清空（M5-4 换符号）：工作台尾部那一行迁进 `design-system/addRow.css.ts`·
+   对话流本体迁进 `shell/aiRailChat.css.ts`·引导句迁进 `desk/deskGuide.css.ts`·
+   双 tab 与动作卡一族因零产出者当死样式删掉。
+   样板函数与 import 随之退出（已清空件的统一写法）。
 
-/** 本件的规则一律挂在 `legacy-unmigrated` 层里（样板收在这一处）。 */
-function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
-    globalStyle(selector, { '@layer': { [legacyUnmigrated]: rule } });
-}
+   件暂时留空作占位：等 `legacy-unmigrated` 归零时与其余过渡件一起从 barrel（`styles/legacy.ts`）退出。 */
 
-/* 工作台列表尾部的「＋」行与空态引导 */
-atLegacy('.d-addrow', {
-    display: 'flex',
-    gap: '10px',
-    alignItems: 'baseline',
-    width: '100%',
-    padding: '14px 26px',
-    border: '0',
-    borderTop: '1px dashed var(--line)',
-    background: 'none',
-    font: 'inherit',
-    fontSize: '13px',
-    color: 'var(--info)',
-    cursor: 'pointer',
-    textAlign: 'left',
-});
-atLegacy('.d-addrow:hover', {
-    background: 'var(--wash)',
-    color: 'var(--accent)',
-});
-atLegacy('.d-addrow span', {
-    fontSize: '11px',
-    color: 'var(--ink3)',
-});
+/* 工作台列表尾部那一行（旧 `.d-addrow` 及 `:hover`／`span`）已随 M5-4 换符号迁进
+   `design-system/addRow.css.ts`：同一个微件在两个面各产出一次（剧情面「＋ 新拍」`desk/deskBeats.ts`·
+   正文面「＋ 新段」`desk/deskProse.ts`）·按跳面共用口径进设计系统·不复制两份。 */
 /* 台面四面那段引导句（旧 `.dguide` 及 `b`／`span`／`.act`·共 4 条）已随 M5-4 换符号迁进
    `desk/deskGuide.css.ts`：产出者全在 `desk/`（六处挂法·无查询点）。其中两条字号本来就被
    `fontScale.css.ts` 的标尺压着·那条引用同步搬进屏件·本件至此不再持有这一族。 */
@@ -44,15 +22,9 @@ atLegacy('.d-addrow span', {
    拆进 `shell/railPicker.css.ts`（屏件里各自的 `&.off`）：它们按旧字面量写会命不到。
    注：这类「多族共用一条」的选择器是换符号时最容易漏的一处——只换其中两族就会剩下三族还在、
    看起来没删干净·但已换的那两族默默失效（实测：芯片行常占位·输入框那块撑高 8px·面板跟着上移）。 */
-atLegacy('.ar-chat.off', {
-    display: 'none',
-});
-atLegacy('.ar-chat', {
-    flex: '1',
-    minHeight: '0',
-    overflow: 'auto',
-    padding: '10px 12px',
-});
+/* 对话流那一栏本体（旧 `.ar-chat` 及收起态 `.ar-chat.off`）已随 M5-4 换符号迁进
+   `shell/aiRailChat.css.ts`（`chatBox` 与它的 `&.off`）：产出者只有 `shell/aiRailChat.ts` 一处
+   （`class` 与 `id` 同名·id 不换·`off` 是状态短名也不换）。 */
 /* 对话流那一族（旧 `.ch-it`／`.ch-me`／`.ch-ai`／`.ch-who`／`.ch-tx`／`.ch-empty` 及 `b`／`span`／
    `> b + span`／`code`／`.ar-chat.dim .ch-empty`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`：
    产出者只有 `shell/aiRailChat.ts` 一处。`.ch-empty` 与 `railSettings.css.ts` 里那四条

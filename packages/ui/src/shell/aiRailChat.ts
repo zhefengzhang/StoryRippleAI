@@ -78,7 +78,7 @@ function stampOf(ms: number): string {
 }
 
 export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
-    const box = el('div', { class: 'ar-chat off' });
+    const box = el('div', { class: `${ch.chatBox} off` });
     box.id = 'ar-chat';
     box.setAttribute('aria-label', 'AI 创作对话');
     /** 接回上一次那份流：存时还在「投递中」的那一笔，它的回执定时器随刷新没了——接回来改成「说不清」
@@ -160,7 +160,7 @@ export function createAiRailChat(deps: AiRailChatDeps): AiRailChat {
 
     function renderEntry(entry: ChatEntry): HTMLElement {
         if (entry.by === 'sys') {
-            const line = el('div', { class: 'ch-sys' });
+            const line = el('div', { class: ch.sysLine });
             line.append(document.createTextNode(entry.text));
             line.append(el('span', { text: entry.at }));
             return line;

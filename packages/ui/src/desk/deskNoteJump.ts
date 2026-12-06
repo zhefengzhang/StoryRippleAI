@@ -11,6 +11,7 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { proseIndexOfBeat } from '@ui/desk/deskBeats';
 import { beatKey } from '@ui/desk/deskSkelView';
 import * as skd from '@ui/desk/deskSkelRows.css';
+import * as sk from '@ui/desk/deskSkel.css';
 import { beatCard as beatCardCls, fillCard as fillCardCls } from '@ui/desk/deskBeats.css';
 import type { DeskFace, FaceSel, SkelSel } from '@ui/desk/deskSelect';
 import { flashRow, markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
@@ -132,7 +133,7 @@ export function createNoteJump(deps: NoteJumpDeps): NoteJump {
                 // 重画归台面（这一件不刷整屏）：行到下一轮重画才贴得上，这里先把落点记下。
                 hit =
                     box.querySelector<HTMLElement>(
-                        `.${skd.beats} > li[data-sbbeat="${key}"], .skfill .${beatCardCls}.${fillCardCls}[data-fillid="${key}"]`
+                        `.${skd.beats} > li[data-sbbeat="${key}"], .${sk.fillWrap} .${beatCardCls}.${fillCardCls}[data-fillid="${key}"]`
                     ) ?? null;
             }
             if (hit !== null) {

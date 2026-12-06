@@ -78,3 +78,98 @@ export const keys = style({
 // 那一行里的读数与令牌路径（旧 `.keys b`／`.keys code`·字号同样取 `--fs-meta`）。
 globalStyle(`${keys} b`, { '@layer': { [componentsLayer]: { fontSize: 'var(--fs-meta)' } } });
 globalStyle(`${keys} code`, { '@layer': { [componentsLayer]: { fontSize: 'var(--fs-meta)' } } });
+
+/* ── 流程面本体与事务行（旧 `.flowcols`／`.trow`／`.trow .tk`／`.trow .tk em`）·同一刀搬完 ──
+ *
+ *  旧侧这一族散在五处·彼此靠「同层内先后＋特异性」定胜负·必须一次搬完：
+ *  - `shell-feedback`：本体（`.flowcols`、`.trow`、`.trow .tk`、`.trow .tk em`）
+ *  - `base.css`：`body[data-win='desk'][data-mode='flow'] .flowcols`（实测两个属性态都成立·**活**）
+ *  - `legacy-panels`：两条 `body:not([data-win="desk"]):not([data-win="read"]) …`——事务行与流程列
+ *    只在工作台的流程面产出（实测 `data-win="desk"`）·那两条选择器排除了 desk·**永远命不中**·按死规则删
+ *  - `legacy-skel-fine-print`：大组合 `.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview{font-size:12px}`
+ *    只摘出前两个成员（后四个是读数位的 id·不动）；另一条 `body[data-win="flow"] .flowcols` 里
+ *    `data-win` 从来不会取 `flow`（四面走的是 `data-mode`·实测值＝flow|beat|prose|skel）·**死**·删
+ *  - `fontScale`：`fs('.trow .tk, .trow .tk em','--fs-meta')` 与 `fs('.flow-edit-area','--fs-syn-sm')`
+ *    标尺引用同步搬进屏件·表里相应摘掉
+ *
+ *  按生效值合成（1440 宽实测）：`.flowcols` 的 padding／gap／列数取 `base.css` 那一版（在后·赢）·
+ *  `.tk`／`.tk em` 的字号取 12px（＝`--fs-meta`·不是本体的 `--fs2` 12.5px 也不是 `em` 的 11px）。 */
+export const flowCols = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill,minmax(232px,1fr))',
+            columnGap: '30px',
+            rowGap: '18px',
+            padding: '0 18px',
+            overflow: 'auto',
+            alignItems: 'start',
+            flex: '1',
+            minHeight: '0',
+        },
+    },
+});
+
+/** 一条事务行（旧 `.trow`）。 */
+export const taskRow = style({
+    '@layer': { [componentsLayer]: { padding: '6px 0', borderBottom: '1px dashed var(--line)' } },
+});
+
+/** 行上的事务名（旧 `.trow .tk`·字号 12px 是 `--fs-meta`·不是本体的 `--fs2`）。 */
+export const taskKey = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'block',
+            color: 'var(--ink)',
+            fontSize: 'var(--fs-meta)',
+            fontWeight: '600',
+        },
+    },
+});
+
+/** 事务名下的证据行（旧 `.trow .tk em`·同样 12px·不是本体的 11px）。 */
+export const taskEvidence = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'block',
+            color: 'var(--ink2)',
+            fontSize: 'var(--fs-meta)',
+            fontStyle: 'normal',
+            margin: '3px 0 5px',
+            lineHeight: '1.5',
+        },
+    },
+});
+
+/** 按 E 就地改证据那一块（旧 `.flow-edit`／`.flow-edit-area`）。 */
+export const evidenceBox = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+            marginTop: '8px',
+            alignItems: 'flex-start',
+        },
+    },
+});
+
+export const evidenceArea = style({
+    '@layer': {
+        [componentsLayer]: {
+            flex: '1 1 360px',
+            minHeight: '56px',
+            padding: '8px 10px',
+            font: 'inherit',
+            // 旧侧这一档由 `fontScale` 的覆盖表压成 `--fs-syn-sm`（本体写的 13px 从来没生效）·现在直接引标尺。
+            fontSize: 'var(--fs-syn-sm)',
+            color: 'var(--ink)',
+            background: 'var(--bg)',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--radius)',
+            selectors: {
+                '&:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '1px' },
+            },
+        },
+    },
+});

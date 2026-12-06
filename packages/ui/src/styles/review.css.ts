@@ -12,30 +12,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 旧版「十三歩／任务列表」那一族已删（`flow-step`／`flow-step-no`／`-name`／`-open`／`-done`／`flow-tasks`／`flow-task*` 共 16 条）：
    全仓零产出者（两种口径都核过：按挂法搜、把全仓任意字符串里的词计入）·新平台的流程面在 `desk/deskFlow.ts`·用另一套类名。 */
 
-atLegacy('.flow-edit', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    marginTop: '8px',
-    alignItems: 'flex-start',
-});
-
-atLegacy('.flow-edit-area', {
-    flex: '1 1 360px',
-    minHeight: '56px',
-    padding: '8px 10px',
-    font: 'inherit',
-    fontSize: '13px',
-    color: 'var(--ink)',
-    background: 'var(--bg)',
-    border: '1px solid var(--line)',
-    borderRadius: 'var(--radius)',
-});
-
-atLegacy('.flow-edit-area:focus-visible', {
-    outline: '2px solid var(--accent)',
-    outlineOffset: '1px',
-});
+/* 就地改证据那一块（旧 `.flow-edit`／`.flow-edit-area` 及 `:focus-visible`·共三条）已随 M5-4 换符号
+   迁进 `desk/deskFlow.css.ts`（`evidenceBox`／`evidenceArea`）：产出者是 `desk/deskFlow.ts`（不是评审屏·
+   这一族只是寄居在本件里）。字号一条本来被 `fontScale` 压成 `--fs-syn-sm`（本体的 13px 从来没生效）·
+   屏件里直接引标尺。 */
 
 /* 旧版流程面的胶囊与旧状态面那一整段已删（`flow-chip`／`flow-flip`含 `:hover`／`chip-done`／`-partial`／`-todo`／`-unknown`／`-na`／
    `state-grid`／`state-lines`含 `li`／`state-item`／`-text`／`-where`／`state-note`／`-name`）：全仓零产出者（按挂法搜与

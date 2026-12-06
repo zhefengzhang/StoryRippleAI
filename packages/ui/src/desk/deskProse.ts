@@ -6,6 +6,7 @@
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
+import { addRow, addRowHint } from '@ui/design-system/addRow.css';
 import {
     acts,
     accept,
@@ -207,7 +208,7 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
     return (
         layerStripHtml(slice, done, stale) +
         (rows
-            ? `${rows}<button class="d-addrow" data-newpara="1" type="button" title="在「${escText(slice.chapter)}」继续落笔">＋ 新段<span>这一章接着写</span></button>`
+            ? `${rows}<button class="${addRow}" data-newpara="1" type="button" title="在「${escText(slice.chapter)}」继续落笔">＋ 新段<span class="${addRowHint}">这一章接着写</span></button>`
             : '<div class="dempty">这一筛下没有段落。</div>')
     );
 }

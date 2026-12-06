@@ -241,7 +241,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             }
             const bar = skBarHtml(state);
             return state.faceView === 'fill'
-                ? `${bar}<div class="skfill">${fillFaceHtml(state)}</div>`
+                ? `${bar}<div class="${sk.fillWrap}">${fillFaceHtml(state)}</div>`
                 : `${bar}${pickFaceHtml(state)}`;
         },
         /** 返回 true＝这一击要重画（选中类动作就地贴 class·回 false）。 */
@@ -330,7 +330,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             const fillRow = near(`.${beatCard}.${fillCard}[data-fillid]`);
             if (fillRow !== null) {
                 state.selFill = String(fillRow.dataset['fillid'] ?? '');
-                const box = fillRow.closest('.skfill');
+                const box = fillRow.closest(`.${sk.fillWrap}`);
                 if (box !== null) {
                     markRow(box as HTMLElement, skelFillRowSel, state.selFill);
                 }

@@ -369,3 +369,76 @@ export const cmp = style({
     '@layer': { [componentsLayer]: { marginTop: '13px' } },
     '@container': { '(max-width: 460px)': { overflowX: 'auto' } },
 });
+
+/* ── 骨架面顶部那一栏与逐拍那一栅（旧 `.skbar`／`.skfill`／`.dfill-h` 一族·9 条一次搬完）──
+ *  旧侧九条全在 `legacy-mini-dialogs.css.ts` 一份里（不会跳件叠）；产出者全在 `desk/`：
+ *  `deskSkelView.skBarHtml`（那一栏）、`deskSkel.ts` 的 `<div class="skfill">`（包裹层）、
+ *  `deskSkelView.fillFaceHtml`（「按选定骨架…」那一行）。
+ *  注一：`.skfill` 还被两处当查询锚（`deskNoteJump.ts` 的定位选择器、`deskSkel.ts` 的 `closest`）·
+ *  换符号时锁点要跟着换·不然锁点默默失效。
+ *  注二：`.dfill-h .act` 压的是共用类 `.act`（不换）·屏件里用「符号＋共用类字面量」接着写。
+ *  注三：`b`／`span` 的字号本来被 `fontScale` 压成 `--fs-body`／`--fs-meta`（与本体同值）·
+ *  屏件里直接引标尺·表里那两条同步摘掉。 */
+
+/** 顶部那一栏（旧 `.skbar`：骨架选择｜逐拍剧情两栅的开关行）。 */
+export const bar = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            margin: '0 0 12px',
+            padding: '0 2px',
+        },
+    },
+});
+
+/** 栏里那句话（旧 `.skbar>span`）。 */
+globalStyle(`${bar}>span`, {
+    '@layer': {
+        [componentsLayer]: { flex: '1 1 auto', minWidth: '0', fontSize: 'var(--fs2)', color: 'var(--ink2)' },
+    },
+});
+
+/** 逐拍那一栅的包裹层（旧 `.skfill`）。 */
+export const fillWrap = style({ '@layer': { [componentsLayer]: { marginTop: '2px' } } });
+
+/** 「按选定骨架 · 共 N 拍 · 还缺 N 拍」那一行（旧 `.dfill-h`）。 */
+export const fillHead = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            gap: '10px',
+            margin: '16px 2px 8px',
+        },
+    },
+});
+
+/** 那一行的主句（旧 `.dfill-h b`）。 */
+globalStyle(`${fillHead} b`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontFamily: 'var(--serif)',
+            fontSize: 'var(--fs-body)',
+            fontWeight: '400',
+            color: 'var(--ink)',
+        },
+    },
+});
+
+/** 那一行的说明（旧 `.dfill-h span`）。 */
+globalStyle(`${fillHead} span`, {
+    '@layer': {
+        [componentsLayer]: {
+            flex: '1 1 240px',
+            fontSize: 'var(--fs-meta)',
+            lineHeight: '1.65',
+            color: 'var(--ink3)',
+        },
+    },
+});
+
+/** 那一行右侧的「整章交给会话补齐」（旧 `.dfill-h .act`·共用类不换）。 */
+globalStyle(`${fillHead} .act`, { '@layer': { [componentsLayer]: { flex: '0 0 auto' } } });

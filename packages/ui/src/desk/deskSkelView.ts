@@ -165,7 +165,7 @@ export function fillFaceHtml(state: SkelState): string {
         );
     }
     let h =
-        '<div class="dfill-h"><b>按选定骨架 ' +
+        `<div class="${sk.fillHead}"><b>按选定骨架 ` +
         esc(cid) +
         '·共 ' +
         rows.length +
@@ -332,7 +332,7 @@ export function skBarHtml(state: SkelState): string {
         return '';
     }
     return (
-        '<div class="skbar"><span>' +
+        `<div class="${sk.bar}"><span>` +
         (state.faceView === 'fill' ? '' : '这里比候选、选一份；选完切到右边那栅逐拍生成剧情') +
         `</span><div class="${sk.switchBox}" role="group" aria-label="骨架面视图">` +
         `<button class="act${state.faceView === 'pick' ? ' on' : ''}" data-skview="pick" type="button" aria-pressed="${state.faceView === 'pick'}">骨架选择</button>` +

@@ -195,3 +195,30 @@ globalStyle(`${empty} code`, {
         },
     },
 });
+
+/** 对话流那一栏本体（旧 `.ar-chat`·与 id `#ar-chat` 同名·id 不换）。
+ *  旧侧两条在 `legacy-ask-tab.css.ts`；收起态的 `off` 是状态短名·不换。 */
+export const chatBox = style({
+    '@layer': { [componentsLayer]: { flex: '1', minHeight: '0', overflow: 'auto', padding: '10px 12px' } },
+});
+globalStyle(`${chatBox}.off`, { '@layer': { [componentsLayer]: { display: 'none' } } });
+
+/** 系统记录那一行（旧 `.ch-sys`：对不上号、引用被裁这类要说出口的事）。
+ *  旧侧两条在 `legacy-skel-fine-print.css.ts`（小字债收尾那一组）。 */
+export const sysLine = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            gap: '8px',
+            alignItems: 'baseline',
+            margin: '-2px 0 12px',
+            paddingLeft: '2px',
+            fontFamily: 'var(--sans)',
+            fontSize: 'var(--fs4)',
+            color: 'var(--ink3)',
+        },
+    },
+});
+
+/** 系统记录行尾的时间（旧 `.ch-sys span`）。 */
+globalStyle(`${sysLine} span`, { '@layer': { [componentsLayer]: { flex: 'none', opacity: '.72' } } });

@@ -27,7 +27,10 @@ atLegacy('.act,.sbtn,.tab,.chip', {
    这一条按旧字面量写·换符号后既命不到又会被字号闸门当作「写死绝对值」报红。 */
 /* `.fcol h4`／`.fcol h4 em` 已从这一组里摘出（随 M5-4 进 `desk/deskFlow.css.ts`·字号 12px 按生效值
    写进屏件）：本组只留 `.trow` 那两条与几个 id 读数位。 */
-atLegacy('.trow .tk,.trow .tk em,#curstep,#flowopen,#acnt,#aview', {
+/* 这一组里的 `.trow .tk`／`.trow .tk em` 两个成员已随 M5-4 换符号迁进 `desk/deskFlow.css.ts`
+   （字号 12px 就是现在引的标尺 `--fs-meta`）：事务行换符号后按旧字面量写会命不到。
+   本组至此只剩四个读数位的 id（`#curstep`／`#flowopen`／`#acnt`／`#aview`）。 */
+atLegacy('#curstep,#flowopen,#acnt,#aview', {
     fontSize: '12px',
 });
 /* `.ar-cnt` 两条已删（零产出者）；下面这条只留活着的 `#ar-bound`——死成员 `.ar-sess .act`、
@@ -55,10 +58,9 @@ atLegacy('#ar-bound', {
 atLegacy('body[data-rail="off"] #airail>*', {
     display: 'none',
 });
-atLegacy('body[data-win="flow"] .flowcols', {
-    WebkitMaskImage: 'linear-gradient(180deg,#000 calc(100% - 34px),rgba(0,0,0,.28))',
-    maskImage: 'linear-gradient(180deg,#000 calc(100% - 34px),rgba(0,0,0,.28))',
-});
+/* 旧 `body[data-win="flow"] .flowcols` 两条已删：死规则。`data-win` 取的是屏名（desk／read／assets…）·
+   从来不会取 `flow`（台面四面走的是另一个属性 `data-mode`·实测值＝flow|beat|prose|skel）·
+   这一族选择器永远命不到·那两条底部渐隐（mask-image）从来没落到屏上。 */
 /* 骨架评审台（负责人 2026-11-19 三条标注）：
    1) 宽屏：1000px 居中卡在宽窗口只占四成，读起来像没适配——放开到 1460px，候选列 320px、
       详情列跟着走；长文行宽仍收在 78ch（一行拉到底反而更难读）。
@@ -87,20 +89,8 @@ atLegacy('body[data-win="flow"] .flowcols', {
    页面上实测 `.bi-batch`=0）。由 `ci:arch` 的失效引用闸门拓出。 */
 /* 「AI 回话弹窗」（旧 `#aipops`／`.aip*` 与 keyframes `aipin`／`aipout`）已删：这一族在全仓零产出者
    （`packages`／`apps`／`templates` 都搜过·只有出码产物里有），新平台没接这个提醒面·与 `docs/ui-rebuild-m5-plan.md` §5 同一口径。 */
-atLegacy('.ch-sys', {
-    display: 'flex',
-    gap: '8px',
-    alignItems: 'baseline',
-    margin: '-2px 0 12px',
-    paddingLeft: '2px',
-    fontFamily: 'var(--sans)',
-    fontSize: 'var(--fs4)',
-    color: 'var(--ink3)',
-});
-atLegacy('.ch-sys span', {
-    flex: 'none',
-    opacity: '.72',
-});
+/* 系统记录那一行（旧 `.ch-sys` 及 `span`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`
+   （`sysLine`）：产出者只有 `shell/aiRailChat.ts` 一处（`pushSys` 落的那一行）。 */
 /* 草稿位与「交给会话」的回执态（改版层 JS 在用、样式在这一块补齐）：
    有草稿的输入框＝底边一条朱砂细线；「接回上次草稿」＝一枚胶囊钮。
    等待项三种状态分开上色：中性＝已送到等它开始处理，warn＝真没发出去/没见它跑。 */

@@ -72,7 +72,6 @@ export const sharedWidget: readonly string[] = [
  *  （`reviewState` 的 `ok`／`todo`／`partial`／`unknown`／`na`／`rejected`…）。它们是状态不是族。 */
 export const stateShortName: readonly string[] = [
     'on',
-    'off',
     'pri',
     'dan',
     'new',
@@ -102,7 +101,6 @@ export const shellHost: readonly string[] = [
     'dscroll',
     'srcbar',
     'ctxbar',
-    'skbar',
     'dpen',
     'dempty',
     'toast',
@@ -118,17 +116,7 @@ export const shellHost: readonly string[] = [
 /** 还没迁完的屏专属族（只减不增：迁走一族就从这里删名字）。
  *  每条都能指出产出者在哪个功能域，将来按族并进该域的屏件。 */
 export const notYetMigrated: readonly string[] = [
-    'trow',
-    'tk',
-    'flowcols',
-    'flow-edit',
-    'flow-edit-area',
-    'dfill-h',
-    'd-addrow',
-    'skfill',
     'sbk2-jl',
-    'ch-sys',
-    'ar-chat',
     'st-todo',
     'pfld',
     'pftext',
@@ -174,7 +162,7 @@ export const idLiteral: readonly { group: 'scaffold' | 'panelHost' | 'readoutSlo
 ];
 
 /** 旧层选择器里用到的属性名（宿主状态与断点钩子）：属性选择器不换、也不该进微件件。 */
-export const hostAttributes: readonly string[] = ['data-win', 'data-rail', 'data-mode', 'hidden'];
+export const hostAttributes: readonly string[] = ['data-win', 'data-rail', 'hidden'];
 
 /** 全部登记项的扁平视图（闸门用）。 */
 export function allowlistSets(): { names: Set<string>; ids: Set<string>; attrs: Set<string> } {

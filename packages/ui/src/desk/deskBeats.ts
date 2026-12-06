@@ -9,6 +9,7 @@ import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
+import { addRow as addRowCls, addRowHint as addRowHintCls } from '@ui/design-system/addRow.css';
 import {
     cardActs,
     cardBatch,
@@ -175,7 +176,7 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
         .join('');
     const addRow = args.designState
         ? ''
-        : `<button class="d-addrow" data-newbeat="1" type="button" title="在「${esc(args.chapter)}」排下一张拍">＋ 新拍<span>这一章接着排</span></button>`;
+        : `<button class="${addRowCls}" data-newbeat="1" type="button" title="在「${esc(args.chapter)}」排下一张拍">＋ 新拍<span class="${addRowHintCls}">这一章接着排</span></button>`;
     return cards === '' ? `${beatFaceGuideHtml(args)}${addRow}` : `${cards}${addRow}`;
 }
 
