@@ -70,6 +70,40 @@ const actionScreens: readonly { name: string; url: string; action: string }[] = 
             return 1;
         })()`,
     },
+    {
+        name: 'desk-atpanel',
+        url: '/desk',
+        // `@` 引用面板：开右栏、在输入框打 `@` 起面板（不写数据·采完不走提交路径）。
+        // 这一屏本来不在基线里·导致 `.ar-sk-i.at-i` 失效（@ 侧变体全丢）没人发现·见提交 e60559b。
+        action: `(async () => {
+            const rb = document.getElementById('ai-btn');
+            if (rb && document.body.dataset.rail !== 'on') { rb.click(); await new Promise((x) => setTimeout(x, 900)); }
+            const ta = document.querySelector('#airail textarea');
+            if (!ta) return 0;
+            ta.focus();
+            ta.value = '@';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise((x) => setTimeout(x, 1600));
+            return document.querySelectorAll('.at-i').length;
+        })()`,
+    },
+    {
+        name: 'desk-skillpanel',
+        url: '/desk',
+        // `/` 引 skill 的面板：同一批外壳的另一边·与 `@` 侧共用符号类·两边都要有像素覆盖。
+        action: `(async () => {
+            const rb = document.getElementById('ai-btn');
+            if (rb && document.body.dataset.rail !== 'on') { rb.click(); await new Promise((x) => setTimeout(x, 900)); }
+            const ta = document.querySelector('#airail textarea');
+            if (!ta) return 0;
+            ta.focus();
+            ta.value = '/';
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise((x) => setTimeout(x, 1600));
+            const box = document.querySelector('[id=ar-sk]');
+            return box && !box.classList.contains('off') ? 1 : 0;
+        })()`,
+    },
 ];
 
 /** 三档视口：主流桌面宽、窄窗、最小可用宽。 */
