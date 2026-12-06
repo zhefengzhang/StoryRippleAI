@@ -6,7 +6,7 @@
 
 import { el } from '@ui/runtime/dom';
 import { trailCrumb, type AtItem, type TrailStep } from '@ui/shell/atTree';
-import { itemDesc, itemName, pickerItem, pickerNone } from '@ui/shell/railPicker.css';
+import { atCrumbItem, atPick, itemDesc, itemName, pickerItem, pickerNone } from '@ui/shell/railPicker.css';
 
 export interface AtPanelView {
     /** 面包屑那一格 `.at-crumb`。 */
@@ -47,7 +47,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
         }
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = index === rows.length - 1 ? 'at-cb on' : 'at-cb';
+        button.className = index === rows.length - 1 ? `${atCrumbItem} on` : atCrumbItem;
         button.textContent = row.label;
         button.title = `回到「${row.label}」这一级`;
         button.addEventListener('mousedown', (event) => {
@@ -79,7 +79,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
         row.append(el('span', { class: itemDesc, text: item.sub }));
         const pick = document.createElement('button');
         pick.type = 'button';
-        pick.className = 'at-pick';
+        pick.className = atPick;
         pick.textContent = '引用';
         pick.title = '就引用这一级（↵ 同）';
         pick.addEventListener('mousedown', (event) => {
@@ -90,7 +90,7 @@ export function renderAtPanel(view: AtPanelView, state: AtPanelState): void {
         row.append(pick);
         row.addEventListener('mousedown', (event) => {
             // 点主体＝往下钻（旧口径）；末级没有下面可钻，就照「引用」办。
-            if (event.target instanceof HTMLElement && event.target.closest('.at-pick') !== null) {
+            if (event.target instanceof HTMLElement && event.target.closest(`.${atPick}`) !== null) {
                 return;
             }
             event.preventDefault();

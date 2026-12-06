@@ -16,82 +16,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    注：这一族被 `skillPicker.ts`（`/`）与 `atPicker.ts`＋`atView.ts`（`@`）两边共用·所以四个产出点一起换。
    `.ar-inwrap` 已在 `shell/aiRail.css.ts`（`inputWrap`）。本件剩下的 `.ar-at`／`.at-crumb`／`.at-cb`／
    `.at-pick`／`.at-i` 属 `@` 那一族·本轮不换。 */
-/* @ 引用面板：面包屑＋每项右侧一枚「引用」（点主体＝往下钻，点这枚＝就引这一级） */
-atLegacy('.ar-sk.ar-at .ar-sk-h', {
-    padding: '6px 8px 5px',
-    gap: '2px',
-});
-atLegacy('.at-crumb', {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '1px',
-    flexWrap: 'wrap',
-    minWidth: '0',
-});
-atLegacy('.at-cb', {
-    border: '0',
-    background: 'transparent',
-    color: 'var(--ink2)',
-    font: 'inherit',
-    fontSize: '11px',
-    lineHeight: '1.6',
-    padding: '1px 4px',
-    borderRadius: '3px',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    maxWidth: '132px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-});
-atLegacy('.at-cb:hover', {
-    color: 'var(--accent)',
-    background: 'var(--layer3)',
-});
-atLegacy('.at-cb.on', {
-    color: 'var(--ink)',
-    fontWeight: '600',
-});
-atLegacy('.at-crumb i', {
-    fontStyle: 'normal',
-    color: 'var(--ink3)',
-    fontSize: '10px',
-    opacity: '.55',
-});
-atLegacy('.ar-sk-i.at-i', {
-    gridTemplateColumns: '1fr auto',
-    gridTemplateAreas: '"n p" "d p"',
-    padding: '5px 8px',
-    cursor: 'pointer',
-});
-atLegacy('.at-i .ar-sk-d', {
-    lineHeight: '1.5',
-    WebkitLineClamp: '1',
-});
-atLegacy('.at-pick', {
-    gridArea: 'p',
-    alignSelf: 'center',
-    justifySelf: 'end',
-    border: '1px solid var(--line2)',
-    borderRadius: '999px',
-    background: 'transparent',
-    color: 'var(--ink3)',
-    font: 'inherit',
-    fontSize: '10px',
-    lineHeight: '1',
-    padding: '3px 8px',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    flex: 'none',
-});
-atLegacy('.at-pick:hover', {
-    color: 'var(--accent)',
-    borderColor: 'var(--accent)',
-    background: 'var(--accent-soft)',
-});
-atLegacy('.ar-sk-i.on .at-pick', {
-    color: 'var(--accent)',
-    borderColor: 'var(--accent)',
-});
+/* @ 引用面板那一族（旧 `.ar-sk.ar-at .ar-sk-h`／`.at-crumb` 及 `i`／`.at-cb` 及 `:hover`／`.on`／
+   `.ar-sk-i.at-i`／`.at-i .ar-sk-d`／`.at-pick` 及 `:hover`／`.ar-sk-i.on .at-pick`·共 11 条）
+   已随 M5-4 并入 `shell/railPicker.css.ts`（与面板外壳那一族同一批面板·不另开件）。
+   短名 `at-i`／`on` 与 id `#ar-at*` 不换。 */
 /* 对话里的 @引用 徽章（可多枚并排） */
 atLegacy('.ch-rf', {
     display: 'inline-flex',

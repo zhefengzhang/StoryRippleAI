@@ -4,7 +4,8 @@
  *  `/` 引 skill 的面板在 `shell/skillPicker.ts`，`@` 引内容的面板在 `shell/atPicker.ts`＋`shell/atView.ts`——
  *  两边挂的是同一批类名（`.ar-sk`／`.ar-sk-h`／`.ar-sk-l`／`.ar-sk-i`／`.ar-sk-n`／`.ar-sk-d`／`.ar-sk-f`／
  *  `.ar-sk-none`），`@` 侧只额外加 `.ar-at`／`.at-i` 作变体。所以只换一边就会让另一边命不到。
- *  `.ar-at`／`.at-i`／`.at-crumb`／`.at-cb` 属 `@` 那一族、本轮不换·仍按字面量写在选择器里。
+ *  `@` 那一族（`.at-crumb`／`.at-cb`／`.at-pick`／`.at-i`／`.ar-at`）也已随 M5-4 并入本件（见文件末尾）：
+ *  它与上面那一族是同一批面板·分开写就会变成两处真源。
  *
  *  ## 有没有跨件覆盖
  *  只有 `styles/legacy-ask-refs.css.ts` 一件写这些规则（已全仓搜过），没有别的件在压它们；
@@ -148,8 +149,12 @@ globalStyle(`${pickerHead} em`, {
         },
     },
 });
-// `@` 侧的面板头更紧凑（旧 `.ar-sk.ar-at .ar-sk-h`）：`.ar-at` 属 @ 那一族·本轮不换。
-globalStyle(`${pickerBox}.ar-at ${pickerHead}`, {
+/** 面板外壳在 `@` 侧的变体标记（旧 `.ar-at`·只作标记·没有自己的声明）。
+ *  声明得排在用它的地方之前（vanilla-extract 出码时求值·const 不提升）。 */
+export const atBox = style({ '@layer': { [componentsLayer]: {} } });
+
+// `@` 侧的面板头更紧凑（旧 `.ar-sk.ar-at .ar-sk-h`）：`.ar-at` 已换成上面的 `atBox`。
+globalStyle(`${pickerBox}.${atBox} ${pickerHead}`, {
     '@layer': { [componentsLayer]: { padding: '6px 8px 5px', gap: '2px' } },
 });
 
@@ -259,4 +264,101 @@ export const pickerFoot = style({
 });
 globalStyle(`${pickerFoot} b`, {
     '@layer': { [componentsLayer]: { marginLeft: 'auto', fontFamily: 'var(--mono)', fontWeight: '400' } },
+});
+
+/* ===================== `@` 那一族（旧 `.at-*`）=====================
+   面包屑＋每项右侧一枚「引用」（点主体＝往下钻·点这枚＝就引这一级）。
+   与上面那一族共用面板外壳·所以写在一起（同一批面板不得有两处真源）。
+
+   〔本刀顺带修的一处遗留缺陷〕旧 `.ar-sk-i.at-i` 与 `.at-i .ar-sk-d` 这两条·在 `ar-sk` 那一刀
+   只把前半换成符号、后半 `at-i` 仍是字面量短名·整条就失效了——@ 面板的项因此丢了 @ 侧变体：
+   gridTemplateAreas 从 `"n p" "d p"` 变成 `"n a" "d d"`（「引用」钮的 gridArea `p` 在 areas 里不存在）、
+   padding 应为 5px 8px、desc 应为 1 行（现是 2 行·项高 45px→68px·钮位置跟着下移 30px）。
+   当时 33 屏基线盖不到交互态·没暴露。下面按 8766 老版的生效值补回（实测对过）。 */
+
+/** 一条在 `@` 侧的变体（旧 `.ar-sk-i.at-i`）：右侧那一列留给「引用」钮。 */
+globalStyle(`${pickerItem}.at-i`, {
+    '@layer': {
+        [componentsLayer]: {
+            gridTemplateColumns: '1fr auto',
+            gridTemplateAreas: '"n p" "d p"',
+            padding: '5px 8px',
+            cursor: 'pointer',
+        },
+    },
+});
+/** @ 侧的说明只给一行（旧 `.at-i .ar-sk-d`）。 */
+globalStyle(`${pickerItem}.at-i ${itemDesc}`, {
+    '@layer': { [componentsLayer]: { lineHeight: '1.5', WebkitLineClamp: '1' } },
+});
+
+/** 面包屑那一格（旧 `.at-crumb`）。 */
+export const atCrumb = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1px',
+            flexWrap: 'wrap',
+            minWidth: 0,
+        },
+    },
+});
+/** 面包屑里的分隔符（旧 `.at-crumb i`）。 */
+globalStyle(`${atCrumb} i`, {
+    '@layer': {
+        [componentsLayer]: { fontStyle: 'normal', color: 'var(--ink3)', fontSize: '10px', opacity: '.55' },
+    },
+});
+/** 面包屑上一格（旧 `.at-cb` 及 `:hover`／`.on`）。 */
+export const atCrumbItem = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'transparent',
+            color: 'var(--ink2)',
+            font: 'inherit',
+            fontSize: '11px',
+            lineHeight: '1.6',
+            padding: '1px 4px',
+            borderRadius: '3px',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            maxWidth: '132px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            selectors: {
+                '&:hover': { color: 'var(--accent)', background: 'var(--layer3)' },
+                '&.on': { color: 'var(--ink)', fontWeight: '600' },
+            },
+        },
+    },
+});
+/** 每项右侧那枚「引用」（旧 `.at-pick` 及 `:hover`）。 */
+export const atPick = style({
+    '@layer': {
+        [componentsLayer]: {
+            gridArea: 'p',
+            alignSelf: 'center',
+            justifySelf: 'end',
+            border: '1px solid var(--line2)',
+            borderRadius: '999px',
+            background: 'transparent',
+            color: 'var(--ink3)',
+            font: 'inherit',
+            fontSize: '10px',
+            lineHeight: '1',
+            padding: '3px 8px',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            flex: 'none',
+            selectors: {
+                '&:hover': { color: 'var(--accent)', borderColor: 'var(--accent)', background: 'var(--accent-soft)' },
+            },
+        },
+    },
+});
+// 选中那一条把「引用」也提亮（旧 `.ar-sk-i.on .at-pick`）。
+globalStyle(`${pickerItem}.on ${atPick}`, {
+    '@layer': { [componentsLayer]: { color: 'var(--accent)', borderColor: 'var(--accent)' } },
 });
