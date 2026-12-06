@@ -122,3 +122,91 @@ globalStyle(`${row}:hover .ops`, { '@layer': { [componentsLayer]: { opacity: '1'
    资产三屏整块上移（实测差 1.287%～1.504%）。所以这一条得跟 `.pill` 同层重写一遍。
    `.keys` 那三条不在资产面·仍留在 `legacy-skel-fine-print.css.ts`。 */
 globalStyle('#agridinfo', { '@layer': { [componentsLayer]: { fontSize: '12px' } } });
+
+/* ===================== 卡头读数那一族（旧 `#acmeta .am-*`）=====================
+   M5-4 换符号：16 条全在 `styles/assetsCard.css.ts` 一处、挂点只在 `assets/assetCardMeta.ts`·
+   闭环干净·所以直接并入本件（同一功能域·不另开件）。
+   `#acmeta` 是 id·按口径不换·只换 `.am-*` 段；`data-area='已入文'／'待入文'／'候选'` 是属性宿主·
+   那六条只换类名段、属性部分原样保留。状态短名 `clip`／`none` 不换。 */
+
+/** 库名（旧 `.am-lib`）。 */
+export const amLib = style({ '@layer': { [componentsLayer]: { color: 'var(--ink)' } } });
+/** 库／区之间那道斜杠（旧 `.am-slash`）。 */
+export const amSlash = style({ '@layer': { [componentsLayer]: { color: 'var(--line2)', margin: '0 -2px' } } });
+/** 区名／来源（旧 `.am-area`）。 */
+export const amArea = style({ '@layer': { [componentsLayer]: { color: 'var(--ink2)' } } });
+/** 类别那一枚细标签（旧 `.am-tag`）。 */
+export const amTag = style({
+    '@layer': {
+        [componentsLayer]: {
+            padding: '0 7px',
+            border: '1px solid var(--line2)',
+            borderRadius: '3px',
+            fontSize: 'var(--fs1)',
+            lineHeight: '17px',
+            color: 'var(--ink2)',
+            whiteSpace: 'nowrap',
+        },
+    },
+});
+/** 「标签：值」那一格（旧 `.am-kv` 及其中 `i`／`b`）。 */
+export const amKv = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'inline-flex',
+            alignItems: 'baseline',
+            gap: '5px',
+            whiteSpace: 'nowrap',
+        },
+    },
+});
+globalStyle(`${amKv} > i`, {
+    '@layer': {
+        [componentsLayer]: {
+            fontStyle: 'normal',
+            fontSize: 'var(--fs1)',
+            color: 'var(--ink3)',
+            letterSpacing: '0.04em',
+        },
+    },
+});
+globalStyle(`${amKv} > b`, { '@layer': { [componentsLayer]: { fontWeight: '400', color: 'var(--ink)' } } });
+// 值太长（别名一多）在这一格内省略，整句进悬停提示（旧 `> b.clip`·短名不换）。
+globalStyle(`${amKv} > b.clip`, {
+    '@layer': { [componentsLayer]: { maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis' } },
+});
+// 空值：只摆一枚淡色的「未记」（旧 `> b.none`·短名不换）。
+globalStyle(`${amKv} > b.none`, { '@layer': { [componentsLayer]: { color: 'var(--ink3)' } } });
+
+/** 准入状态胶囊（旧 `.am-state` 及其中 `b`·与三档属性态）。 */
+export const amState = style({
+    '@layer': {
+        [componentsLayer]: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '1px 9px',
+            border: '1px solid var(--line2)',
+            borderRadius: '99px',
+            fontSize: 'var(--fs1)',
+            lineHeight: '17px',
+            whiteSpace: 'nowrap',
+        },
+    },
+});
+globalStyle(`${amState} > b`, {
+    '@layer': { [componentsLayer]: { width: '6px', height: '6px', borderRadius: '50%', background: 'var(--ink3)' } },
+});
+// 三档属性态只换类名段·`[data-area=…]` 原样留（中文值是不换的宿主）。
+for (const [attr, lineVar, wash, dot] of [
+    ['已入文', '--line-ok', 'rgba(55, 112, 76, 0.1)', 'var(--ok)'],
+    ['待入文', '--line-warn', 'rgba(150, 101, 28, 0.1)', 'var(--warn)'],
+    ['候选', '--line-todo', 'rgba(168, 67, 58, 0.09)', 'var(--todo)'],
+] as const) {
+    globalStyle(`#acmeta ${amState}[data-area='${attr}']`, {
+        '@layer': { [componentsLayer]: { borderColor: `var(${lineVar})`, background: wash, color: dot } },
+    });
+    globalStyle(`#acmeta ${amState}[data-area='${attr}'] > b`, {
+        '@layer': { [componentsLayer]: { background: dot } },
+    });
+}

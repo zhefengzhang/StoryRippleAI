@@ -8,6 +8,7 @@
  *  限制：样式在 `styles/assetsCard.css` 的 `#acmeta` 那一段（颜色只吃已声明的令牌）；屏面不出英文与端点名。 */
 import type { AssetCardView, FactDoc } from '@contracts';
 import { docTypeOf, factDocSchema } from '@contracts';
+import { amArea, amKv, amLib, amSlash, amState, amTag } from '@ui/assets/assetsView.css';
 
 /** 区的一档：屏面上的短词、悬停那句口径。 */
 interface AreaState {
@@ -50,7 +51,7 @@ function factOf(card: AssetCardView): FactDoc | null {
 /** 一枚弱键值（标签小一号退一档；没有值就摆一格淡色横线）。 */
 function badge(label: string, value: string, tip: string): HTMLElement {
     const node = document.createElement('span');
-    node.className = 'am-kv';
+    node.className = amKv;
     node.title = tip;
     const key = document.createElement('i');
     key.textContent = label;
@@ -65,7 +66,7 @@ function badge(label: string, value: string, tip: string): HTMLElement {
 function stateMark(area: string): HTMLElement {
     const state = areaStates[area] ?? unknownArea;
     const node = document.createElement('span');
-    node.className = 'am-state';
+    node.className = amState;
     node.dataset.area = area;
     node.title = state.tip;
     const dot = document.createElement('b');
@@ -110,31 +111,31 @@ export function paintCardMeta(host: HTMLElement, card: AssetCardView | null): vo
     origin.title = '这张卡落在哪一库哪一区（路径上的两轴）';
     if (lib !== '') {
         const libNode = document.createElement('span');
-        libNode.className = 'am-lib';
+        libNode.className = amLib;
         libNode.textContent = lib;
         origin.append(libNode);
     }
     if (lib !== '' && area !== '') {
         const slash = document.createElement('span');
-        slash.className = 'am-slash';
+        slash.className = amSlash;
         slash.textContent = '／';
         origin.append(slash);
     }
     if (area !== '') {
         const areaNode = document.createElement('span');
-        areaNode.className = 'am-area';
+        areaNode.className = amArea;
         areaNode.textContent = area;
         origin.append(areaNode);
     }
     if (lib === '' && area === '') {
-        origin.className = 'am-area';
+        origin.className = amArea;
         origin.textContent = '归属未记';
     }
     host.append(origin);
     const category = doc?.category ?? '';
     if (category !== '') {
         const tag = document.createElement('span');
-        tag.className = 'am-tag';
+        tag.className = amTag;
         tag.title = '库内细分（旧的「类别」轴）';
         tag.textContent = category;
         host.append(tag);
