@@ -91,12 +91,12 @@ export function createAssetGrid(box: HTMLElement, viewOf: () => AssetView): Asse
         // 容器自己的 padding-top 也算在滚动内容里·不减去就会整排偏位
         const padTop = parseFloat(getComputedStyle(box).paddingTop) || 0;
         const y = Math.max(0, box.scrollTop - padTop);
+        // 列数**每帧按容器现宽算**，不缓存。
+        // 以前是「第一次量出来就记住（cols）」，而挂载那一瞬容器还没定宽（右栏宽是 clamp 出来的），
+        // 记下的那个值会一直用下去——实测同一屏三种运行分别得到 cols=4/3/2，像素差 0.13%。
+        // 容器宽度一变列数就该变，缓存它只会把「首帧的临时值」固化成长期状态。
         const colsUsed =
-            forcedCols > 0
-                ? forcedCols
-                : cols > 0
-                  ? cols
-                  : Math.max(1, Math.floor((box.clientWidth - 32 + gap) / (minCardWidth + gap)));
+            forcedCols > 0 ? forcedCols : Math.max(1, Math.floor((box.clientWidth - 32 + gap) / (minCardWidth + gap)));
         const rowH = forcedPitch > 0 ? forcedPitch : pitch > 0 ? pitch : cardHeight + gap;
         const first = Math.max(0, Math.floor(y / rowH) - 2);
         const rows = Math.ceil(vh / rowH) + 4;

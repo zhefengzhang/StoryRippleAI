@@ -58,8 +58,79 @@ export interface BindSliceOptions<S extends SliceKey & keyof SliceTypeMap> {
     readonly onInvalidate?: () => void;
 }
 
-/** 建一个切片绑定（建的时候只登记依赖、不立即取数——第一次取数由调用侧自己先 `await` 一次，
- *  或者在 `refresh()` 里触发；这样挂载顺序与「先画壳、再填数据」的既有节奏一致）。 */
+/** 多片绑定（台面那种「一次外部改动会连着推好几条事件」的场景）。
+ *
+ *  ## 为什么与单片的 `bindSlice` 分开
+ *  台面读的是好几片（`prose`／`beats`／`notes`／`check`／`chapters`／`chapterstatus`），一次落盘会推四、五条。
+ *  逐条重取就是同一帧里取五遍、画五下（闪五下）。所以这里的语义不是「一片变了就取」，而是
+ *  「这一组里任意一片变了 → 先合并成一笔 → 再叫 `onInvalidate`」。
+ *
+ *  ## 口径
+ *  - 建的时候**只登记依赖**（与 `bindSlice` 同）；
+ *  - 一串事件在 `coalesceMs` 内合并成一笔（默认 220ms：比 watcher 的 150ms 去抖窗口略长，够它把同一次落盘推完）；
+ *  - 已经在等就不把等待往后推（外部一直在写也要落一次，不能无限延）。
+ *
+ *  限制：合并与「手上有没落的字先让住」是两件事——后者是业务判断，留在 `desk/deskLive.ts`，本件不管。
+ */
+export interface BindSlicesOptions {
+    /** 这几片里任意一片变了就跑 `onInvalidate`。 */
+    readonly slices: readonly SliceKey[];
+    /** 合并成一笔之后做什么（面板自己取数重画）。 */
+    readonly onInvalidate: () => void;
+    /** 合并窗口（毫秒）。默认 220。 */
+    readonly coalesceMs?: number;
+}
+
+/** 建一个多片绑定。 */
+export function bindSlices(store: SliceStore, options: BindSlicesOptions): SliceBinding {
+    const coalesce = options.coalesceMs ?? 220;
+    let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+    let disposed = false;
+    let firstRun = true;
+
+    const clear = (): void => {
+        if (timer !== null) {
+            globalThis.clearTimeout(timer);
+            timer = null;
+        }
+    };
+
+    const handle: Effect = effect(() => {
+        for (const slice of options.slices) {
+            store.versionOf(slice)();
+        }
+        if (firstRun) {
+            firstRun = false;
+            return;
+        }
+        // 已经在等就不把等待往后推（外部一直在写也要落一次）。
+        if (timer !== null) {
+            return;
+        }
+        timer = globalThis.setTimeout(() => {
+            timer = null;
+            if (disposed) {
+                return;
+            }
+            options.onInvalidate();
+        }, coalesce);
+    });
+
+    return {
+        refresh(): Promise<void> {
+            // 多片绑定的「手动重取」就是立刻结掉这一笔（取数在 onInvalidate 里）。
+            clear();
+            options.onInvalidate();
+            return Promise.resolve();
+        },
+        dispose(): void {
+            disposed = true;
+            clear();
+            handle.dispose();
+        },
+    };
+}
+
 export function bindSlice<S extends SliceKey & keyof SliceTypeMap>(
     store: SliceStore,
     slice: S,

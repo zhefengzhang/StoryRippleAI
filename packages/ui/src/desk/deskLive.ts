@@ -7,6 +7,8 @@
  *        这时改成盯一段（每 400 ms 看一次），收笔之后自己补刷一次；盯到 15 秒还没收就说一句（不静默吞）。
  *        订阅必须注销（`dispose()`·§四）。 */
 import type { SliceKey } from '@contracts';
+import { bindSlices } from '@ui/runtime/bindSlice';
+import type { SliceStore } from '@ui/runtime/store';
 
 /** 一串事件压成一笔的等待：比 watcher 的去抖窗口（150 ms）略长一点，够它把同一次落盘推完。 */
 const coalesceMs = 220;
@@ -18,8 +20,8 @@ const busyPollMs = 400;
 const busyNoticeMs = 15000;
 
 export interface DeskLiveDeps {
-    /** 订阅一片切片（`ctx.store.subscribe`）。 */
-    subscribe(slice: SliceKey, listener: () => void): () => void;
+    /** 切片仓（合并订阅交给 `bindSlices`·与其它屏同一套机制）。 */
+    store: SliceStore;
     /** 这几片变了就重画（台面读到的全部数据）。 */
     readonly slices: readonly SliceKey[];
     /** 现在能不能重画：正在改稿／就地开框＝`true`（这一笔先压住）。 */
@@ -75,15 +77,18 @@ export function createDeskLive(deps: DeskLiveDeps): DeskLive {
         timer = window.setTimeout(settle, coalesceMs);
     };
 
-    const unsubscribes = deps.slices.map((slice) => deps.subscribe(slice, poke));
+    // 合并交给 bindSlices（与其它屏同一套机制）；这里只留「忙时让住」这一层业务判断。
+    const binding = bindSlices(deps.store, {
+        slices: deps.slices,
+        coalesceMs,
+        onInvalidate: poke,
+    });
 
     return {
         dispose(): void {
             disposed = true;
             clear();
-            for (const off of unsubscribes) {
-                off();
-            }
+            binding.dispose();
         },
     };
 }

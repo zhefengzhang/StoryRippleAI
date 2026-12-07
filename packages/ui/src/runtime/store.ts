@@ -15,8 +15,8 @@ import { signal, type Signal } from '@ui/runtime/signal';
 export { WriteStore } from '@ui/runtime/writeStore';
 export type { WriteState, WriteOutcome } from '@ui/runtime/writeStore';
 /** 切片绑定（「我要这一片、变了就画」的单一写法·定案 §二.2）。 */
-export { bindSlice } from '@ui/runtime/bindSlice';
-export type { SliceBinding, BindSliceOptions } from '@ui/runtime/bindSlice';
+export { bindSlice, bindSlices } from '@ui/runtime/bindSlice';
+export type { SliceBinding, BindSliceOptions, BindSlicesOptions } from '@ui/runtime/bindSlice';
 
 interface SliceEntry {
     slice: SliceKey;

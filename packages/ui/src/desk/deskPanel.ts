@@ -546,7 +546,7 @@ export function createDeskPanel(): PanelModule {
             // 手上有没落的字（改稿抽屉开着）就先让住，收笔后自己补刷一次（见 `deskLive` 的限制）。
             live?.dispose();
             live = createDeskLive({
-                subscribe: (slice, listener) => context.store.subscribe(slice, listener),
+                store: context.store,
                 slices: ['prose', 'beats', 'notes', 'check', 'chapters', 'chapterstatus'],
                 busy: () => editSheet?.isOpen() === true || inlineEditOpen(),
                 refresh: () => void reload(true),
