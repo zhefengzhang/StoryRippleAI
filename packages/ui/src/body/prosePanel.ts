@@ -43,7 +43,7 @@ function rowOfNode(node: Node | null): HTMLElement | null {
     return null;
 }
 
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import * as ds from '@ui/design-system/pill.css';
 
 const prosePanel: PanelModule = {
@@ -91,16 +91,18 @@ const prosePanel: PanelModule = {
         const judge = (row: ProseRowView, state: 'ok' | 'no' | ''): void => {
             const body = { chapter, kind: 'para' as const, ident: row.paraId, state, rev: row.hash };
             const send = (force: boolean): void => {
-                void requestApi('POST /api/review', force ? { ...body, force: true } : body)
-                    .then(() => loadProse())
-                    .catch((error: unknown) => {
-                        handleWriteFailure(error, {
-                            notify: (message, level) => ctx.notify(message, level),
-                            forceRetry: () => send(true),
-                            reload: () => void loadProse(),
-                            anchor: () => null,
-                        });
-                    });
+                void writeVia(
+                    ctx,
+                    'review',
+                    () => requestApi('POST /api/review', force ? { ...body, force: true } : body),
+                    {
+                        notify: (message, level) => ctx.notify(message, level),
+                        forceRetry: () => send(true),
+                        reload: () => void loadProse(),
+                        anchor: () => null,
+                    },
+                    { onSettled: () => void loadProse() }
+                );
             };
             send(false);
         };
@@ -252,30 +254,36 @@ const prosePanel: PanelModule = {
                     ctx.notify('正文不得清空——要删整段用「删段」', 'warn');
                     return;
                 }
-                void requestApi('POST /api/para', {
-                    chapter,
-                    pid: row.paraId,
-                    text,
-                    rev: row.hash,
-                    ...(force ? { force: true } : {}),
-                })
-                    .then((result) => {
-                        box.remove();
-                        ctx.notify(
-                            `第${row.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
-                                result.reviewCleared ? '·这一段的验收判定已自动撑销' : ''
-                            }`
-                        );
-                        return loadProse();
-                    })
-                    .catch((error: unknown) => {
-                        handleWriteFailure(error, {
+                void (async () => {
+                    const result = await writeVia(
+                        ctx,
+                        'para',
+                        () =>
+                            requestApi('POST /api/para', {
+                                chapter,
+                                pid: row.paraId,
+                                text,
+                                rev: row.hash,
+                                ...(force ? { force: true } : {}),
+                            }),
+                        {
                             notify: (message, level) => ctx.notify(message, level),
                             forceRetry: () => send(true),
                             reload: () => void loadProse(),
                             anchor: () => rowNode,
-                        });
-                    });
+                        }
+                    );
+                    if (result === null) {
+                        return;
+                    }
+                    box.remove();
+                    ctx.notify(
+                        `第${row.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
+                            result.reviewCleared ? '·这一段的验收判定已自动撑销' : ''
+                        }`
+                    );
+                    await loadProse();
+                })();
             };
             save.addEventListener('click', () => send(false));
             box.append(area, save, cancel);
@@ -285,27 +293,33 @@ const prosePanel: PanelModule = {
 
         /** 删这一段（数组移除·段序数不补位·写前备份）。 */
         function removePara(row: ProseRowView, force: boolean): void {
-            void requestApi('POST /api/para', {
-                chapter,
-                pid: row.paraId,
-                del: true,
-                rev: row.hash,
-                ...(force ? { force: true } : {}),
-            })
-                .then((result) => {
-                    ctx.notify(
-                        `第${row.paraIndex}段 已删（段序数不补位·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-                    );
-                    return loadProse();
-                })
-                .catch((error: unknown) => {
-                    handleWriteFailure(error, {
+            void (async () => {
+                const result = await writeVia(
+                    ctx,
+                    'para',
+                    () =>
+                        requestApi('POST /api/para', {
+                            chapter,
+                            pid: row.paraId,
+                            del: true,
+                            rev: row.hash,
+                            ...(force ? { force: true } : {}),
+                        }),
+                    {
                         notify: (message, level) => ctx.notify(message, level),
                         forceRetry: () => removePara(row, true),
                         reload: () => void loadProse(),
                         anchor: () => document.querySelector(`.${css.row}[data-pid="${row.paraId}"]`),
-                    });
-                });
+                    }
+                );
+                if (result === null) {
+                    return;
+                }
+                ctx.notify(
+                    `第${row.paraIndex}段 已删（段序数不补位·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+                );
+                await loadProse();
+            })();
         }
 
         const loadProse = async (): Promise<void> => {
