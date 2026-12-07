@@ -26,6 +26,7 @@
  *        屏名映射按目录名猜（`desk/`→desk 屏等），映射不上就退回全批自比（宁可慢、不可漏）。 */
 import { execSync } from 'node:child_process';
 import path from 'node:path';
+import { classifyStyleChange, isStyleOnlyChange, saveBaselineSnapshot, snapshotPath } from './style-change-kind.mts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -95,6 +96,11 @@ for (const one of uiTouched) {
     }
 }
 const styleOrUiChanged = uiTouched.length > 0;
+// 〔样式改动的分级判据〕只改 `*.css.ts` 且选择器集合没变的，是「等价重写」：
+// 用级联等价判（便宜、且比像素比更强——它判全部规则），不必跑 48 屏像素比。
+// 快照要在 build **之前**存（build 会覆写 dist/app/ui.css）。
+const styleOnly = !full && isStyleOnlyChange(files);
+const hasSnapshot = styleOnly ? saveBaselineSnapshot() : false;
 
 console.log(
     `校验范围：改动 ${files.length} 个文件·涉及 ${[...touched].join('、') || '无'}${full ? '（--full 全量）' : ''}`
@@ -120,8 +126,18 @@ run('build', 'npm run build');
 run('ci:arch', 'node scripts/ci-arch.mts');
 
 if (full || styleOrUiChanged) {
-    const only = full || onlyScreens.size === 0 ? '' : ` --only ${[...onlyScreens].join(',')}`;
-    run('屏自比', `node scripts/ui-baseline.mts --check ${baseline} --port 8767${only}`);
+    // 先判这次改动是「等价重写」还是「结构改动」。
+    const verdict = styleOnly && hasSnapshot ? classifyStyleChange() : null;
+    if (verdict !== null) {
+        console.log(`  样式改动性质              ${verdict.kind}·${verdict.reason}`);
+    }
+    if (verdict !== null && verdict.kind === 'equivalent') {
+        run('级联等价', `node scripts/css-cascade-eq.mts ${path.relative(ROOT, snapshotPath)} dist/app/ui.css`);
+        console.log('  屏自比                     跳过（等价重写·规则表已判完，不必再抽 48 屏看像素）');
+    } else {
+        const only = full || onlyScreens.size === 0 ? '' : ` --only ${[...onlyScreens].join(',')}`;
+        run('屏自比', `node scripts/ui-baseline.mts --check ${baseline} --port 8767${only}`);
+    }
 } else {
     console.log('  自比                        跳过（本轮没改 packages/ui·像素不可能变）');
 }
