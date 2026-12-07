@@ -6,7 +6,7 @@
  *  限制：旧抽屉上那颗「外部已改·先保存或关抽屉看更新」的标记（`markExt`）不在这一件里——它跟 live 的脏态挂起是同一件事（另议）。 */
 import type { ProseRowView } from '@contracts';
 import { el } from '@ui/runtime/dom';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { makeResizable } from '@ui/common/sheetResize';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
@@ -172,30 +172,35 @@ export function createDeskEditSheet(deps: DeskEditSheetDeps): DeskEditSheet {
             ctx.notify('正文不得清空——要删整段用段旁的 ✕', 'warn');
             return;
         }
-        void requestApi('POST /api/para', {
-            chapter: deps.chapter(),
-            pid: target.paraId,
-            text,
-            rev: target.hash,
-            ...(force ? { force: true } : {}),
-        })
-            .then((result) => {
-                close();
-                ctx.notify(
-                    `第${target.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
-                        result.reviewCleared ? '·这一段的验收判定已自动撤销' : ''
-                    }`
-                );
-                deps.reload();
-            })
-            .catch((error: unknown) => {
-                handleWriteFailure(error, {
-                    notify: (message, level) => deps.ctx()?.notify(message, level),
-                    forceRetry: () => send(true),
-                    reload: () => deps.reload(),
-                    anchor: () => sheet.querySelector(`.${sh.sf}`),
-                });
-            });
+        void writeVia(
+            ctx,
+            'para',
+            () =>
+                requestApi('POST /api/para', {
+                    chapter: deps.chapter(),
+                    pid: target.paraId,
+                    text,
+                    rev: target.hash,
+                    ...(force ? { force: true } : {}),
+                }),
+            {
+                notify: (message, level) => deps.ctx()?.notify(message, level),
+                forceRetry: () => send(true),
+                reload: () => deps.reload(),
+                anchor: () => sheet.querySelector(`.${sh.sf}`),
+            }
+        ).then((result) => {
+            if (result === null) {
+                return;
+            }
+            close();
+            ctx.notify(
+                `第${target.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
+                    result.reviewCleared ? '·这一段的验收判定已自动撤销' : ''
+                }`
+            );
+            deps.reload();
+        });
     }
 
     const onKey = (event: KeyboardEvent): void => {

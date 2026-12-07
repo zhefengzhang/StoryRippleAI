@@ -4,7 +4,7 @@
  *        写回只走 `POST /api/review`（kind＝beat·条目锁＝这一拍审查面指纹的现算值）；
  *        台本与梗概全文不在这一屏铺开（详情面板归 P3），这里只给计数与一行梗概。 */
 import type { BeatRowView, BeatsSlice } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { createBeatDetail } from '@ui/plot/beatDetail';
 import { resolveChapter } from '@ui/common/chapterResolve';
@@ -119,16 +119,18 @@ const beatsPanel: PanelModule = {
             // 判 2：锁＝这一拍的审查面指纹现值（两个标签页点判定不再静默覆盖）。
             const body = { chapter, kind: 'beat' as const, ident: row.beatId, state, rev: row.entityHash };
             const send = (force: boolean): void => {
-                void requestApi('POST /api/review', force ? { ...body, force: true } : body)
-                    .then(() => loadBeats())
-                    .catch((error: unknown) => {
-                        handleWriteFailure(error, {
-                            notify: (message, level) => ctx.notify(message, level),
-                            forceRetry: () => send(true),
-                            reload: () => void loadBeats(),
-                            anchor: () => null,
-                        });
-                    });
+                void writeVia(
+                    ctx,
+                    'review',
+                    () => requestApi('POST /api/review', force ? { ...body, force: true } : body),
+                    {
+                        notify: (message, level) => ctx.notify(message, level),
+                        forceRetry: () => send(true),
+                        reload: () => void loadBeats(),
+                        anchor: () => null,
+                    },
+                    { onSettled: () => void loadBeats() }
+                );
             };
             send(false);
         };
