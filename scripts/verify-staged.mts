@@ -33,12 +33,13 @@ const full = process.argv.includes('--full');
 
 /** 对照集（基线目录）：换过一轮基线就要指到新集·别写死在命令里。
  *  踩过的坑：默认指到旧的 `act-c`（33＋三条动作屏＝42 张），而新加的 `desk-atpanel`／`desk-skillpanel`
- *  不在里面·快路直接报红退出·看上去像像素回归其实是对照集陈了。现默认 `act-m`（48 屏·M6-0 重存的那一套）。
+ *  不在里面·快路直接报红退出·看上去像像素回归其实是对照集陈了。现默认 `act-t`（48 屏·2026-12-07 重存：把「切片信号化」那一刀之后的状态钉成新基线，
+ *  因为它之前 act-m 已陈、每次全批自比都报同样的 9 屏差异、要靠 stash 对照才能辨真假）。
  *  〔换基线的时机〕每次重存基线（`ui-baseline --save`）就把这里的默认值一起改，否则快路会拿旧集比、
- *  报出一堆「像素差 0.0x%」的假回归（实测：拿 act-f 比 act-m 多出 532 个差异像素·desk 三屏全红·
- *  而用 act-m 比 18 屏全一致）。 */
+ *  报出一堆「像素差 0.0x%」的假回归（实测：拿 act-f 比 act-m 多出 532 个差异像素·desk 三屏全红；
+ *  act-m 陈了之后也报 9 屏 0.03～0.04% 的假差异）。 */
 const baselineAt = process.argv.indexOf('--baseline');
-const baseline = baselineAt >= 0 ? (process.argv[baselineAt + 1] ?? 'tmp/m5/act-m') : 'tmp/m5/act-m';
+const baseline = baselineAt >= 0 ? (process.argv[baselineAt + 1] ?? 'tmp/m5/act-t') : 'tmp/m5/act-t';
 
 /** 功能域目录 → 基线屏名（映射不上回空＝退回全批自比）。 */
 const screenByDir: readonly { dir: string; screens: readonly string[] }[] = [
