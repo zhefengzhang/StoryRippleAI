@@ -352,6 +352,13 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
         notify(`没有这个面板：${id}`, 'error');
         return;
     }
+    // 〔已在那一屏就不再重挂〕点顶栏当前那一项（或书签落在同一屏）时，旧行为是无条件卸旧屏、
+    // 重取所有切片、重建整块 DOM——于是同一屏会闪一下（负责人 2026-12-07 报的「工作台再点一次会闪」）。
+    // 这一屏已经在台上时直接返回：不拆、不重取、不重画。
+    // `force === true` 的那些调用点（换书、事件缺口、显式 remount）仍要走完整重挂。
+    if (!force && current !== null && current.id === id) {
+        return;
+    }
     // 屏作用域：这一屏挂上去的东西（监听、定时器、外部订阅）都由它管，换屏时一次全收。
     // 先卸旧屏（`unmount` 可能还要用作用域做收尾），再收作用域，最后给新屏建一个新的。
     if (current !== null && current.unmount !== undefined) {
