@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -13,7 +14,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 虚拟列表的滚动锚定会让顶部行在补高变化时回跳（上滞时一行位置闪动）·所有可滚盒关掉锚定：
    `.md` 已随 M5-4 换符号迁进 `design-system/docSheet.css.ts`·`.pv` 迁进 `desk/deskEditSheet.css.ts`·
    只剩 `#body`／`.nav` 两个外壳宿主（按口径不换）留在这条里。 */
-atLegacy('#body,.nav', {
+atLegacy(`#body,.${hostClass.nav}`, {
     overflowAnchor: 'none',
 });
 /* `.vgrid`／`.acard` 一族已迁进 `assets/assetsView.css.ts`（M5-4 换符号）：旧外壳给基础值、

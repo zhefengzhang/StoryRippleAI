@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -13,7 +14,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* ---------- A 顶栏：窗口钮归三组·宽度不够时按级让位 ----------
    让位顺序：tabs 先缩（内部横向滚·下限 220px）→ 「已同步」胶囊按宽度隐掉 → 实在放不下整块换行。
    .tools 不参与压缩（flex:0 0 auto）：它被压到比内容窄就会溢出到视口外，而滚动条全局隐藏＝看不见也滚不到（显示 Aa 就是这么没的）。 */
-atLegacy('.top', {
+atLegacy(`.${hostClass.top}`, {
     padding: '8px 16px',
     gap: '12px',
     minWidth: '0',
@@ -21,17 +22,17 @@ atLegacy('.top', {
     rowGap: '6px',
     position: 'relative',
 });
-atLegacy('html .top', {
+atLegacy(`html .${hostClass.top}`, {
     zIndex: '70',
 });
-atLegacy('.brand', {
+atLegacy(`.${hostClass.brand}`, {
     whiteSpace: 'nowrap',
     flex: '0 0 auto',
 });
-atLegacy('.brand>div:last-child', {
+atLegacy(`.${hostClass.brand}>div:last-child`, {
     display: 'block',
 });
-atLegacy('.tabs', {
+atLegacy(`.${hostClass.tabs}`, {
     flexWrap: 'nowrap',
     gap: '0',
     alignItems: 'center',
@@ -56,12 +57,12 @@ atLegacy('.tab.new', {
     color: 'var(--accent)',
 });
 /* 顶栏中间那一组＝点一下向下展开的流式列表（不管宽度够不够都用这一模式） */
-atLegacy('#tabs', {
+atLegacy(`#${hostId.tabs}`, {
     position: 'relative',
     overflow: 'visible',
 });
 
-atLegacy('.tools', {
+atLegacy(`.${hostClass.tools}`, {
     gap: '6px',
     flexWrap: 'nowrap',
     alignItems: 'center',

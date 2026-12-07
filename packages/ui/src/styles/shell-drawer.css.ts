@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -13,18 +14,18 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 旧抽屉的「最小化」与内部结构（`.det.min`、`.det.min .rz`、`.det .dnav` 及 `select`、`.det .db`）已删：
    代码与页面两侧都零命中——实测把抽屉打开后（`.det`／`.sheet` 各命中 1）里面并没有 `.db`／`.dnav`／`.min`
    这些子结构；新平台的抽屉在 `desk/deskEditSheet.ts`·不做最小化、也没有导航行。 */
-atLegacy('.det .line', {
+atLegacy(`.${hostClass.detail} .line`, {
     borderLeft: '2px solid var(--info)',
     padding: '6px var(--s2)',
     marginBottom: 'var(--s2)',
     background: 'var(--layer2)',
 });
-atLegacy('.det .line b', {
+atLegacy(`.${hostClass.detail} .line b`, {
     display: 'block',
     fontSize: 'var(--fs1)',
     color: 'var(--ink3)',
 });
-atLegacy('.det .line span', {
+atLegacy(`.${hostClass.detail} .line span`, {
     fontSize: 'var(--fs3)',
     color: 'var(--ink)',
 });

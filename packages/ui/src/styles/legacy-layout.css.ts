@@ -9,6 +9,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -28,11 +29,11 @@ atLegacy('body', {
     minWidth: '0',
 });
 /* 底部那一行不再显示（负责人 2026-11-20 定）：只放服务地址与键位提示，不值一行台面；键位照用。 */
-atLegacy('footer.status', {
+atLegacy(`footer.${hostClass.status}`, {
     display: 'none',
 });
 /* 上面那三档 `@media` 的 `--railw` 已随 M6-4 搬进 `design-system/railWidth.css.ts`（与默认值写在一起）。 */
-atLegacy('.brand span', {
+atLegacy(`.${hostClass.brand} span`, {
     '@media': {
         '(max-width:860px)': {
             display: 'none',
@@ -40,7 +41,7 @@ atLegacy('.brand span', {
     },
 });
 /* 窄档先把品牌副题收掉·顶栏少换一行 */
-atLegacy('.top', {
+atLegacy(`.${hostClass.top}`, {
     '@media': {
         '(max-width:860px)': {
             gap: '12px',

@@ -4,13 +4,14 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
-atLegacy('.toast', {
+atLegacy(`.${hostClass.toast}`, {
     position: 'fixed',
     left: '50%',
     transform: 'translateX(-50%)',
@@ -25,6 +26,6 @@ atLegacy('.toast', {
     display: 'none',
     maxWidth: '80vw',
 });
-atLegacy('.toast.on', {
+atLegacy(`.${hostClass.toast}.on`, {
     display: 'block',
 });

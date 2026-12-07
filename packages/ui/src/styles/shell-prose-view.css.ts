@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -43,7 +44,7 @@ atLegacy('.sbtn.on', {
 });
 /* `.ritem`（及 `.h`／`.q`／`.c`）已删：零产出者的死规则——旧正文屏的「引用项」列表。
    之前只删了本体、这三条后代规则始终还在（注释与内容不一致）·由 `ci:arch` 的失效引用闸门拓出。 */
-atLegacy('.status', {
+atLegacy(`.${hostClass.status}`, {
     borderTop: '1px solid var(--line)',
     background: 'var(--layer)',
     padding: '6px var(--s5)',
@@ -53,12 +54,12 @@ atLegacy('.status', {
     gap: 'var(--s4)',
     flexWrap: 'wrap',
 });
-atLegacy('.status b', {
+atLegacy(`.${hostClass.status} b`, {
     fontFamily: 'var(--mono)',
     color: 'var(--ink2)',
     fontWeight: '500',
 });
-atLegacy('.det', {
+atLegacy(`.${hostClass.detail}`, {
     position: 'fixed',
     right: '332px',
     top: '118px',
@@ -70,7 +71,7 @@ atLegacy('.det', {
     display: 'none',
     zIndex: '30',
 });
-atLegacy('.det.on', {
+atLegacy(`.${hostClass.detail}.on`, {
     display: 'flex',
     flexDirection: 'column',
 });

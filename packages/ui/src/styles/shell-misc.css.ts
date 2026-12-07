@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -13,7 +14,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* `.ctxbar` 已随 M6-2·B 段迁进 `desk/deskPanel.css.ts`（`ctxBar`）：单一归属·挂点只在
    `desk/deskEditSheet.ts`。 */
 /* `.curve canvas` 已删（`curve` 零产出者·页面上实测 0）。 */
-atLegacy('.det .kv', {
+atLegacy(`.${hostClass.detail} .kv`, {
     position: 'relative',
 });
 atLegacy('.inl', {

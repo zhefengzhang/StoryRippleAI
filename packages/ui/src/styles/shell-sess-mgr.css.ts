@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -13,18 +14,18 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 旧「会话管理窗口」那一整族已删（`.sgrp`、`.srow` 及其 `:hover`／`.on`／`.arch`／`.dot`／`.main`／`.t`／`.rl`／`.s`／
    `.ct`／`.acts`，加上 `.mono`）：代码里搜不到、**页面上实测命中也为 0**——新平台的会话分区在右栏
    （`sessions/sessionsPanel.ts` 与 `shell/aiRail.ts`）·用另一套类名。 */
-atLegacy('.wrap', {
+atLegacy(`.${hostClass.wrap}`, {
     display: 'grid',
     gridTemplateColumns: '210px minmax(0,1fr)',
     minHeight: '0',
 });
-atLegacy('.nav', {
+atLegacy(`.${hostClass.nav}`, {
     borderRight: '1px solid var(--line)',
     background: 'var(--layer)',
     overflow: 'auto',
     padding: 'var(--s3)',
 });
-atLegacy('.nav h4', {
+atLegacy(`.${hostClass.nav} h4`, {
     margin: 'var(--s2) 0',
     fontSize: 'var(--fs1)',
     letterSpacing: '.14em',
@@ -54,7 +55,7 @@ atLegacy('.chap .n', {
     color: 'var(--ink3)',
     minWidth: '30px',
 });
-atLegacy('.chap .stage', {
+atLegacy(`.chap .${hostClass.stage}`, {
     marginLeft: 'auto',
     fontSize: '10px',
     color: 'var(--ink3)',
@@ -70,7 +71,7 @@ atLegacy('.chap .cnt', {
    落点动画状态短名（`&.jump { animation: jumpmark … }` 已在屏件里）。 */
 /* 旧侧栏的分组与图例（`.grp`、`.legend`）已删：代码零产出者、页面上 `.nav .grp`／`.legend`／`.hint` 实测也为 0
    （新侧栏只有 `.nav h4` 与 `.chap`·两者都保留）。 */
-atLegacy('.stage', {
+atLegacy(`.${hostClass.stage}`, {
     position: 'relative',
     minHeight: '0',
     display: 'flex',

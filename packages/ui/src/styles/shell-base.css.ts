@@ -7,6 +7,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -39,7 +40,7 @@ atLegacy('body', {
 atLegacy('a', {
     color: 'inherit',
 });
-atLegacy('.top', {
+atLegacy(`.${hostClass.top}`, {
     display: 'flex',
     alignItems: 'center',
     gap: 'var(--s4)',
@@ -47,13 +48,13 @@ atLegacy('.top', {
     borderBottom: '1px solid var(--line)',
     background: 'var(--layer)',
 });
-atLegacy('.brand', {
+atLegacy(`.${hostClass.brand}`, {
     display: 'flex',
     alignItems: 'center',
     gap: '10px',
     fontSize: 'var(--fs3)',
 });
-atLegacy('.brand .mark', {
+atLegacy(`.${hostClass.brand} .${hostClass.mark}`, {
     width: '30px',
     height: '30px',
     borderRadius: '8px',
@@ -63,16 +64,16 @@ atLegacy('.brand .mark', {
     fontWeight: '700',
     color: '#fff',
 });
-atLegacy('.brand b', {
+atLegacy(`.${hostClass.brand} b`, {
     fontSize: 'var(--fs4)',
     letterSpacing: '.02em',
 });
-atLegacy('.brand span', {
+atLegacy(`.${hostClass.brand} span`, {
     color: 'var(--ink3)',
     fontSize: 'var(--fs1)',
     display: 'block',
 });
-atLegacy('.tabs', {
+atLegacy(`.${hostClass.tabs}`, {
     display: 'flex',
     gap: '2px',
     flexWrap: 'wrap',
@@ -96,7 +97,7 @@ atLegacy('.tab.on', {
     background: 'var(--accent-soft)',
     borderColor: 'var(--accent)',
 });
-atLegacy('.tools', {
+atLegacy(`.${hostClass.tools}`, {
     marginLeft: 'auto',
     display: 'flex',
     gap: 'var(--s2)',

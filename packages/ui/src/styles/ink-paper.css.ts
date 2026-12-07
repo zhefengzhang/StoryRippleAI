@@ -8,6 +8,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -50,7 +51,7 @@ atLegacy('body::before', {
     zIndex: '0',
     background: 'radial-gradient(120% 62% at 50% 116%,var(--glow) 0%,var(--glow2) 38%,transparent 70%)',
 });
-atLegacy('.top,.wrap,.status,#airail', {
+atLegacy(`.${hostClass.top},.${hostClass.wrap},.${hostClass.status},#${hostId.rail}`, {
     position: 'relative',
     zIndex: '1',
 });
@@ -74,7 +75,7 @@ atLegacy('.winhead .stat,.chip,.stbtn,.act', {
     fontFamily: 'var(--sans)',
 });
 /* ---------- 去框线：改成渐隐的墨痕 ---------- */
-atLegacy('.top,.status,.winhead', {
+atLegacy(`.${hostClass.top},.${hostClass.status},.winhead`, {
     borderColor: 'transparent',
     backgroundImage:
         'linear-gradient(90deg,transparent 0,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent 100%)',

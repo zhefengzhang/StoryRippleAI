@@ -10,6 +10,7 @@
  *  最后两条（`.tabs`／`#proto-badge a`）不是阅读屏的——顶栏与原型徽标的窄档，按原顺序留在这里。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -17,10 +18,10 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- 阅读页：只读正文（不审批、不验收）对壳的耦合 ---------- */
-atLegacy('body[data-win="read"] .wrap', {
+atLegacy(`body[data-win="read"] .${hostClass.wrap}`, {
     gridTemplateColumns: 'minmax(0,1fr)',
 });
-atLegacy('body[data-win="read"] .nav,body[data-win="read"] #airail', {
+atLegacy(`body[data-win="read"] .${hostClass.nav},body[data-win="read"] #${hostId.rail}`, {
     display: 'none',
 });
 atLegacy('body[data-win="read"] .win', {
@@ -33,7 +34,7 @@ atLegacy('body[data-win="read"] #ctlbtn', {
 /* 阅读面收起字号控件那一条（旧 `body[data-win="read"] #tools.showctl .uictl{display:none}`）已随
    M5-4 迁进 `design-system/displayCtl.css.ts`（同层才比得过已换符号的 `.uictl`）。 */
 
-atLegacy('.tabs', {
+atLegacy(`.${hostClass.tabs}`, {
     '@media': {
         '(max-width:1000px)': {
             flexWrap: 'wrap',

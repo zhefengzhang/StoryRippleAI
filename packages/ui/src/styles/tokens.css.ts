@@ -3,6 +3,7 @@
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -44,7 +45,7 @@ atLegacy('::selection', {
     color: 'var(--ink)',
 });
 /* 壳的两块都在余晖之上（否则暖光会盖住内容）——原本列在这里的 `.desk-main`／`.desk-status` 已删（零产出者）。 */
-atLegacy('.top', {
+atLegacy(`.${hostClass.top}`, {
     position: 'relative',
     zIndex: '1',
 });

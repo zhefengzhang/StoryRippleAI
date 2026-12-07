@@ -5,6 +5,7 @@
 import { globalStyle } from '@vanilla-extract/css';
 import { globalKeyframes } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -12,26 +13,26 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- C 右侧常驻：AI 批注栏（整栏可收起·收起后右边缘只留一枚竖标签） ---------- */
-atLegacy('.wrap', {
+atLegacy(`.${hostClass.wrap}`, {
     transition: 'grid-template-columns .2s cubic-bezier(.4,0,.2,1)',
 });
 /* `body.rail-anim` 已删（`rail-anim` 零产出者：开／收栏的过渡现在不加这个类）。 */
-atLegacy('body[data-rail="on"] .wrap', {
+atLegacy(`body[data-rail="on"] .${hostClass.wrap}`, {
     gridTemplateColumns: '186px minmax(0,1fr) var(--railw)',
 });
-atLegacy('body[data-rail="off"] .wrap', {
+atLegacy(`body[data-rail="off"] .${hostClass.wrap}`, {
     gridTemplateColumns: '186px minmax(0,1fr) var(--railtab)',
 });
-atLegacy('body[data-win="desk"][data-rail="on"] .wrap', {
+atLegacy(`body[data-win="desk"][data-rail="on"] .${hostClass.wrap}`, {
     gridTemplateColumns: 'minmax(0,1fr) var(--railw)',
 });
-atLegacy('body[data-win="desk"][data-rail="off"] .wrap', {
+atLegacy(`body[data-win="desk"][data-rail="off"] .${hostClass.wrap}`, {
     gridTemplateColumns: 'minmax(0,1fr) var(--railtab)',
 });
-atLegacy('body[data-win="desk"] .nav', {
+atLegacy(`body[data-win="desk"] .${hostClass.nav}`, {
     display: 'none',
 });
-atLegacy('#airail', {
+atLegacy(`#${hostId.rail}`, {
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',
@@ -41,11 +42,11 @@ atLegacy('#airail', {
     background: 'var(--layer)',
 });
 /* 收起：整栏从版面上退掉（入口在顶栏 #ai-btn·不再贴一枚竖标签） */
-atLegacy('body[data-rail="off"] #airail', {
+atLegacy(`body[data-rail="off"] #${hostId.rail}`, {
     background: 'transparent',
     borderLeft: 'none',
 });
-atLegacy('body[data-rail="off"] #airail>*', {
+atLegacy(`body[data-rail="off"] #${hostId.rail}>*`, {
     display: 'none',
 });
 globalKeyframes('aipop', {
@@ -57,7 +58,7 @@ globalKeyframes('aipop', {
     },
 });
 /* 顶栏的 AI 会话钮：图标＋两枚计数（朱＝待处理批注·蓝＝在等 AI 回件）·两种状态各有动画 */
-atLegacy('#tools #ai-btn', {
+atLegacy(`#${hostId.tools} #ai-btn`, {
     position: 'relative',
     width: '31px',
     height: '27px',

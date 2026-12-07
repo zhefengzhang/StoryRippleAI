@@ -3,6 +3,7 @@
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -17,30 +18,30 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    副题（`novel-creator · studio v1`）直接收掉：版本与屏名在屏头与底栏读数里都有·不靠它说事；
    窄档本来就在收（`legacy-1.css:15`），现在不分宽窄都收。顶栏高走 `--topbar-h`
    （由 `shell/topBarHeight.ts` 量真高写回）·抽屉与设置面板起点跟着走·不在这里写第二个数。 */
-atLegacy('#brandSub', {
+atLegacy(`#${hostId.brandSub}`, {
     display: 'none',
 });
 
-atLegacy('.top', {
+atLegacy(`.${hostClass.top}`, {
     padding: '6px 20px',
     gap: '14px',
 });
 
-atLegacy('.brand .mark', {
+atLegacy(`.${hostClass.brand} .${hostClass.mark}`, {
     width: '26px',
     height: '26px',
     fontSize: '14px',
 });
 
-atLegacy('.brand b', {
+atLegacy(`.${hostClass.brand} b`, {
     fontSize: 'var(--fs3)',
 });
 
-atLegacy('.tabs .tab', {
+atLegacy(`.${hostClass.tabs} .tab`, {
     padding: '4px 11px',
 });
 
-atLegacy('#tools .act', {
+atLegacy(`#${hostId.tools} .act`, {
     height: '24px',
 });
 

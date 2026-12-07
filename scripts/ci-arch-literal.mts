@@ -13,10 +13,60 @@ import { allowlistSets, groupOf } from './literal-allowlist.mts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const legacyDir = 'packages/ui/src/styles';
 
-const callRe = /atLegacy\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
+/** 骨架名的真值：从声明件源码扫 `export const hostClass/hostId` 两块（键 → 值）。
+ *  不 import 那份 TS：闸门跑在 node 直载下，而它属于界面侧。扫描器只看文本。 */
+function readHostNames(): { hostClassName: Record<string, string>; hostIdName: Record<string, string> } {
+    const out: { hostClassName: Record<string, string>; hostIdName: Record<string, string> } = {
+        hostClassName: {},
+        hostIdName: {},
+    };
+    try {
+        const text = readFileSync(path.join(ROOT, 'packages/ui/src/shell/scaffold.ts'), 'utf8');
+        for (const [mark, target] of [
+            ['export const hostClass', out.hostClassName],
+            ['export const hostId', out.hostIdName],
+        ] as const) {
+            const at = text.indexOf(mark);
+            if (at < 0) {
+                continue;
+            }
+            const seg = text.slice(at, text.indexOf('} as const;', at));
+            for (const m of seg.matchAll(/(\w+):\s*'([\w-]*)'/g)) {
+                const key = m[1] ?? '';
+                const value = m[2] ?? '';
+                if (key !== '' && value !== '') {
+                    target[key] = value;
+                }
+            }
+        }
+    } catch {
+        // 读不到就回空表（下面会把 `${…}` 原样留着，闸门报未知 token）。
+    }
+    return out;
+}
+
+const { hostClassName, hostIdName } = readHostNames();
+
+/** `atLegacy()` 的选择器：三种引号都要接——M6-1c 之后骨架选择器改写成了
+ *  `` atLegacy(`.${hostClass.top},#${hostId.rail}`, …) `` 这种模板串，只匹引号串会让它们
+ *  整个扫不到、账上对应条目反而全变成「过期」。 */
+const callRe = /atLegacy\(\s*(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g;
 const classRe = /\.([a-zA-Z_][\w-]*)/g;
 const idRe = /#([a-zA-Z_][\w-]*)/g;
 const attrRe = /\[\s*([a-zA-Z-]+)/g;
+
+/** 模板串里的插值 → 真名：`${hostClass.top}` 囥 `top`、`${hostId.rail}` 囥 `airail`。
+ *  骨架名的真值在 `shell/scaffold.ts`，这里按名字映射而不是手写第二份。
+ *  没声明过的键（写错了）原样留，让闸门把它当未知 token 报出。 */
+function resolveInterpolation(name: string): string {
+    const m = /^(?:hostClass|hostId)\.([A-Za-z0-9_$]+)$/.exec(name.trim());
+    if (m === null) {
+        return name;
+    }
+    const key = m[1] ?? '';
+    const table: Record<string, string> = { ...hostClassName, ...hostIdName };
+    return table[key] ?? name;
+}
 
 interface Seen {
     line: number;
@@ -42,7 +92,10 @@ function scanLegacy(files: readonly string[]): {
         const text = readFileSync(file, 'utf8');
         for (const match of text.matchAll(callRe)) {
             scanned += 1;
-            const selector = (match[2] ?? '').replace(/\\\s*\n\s*/g, ' ');
+            // 先把 `${…}` 换成真名再扫类／id／属性——否则模板串里的选择器一条都扫不到。
+            const selector = (match[2] ?? '')
+                .replace(/\\\s*\n\s*/g, ' ')
+                .replace(/\$\{([^}]*)\}/g, (_one: string, expr: string) => resolveInterpolation(expr));
             const line = text.slice(0, match.index).split('\n').length;
             const put = (kind: string, re: RegExp) => {
                 const bucket = byKind.get(kind)!;

@@ -3,6 +3,7 @@
  *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -47,6 +48,6 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    注：失效引用闸门当时没报这一族·因为 `ar-quotes` 作为 id 字符串在源码里出现过·被当成「有挂法」——
    那是那张判据的漏洞·已另行修。 */
 
-atLegacy('#airail', {
+atLegacy(`#${hostId.rail}`, {
     overflow: 'hidden',
 });

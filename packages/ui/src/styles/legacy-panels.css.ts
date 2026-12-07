@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -16,13 +17,13 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    没有白卡边框。这里把世界观／规则库／标准库／资产／伏笔／偏好／创作流程一起拉齐：
    .winhead 收成工具条、.srcbar 同底同高、.panel 去框去圆角、行靠墨痕分隔。 */
 /* 这些页不看章（负责人 2026-11-18）：左侧选章条整列收起，内容吃满（右侧批注栏照旧） */
-atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .nav', {
+atLegacy(`body:not([data-win="desk"]):not([data-win="read"]) .${hostClass.nav}`, {
     display: 'none',
 });
-atLegacy('body:not([data-win="desk"]):not([data-win="read"])[data-rail="on"] .wrap', {
+atLegacy(`body:not([data-win="desk"]):not([data-win="read"])[data-rail="on"] .${hostClass.wrap}`, {
     gridTemplateColumns: 'minmax(0,1fr) var(--railw)',
 });
-atLegacy('body:not([data-win="desk"]):not([data-win="read"])[data-rail="off"] .wrap', {
+atLegacy(`body:not([data-win="desk"]):not([data-win="read"])[data-rail="off"] .${hostClass.wrap}`, {
     gridTemplateColumns: 'minmax(0,1fr) var(--railtab)',
 });
 atLegacy('body:not([data-win="desk"]):not([data-win="read"]) .winhead', {

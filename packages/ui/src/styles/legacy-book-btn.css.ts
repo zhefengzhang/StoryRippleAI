@@ -10,13 +10,14 @@
  *  已换成 `shell/bookPop.css.ts` 的符号，所以本件里 `${'${arrow}'}` 那条按 `.bkbtn:hover` 前缀写。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
-atLegacy('.bkbtn', {
+atLegacy(`.${hostClass.bookBtn}`, {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '7px',
@@ -33,14 +34,14 @@ atLegacy('.bkbtn', {
     whiteSpace: 'nowrap',
     transition: 'border-color .2s,box-shadow .2s,background .2s',
 });
-atLegacy('.bkbtn b', {
+atLegacy(`.${hostClass.bookBtn} b`, {
     fontWeight: '600',
     color: 'var(--ink)',
     maxWidth: '140px',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
 });
-atLegacy('.bkbtn:hover', {
+atLegacy(`.${hostClass.bookBtn}:hover`, {
     borderColor: 'var(--ink3)',
     boxShadow: '0 2px 10px rgba(42,37,31,.10)',
 });

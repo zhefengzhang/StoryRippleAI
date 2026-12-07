@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -15,7 +16,7 @@ atLegacy('.empty', {
     color: 'var(--ink3)',
     fontSize: 'var(--fs2)',
 });
-atLegacy('.wrap', {
+atLegacy(`.${hostClass.wrap}`, {
     '@media': {
         '(max-width:1180px)': {
             gridTemplateColumns: '170px minmax(0,1fr)',

@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -17,21 +18,21 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 atLegacy('body', {
     gridTemplateRows: 'auto minmax(0,1fr) auto',
 });
-atLegacy('.wrap', {
+atLegacy(`.${hostClass.wrap}`, {
     gridTemplateColumns: '186px minmax(0,1fr)',
 });
-atLegacy('.nav', {
+atLegacy(`.${hostClass.nav}`, {
     padding: '10px 8px',
 });
 /* `.nav .grp` 已删：旧侧栏分组在导航里是 `display:none`·而 `grp` 零产出者、页面上实测命中 0。 */
-atLegacy('.nav .chap', {
+atLegacy(`.${hostClass.nav} .chap`, {
     padding: '4px 6px',
     fontSize: 'var(--fs2)',
 });
-atLegacy('.nav .chap .stage', {
+atLegacy(`.${hostClass.nav} .chap .${hostClass.stage}`, {
     fontSize: '10px',
 });
 /* 待处理批注只在选章条上显示·左栅章表不再重复一遍 */
-atLegacy('.nav .chap .cnt', {
+atLegacy(`.${hostClass.nav} .chap .cnt`, {
     display: 'none',
 });

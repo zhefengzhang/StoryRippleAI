@@ -6,6 +6,7 @@
  *  两族已删：全仓零产出者（口径见计划 §5）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -16,7 +17,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    中文在 11px 以下读不出笔画，而这一面是天天读的（卡面副行·流程列小字·
    批注栏分组计数·选章与筛选芯片·状态条）。顶栏与工具钮同步到 12px：1440 有余量、不换行。
    放在文件末尾是为了压住上面那些更具体的 11px 规则；定稿后回写 platform_page.py 的 CSS 常量。 */
-atLegacy('#status,#status b', {
+atLegacy(`#${hostId.status},#${hostId.status} b`, {
     fontSize: '12px',
 });
 atLegacy('.act,.sbtn,.tab,.chip', {
@@ -56,7 +57,7 @@ atLegacy('#ar-bound', {
    已删：死规则（`.ar-note` 零挂点·批注块已上位到顶栏「批注」屏·右栏里不再摆它）。由 `ci:arch` 的
    失效引用闸门证实并拓出。 */
 /* 收起态下栏里任何一块都不参与版面（窄窗口里它们会把整页顶宽） */
-atLegacy('body[data-rail="off"] #airail>*', {
+atLegacy(`body[data-rail="off"] #${hostId.rail}>*`, {
     display: 'none',
 });
 /* 旧 `body[data-win="flow"] .flowcols` 两条已删：死规则。`data-win` 取的是屏名（desk／read／assets…）·

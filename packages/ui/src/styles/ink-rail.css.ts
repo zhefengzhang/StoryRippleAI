@@ -4,6 +4,7 @@
  *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
+import { hostClass, hostId } from '@ui/shell/scaffold';
 
 /** 本件的规则一律挂在 `globals` 层里（样板收在这一处）。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
@@ -11,11 +12,11 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 }
 
 /* ---------- 右侧常驻栏：只留「你写的那一句」 ---------- */
-atLegacy('#airail', {
+atLegacy(`#${hostId.rail}`, {
     background: 'var(--layer)',
     borderLeft: 'none',
 });
-atLegacy('#airail::before', {
+atLegacy(`#${hostId.rail}::before`, {
     content: "''",
     position: 'absolute',
     left: '0',
@@ -25,7 +26,7 @@ atLegacy('#airail::before', {
     opacity: '.75',
     background: 'linear-gradient(180deg,transparent,var(--line) 12%,var(--line2) 50%,var(--line) 88%,transparent)',
 });
-atLegacy('body[data-rail="off"] #airail::before', {
+atLegacy(`body[data-rail="off"] #${hostId.rail}::before`, {
     display: 'none',
 });
 /* 右栏外壳那一族（旧 `.ar-h` 及 `b`、`.ar-fold` 及 `:hover`、`.ar-ai`）已随 M5-4 换符号迁进
@@ -38,25 +39,25 @@ atLegacy('body[data-rail="off"] #airail::before', {
 /* 划词批注框（旧 `.notebox` 与 `nb-*` 子族）已随 M5-4 换符号迁进 `common/noteBox.css.ts`。
    本条的三个共用成员里：`.det` 写在 `index.html` 的静态骨架里换不成符号、`.sheet` 本轮不换·
    所以这一条留着给它们两个用·只对 `.notebox` 在屏件里重写同一组声明。 */
-atLegacy('.det', {
+atLegacy(`.${hostClass.detail}`, {
     background: 'var(--layer)',
     border: '1px solid var(--line2)',
     borderRadius: '3px',
     boxShadow: '0 18px 50px var(--shade)',
 });
-atLegacy('.toast', {
+atLegacy(`.${hostClass.toast}`, {
     background: 'var(--layer3)',
     border: '1px solid var(--line2)',
     color: 'var(--ink)',
     borderRadius: '2px',
 });
 /* ---------- 状态条与角标：最低存在感 ---------- */
-atLegacy('.status', {
+atLegacy(`.${hostClass.status}`, {
     color: 'var(--ink3)',
     fontSize: '10px',
     letterSpacing: '.06em',
 });
-atLegacy('.status b', {
+atLegacy(`.${hostClass.status} b`, {
     color: 'var(--ink2)',
 });
 /* `.proto-badge` 与其 `.dot` 已删：零产出者（旧版的「原型」角标）。 */
