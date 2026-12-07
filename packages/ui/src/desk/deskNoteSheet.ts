@@ -20,7 +20,6 @@ import { el } from '@ui/runtime/dom';
 import * as nr from '@ui/common/noteRows.css';
 import { placeAnchor } from '@ui/spatial/anchorPopover';
 import { wireDismiss } from '@ui/spatial/dismiss';
-import { handleWriteFailure } from '@ui/common/conflictBar';
 import { expandReplies, renderNoteRow } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
 import { timeoutAfter } from '@ui/common/fetchFailure';
@@ -154,13 +153,6 @@ export function createNoteSheet(deps: NoteSheetDeps): NoteSheet {
         ctx: deps.ctx() as UiContext,
         chapterOf,
         reload: () => load(),
-        onWriteError: (error, target, retry) =>
-            handleWriteFailure(error, {
-                notify: (message, level) => deps.ctx()?.notify(message, level),
-                forceRetry: () => void retry(),
-                reload: () => void load(),
-                anchor: () => body.querySelector(`.${nr.noteRow}[data-nid="${target.id}"]`),
-            }),
     });
 
     /** 就地改正文那一格（与批注屏 `notesPanel.startEdit` 同一套框与键位）。 */

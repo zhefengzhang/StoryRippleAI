@@ -14,7 +14,6 @@ import { createFilterMenu } from './filterMenu';
 import * as css from '@ui/notes/notes.css';
 import { expandReplies, renderNoteRow, statusFilters, targetFilters, targetKind } from '@ui/common/noteRows';
 import { createNoteWrites } from '@ui/common/noteWrites';
-import { handleWriteFailure } from '@ui/common/conflictBar';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';
 import { el } from '@ui/runtime/dom';
@@ -278,13 +277,6 @@ const panel: PanelModule = {
             ctx,
             chapterOf,
             reload: () => loadNotes(),
-            onWriteError: (error, target, retry) =>
-                handleWriteFailure(error, {
-                    notify: (message, level) => ctx.notify(message, level),
-                    forceRetry: () => void retry(),
-                    reload: () => void loadNotes(),
-                    anchor: () => body.querySelector(`.${nr.noteRow}[data-nid="${target.id}"]`),
-                }),
         });
 
         /** 开／关录入表单那一套随「＋加批注」钮一起撤了（负责人 2026-11-24：批注只由划词起） */

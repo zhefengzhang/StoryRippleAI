@@ -9,7 +9,8 @@
  *        批删逐条串行（每删一条服务端写一次件、备份一次）·中途 409 即停，不拿旧指纹硬删后面的。 */
 import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
-import { writeViaClassified } from '@ui/common/writeButton';
+import { writeVia, writeViaClassified } from '@ui/common/writeButton';
+import type { WriteFailureHandlers } from '@ui/common/conflictBar';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NoteWriteDeps {
@@ -18,8 +19,6 @@ export interface NoteWriteDeps {
     chapterOf(row: NoteRowView): string;
     /** 写完之后重取这一圈（范围是全书就重拼全书）。 */
     reload(): Promise<void>;
-    /** 写失败（409／网络）＝共用冲突条（「已提醒过仍要写」那道钮也在那一份里）。 */
-    onWriteError(error: unknown, row: NoteRowView, retry: () => Promise<unknown>): void;
 }
 
 export interface NoteWrites {
@@ -53,41 +52,52 @@ export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
     const labelOf = (row: NoteRowView): string => `${deps.chapterOf(row)}#${row.id}`;
 
     async function flip(row: NoteRowView, status: NoteStatus, force: boolean): Promise<void> {
-        try {
-            const result = await requestApi('POST /api/note/status', {
-                chapter: deps.chapterOf(row),
-                id: row.id,
-                status,
-                rev: row.h,
-                ...(force ? { force: true } : {}),
-            });
-            ctx.notify(
-                `批注 #${row.id} → ${status}（状态只由负责人翻·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-            );
-            await deps.reload();
-        } catch (error) {
-            deps.onWriteError(error, row, () => flip(row, status, true));
+        const result = await writeVia(
+            ctx,
+            'note',
+            () =>
+                requestApi('POST /api/note/status', {
+                    chapter: deps.chapterOf(row),
+                    id: row.id,
+                    status,
+                    rev: row.h,
+                    ...(force ? { force: true } : {}),
+                }),
+            writeHandlers(row, () => flip(row, status, true)),
+            { onSettled: () => void deps.reload() }
+        );
+        if (result === null) {
+            return;
         }
+        ctx.notify(
+            `批注 #${row.id} → ${status}（状态只由负责人翻·写前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+        );
+        await deps.reload();
     }
 
     async function edit(row: NoteRowView, text: string, force: boolean): Promise<boolean> {
-        try {
-            const result = await requestApi('POST /api/note/edit', {
-                chapter: deps.chapterOf(row),
-                id: row.id,
-                text,
-                rev: row.h,
-                ...(force ? { force: true } : {}),
-            });
-            ctx.notify(
-                `批注 #${row.id} 的正文已写回（正文只由负责人改·改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
-            );
-            await deps.reload();
-            return true;
-        } catch (error) {
-            deps.onWriteError(error, row, () => edit(row, text, true));
+        const result = await writeVia(
+            ctx,
+            'note',
+            () =>
+                requestApi('POST /api/note/edit', {
+                    chapter: deps.chapterOf(row),
+                    id: row.id,
+                    text,
+                    rev: row.h,
+                    ...(force ? { force: true } : {}),
+                }),
+            writeHandlers(row, () => edit(row, text, true)),
+            { onSettled: () => void deps.reload() }
+        );
+        if (result === null) {
             return false;
         }
+        ctx.notify(
+            `批注 #${row.id} 的正文已写回（正文只由负责人改·改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）`
+        );
+        await deps.reload();
+        return true;
     }
 
     async function remove(row: NoteRowView, force: boolean): Promise<void> {
@@ -97,21 +107,38 @@ export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
             return;
         }
         armedRemove = '';
-        try {
-            const result = await requestApi('POST /api/note/delete', {
-                chapter: deps.chapterOf(row),
-                id: row.id,
-                rev: row.h,
-                ...(force ? { force: true } : {}),
-            });
-            const dropped = ctx.uncite?.(labelOf(row)) ?? false;
-            ctx.notify(
-                `批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）${dropped ? '·会话引用里也去掉了这一条' : ''}`
-            );
-            await deps.reload();
-        } catch (error) {
-            deps.onWriteError(error, row, () => remove(row, true));
+        const result = await writeVia(
+            ctx,
+            'note',
+            () =>
+                requestApi('POST /api/note/delete', {
+                    chapter: deps.chapterOf(row),
+                    id: row.id,
+                    rev: row.h,
+                    ...(force ? { force: true } : {}),
+                }),
+            writeHandlers(row, () => remove(row, true)),
+            { onSettled: () => void deps.reload() }
+        );
+        if (result === null) {
+            return;
         }
+        const dropped = ctx.uncite?.(labelOf(row)) ?? false;
+        ctx.notify(
+            `批注 #${row.id} 已从件里摘掉（还剩 ${result.left} 条·写前已备份）${dropped ? '·会话引用里也去掉了这一条' : ''}`
+        );
+        await deps.reload();
+    }
+
+    /** 三个单条写回共用的失败处置：冲突条插到这一行上，钮上「仍要写入」走 retry。
+     *  这些写回点不各自传 anchor，统一按「这一条批注那一行」定位；找不到就退回屏底状态条。 */
+    function writeHandlers(row: NoteRowView, retry: () => Promise<unknown>): WriteFailureHandlers {
+        return {
+            notify: (message, level) => ctx.notify(message, level),
+            forceRetry: () => void retry(),
+            reload: () => void deps.reload(),
+            anchor: () => document.querySelector(`[data-nid="${row.id}"]`),
+        };
     }
 
     async function removeMany(
