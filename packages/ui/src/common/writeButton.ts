@@ -14,6 +14,65 @@
  *  限制：只管「一枚钮对一次写回」；同一钮并发两次写回不在本件处理（调用侧该自己防）。
  *  不自己调 `handleWriteFailure`：失败仍由调用侧处置（它知道该插到哪一行）——本件只保证钮会复原。 */
 import type { UiContext } from '@ui/common/panelSlot';
+import { handleWriteFailure, type WriteFailureHandlers } from '@ui/common/conflictBar';
+
+/** 跑一次写回：状态机与 409 处置一次做完。
+ *
+ *  以前每个写回点是「try { await requestApi } catch { handleWriteFailure }」，两头各写一半：
+ *  既没把 `saving` 推上去（壳看不到「正在保存」），也忘了失败时可能留下的钮态。
+ *  这个函数把两件事接起来，调用点只剩一行：
+ *
+ *  ```ts
+ *  const out = await writeVia(ctx, 'POST /api/review', () => requestApi('POST /api/review', body), {
+ *      notify: (m, l) => ctx.notify(m, l),
+ *      forceRetry: () => void writeReview({ ...body, force: true }, label),
+ *      reload: () => deps.reload(),
+ *      anchor: () => deps.list(),
+ *  });
+ *  if (out !== null) { ...成功分支... }
+ *  ```
+ *
+ *  返回 `T | null`：`null`＝这一笔没成（409 或其它错都已由 `handleWriteFailure` 处置完）。
+ *  刻意**不抛**：调用点原先就是 catch 后就地了结，不抛才不会把老路径上的行为改掉。
+ *
+ *  `ctx` 传 `null` ＝ 不推状态（只做 409 处置）——给那些拿不到 `UiContext`、只拿到零散回调的
+ *  界面件用（如右栏设置）。不传就退化成旧行为；**绝不拿一个临时实例顶替**：
+ *  那会把状态推到一个没人订阅的仓库里，看着做了、其实没效果。
+ *
+ *  `key`＝状态键，同一屏两条写回传两个不同键（如 `'review'`／`'review:#b12'`），否则会互相盖状态。 */
+export async function writeVia<T>(
+    ctx: Pick<UiContext, 'writes'> | null,
+    key: string,
+    action: () => Promise<T>,
+    handlers: WriteFailureHandlers,
+    options: { onSettled?: (value: T) => void } = {}
+): Promise<T | null> {
+    try {
+        if (ctx === null) {
+            const value = await action();
+            options.onSettled?.(value);
+            return value;
+        }
+        return await ctx.writes.run(key, action, {
+            // 409 的判定与处置仍归 conflictBar（它认识「插到哪一行」），这里只把状态记对。
+            onConflict: (error) => {
+                const now =
+                    error !== null && typeof error === 'object' && 'detail' in error
+                        ? ((error as { detail?: Record<string, unknown> }).detail ?? {})
+                        : {};
+                const isConflict =
+                    error !== null && typeof error === 'object' && (error as { status?: unknown }).status === 409;
+                return isConflict
+                    ? { nowHash: typeof now['now'] === 'string' ? now['now'] : '', label: '这一笔' }
+                    : null;
+            },
+            onSettled: options.onSettled,
+        });
+    } catch (error) {
+        handleWriteFailure(error, handlers);
+        return null;
+    }
+}
 
 /** 把一枚写回钮接到状态机上：点它就跑 `action`，期间禁用并显示「保存中…」，结束后一定复原。
  *  `key`＝状态键（同一屏有两条写回就传两个不同的键，别互相盖状态）。 */

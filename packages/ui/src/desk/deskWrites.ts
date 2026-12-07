@@ -6,6 +6,7 @@
  *        划词起批注走就地浮框（`desk/deskSelNote.ts`·旧 `selTarget()` 那一层）·与表单不混用。 */
 import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, NoteTarget, ProseRowView } from '@contracts';
 import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import { createNoteForm } from '@ui/common/noteCreateForm';
 import type { NoteFormHandle } from '@ui/common/noteCreateForm';
@@ -101,21 +102,20 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         if (ctx === null) {
             return;
         }
-        try {
-            const out = await requestApi('POST /api/review', body);
-            ctx.notify(
-                `${label} → ${out.state === 'ok' ? '已验收' : out.state === 'no' ? '已驳回' : '已撤销判定'}`,
-                'info'
-            );
-            deps.reload();
-        } catch (error) {
-            handleWriteFailure(error, {
-                notify: (message, level) => deps.ctx()?.notify(message, level),
-                forceRetry: () => void writeReview({ ...body, force: true }, label),
-                reload: () => deps.reload(),
-                anchor: () => deps.list(),
-            });
+        const out = await writeVia(ctx, 'review', () => requestApi('POST /api/review', body), {
+            notify: (message, level) => deps.ctx()?.notify(message, level),
+            forceRetry: () => void writeReview({ ...body, force: true }, label),
+            reload: () => deps.reload(),
+            anchor: () => deps.list(),
+        });
+        if (out === null) {
+            return;
         }
+        ctx.notify(
+            `${label} → ${out.state === 'ok' ? '已验收' : out.state === 'no' ? '已驳回' : '已撤销判定'}`,
+            'info'
+        );
+        deps.reload();
     }
 
     /** 改梗概的写回（锁＝整拍指纹 `beatRev`·旧 `_rev_bad(body, digest(beat))` 同位）。写成后台面重取重画。 */

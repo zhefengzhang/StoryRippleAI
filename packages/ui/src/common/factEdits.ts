@@ -3,7 +3,7 @@
  *  限制：一次只写一条（写完整取一次新 `rev` 再重画）——锁是那份全文指纹，改下一条要用新的；
  *        409 走共用冲突提示条（先重取／已提醒过仍要写入两条出路·判 2 同一套）。 */
 import type { FactDoc, FactDocWriteRequest } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import * as fv from '@ui/common/factEdits.css';
@@ -47,18 +47,17 @@ export async function sendFactWrite(deps: FactEditDeps, edit: FactEdit, force: b
         rev: target.rev,
         force,
     };
-    try {
-        await requestApi('POST /api/factdoc', body);
-        deps.ctx.notify(edit.index === -1 ? '已加一条' : '已改这一条');
-        deps.reload();
-    } catch (error) {
-        handleWriteFailure(error, {
-            notify: (message, level) => deps.ctx.notify(message, level),
-            forceRetry: () => void sendFactWrite(deps, edit, true),
-            reload: () => deps.reload(),
-            anchor: () => deps.anchor(),
-        });
+    const done = await writeVia(deps.ctx, 'factdoc', () => requestApi('POST /api/factdoc', body), {
+        notify: (message, level) => deps.ctx.notify(message, level),
+        forceRetry: () => void sendFactWrite(deps, edit, true),
+        reload: () => deps.reload(),
+        anchor: () => deps.anchor(),
+    });
+    if (done === null) {
+        return;
     }
+    deps.ctx.notify(edit.index === -1 ? '已加一条' : '已改这一条');
+    deps.reload();
 }
 
 /** 删一条（端口只认下标与全文指纹）。 */
@@ -73,26 +72,31 @@ export async function sendFactDelete(
         deps.ctx.notify('还没读到这份档', 'warn');
         return;
     }
-    try {
-        await requestApi('POST /api/factdoc', {
-            path: target.path,
-            list,
-            index,
-            op: 'delete',
-            patch: {},
-            rev: target.rev,
-            force,
-        });
-        deps.ctx.notify('已删这一条');
-        deps.reload();
-    } catch (error) {
-        handleWriteFailure(error, {
+    const done = await writeVia(
+        deps.ctx,
+        'factdoc',
+        () =>
+            requestApi('POST /api/factdoc', {
+                path: target.path,
+                list,
+                index,
+                op: 'delete',
+                patch: {},
+                rev: target.rev,
+                force,
+            }),
+        {
             notify: (message, level) => deps.ctx.notify(message, level),
             forceRetry: () => void sendFactDelete(deps, list, index, true),
             reload: () => deps.reload(),
             anchor: () => deps.anchor(),
-        });
+        }
+    );
+    if (done === null) {
+        return;
     }
+    deps.ctx.notify('已删这一条');
+    deps.reload();
 }
 
 /** 整段改一张文本块（腔调／边界／知情）：空串＝清空那一段。 */
@@ -102,27 +106,32 @@ export async function sendTextWrite(deps: FactEditDeps, edit: TextEdit, force: b
         deps.ctx.notify('还没读到这份档', 'warn');
         return;
     }
-    try {
-        await requestApi('POST /api/factdoc', {
-            path: target.path,
-            list: edit.field,
-            index: -1,
-            op: 'update',
-            patch: {},
-            text: edit.text,
-            rev: target.rev,
-            force,
-        });
-        deps.ctx.notify(edit.text.trim() === '' ? '已清空这一段' : '已改这一段');
-        deps.reload();
-    } catch (error) {
-        handleWriteFailure(error, {
+    const done = await writeVia(
+        deps.ctx,
+        'factdoc',
+        () =>
+            requestApi('POST /api/factdoc', {
+                path: target.path,
+                list: edit.field,
+                index: -1,
+                op: 'update',
+                patch: {},
+                text: edit.text,
+                rev: target.rev,
+                force,
+            }),
+        {
             notify: (message, level) => deps.ctx.notify(message, level),
             forceRetry: () => void sendTextWrite(deps, edit, true),
             reload: () => deps.reload(),
             anchor: () => deps.anchor(),
-        });
+        }
+    );
+    if (done === null) {
+        return;
     }
+    deps.ctx.notify(edit.text.trim() === '' ? '已清空这一段' : '已改这一段');
+    deps.reload();
 }
 
 /** 在卡面上展开一张就地编辑面（`md` 顶上一块）；`op === 'delete'` 就直接发删。

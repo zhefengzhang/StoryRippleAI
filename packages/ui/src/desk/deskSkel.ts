@@ -5,7 +5,7 @@
  *        「请落候选」「按选定填拍」「提意见交回」都走会话请求队列（不代写创作事实）；这一条还没接上右栏「交给 AI」那条投递出口→状态记「转人工」；
  *        「把会话里的候选贴进来」这条通道未迁（要不要留这个双写入口等负责人裁）·卡照常摆但钮禁点并写明原因，不留假完成。 */
 import type { BeatRowView, SkeletonChoiceWriteResult } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import type { UiContext } from '@ui/common/panelSlot';
 import { queueSessionRequest } from '@ui/common/sessReqQueue';
 import { esc } from '@ui/desk/deskHtml';
@@ -103,35 +103,41 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             return;
         }
         const chapter = chapterOf();
-        try {
-            const result: SkeletonChoiceWriteResult = await requestApi('POST /api/skeleton', {
-                chapter,
-                op,
-                id,
-                rev: state.slice.rev,
-                ...(force === true ? { force: true } : {}),
-            });
-            state.slice = { ...state.slice, choice: result.choice, options: result.options };
-            ctx.notify(
-                op === 'choose'
-                    ? `已选定 ${result.choice?.id ?? ''}（写进骨架件 · 只负责人判 · 写前已备份）`
-                    : '选型已撤回（件里的选型记录已清·可另选）'
-            );
-            if (op === 'choose') {
-                await queueSessionRequest(ctx, {
-                    kind: 'choice',
-                    name: chapter,
-                    title: `按 ${result.choice?.id ?? ''} 填拍`,
-                    ask: `「${chapter}」骨架选型已定：选定 ${result.choice?.id ?? ''}，请落账并按这份候选填逐拍`,
-                    expect: '设计件按选定骨架填拍',
-                });
-            }
-        } catch (error) {
-            handleWriteFailure(error, {
+        const done = await writeVia(
+            ctx,
+            'skeleton',
+            () =>
+                requestApi('POST /api/skeleton', {
+                    chapter,
+                    op,
+                    id,
+                    rev: state.slice?.rev ?? '',
+                    ...(force === true ? { force: true } : {}),
+                }),
+            {
                 notify: (message, level) => ctx.notify(message, level),
                 forceRetry: () => void writeSkel(op, id, true),
                 reload: () => void load(true),
                 anchor: () => document.querySelector('.' + sk.face),
+            }
+        );
+        if (done === null) {
+            return;
+        }
+        const result: SkeletonChoiceWriteResult = done;
+        state.slice = { ...state.slice, choice: result.choice, options: result.options };
+        ctx.notify(
+            op === 'choose'
+                ? `已选定 ${result.choice?.id ?? ''}（写进骨架件 · 只负责人判 · 写前已备份）`
+                : '选型已撤回（件里的选型记录已清·可另选）'
+        );
+        if (op === 'choose') {
+            await queueSessionRequest(ctx, {
+                kind: 'choice',
+                name: chapter,
+                title: `按 ${result.choice?.id ?? ''} 填拍`,
+                ask: `「${chapter}」骨架选型已定：选定 ${result.choice?.id ?? ''}，请落账并按这份候选填逐拍`,
+                expect: '设计件按选定骨架填拍',
             });
         }
     }

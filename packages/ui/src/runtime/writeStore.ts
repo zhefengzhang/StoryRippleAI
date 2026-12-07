@@ -82,11 +82,11 @@ export class WriteStore {
         action: () => Promise<T>,
         options: {
             /** 判定「这一笔是撞了别人的改动」并取出服务端现值指纹与落点说明。 */
-            onConflict?: (error: unknown) => { nowHash: string; label: string } | null;
+            onConflict?: ((error: unknown) => { nowHash: string; label: string } | null) | undefined;
             /** 成功之后（页面重取、清选区这类）；它的异常不影响写回状态（写已经成了）。 */
-            onSettled?: (value: T) => void;
+            onSettled?: ((value: T) => void) | undefined;
             /** 回 `idle` 前的停留（默认 0＝立刻；要「已保存」提示可见就传几毫秒）。 */
-            settledHoldMs?: number;
+            settledHoldMs?: number | undefined;
         } = {}
     ): Promise<T> {
         this._set(key, { phase: 'saving' });
