@@ -20,3 +20,6 @@ release/
 
 # eslint 增量缓存（本机产物·不入库）
 .eslintcache
+
+# tsc 增量缓存（本机产物·不入库）
+.tsc-cache/

@@ -14,7 +14,7 @@
   "scripts": {
     "ci:eslint": "eslint --ext .ts,.mts --cache --cache-location .eslintcache packages apps scripts",
     "ci:fmt": "prettier --check .",
-    "ci:tsc": "tsc -p tsconfig.json --noEmit",
+    "ci:tsc": "tsc -p tsconfig.json --noEmit --incremental --tsBuildInfoFile .tsc-cache/tsconfig.tsbuildinfo",
     "ci:build": "node scripts/build.mts",
     "ci:arch": "node scripts/ci-arch.mts",
     "ownership": "node scripts/style-ownership.mts",
