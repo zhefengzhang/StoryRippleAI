@@ -12,6 +12,7 @@ import type { DeskFace, FaceSel } from '@ui/desk/deskSelect';
 import { selectingText } from '@ui/desk/deskSelect';
 import { noteBtn, paraRow } from '@ui/desk/deskProse.css';
 import { beatCard, cardDialogue } from '@ui/desk/deskBeats.css';
+import { penBtn } from '@ui/desk/deskPanel.css';
 import type { NoteScope } from '@ui/desk/deskNoteSheet';
 import type { DeskWrites, DialogueField } from '@ui/desk/deskWrites';
 
@@ -185,7 +186,10 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             return;
         }
-        const pen = target.closest<HTMLElement>('.dpen[data-dv]');
+        // 这里必须用符号——`deskBeats` 挂上去的是 `penBtn` 的哈希类名，不再是旧字面量 `.dpen`。
+        // （M6-2 换符号时漏了这处查询点：挂的改了、查的还是旧字面·点上去 closest() 永远回 null·
+        //   于是「台本改不了」——这正是 AGENTS.md 「换一族必搜旧字面量的查询与监听」那条纪律。）
+        const pen = target.closest<HTMLElement>(`.${penBtn}[data-dv]`);
         if (pen !== null) {
             if (pen.dataset.edkeep === '1') {
                 return;
