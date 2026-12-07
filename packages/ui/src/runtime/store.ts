@@ -9,6 +9,10 @@ import type { SliceKey, SliceTypeMap } from '@contracts';
 import { sliceSourceOf } from '@contracts';
 import { requestGetByRoute } from '@ui/common/requestApi';
 
+/** 写回状态机与切片仓库同层同出口（一个管「读到的读数」、一个管「写出去的动作」·见定案 §二.2）。 */
+export { WriteStore } from '@ui/runtime/writeStore';
+export type { WriteState, WriteOutcome } from '@ui/runtime/writeStore';
+
 interface SliceEntry {
     slice: SliceKey;
     value: unknown;

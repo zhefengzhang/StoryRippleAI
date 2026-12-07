@@ -17,6 +17,7 @@ import { PanelRegistry } from '@ui/common/panelSlot';
 import { askRefused } from '@ui/common/sessReqQueue';
 import { registerPanels } from '@ui/register';
 import { SliceStore } from '@ui/runtime/store';
+import { WriteStore } from '@ui/runtime/writeStore';
 import { createChapNav } from '@ui/shell/chapNav';
 import type { ChapNav } from '@ui/shell/chapNav';
 import { createAiRail } from '@ui/shell/aiRail';
@@ -44,6 +45,9 @@ const registry = new PanelRegistry();
 registerPanels(registry);
 
 const store = new SliceStore();
+
+/** 写回状态机：与切片仓库同层（一个管读、一个管写·见定案 §二.2）。 */
+const writes = new WriteStore();
 
 const stage = document.getElementById(hostId.stage);
 
@@ -201,6 +205,7 @@ const chapterChoice: ChapterChoice = {
 
 const ctx: UiContext = {
     store,
+    writes,
     feed,
     chapter: chapterChoice,
     notify,

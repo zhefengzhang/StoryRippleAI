@@ -5,6 +5,7 @@
 import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
 import type { SliceStore } from '@ui/runtime/store';
+import type { WriteStore } from '@ui/runtime/writeStore';
 
 /** 跨面板共用的当前章（切屏不丢位：正文面选到第18章，剧情面与流程面开屏就在第18章）。
  *  章的选择归壳（章轨·深链·插件侧半都是它的入口），面板只读与订阅。 */
@@ -64,6 +65,10 @@ export interface PanelScope {
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
     readonly store: SliceStore;
+    /** 写回状态机（一次写回的 `idle → saving → synced | conflict | error`·见定案 §二.2）。
+     *  写回点用 `writes.run(key, action, { onConflict, onSettled })` 把状态推到位；
+     *  「正在保存」可以同时问 `writes.savingKeys()`。 */
+    readonly writes: WriteStore;
     readonly feed: FeedClient;
     /** 当前章（跨面板共用·面板不得自己存一份）。 */
     readonly chapter: ChapterChoice;
