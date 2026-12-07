@@ -31,37 +31,16 @@ import {
 import {
     absOfGraphDocPath,
     assembleLibrarySlice,
-    BoundedLru,
     digest,
-    listLibrary,
     isStoryGraphPath,
     worldFileName,
     listStoryGraphRules,
-    readLibraryFile,
     readStoryGraphText,
-    type LibraryFileRead,
 } from '@runtime';
 import type { ServerContext } from '@server/context';
 import { ClientRequestError } from '@server/http/errors';
 import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
-
-/** 单文缓存（只缓存读成功的·键带指纹·平台外改过立刻重读·与资产卡同一口径）。 */
-interface CachedFile {
-    read: LibraryFileRead;
-    stamp: string;
-}
-
-const fileCache = new BoundedLru<CachedFile>({
-    maxEntries: 120,
-    maxBytes: 8 * 1024 * 1024,
-    bytesOf: (entry) => (entry.read.kind === 'ok' ? (entry.read.text.length + entry.read.path.length) * 2 : 96),
-});
-
-/** 写成功或删掉之后清这一份的缓存（不清＝点开还是旧全文·§8 第 4 条那个缺口）。 */
-function dropFileCache(rel: string): void {
-    fileCache.delete(rel);
-}
 
 function toRequest(query: Record<string, string>): LibraryRequest {
     const kindRaw = query.kind ?? '';
@@ -80,9 +59,9 @@ function toRequest(query: Record<string, string>): LibraryRequest {
  *  两套渲染不共存）。规则本体／规则索引／写作标准库整类不进读链（§5 第 11 条·开关在契约 `libraryOpenKinds`）。
  *  停用类硬送 `kind` 参数＝契约层就回 400（`libraryRequestSchema` 只认开着的那几类）。 */
 export function librarySlice(ctx: ServerContext, query: Record<string, string>): LibrarySlice {
-    const scanned = listLibrary(ctx.registry, ctx.handle)
-        .filter((row) => row.kind !== 'worldview')
-        .concat(storyGraphRulesRows(ctx));
+    // md 读链已退役（负责人 2026-12-08：.md 明确不再读取与渲染）：
+    // 原先这里是 listLibrary() 扫盘再 filter 掉 worldview；现在只剩 JSON 那一本，扫盘那一趟整个省掉。
+    const scanned = storyGraphRulesRows(ctx);
     return assembleLibrarySlice({ rows: scanned, ...toRequest(query) });
 }
 
@@ -98,46 +77,15 @@ function storyGraphRulesRows(ctx: ServerContext): LibraryRow[] {
     }));
 }
 
-/** 件指纹（与 `JsonDataStore.stampOf`、`mdIndex.stampOf` 同一把尺：`mtimeMs:size`）。 */
-function stampOf(abs: string): string {
-    try {
-        const stat = statSync(abs);
-        return stat.isFile() ? `${Math.round(stat.mtimeMs)}:${stat.size}` : '';
-    } catch {
-        return '';
-    }
-}
-
-/** 读一份文库 md（命中走有界 LRU·指纹不符就重读）。 */
-function readCached(ctx: ServerContext, rel: string): LibraryFileRead {
-    let abs: string;
-    try {
-        abs = ctx.handle.absOf(rel);
-    } catch {
-        throw new ClientRequestError(403, `这一份不在可读范围（只读登记里的 md 载体）：${rel}`);
-    }
-    const stamp = stampOf(abs);
-    if (stamp !== '') {
-        const cached = fileCache.get(rel);
-        if (cached !== undefined && cached.stamp === stamp) {
-            return cached.read;
-        }
-    }
-    const read = readLibraryFile(ctx.registry, ctx.handle, rel);
-    if (read.kind === 'ok' && stamp !== '') {
-        fileCache.set(rel, { read, stamp });
-    }
-    return read;
-}
-
 /** 一份 md 的全文（点开才读·三种结果各自折成界面要的东西）。
  *  StoryGraph 试点里的世界观档（`实验/storygraph-试点/facts/世界观.json`）也走这一口：
  *  它跟 md 世界观同一屏，只是载体是 JSON——`doc` 给整份契约形状，`text` 给原始 JSON 文本（原文页签用）。 */
 export function libraryFile(ctx: ServerContext, rel: string): LibraryFileView {
+    // md 读链已退役：这里只剩 JSON 载体（世界观那一本）。
     if (isStoryGraphPath(rel)) {
         return storyGraphFile(ctx, rel);
     }
-    return unwrap(readCached(ctx, rel));
+    throw new ClientRequestError(404, `这一份不在读链里（.md 载体已退役·只读 JSON）：${rel}`);
 }
 
 /** 试点世界观档的读数（`doc` ＝ JSON 解出来的整份对象）。
@@ -167,34 +115,6 @@ function storyGraphFile(ctx: ServerContext, rel: string): LibraryFileView {
         doc,
         rev: digest(text),
     };
-}
-
-/** 三种结果各自折成界面要的东西（拒读 403／缺件 404 的原话只在这一处）。 */
-function unwrap(read: LibraryFileRead): LibraryFileView {
-    if (read.kind === 'forbidden') {
-        throw new ClientRequestError(
-            403,
-            `这一份不在可读范围（只读登记里开着的 md 载体：世界观设定/·规则库／标准库本期停用·§5 第 11 条）：${read.path}`
-        );
-    }
-    if (read.kind === 'missing') {
-        throw new ClientRequestError(404, `文件不存在：${read.path}`);
-    }
-    return {
-        path: read.path,
-        kind: read.libraryKind,
-        text: read.text,
-        lines: read.lines,
-        size: read.size,
-        bom: read.bom,
-        doc: null,
-        rev: read.rev,
-    };
-}
-
-/** 单文缓存体检读数（自检面呈读数用·不是验收结论）。 */
-export function fileCacheStats(): { entries: number; bytes: number; hits: number; misses: number; evictions: number } {
-    return fileCache.stats();
 }
 
 /** 这一张卡还被哪些章件指着（旧基线 `asset_referenced` 同口径：章件原文里出现这张卡的文件名·不带扩展）。
@@ -329,7 +249,6 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
             ...(request.force ? { force: 'rev-mismatch' } : {}),
         },
     });
-    dropFileCache(rel);
     for (const slice of slicesOfDataFile(kind)) {
         ctx.ring.publish({ slice, ids: [rel], kind, origin: 'self', at: Date.now() });
     }

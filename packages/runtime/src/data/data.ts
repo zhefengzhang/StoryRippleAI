@@ -5,6 +5,5 @@ export * from './jsonStore';
 export * from './assetIndex';
 export * from './bookIndex';
 export * from './watcher';
-export * from './mdIndex';
 export * from './storyGraphIndex';
 export * from './graphChapterDocs';
