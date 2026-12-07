@@ -13,7 +13,7 @@
 import type { ForeshadowRowView, ForeshadowSlice, ForeshadowState } from '@contracts';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { createDom } from '@ui/runtime/dom';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -124,30 +124,35 @@ export function createForeshadowPanel(): PanelModule {
                 input: { op: 'status'; state: ForeshadowState } | { op: 'text'; text: string } | { op: 'delete' },
                 force: boolean
             ): Promise<void> {
-                try {
-                    const result = await requestApi('POST /api/foreshadow', {
-                        chapter,
-                        id: row.id,
-                        ...input,
-                        rev: row.h,
-                        force,
-                    });
-                    const what =
-                        input.op === 'status'
-                            ? `→ ${stateLabels[input.state]}（已记进这一章的伏笔账）`
-                            : input.op === 'text'
-                              ? '条目已改好'
-                              : '已从这一章的伏笔账里删掉';
-                    ctx.notify(`${chapter} ${row.id} ${what}${result.backupRel === '' ? '' : '·改前留了底'}`);
-                    await load(true);
-                } catch (error) {
-                    handleWriteFailure(error, {
+                const result = await writeVia(
+                    ctx,
+                    'foreshadow',
+                    () =>
+                        requestApi('POST /api/foreshadow', {
+                            chapter,
+                            id: row.id,
+                            ...input,
+                            rev: row.h,
+                            force,
+                        }),
+                    {
                         notify: (...args: Parameters<UiContext['notify']>) => ctx.notify(...args),
                         forceRetry: () => void submit(row, input, true),
                         reload: () => void load(true),
                         anchor: () => scroll,
-                    });
+                    }
+                );
+                if (result === null) {
+                    return;
                 }
+                const what =
+                    input.op === 'status'
+                        ? `→ ${stateLabels[input.state]}（已记进这一章的伏笔账）`
+                        : input.op === 'text'
+                          ? '条目已改好'
+                          : '已从这一章的伏笔账里删掉';
+                ctx.notify(`${chapter} ${row.id} ${what}${result.backupRel === '' ? '' : '·改前留了底'}`);
+                await load(true);
             }
 
             /** 把条目那一格换成多行输入框；开框那个钮进「保存」。

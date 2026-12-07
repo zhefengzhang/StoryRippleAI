@@ -13,7 +13,7 @@
  *  标题行形状＝旧 `md_headings()` 同形（`{line,title}`·`title` 是行原文、带 `#`）：`.kv` 那一列的行号与开那一节的落点都读它。 */
 import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
@@ -262,19 +262,27 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         if (path === '') {
             return;
         }
-        try {
-            const file = await requestApi('GET /api/libraryfile', { path });
-            const out = await requestApi('POST /api/fileop', { op: 'delete', path, rev: file.rev });
-            ctx?.notify(`这一份已归档（可撤销）：${out.archive}`);
-            await load(true);
-        } catch (error) {
-            handleWriteFailure(error, {
+        // 取现值指纹（GET）与归档（POST）包在同一个 action 里（同 `assetsPanel.deleteAsset`：
+        // 原来任一笔出错都走同一道 409 处置，拆开会变成两套分支）。
+        const out = await writeVia(
+            ctx === null ? null : { writes: ctx.writes },
+            'fileop',
+            async () => {
+                const file = await requestApi('GET /api/libraryfile', { path });
+                return requestApi('POST /api/fileop', { op: 'delete', path, rev: file.rev });
+            },
+            {
                 notify: (message, level) => ctx?.notify(message, level),
                 forceRetry: () => void deleteTarget(key),
                 reload: () => void load(true),
                 anchor: () => host,
-            });
+            }
+        );
+        if (out === null) {
+            return;
         }
+        ctx?.notify(`这一份已归档（可撤销）：${out.archive}`);
+        await load(true);
     }
 
     const panel: PanelModule = {
