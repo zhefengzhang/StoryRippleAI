@@ -9,7 +9,7 @@
  *        批删逐条串行（每删一条服务端写一次件、备份一次）·中途 409 即停，不拿旧指纹硬删后面的。 */
 import type { NoteRowView, NoteStatus, SessionsSlice } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeViaClassified } from '@ui/common/writeButton';
 import { requestApi } from '@ui/common/requestApi';
 
 export interface NoteWriteDeps {
@@ -121,32 +121,37 @@ export function createNoteWrites(deps: NoteWriteDeps): NoteWrites {
     ): Promise<{ done: number; stopped: string }> {
         let done = 0;
         for (const row of rows) {
-            try {
-                await requestApi('POST /api/note/delete', {
-                    chapter: deps.chapterOf(row),
-                    id: row.id,
-                    rev: row.h,
-                    ...(force ? { force: true } : {}),
-                });
-                ctx.uncite?.(labelOf(row));
-                done += 1;
-            } catch (error) {
-                const label = labelOf(row);
-                // 409＝这一条载入后又被别处改过：停在这条，冲突条由共用那一道给（先重取／仍要写入）。
-                const conflicted = handleWriteFailure(error, {
+            const label = labelOf(row);
+            const out = await writeViaClassified(
+                ctx,
+                'note-delete',
+                () =>
+                    requestApi('POST /api/note/delete', {
+                        chapter: deps.chapterOf(row),
+                        id: row.id,
+                        rev: row.h,
+                        ...(force ? { force: true } : {}),
+                    }),
+                {
                     notify: (message, level) => ctx.notify(message, level),
                     forceRetry: () => void remove(row, true),
                     reload: () => void deps.reload(),
                     anchor: () => (anchorFor === undefined ? null : anchorFor(row)),
-                });
-                if (conflicted) {
-                    return { done, stopped: `${label}：这一条被别处改过，先重取再删（已摘掉 ${done} 条）` };
                 }
-                return {
-                    done,
-                    stopped: `${label}：${error instanceof Error ? error.message : String(error)}（已摘掉 ${done} 条）`,
-                };
+            );
+            if (out.ok) {
+                ctx.uncite?.(label);
+                done += 1;
+                continue;
             }
+            // 409＝这一条载入后又被别处改过：停在这条，冲突条由 writeViaClassified 里那一道给。
+            if (out.conflict) {
+                return { done, stopped: `${label}：这一条被别处改过，先重取再删（已摘掉 ${done} 条）` };
+            }
+            return {
+                done,
+                stopped: `${label}：${out.error instanceof Error ? out.error.message : String(out.error)}（已摘掉 ${done} 条）`,
+            };
         }
         return { done, stopped: '' };
     }

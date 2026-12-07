@@ -45,7 +45,9 @@ export async function writeVia<T>(
     key: string,
     action: () => Promise<T>,
     handlers: WriteFailureHandlers,
-    options: { onSettled?: (value: T) => void } = {}
+    options: {
+        onSettled?: (value: T) => void;
+    } = {}
 ): Promise<T | null> {
     try {
         if (ctx === null) {
@@ -71,6 +73,48 @@ export async function writeVia<T>(
     } catch (error) {
         handleWriteFailure(error, handlers);
         return null;
+    }
+}
+
+/** 与 `writeVia` 同义，但把「失败到底是撞锁还是别的错」也交回调用侧。
+ *
+ *  给「一摞条目逐条写·撞锁就停在这一条并回一句话」那种场景用（`noteWrites`／`quoteNote`）。
+ *  这些调用点原来就靠 `handleWriteFailure()` 的返回值分支，拆成两个函数比把一个函数改成
+ *  “有时回值、有时回对象”的联合类型干净：其余 23 处调用点保持 `T | null` 不变。
+ *
+ *  **不用模块级变量记“最近一次”**：那是隐式共享状态，一旦有并发（或调用侧忘了先读）
+ *  就会读错别人的结果；这里把结果装进返回值，逐次隔离。 */
+export async function writeViaClassified<T>(
+    ctx: Pick<UiContext, 'writes'> | null,
+    key: string,
+    action: () => Promise<T>,
+    handlers: WriteFailureHandlers,
+    options: { onSettled?: (value: T) => void } = {}
+): Promise<{ ok: true; value: T } | { ok: false; conflict: boolean; error: unknown }> {
+    try {
+        if (ctx === null) {
+            const value = await action();
+            options.onSettled?.(value);
+            return { ok: true, value };
+        }
+        const value = await ctx.writes.run(key, action, {
+            onConflict: (error) => {
+                const now =
+                    error !== null && typeof error === 'object' && 'detail' in error
+                        ? ((error as { detail?: Record<string, unknown> }).detail ?? {})
+                        : {};
+                const isConflict =
+                    error !== null && typeof error === 'object' && (error as { status?: unknown }).status === 409;
+                return isConflict
+                    ? { nowHash: typeof now['now'] === 'string' ? now['now'] : '', label: '这一笔' }
+                    : null;
+            },
+            onSettled: options.onSettled,
+        });
+        return { ok: true, value };
+    } catch (error) {
+        const conflict = handleWriteFailure(error, handlers);
+        return { ok: false, conflict, error };
     }
 }
 
