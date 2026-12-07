@@ -103,6 +103,8 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
         boundSid: () => sessions?.bound ?? '',
         refresh: () => refresh(),
         notify: (message, level) => ctx.notify(message, level),
+        // 写回状态机：让绑定那一笔也走 idle→saving→synced/conflict/error。
+        writes: ctx.writes,
         slice: async () => {
             try {
                 return (await ctx.store.load('sessions')) as SessionsSlice;

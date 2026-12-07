@@ -8,7 +8,8 @@ import type { SessionsSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { wireDismiss } from '@ui/spatial/dismiss';
 import { requestApi } from '@ui/common/requestApi';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
+import type { WriteStore } from '@ui/runtime/writeStore';
 import { ungroupedName, workspacesOf, wsKeyOf } from '@ui/shell/railGroups';
 import { localGet, localSet } from '@ui/common/uiState';
 import {
@@ -42,6 +43,8 @@ export interface RailSettingsDeps {
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 判 2 的锁：绑定写回要带分区件现值指纹·这里按需现取。 */
     slice(): Promise<SessionsSlice | null>;
+    /** 写回状态机（可选：不给就不推状态）。壳建它时把 `ctx.writes` 递进来。 */
+    writes?: WriteStore | undefined;
     /** 面板顶部那两枚：`scope`＝只取区名单（`wsOnly`）／只取选中那一区的会话（`ws`）／整份（`all`），`ws`＝那一区的真名。
      *  成／败与原因由插件回一句 `flow:sessions:done`·壳收到后回灌 `setReport`（禁静默）。 */
     scan(scope: 'all' | 'ws' | 'wsOnly', ws: string): void;
@@ -373,19 +376,23 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
             deps.notify('会话清单还没取到·绑不了（先拉一次清单）', 'warn');
             return;
         }
-        try {
-            await requestApi('POST /api/sessions/bind', { sid, title: sid === '' ? '' : label, rev: slice.rev, force });
-            deps.notify(sid === '' ? '已解绑（这一屏的批注回到未绑定分区）' : `已绑定：${label}`, 'info');
-            close();
-            await deps.refresh();
-        } catch (error) {
-            handleWriteFailure(error, {
+        const done = await writeVia(
+            deps.writes === undefined ? null : { writes: deps.writes },
+            'sessions-bind',
+            () => requestApi('POST /api/sessions/bind', { sid, title: sid === '' ? '' : label, rev: slice.rev, force }),
+            {
                 notify: (message, level) => deps.notify(message, level),
                 forceRetry: () => void bind(sid, label, true),
                 reload: () => void deps.refresh(),
                 anchor: () => pop,
-            });
+            }
+        );
+        if (done === null) {
+            return;
         }
+        deps.notify(sid === '' ? '已解绑（这一屏的批注回到未绑定分区）' : `已绑定：${label}`, 'info');
+        close();
+        await deps.refresh();
     }
 
     button.addEventListener('click', () => {
