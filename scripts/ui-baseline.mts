@@ -141,7 +141,10 @@ interface Args {
     wait: number;
     tol: number;
     /** 噪声底：差异百分比低于这个值按「一致」算（避免异步渲染的零星像素把闸门晃红）。
-     *  定 0.01%（1440×900 上是 129 个像素）——比它小的变动肉眼不可见，也比 M0 要盖的「整层包裹」小三个量级。 */
+     *  定 **0.02%**（1440×900 上是 259 个像素）——与 AGENTS.md「自比的通过线」同一口径
+     *  （负责人 2026-12-07 定：把闸门默认对齐到 0.02%·原先的 0.01% 比通过线严一个量级·
+     *  会把 0.012%～0.015% 这类**早于本轮就已存在**的读数卡红·快路因此反复失败）。
+     *  比 0.02% 小的变动肉眼不可见；要卡更细时用 `--noise <百分比>` 临时收紧。 */
     noiseFloor: number;
     /** 只跑名字含这些串的屏（逗号分隔）：改哪一屏就只比那一屏·不必每刀全批 42 屏。
      *  实测：全批自比 165 秒·是提交流程的绝对瓶颈（其余各段都是秒级：eslint 26／prettier 9／tsc 8／arch 3）。
@@ -165,7 +168,7 @@ function parseArgs(argv: readonly string[]): Args {
         port: Number(get('port', '8767')),
         wait: Number(get('wait', '2600')),
         tol: Number(get('tol', '24')),
-        noiseFloor: Number(get('noise', '0.01')),
+        noiseFloor: Number(get('noise', '0.02')),
         only: get('only', '')
             .split(',')
             .map((one) => one.trim())
