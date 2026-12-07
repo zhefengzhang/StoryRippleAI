@@ -8,7 +8,7 @@
  *        下一次改还拿旧指纹写＝必撞 409（§8 第 5 条）；正文不得清空由调用侧先拦（服务端那句「要移除走删除」同一口径）。 */
 import type { NoteRowView } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeViaClassified } from '@ui/common/writeButton';
 import { requestApi } from '@ui/common/requestApi';
 import { beatOfLabel, chapterOfLabel, noteIdOfLabel } from '@ui/shell/aiRailAsk';
 
@@ -109,27 +109,35 @@ export interface NoteCommentWriteInput {
 /** 发这一笔批注正文写回。失败已交给冲突条与状态条，不往上抛（浮层自己只管重画）。 */
 export async function writeNoteComment(input: NoteCommentWriteInput): Promise<void> {
     const { ctx, detail } = input;
-    try {
-        const out = await requestApi('POST /api/note/edit', {
-            chapter: detail.chapter,
-            id: Number(detail.id),
-            text: input.text,
-            rev: detail.hash,
-            ...(input.force ? { force: true } : {}),
-        });
-        ctx.notify(
-            `批注 #${detail.id} 的正文已写回（正文只由负责人改·改前已备份 ${out.backupRel === '' ? '无' : out.backupRel}）`
-        );
-        await input.onDone();
-    } catch (error) {
-        const conflicted = handleWriteFailure(error, {
+    const out = await writeViaClassified(
+        ctx,
+        'note-edit',
+        () =>
+            requestApi('POST /api/note/edit', {
+                chapter: detail.chapter,
+                id: Number(detail.id),
+                text: input.text,
+                rev: detail.hash,
+                ...(input.force ? { force: true } : {}),
+            }),
+        {
             notify: (line, level) => ctx.notify(line, level),
             forceRetry: () => void writeNoteComment({ ...input, force: true }),
             reload: () => input.onReload(),
             anchor: () => input.anchor(),
-        });
-        if (!conflicted) input.onFail(error instanceof Error ? error.message : String(error));
+        }
+    );
+    if (!out.ok) {
+        // 409 由冲突条接（它已插好）；其余错误再就地写一句，不只在屏底状态条一闪。
+        if (!out.conflict) {
+            input.onFail(out.error instanceof Error ? out.error.message : String(out.error));
+        }
+        return;
     }
+    ctx.notify(
+        `批注 #${detail.id} 的正文已写回（正文只由负责人改·改前已备份 ${out.value.backupRel === '' ? '无' : out.value.backupRel}）`
+    );
+    await input.onDone();
 }
 
 export interface NoteDeleteInput {
@@ -151,22 +159,29 @@ export interface NoteDeleteInput {
 /** 摘掉这一条批注（旧基线同口径：写前备份、原件可从 `tmp/备份` 拿回）。失败已交给冲突条与状态条，不往上抛。 */
 export async function deleteQuoteNote(input: NoteDeleteInput): Promise<void> {
     const { ctx, detail } = input;
-    try {
-        const out = await requestApi('POST /api/note/delete', {
-            chapter: detail.chapter,
-            id: Number(detail.id),
-            rev: detail.hash,
-            ...(input.force ? { force: true } : {}),
-        });
-        ctx.notify(`批注 #${detail.id} 已从件里摘掉（这一章还剩 ${out.left} 条·写前已备份）`);
-        input.onDone(out.left);
-    } catch (error) {
-        const conflicted = handleWriteFailure(error, {
+    const out = await writeViaClassified(
+        ctx,
+        'note-delete',
+        () =>
+            requestApi('POST /api/note/delete', {
+                chapter: detail.chapter,
+                id: Number(detail.id),
+                rev: detail.hash,
+                ...(input.force ? { force: true } : {}),
+            }),
+        {
             notify: (line, level) => ctx.notify(line, level),
             forceRetry: () => void deleteQuoteNote({ ...input, force: true }),
             reload: () => input.onReload(),
             anchor: () => input.anchor(),
-        });
-        if (!conflicted) input.onFail(error instanceof Error ? error.message : String(error));
+        }
+    );
+    if (!out.ok) {
+        if (!out.conflict) {
+            input.onFail(out.error instanceof Error ? out.error.message : String(out.error));
+        }
+        return;
     }
+    ctx.notify(`批注 #${detail.id} 已从件里摘掉（这一章还剩 ${out.value.left} 条·写前已备份）`);
+    input.onDone(out.value.left);
 }
