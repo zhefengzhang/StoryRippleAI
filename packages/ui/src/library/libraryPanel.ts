@@ -16,6 +16,7 @@ import { requestApi } from '@ui/common/requestApi';
 import { writeVia } from '@ui/common/writeButton';
 import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { bindSlice, type SliceBinding } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createDocSheet, type DocSheet } from '@ui/library/libraryDoc';
 import { paintFactPanel } from '@ui/library/libraryFactPanel';
@@ -97,7 +98,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     let ctx: UiContext | null = null;
     let rows: LibraryRow[] = [];
     let shown = 0;
-    let unsubscribe: (() => void) | null = null;
+    let binding: SliceBinding | null = null;
     let refreshTimer: number | null = null;
     let armedDelete = '';
     let openDocSheet: DocSheet | null = null;
@@ -344,15 +345,16 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 void openDoc(path, Number(lineRaw) || 0);
             });
 
-            // 平台外改过 md（watcher 认出）→ 清单跟着刷（这一屏存在的意义就在这条链上）
-            unsubscribe = nextCtx.store.subscribe('library', () => {
-                if (refreshTimer !== null) {
-                    window.clearTimeout(refreshTimer);
-                }
-                refreshTimer = window.setTimeout(() => {
-                    refreshTimer = null;
+            // 平台外改过 md（watcher 认出）→ 清单跟着刷（这一屏存在的意义就在这条链上）。
+            // 250ms 防抖收进 bindSlice 的 debounceMs（一次事件会连发好几条·不防抖就并发拉好几轮）。
+            // fetch: false——这一片名其实是「按 kind 拉好几趟再拼」的聚合，取数在 load() 里；
+            // 绑定只当「失效钩子」用，不再自己白拉一轮。
+            // 不再叠 250ms 防抖：服务端 watcher 已先防抖（150ms）再 publish，屏里再叠一层只会让这一屏慢半拍。
+            binding = bindSlice(nextCtx.store, 'library', {
+                render: () => undefined,
+                onInvalidate: () => {
                     void load(true);
-                }, 250);
+                },
             });
             const wanted = new URLSearchParams(window.location.search).get('path');
             void load(false).then(() => {
@@ -361,9 +363,9 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                 }
             });
             panel.unmount = () => {
-                if (unsubscribe !== null) {
-                    unsubscribe();
-                    unsubscribe = null;
+                if (binding !== null) {
+                    binding.dispose();
+                    binding = null;
                 }
                 if (refreshTimer !== null) {
                     window.clearTimeout(refreshTimer);

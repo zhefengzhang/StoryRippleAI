@@ -9,8 +9,8 @@
  *  九节里两节是 list（造物纪律 11 条、梗概与台本写法纪律 10 条），卡面预览与「条 M」靠它们才对得上旧基线的 185。 */
 import type { PrefBlockView, PrefsSlice, PrefSectionView } from '@contracts';
 import { mkDialog } from '@ui/common/mkDialog';
-import { timeoutAfter } from '@ui/common/fetchFailure';
 import { renderPlainInline } from '@ui/common/plainTextDoc';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { addPrefsSection } from '@ui/prefs/prefsWrites';
 import { createPrefsSheet } from '@ui/prefs/prefsSheet';
@@ -135,7 +135,7 @@ export function createPrefsPanel(): PanelModule {
         writes: ['POST /api/prefs'],
 
         mount(host: HTMLElement, ctx: UiContext): void {
-            const sheet = createPrefsSheet(ctx, () => void refresh());
+            const sheet = createPrefsSheet(ctx, () => void binding.refresh());
             document.body.append(sheet.element);
 
             /** 「＋ 新节」：先给一句节名（旧 `mkDialog` 那张小卡·回车即确认）·写成后重取重画。 */
@@ -149,7 +149,7 @@ export function createPrefsPanel(): PanelModule {
                         emptyTip: '先给这一节起个名',
                         notify: (message, level) => ctx.notify(message, level),
                         onOk: (value) =>
-                            addPrefsSection({ ctx, onAdded: () => void refresh(), anchor: () => host }, value),
+                            addPrefsSection({ ctx, onAdded: () => void binding.refresh(), anchor: () => host }, value),
                     })
                 );
             }
@@ -208,30 +208,26 @@ export function createPrefsPanel(): PanelModule {
                 host.append(cols);
             }
 
-            async function refresh(): Promise<void> {
-                try {
-                    slice = await Promise.race([
-                        ctx.store.loadAs('prefs', { force: true }),
-                        timeoutAfter(8000, '取偏好档超时'),
-                    ]);
+            // 切片绑定：取数/失效/过期丢弃归 bindSlice（以前本屏自己 subscribe 再 refresh）。
+            const binding = bindSlice(ctx.store, 'prefs', {
+                options: () => ({ force: true }),
+                render: (next) => {
+                    slice = next;
                     paint();
-                } catch (error) {
+                },
+                onError: (error) => {
                     const message = error instanceof Error ? error.message : String(error);
                     host.replaceChildren(
                         Object.assign(document.createElement('div'), { className: 'empty', textContent: message })
                     );
                     ctx.notify(message, 'error');
-                }
-            }
-
-            const unsubscribe = ctx.store.subscribe('prefs', () => {
-                void refresh();
+                },
             });
             paint();
-            void refresh();
+            void binding.refresh();
 
             panel.unmount = () => {
-                unsubscribe();
+                binding.dispose();
                 sheet.destroy();
             };
         },

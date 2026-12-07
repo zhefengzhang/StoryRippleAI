@@ -35,7 +35,7 @@ export interface SliceBinding {
     dispose(): void;
 }
 
-/** 绑定的参数。`slice` 与 `render` 必填；`options` 可以是函数（章号这类会变的东西每次现取）。 */
+/** 绑定的参数：`render` 与 `onInvalidate` 二选一（前者取值来画，后者只当失效钩子）。 */
 export interface BindSliceOptions<S extends SliceKey & keyof SliceTypeMap> {
     /** 取数参数（可给函数：每次重取现算，章号变了自然带上新章号）。 */
     readonly options?: LoadOptions | (() => LoadOptions);
@@ -43,6 +43,19 @@ export interface BindSliceOptions<S extends SliceKey & keyof SliceTypeMap> {
     readonly render: (value: SliceTypeMap[S]) => void;
     /** 取数失败怎么报（默认静默到控制台）。面板一般给 `failure.show`。 */
     readonly onError?: (error: unknown) => void;
+    /** 失效后等多久再重取（毫秒）。默认 0＝立刻。
+     *
+     *  〔当前无人使用·保留为通用能力〕本来为「一次事件会连发好几条」的场景准备，但实测**服务端已有防抖**：
+     *  `runtime/data/watcher.ts` 的 `defaultDebounceMs = 150`，扫盘认到改动会先合一轮再 `publish`。
+     *  所以屏里再叠一层就是重复防抖，只会让那一屏比其他屏慢半拍（文库曾经叠了 250ms·已拿掉）。
+     *  将来真出现服务端合不了的连发（如客户端自己连发），再用这个。 */
+    readonly debounceMs?: number;
+    /** 只当「失效钩子」用的模式：给它就**不取数**，失效时只叫它（与 `render` 二选一）。
+     *  给「一片名其实是多份聚合」的屏用（如文库：同一片名按 `kind` 拉好几趟再拼，
+     *  它自己的 `load()` 已经把取数写完整了；绑定再取一次就是白拉一轮）。
+     *  为什么不用一个布尔开关 + 可缺参数的 `render`：那会把 `undefined` 的检查逼到每个屏，
+     *  而只有聚合屏需要这个模式——独立一个回调，两边的类型都是准的。 */
+    readonly onInvalidate?: () => void;
 }
 
 /** 建一个切片绑定（建的时候只登记依赖、不立即取数——第一次取数由调用侧自己先 `await` 一次，
@@ -58,8 +71,22 @@ export function bindSlice<S extends SliceKey & keyof SliceTypeMap>(
     let seq = 0;
     let disposed = false;
     let firstRun = true;
+    let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
 
     const run = (force: boolean): Promise<void> => {
+        // 只看失效的聚合屏：不取数，直接叫 `onInvalidate`（它自己在那里取）。
+        if (bind.onInvalidate !== undefined) {
+            try {
+                bind.onInvalidate();
+            } catch (error) {
+                if (bind.onError !== undefined) {
+                    bind.onError(error);
+                } else {
+                    console.error(`[bindSlice] ${slice} 的 onInvalidate 抛错`, error);
+                }
+            }
+            return Promise.resolve();
+        }
         seq += 1;
         const mine = seq;
         return store
@@ -89,15 +116,34 @@ export function bindSlice<S extends SliceKey & keyof SliceTypeMap>(
             firstRun = false;
             return;
         }
+        if (bind.debounceMs !== undefined && bind.debounceMs > 0) {
+            if (timer !== null) {
+                globalThis.clearTimeout(timer);
+            }
+            timer = globalThis.setTimeout(() => {
+                timer = null;
+                void run(true);
+            }, bind.debounceMs);
+            return;
+        }
         void run(true);
     });
 
     return {
         refresh(force: boolean = true): Promise<void> {
+            // 手动重取取消防抖里那一次（否则「点一下重取」之后防抖又再取一次）。
+            if (timer !== null) {
+                globalThis.clearTimeout(timer);
+                timer = null;
+            }
             return run(force);
         },
         dispose(): void {
             disposed = true;
+            if (timer !== null) {
+                globalThis.clearTimeout(timer);
+                timer = null;
+            }
             handle.dispose();
         },
     };
