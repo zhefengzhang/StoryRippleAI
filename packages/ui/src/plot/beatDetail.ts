@@ -4,7 +4,7 @@
  *        锁＝整拍指纹（与旧口径同位）·每保存一次就把服务端回的新指纹接着用（同一拍连改几个字段不会自己撞 409）；
  *        加拍／删拍／删台词句不在页面上做（结构改动归剧情总监写设计件·§0.2）。 */
 import type { BeatDialogueSlice, BeatRowView, DesignBeatFields, DesignDialogueFields } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -60,27 +60,32 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
         if (target === null) {
             return false;
         }
-        try {
-            const result = await requestApi('POST /api/design/beat', {
-                chapter: target.chapter,
-                beatId: target.row.beatId,
-                fields,
-                rev: beatRev,
-                force,
-            });
-            beatRev = result.beatRev;
-            ctx.notify(`第 ${target.row.beatId} 拍已改·写回前已备份 ${result.backupRel ?? '无'}`);
-            onSaved();
-            return true;
-        } catch (error) {
-            handleWriteFailure(error, {
+        const t0 = target;
+        const result = await writeVia(
+            ctx,
+            'design-beat',
+            () =>
+                requestApi('POST /api/design/beat', {
+                    chapter: t0.chapter,
+                    beatId: t0.row.beatId,
+                    fields,
+                    rev: beatRev,
+                    force,
+                }),
+            {
                 notify: (...args: Parameters<UiContext['notify']>) => ctx.notify(...args),
                 forceRetry: () => void saveBeatFields(fields, true),
                 reload: () => void openAgain(),
                 anchor: () => node,
-            });
+            }
+        );
+        if (result === null) {
             return false;
         }
+        beatRev = result.beatRev;
+        ctx.notify(`第 ${t0.row.beatId} 拍已改·写回前已备份 ${result.backupRel ?? '无'}`);
+        onSaved();
+        return true;
     }
 
     async function saveDialogueLine(
@@ -91,28 +96,33 @@ export function createBeatDetail(ctx: UiContext, onSaved: () => void): BeatDetai
         if (target === null) {
             return false;
         }
-        try {
-            const result = await requestApi('POST /api/design/dialogue', {
-                chapter: target.chapter,
-                beatId: target.row.beatId,
-                did,
-                fields,
-                rev: beatRev,
-                force,
-            });
-            beatRev = result.beatRev;
-            ctx.notify(`第 ${target.row.beatId} 拍 · ${did} 已改·写回前已备份 ${result.backupRel ?? '无'}`);
-            onSaved();
-            return true;
-        } catch (error) {
-            handleWriteFailure(error, {
+        const t0 = target;
+        const result = await writeVia(
+            ctx,
+            'design-dialogue',
+            () =>
+                requestApi('POST /api/design/dialogue', {
+                    chapter: t0.chapter,
+                    beatId: t0.row.beatId,
+                    did,
+                    fields,
+                    rev: beatRev,
+                    force,
+                }),
+            {
                 notify: (...args: Parameters<UiContext['notify']>) => ctx.notify(...args),
                 forceRetry: () => void saveDialogueLine(did, fields, true),
                 reload: () => void openAgain(),
                 anchor: () => node,
-            });
+            }
+        );
+        if (result === null) {
             return false;
         }
+        beatRev = result.beatRev;
+        ctx.notify(`第 ${t0.row.beatId} 拍 · ${did} 已改·写回前已备份 ${result.backupRel ?? '无'}`);
+        onSaved();
+        return true;
     }
 
     function openAgain(): void {
