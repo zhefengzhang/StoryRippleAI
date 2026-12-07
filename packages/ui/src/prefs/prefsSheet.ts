@@ -8,7 +8,7 @@
  *  限制：`.sheet` 的样式全在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`·`.prefs .pfld`/`.pftext` 见 `review.css`）。 */
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
 import { el } from '@ui/runtime/dom';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { renderPlainInline } from '@ui/common/plainTextDoc';
 import type { UiContext } from '@ui/common/panelSlot';
 import type { PrefsWriteDeps } from '@ui/prefs/prefsWrites';
@@ -190,12 +190,26 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
         const blockRevs = sections.flatMap((one) => one.blocks.map((block) => block.h));
         save.disabled = true;
         try {
-            const out = await requestApi('POST /api/prefs', {
-                sections: incoming as PrefSection[],
-                blockRevs,
-                rev: file.rev,
-                ...(force ? { force: true } : {}),
-            });
+            const out = await writeVia(
+                ctx,
+                'prefs',
+                () =>
+                    requestApi('POST /api/prefs', {
+                        sections: incoming as PrefSection[],
+                        blockRevs,
+                        rev: file.rev,
+                        ...(force ? { force: true } : {}),
+                    }),
+                {
+                    notify: (message, level) => ctx.notify(message, level),
+                    forceRetry: () => void sendSave(true),
+                    reload: () => onSaved(),
+                    anchor: () => sheet.querySelector(`.${sh.sf}`),
+                }
+            );
+            if (out === null) {
+                return;
+            }
             ctx.notify(
                 `已写回 ${out.file}（${out.written === 0 ? '一个字都没变·没动盘' : `落了 ${out.written} 块·没动 ${out.skipped} 块`}${
                     out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`
@@ -203,13 +217,6 @@ export function createPrefsSheet(ctx: UiContext, onSaved: () => void): PrefsShee
             );
             onSaved();
             paintTab('read');
-        } catch (error) {
-            handleWriteFailure(error, {
-                notify: (message, level) => ctx.notify(message, level),
-                forceRetry: () => void sendSave(true),
-                reload: () => onSaved(),
-                anchor: () => sheet.querySelector(`.${sh.sf}`),
-            });
         } finally {
             save.disabled = false;
         }

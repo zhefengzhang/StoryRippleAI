@@ -5,7 +5,6 @@
  *        批注表单钉在落点那一行里（旧 `noteOnBeat`／`noteOnPara` 同一做法）；
  *        划词起批注走就地浮框（`desk/deskSelNote.ts`·旧 `selTarget()` 那一层）·与表单不混用。 */
 import type { ApiRequestInputOf, BeatRowView, DesignDialogueFields, NoteTarget, ProseRowView } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
 import { writeVia } from '@ui/common/writeButton';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
 import { createNoteForm } from '@ui/common/noteCreateForm';
@@ -124,18 +123,17 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         if (ctx === null) {
             return;
         }
-        try {
-            const out = await requestApi('POST /api/design/beat', body);
-            ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
-            deps.reload();
-        } catch (error) {
-            handleWriteFailure(error, {
-                notify: (message, level) => deps.ctx()?.notify(message, level),
-                forceRetry: () => void writeDesignBeat({ ...body, force: true }, label),
-                reload: () => deps.reload(),
-                anchor: () => deps.list(),
-            });
+        const out = await writeVia(ctx, 'design-beat', () => requestApi('POST /api/design/beat', body), {
+            notify: (message, level) => deps.ctx()?.notify(message, level),
+            forceRetry: () => void writeDesignBeat({ ...body, force: true }, label),
+            reload: () => deps.reload(),
+            anchor: () => deps.list(),
+        });
+        if (out === null) {
+            return;
         }
+        ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
+        deps.reload();
     }
 
     /** 改一句台词的写回（锁也是整拍：同一拍里改哪句都算这一拍被改过）。 */
@@ -147,18 +145,17 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         if (ctx === null) {
             return;
         }
-        try {
-            const out = await requestApi('POST /api/design/dialogue', body);
-            ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
-            deps.reload();
-        } catch (error) {
-            handleWriteFailure(error, {
-                notify: (message, level) => deps.ctx()?.notify(message, level),
-                forceRetry: () => void writeDesignDialogue({ ...body, force: true }, label),
-                reload: () => deps.reload(),
-                anchor: () => deps.list(),
-            });
+        const out = await writeVia(ctx, 'design-dialogue', () => requestApi('POST /api/design/dialogue', body), {
+            notify: (message, level) => deps.ctx()?.notify(message, level),
+            forceRetry: () => void writeDesignDialogue({ ...body, force: true }, label),
+            reload: () => deps.reload(),
+            anchor: () => deps.list(),
+        });
+        if (out === null) {
+            return;
         }
+        ctx.notify(`${label}已写回${out.backupRel === '' ? '' : `·备份 ${out.backupRel}`}`, 'info');
+        deps.reload();
     }
 
     /** Space／卡上那一枚：按生效态给下一档（自己判过的再点＝撤销·继承来的再点＝驳回）。 */
