@@ -8,6 +8,8 @@
 import type { SliceKey, SliceTypeMap } from '@contracts';
 import { sliceSourceOf } from '@contracts';
 import { requestGetByRoute } from '@ui/common/requestApi';
+import { effect, type Effect } from '@ui/runtime/effect';
+import { signal, type Signal } from '@ui/runtime/signal';
 
 /** 写回状态机与切片仓库同层同出口（一个管「读到的读数」、一个管「写出去的动作」·见定案 §二.2）。 */
 export { WriteStore } from '@ui/runtime/writeStore';
@@ -39,16 +41,60 @@ function keyOf(slice: SliceKey, options: LoadOptions): string {
     return parts.join('|');
 }
 
-/** 有界切片缓存（默认 40 片·页面用量级＝当前章＋2 章·§12.2）。 */
+/** 有界切片缓存（默认 40 片·页面用量级＝当前章＋2 章·§12.2）。
+ *
+ *  ## 信号切片（定案 §二.2：17 个 `sliceKey` 升级为带类型的信号切片）
+ *  每一片带一条**版本信号**（`Signal<number>`）。变化只发生在 `invalidate()`：丢缓存 + 版本 +1。
+ *  于是「读片」也能自动收依赖：在 `effect` 里调 `valueOf(slice)` 就登记了「这一片变了我要重跑」，
+ *  不必再手写 `subscribe(...)` 回调。
+ *
+ *  `subscribe()` 保留，但它现在**就是建在一个 `effect` 上**（不再是第二套监听表）——两条路一套机制：
+ *  面板里既能用 `scope.own(store.subscribe(...))`（旧写法），也能用 `scope.own(store.effectOf(...))`。 */
 export class SliceStore {
     private readonly _entries = new Map<string, SliceEntry>();
 
-    private readonly _listeners = new Map<SliceKey, Set<() => void>>();
+    /** 每片的版本信号：`invalidate` 时 +1（读它就等于「订这片」）。 */
+    private readonly _versions = new Map<SliceKey, Signal<number>>();
 
     private readonly _maxEntries: number;
 
     public constructor(maxEntries: number = 40) {
         this._maxEntries = maxEntries;
+    }
+
+    /** 这一片的版本信号（没建就建一个 0）。在 `effect`／`computed` 里读它＝登记依赖。 */
+    public versionOf(slice: SliceKey): Signal<number> {
+        const existing = this._versions.get(slice);
+        if (existing !== undefined) {
+            return existing;
+        }
+        const created = signal(0);
+        this._versions.set(slice, created);
+        return created;
+    }
+
+    /** 读这一片当前已取到的值（**同步**、不取数）。
+     *  在 `effect` 里调它会登记「这片变了就重跑」；没取过＝`undefined`。
+     *  用法：`effect(() => { const rows = store.valueOf('notes', { chapter })(); paint(rows) })`。
+     *  返回一个函数而不是裸值：调用这一下才会登记依赖（否则「先读再包」的写法收不到）。 */
+    public valueOf<S extends SliceKey & keyof SliceTypeMap>(
+        slice: S,
+        options: LoadOptions = {}
+    ): () => SliceTypeMap[S] | undefined {
+        return () => {
+            this.versionOf(slice)();
+            const entry = this._entries.get(keyOf(slice, options));
+            return entry === undefined ? undefined : (entry.value as SliceTypeMap[S]);
+        };
+    }
+
+    /** 在 `effect` 里跑 `fn`，这一片一变就重跑。返回的 `Effect` 交给 `scope.own()` 管生命周期。
+     *  `fn` 里可以拿到当前值（没取过＝`undefined`）。 */
+    public effectOf(slice: SliceKey, fn: (read: () => unknown) => void): Effect {
+        return effect(() => {
+            this.versionOf(slice)();
+            fn(() => this._entries.get(keyOf(slice, {}))?.value);
+        });
     }
 
     /** 取一片（有缓存即用·`force` 强制重取）。没有取数端点的切片＝抛错（登记缺行＝显性报错）。 */
@@ -98,23 +144,28 @@ export class SliceStore {
         return entry === undefined ? undefined : (entry.value as SliceTypeMap[S]);
     }
 
-    /** 面板订阅某片变化；返回注销函数（不注销＝泄漏·面板卸载时必须调）。 */
+    /** 面板订阅某片变化；返回注销函数。**现在是建在一个 `effect` 上**（没有第二套监听表）。
+     *
+     *  〔必须跳过首次执行〕`effect()` 建的时候会**同步跑一次**；而旧的 `subscribe` 是「只登记、不立即回调」。
+     *  直接把 listener 放进 effect 里会让每处订阅在挂载时额外重画一次——实测会把「卡片／列表」这类
+     *  视图开关重置回默认值（assets 屏 0.141% 差、1734 个像素·左侧「卡片」多了一圈选中态）。
+     *  所以用一个 `first` 标记把第一次跑掉。 */
     public subscribe(slice: SliceKey, listener: () => void): () => void {
-        const existing = this._listeners.get(slice);
-        if (existing === undefined) {
-            this._listeners.set(slice, new Set([listener]));
-        } else {
-            existing.add(listener);
-        }
-        return () => {
-            const set = this._listeners.get(slice);
-            if (set !== undefined) {
-                set.delete(listener);
+        let first = true;
+        const handle = effect(() => {
+            this.versionOf(slice)();
+            if (first) {
+                first = false;
+                return;
             }
+            listener();
+        });
+        return () => {
+            handle.dispose();
         };
     }
 
-    /** 事件到达：丢掉该片的缓存（所有章号与分页维度）并通知订阅者（字段级 patch 在 P4 补·本期整片重取）。 */
+    /** 事件到达：丢掉该片的缓存（所有章号与分页维度）并把版本信号 +1（订阅者自动重跑）。 */
     public invalidate(slices: readonly SliceKey[]): void {
         for (const slice of slices) {
             for (const cacheKey of [...this._entries.keys()]) {
@@ -123,11 +174,9 @@ export class SliceStore {
                     this._entries.delete(cacheKey);
                 }
             }
-            const set = this._listeners.get(slice);
-            if (set !== undefined) {
-                for (const listener of set) {
-                    listener();
-                }
+            const version = this._versions.get(slice);
+            if (version !== undefined) {
+                version.update((n) => n + 1);
             }
         }
     }
