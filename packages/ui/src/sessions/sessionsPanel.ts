@@ -6,6 +6,7 @@
 import type { SessionRowView, SessionsSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { requestApi } from '@ui/common/requestApi';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/sessions/sessions.css';
 import * as parts from '@ui/common/panelParts.css';
@@ -54,11 +55,19 @@ const panel: PanelModule = {
                 paint(last);
             }
         });
-        const unsubscribe = ctx.store.subscribe('sessions', () => {
-            void refresh();
+        // 切片绑定：取数 / 失效 / 过期响应丢弃都归 bindSlice（以前是本屏自己 subscribe 再 refresh）。
+        const binding = bindSlice(ctx.store, 'sessions', {
+            render: (slice) => {
+                last = slice;
+                paint(slice);
+            },
+            onError: (error) => {
+                last = null;
+                summary.textContent = `取不到会话分区：${messageOf(error)}`;
+            },
         });
         panel.unmount = () => {
-            unsubscribe();
+            binding.dispose();
         };
 
         async function bind(sid: string, title: string): Promise<void> {
@@ -72,7 +81,7 @@ const panel: PanelModule = {
                         ? `已解绑·这一屏回到看全部（写进 ${result.rel}）`
                         : `已绑到「${result.title === '' ? shortSid(sid) : result.title}」（写进 ${result.rel}·写前已备份）`
                 );
-                await refresh();
+                await binding.refresh();
             } catch (error) {
                 ctx.notify(messageOf(error), 'error');
             }
@@ -233,20 +242,9 @@ const panel: PanelModule = {
             summary.textContent = `登记件 ${current.file} · 会话 ${current.rows.length - archived} · 归档 ${archived} · 有批注的 ${current.rows.filter((row) => row.counts.total > 0).length} · 未绑定批注 ${current.unbound.total}（未收口 ${current.unbound.open}） · 绑定 ${boundLabel}${filterText}`;
         }
 
-        async function refresh(): Promise<void> {
-            try {
-                const loaded = (await ctx.store.load('sessions')) as SessionsSlice;
-                last = loaded;
-                paint(loaded);
-            } catch (error) {
-                last = null;
-                summary.textContent = `取不到会话分区：${messageOf(error)}`;
-            }
-        }
-
         host.append(wrap);
         wrap.append(bar, body);
-        void refresh();
+        void binding.refresh(false);
     },
 };
 

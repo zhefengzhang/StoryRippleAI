@@ -5,7 +5,8 @@
  *        台本与梗概全文不在这一屏铺开（详情面板归 P3），这里只给计数与一行梗概。 */
 import type { BeatRowView, BeatsSlice } from '@contracts';
 import { writeVia } from '@ui/common/writeButton';
-import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { bindSlice, type SliceBinding } from '@ui/runtime/bindSlice';
+import { createFetchFailure } from '@ui/common/fetchFailure';
 import { createBeatDetail } from '@ui/plot/beatDetail';
 import { resolveChapter } from '@ui/common/chapterResolve';
 import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, stateLabels } from '@ui/common/cells';
@@ -108,8 +109,8 @@ const beatsPanel: PanelModule = {
         const bar = el('div', { class: parts.bar });
         const summary = el('span', { class: parts.summary });
         const body = el('div', { class: `panel-body ${css.body}` });
-        const failure = createFetchFailure('取不到这一章的拍', () => void loadBeats());
-        const detail = createBeatDetail(ctx, () => void loadBeats());
+        const failure = createFetchFailure('取不到这一章的拍', () => void reloadBeats());
+        const detail = createBeatDetail(ctx, () => void reloadBeats());
         bar.append(failure.node, summary);
         wrap.append(bar, body, detail.node);
         host.append(wrap);
@@ -126,57 +127,67 @@ const beatsPanel: PanelModule = {
                     {
                         notify: (message, level) => ctx.notify(message, level),
                         forceRetry: () => send(true),
-                        reload: () => void loadBeats(),
+                        reload: () => void reloadBeats(),
                         anchor: () => null,
                     },
-                    { onSettled: () => void loadBeats() }
+                    { onSettled: () => void reloadBeats() }
                 );
             };
             send(false);
         };
-        const loadBeats = async (): Promise<void> => {
-            if (chapter === '') {
-                return;
+        /** 只画（不取数）：数据由 bindSlice 交进来。 */
+        const renderSlice = (slice: BeatsSlice): void => {
+            failure.clear();
+            let archived = 0;
+            let voided = 0;
+            let openNotes = 0;
+            for (const row of slice.rows) {
+                archived += row.archived ? 1 : 0;
+                voided += row.reviewVoidState !== null ? 1 : 0;
+                openNotes += row.openNoteCount;
             }
-            try {
-                summary.textContent = `${chapter} · 取这一章的拍中…`;
-                body.replaceChildren(
-                    el('div', { class: 'panel-empty', text: '取这一章的拍中…（逐拍联验收切面与批注计数·都是现算的）' })
-                );
-                const slice = await Promise.race([
-                    ctx.store.loadAs('beats', { chapter, force: true }),
-                    timeoutAfter(8000, '取拍超时'),
-                ]);
-                failure.clear();
-                let archived = 0;
-                let voided = 0;
-                let openNotes = 0;
-                for (const row of slice.rows) {
-                    archived += row.archived ? 1 : 0;
-                    voided += row.reviewVoidState !== null ? 1 : 0;
-                    openNotes += row.openNoteCount;
+            summary.textContent = `${slice.chapter} · 拍 ${slice.rows.length} · 设计已立 ${
+                slice.designState ? '是' : '否'
+            } · 归档 ${archived} · 判定作废 ${voided} · 未收口批注 ${openNotes}`;
+            body.replaceChildren();
+            renderRows(body, slice, judge, (row) => detail.open({ chapter, row }));
+            // 地址栏带 `?beat=1.2` 时把这一拍的抽屉开着（分享链接与刷新都落回同一拍）
+            const wantBeat = new URLSearchParams(window.location.search).get('beat');
+            if (wantBeat !== null && wantBeat !== '') {
+                const hit = slice.rows.find((row) => row.beatId === wantBeat);
+                if (hit !== undefined) {
+                    detail.open({ chapter, row: hit });
                 }
-                summary.textContent = `${slice.chapter} · 拍 ${slice.rows.length} · 设计已立 ${
-                    slice.designState ? '是' : '否'
-                } · 归档 ${archived} · 判定作废 ${voided} · 未收口批注 ${openNotes}`;
-                body.replaceChildren();
-                renderRows(body, slice, judge, (row) => detail.open({ chapter, row }));
-                // 地址栏带 `?beat=1.2` 时把这一拍的抽屉开着（分享链接与刷新都落回同一拍）
-                const wantBeat = new URLSearchParams(window.location.search).get('beat');
-                if (wantBeat !== null && wantBeat !== '') {
-                    const hit = slice.rows.find((row) => row.beatId === wantBeat);
-                    if (hit !== undefined) {
-                        detail.open({ chapter, row: hit });
-                    }
-                }
-            } catch (error) {
-                failure.show(error instanceof Error ? error.message : String(error));
             }
         };
 
+        /** 取数前的占位（只在“还没数据”时挂一次）。 */
+        const showLoading = (): void => {
+            if (chapter === '') {
+                return;
+            }
+            summary.textContent = `${chapter} · 取这一章的拍中…`;
+            body.replaceChildren(
+                el('div', { class: 'panel-empty', text: '取这一章的拍中…（逐拍联验收切面与批注计数·都是现算的）' })
+            );
+        };
+
+        // 切片绑定：这一片变了就重取重画（取数 / 失效 / 过期响应丢弃都归 bindSlice）。
+        // 声明成可空的：前面几处（失败重试、拍详情回写后重取）要用它，而它得等 summary／body／detail 都建完。
+        let binding: SliceBinding | null = null;
+        const reloadBeats = (): void => {
+            void binding?.refresh();
+        };
+        const bound = bindSlice(ctx.store, 'beats', {
+            options: () => ({ chapter, force: true }),
+            render: (slice) => renderSlice(slice),
+            onError: (error) => failure.show(error instanceof Error ? error.message : String(error)),
+        });
+        binding = bound;
+
         const onChapter = ctx.chapter.onChanged((next) => {
             chapter = next;
-            void loadBeats();
+            void bound.refresh();
         });
 
         void (async () => {
@@ -186,17 +197,15 @@ const beatsPanel: PanelModule = {
                     ctx.notify('登记里没有一份带设计件的章（`{chapter}剧情.json`）', 'warn');
                     return;
                 }
-                await loadBeats();
+                showLoading();
+                await bound.refresh();
             } catch (error) {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             }
         })();
 
-        const unsubscribe = ctx.store.subscribe('beats', () => {
-            void loadBeats();
-        });
         beatsPanel.unmount = () => {
-            unsubscribe();
+            bound.dispose();
             onChapter();
         };
     },

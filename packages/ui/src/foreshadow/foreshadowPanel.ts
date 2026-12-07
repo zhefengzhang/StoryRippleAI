@@ -16,6 +16,7 @@ import { createDom } from '@ui/runtime/dom';
 import { writeVia } from '@ui/common/writeButton';
 import { timeoutAfter } from '@ui/common/fetchFailure';
 import { closeInlineEdit, startInlineEdit } from '@ui/common/inlineEdit';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import * as css from '@ui/foreshadow/foreshadow.css';
@@ -345,13 +346,22 @@ export function createForeshadowPanel(): PanelModule {
             };
             ctx.scope().listen(document, 'keydown', onKey);
 
-            const unsubscribe = ctx.store.subscribe('foreshadow', () => {
-                // 失败过就不再自愈重取（那道闸·见文件头）：这一章已经试过且还红着，就停在失败的原话上。
-                if (lastError !== '' && sliceChapter === chapter) {
-                    return;
-                }
-                void load(true);
+            // 切片绑定：这一片变了就重取重画（取数/失效/过期丢弃归 bindSlice）。
+            // 保留原有的「失败过就不再自愈」闸：这一章已经试过且还红着，就停在失败的原话上。
+            const binding = bindSlice(ctx.store, 'foreshadow', {
+                options: () => ({ chapter, force: true }),
+                render: (next) => {
+                    slice = next;
+                    sliceChapter = chapter;
+                    lastError = '';
+                    paint();
+                },
+                onError: (error) => {
+                    lastError = error instanceof Error ? error.message : String(error);
+                    showFailure(lastError);
+                },
             });
+            void binding;
             const onChapter = ctx.chapter.onChanged((next) => {
                 chapter = next;
                 void load(true);
@@ -367,7 +377,7 @@ export function createForeshadowPanel(): PanelModule {
             })();
             panel.unmount = () => {
                 closeInlineEdit();
-                unsubscribe();
+                binding.dispose();
                 onChapter();
             };
         },

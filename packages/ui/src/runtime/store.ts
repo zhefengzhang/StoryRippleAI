@@ -14,6 +14,9 @@ import { signal, type Signal } from '@ui/runtime/signal';
 /** 写回状态机与切片仓库同层同出口（一个管「读到的读数」、一个管「写出去的动作」·见定案 §二.2）。 */
 export { WriteStore } from '@ui/runtime/writeStore';
 export type { WriteState, WriteOutcome } from '@ui/runtime/writeStore';
+/** 切片绑定（「我要这一片、变了就画」的单一写法·定案 §二.2）。 */
+export { bindSlice } from '@ui/runtime/bindSlice';
+export type { SliceBinding, BindSliceOptions } from '@ui/runtime/bindSlice';
 
 interface SliceEntry {
     slice: SliceKey;
