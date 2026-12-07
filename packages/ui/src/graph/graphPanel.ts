@@ -6,6 +6,7 @@
  *        `unmount()` 必须注销章订阅与 `ResizeObserver`（不注销＝切屏再回来重复监听）。 */
 import type { GraphSlice, SliceKey } from '@contracts';
 import { chaptersOnDisk } from '@ui/common/chapterResolve';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { createGraphCanvas, type GraphView } from '@ui/graph/graphCanvas';
 import { paintDetail } from '@ui/graph/graphDetail';
@@ -368,8 +369,12 @@ const panel: PanelModule = {
         });
 
         /* 切片被别处改过（资产库写回）就重算——「档改了图要重算」那一条。 */
-        const offSlice = ctx.store.subscribe('graph', () => {
-            void load(true);
+        // 切片绑定：这一片变了就重算重画。
+        const binding = bindSlice(ctx.store, 'graph', {
+            render: () => undefined,
+            onInvalidate: () => {
+                void load(true);
+            },
         });
 
         /* 画布尺寸变了只重设自己的高度（viewBox 是逻辑坐标·不重算布局）。 */
@@ -381,7 +386,7 @@ const panel: PanelModule = {
 
         panel.unmount = () => {
             offChapter();
-            offSlice();
+            binding.dispose();
             resize.disconnect();
         };
 

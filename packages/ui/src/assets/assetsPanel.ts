@@ -15,6 +15,7 @@ import {
 } from '@contracts';
 import { writeVia } from '@ui/common/writeButton';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
 import { createAssetGrid, type AssetView } from '@ui/assets/assetsGrid';
@@ -343,24 +344,20 @@ const panel: PanelModule = {
         })();
 
         // 判 8 的闭环：平台外新建／改名／删档 watcher 认出来了要上屏——面板自己订阅 `assets`（壳不预取·C-02）。
-        let reloadTimer: number | null = null;
-        const unsubscribeAssets = ctx.store.subscribe('assets', () => {
-            if (reloadTimer !== null) {
-                window.clearTimeout(reloadTimer);
-            }
-            // 一次批量改动会连发多笔事件：250 ms 内合并成一次重取。
-            reloadTimer = window.setTimeout(() => {
-                reloadTimer = null;
+        // 切片绑定：这一片变了就重取重画。
+        // 保留一个小延迟，但理由与「合并事件」无关（那个 watcher 已经做了：150ms）。
+        // 这里是为了**等布局定下来**：虚拟画布按容器 clientWidth 算列数，右栏宽度是 clamp 出来的，
+        // 挂载瞬间量到的是中间值（实测拿掉延迟后读数从 cols=4 变 cols=3）。
+        const bindingAssets = bindSlice(ctx.store, 'assets', {
+            render: () => undefined,
+            onInvalidate: () => {
                 void load(false);
-            }, 250);
+            },
+            debounceMs: 120,
         });
 
         panel.unmount = () => {
-            if (reloadTimer !== null) {
-                window.clearTimeout(reloadTimer);
-                reloadTimer = null;
-            }
-            unsubscribeAssets();
+            bindingAssets.dispose();
             if (raf !== 0) {
                 window.cancelAnimationFrame(raf);
                 raf = 0;

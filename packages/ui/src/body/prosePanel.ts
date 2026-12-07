@@ -13,6 +13,7 @@ import { judgeButton, nextState, noteCountCell, reviewStateCell, sourceLabels, s
 import { el } from '@ui/runtime/dom';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { requestApi } from '@ui/common/requestApi';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as css from '@ui/body/prose.css';
 import * as parts from '@ui/common/panelParts.css';
@@ -358,12 +359,16 @@ const prosePanel: PanelModule = {
             }
         })();
 
-        const unsubscribe = ctx.store.subscribe('prose', () => {
-            void loadProse();
+        // 切片绑定：这一片变了就重取重画（取数/失效/过期丢弃归 bindSlice）。
+        const binding = bindSlice(ctx.store, 'prose', {
+            render: () => undefined,
+            onInvalidate: () => {
+                void loadProse();
+            },
         });
         prosePanel.unmount = () => {
             selNote.destroy();
-            unsubscribe();
+            binding.dispose();
             onChapter();
         };
     },

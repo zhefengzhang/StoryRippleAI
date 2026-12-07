@@ -7,6 +7,7 @@
  *  限制：换章按章号顺序走（读者一路往下读·不跟章轨的降序）；没有正文的章给「去读最近有正文的」跳钮（旧同口径）。 */
 import type { ChapterListSlice, ProseRowView, ProseSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
+import { bindSlice, type SliceBinding } from '@ui/runtime/bindSlice';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { createSelectionNotePop } from '@ui/common/selectionNotePop';
 import type { SelNoteDraft, SelNoteHit, SelectionNotePop } from '@ui/common/selectionNotePop';
@@ -114,7 +115,7 @@ export function createReadPanel(): PanelModule {
     let readable: string[] = [];
     let chapter: string = '';
     const rd = loadRd();
-    let unsubscribe: (() => void) | null = null;
+    let binding: SliceBinding | null = null;
     let offChapter: (() => void) | null = null;
     let onKey: ((event: KeyboardEvent) => void) | null = null;
     let selNote: SelectionNotePop | null = null;
@@ -479,8 +480,12 @@ export function createReadPanel(): PanelModule {
                 }
                 void load(false);
             });
-            unsubscribe = nextCtx.store.subscribe('prose', () => {
-                void load(true);
+            // 切片绑定：这一片变了就重取重画。
+            binding = bindSlice(nextCtx.store, 'prose', {
+                render: () => undefined,
+                onInvalidate: () => {
+                    void load(true);
+                },
             });
             // 认章：壳不拆这一屏了，换章自己跟着走（目录高亮·正文重取·位置回到顶部）。
             offChapter = nextCtx.chapter.onChanged((next) => {
@@ -518,9 +523,9 @@ export function createReadPanel(): PanelModule {
             selNote = null;
             offChapter?.();
             offChapter = null;
-            if (unsubscribe !== null) {
-                unsubscribe();
-                unsubscribe = null;
+            if (binding !== null) {
+                binding.dispose();
+                binding = null;
             }
             if (onKey !== null) {
                 onKey = null;

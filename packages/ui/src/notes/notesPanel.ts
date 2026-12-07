@@ -17,6 +17,7 @@ import { createNoteWrites } from '@ui/common/noteWrites';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import { allNotes } from '@ui/common/allNotes';
 import { el } from '@ui/runtime/dom';
+import { bindSlice } from '@ui/runtime/bindSlice';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import * as ds from '@ui/design-system/pill.css';
 
@@ -326,14 +327,19 @@ const panel: PanelModule = {
                 ctx.notify(error instanceof Error ? error.message : String(error), 'error');
             }
         })();
-        const unsubscribe = ctx.store.subscribe('notes', () => {
-            if (batching) {
-                return; // 批删每摘一条都发一次切片事件：压住，runBatchDelete 跑完统一重取
-            }
-            void loadNotes();
+        // 切片绑定：这一片变了就重取重画。批删期间压住（每摘一条都发一次事件），
+        // runBatchDelete 跑完统一重取——那条闸留在 onInvalidate 里。
+        const binding = bindSlice(ctx.store, 'notes', {
+            render: () => undefined,
+            onInvalidate: () => {
+                if (batching) {
+                    return;
+                }
+                void loadNotes();
+            },
         });
         panel.unmount = () => {
-            unsubscribe();
+            binding.dispose();
             onChapter();
             for (const menu of menus) {
                 menu.destroy();
