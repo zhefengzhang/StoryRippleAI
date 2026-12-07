@@ -13,7 +13,7 @@ import {
     type AssetIndexRow,
     type AssetListSlice,
 } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { PanelModule, UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
@@ -289,24 +289,32 @@ const panel: PanelModule = {
 
         /** 屏上那一排 🗑：先取这一张的现值指纹再归档（旧 `assetDelete` 同口径）。 */
         async function deleteAsset(path: string, force: boolean = false): Promise<void> {
-            try {
-                const card = await requestApi('GET /api/asset', { path });
-                const out = await requestApi('POST /api/fileop', {
-                    op: 'delete',
-                    path,
-                    rev: card.rev,
-                    ...(force ? { force: true } : {}),
-                });
-                ctx.notify(`这张卡已归档（可撤销）：${out.archive}`);
-                await load(false);
-            } catch (error) {
-                handleWriteFailure(error, {
+            // 取现值指纹（GET）与归档（POST）两笔包在同一个 action 里：原来任一笔出错都走同一道 409 处置，
+            // 拆开就会变成两套分支。
+            const out = await writeVia(
+                ctx,
+                'fileop',
+                async () => {
+                    const card = await requestApi('GET /api/asset', { path });
+                    return requestApi('POST /api/fileop', {
+                        op: 'delete',
+                        path,
+                        rev: card.rev,
+                        ...(force ? { force: true } : {}),
+                    });
+                },
+                {
                     notify: (message, level) => ctx.notify(message, level),
                     forceRetry: () => void deleteAsset(path, true),
                     reload: () => void load(false),
                     anchor: () => list,
-                });
+                }
+            );
+            if (out === null) {
+                return;
             }
+            ctx.notify(`这张卡已归档（可撤销）：${out.archive}`);
+            await load(false);
         }
 
         paintChips();

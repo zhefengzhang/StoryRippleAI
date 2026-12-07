@@ -20,6 +20,15 @@
  *  与 `SliceStore` 同一层、同一个出口（`@ui/runtime/store`）：一个管「读到的读数」，一个管「写出去的动作」。
  *  写成功后的重取由调用侧给（`onSettled`），本模块不去猜该刷哪一片。
  *
+ *  ## 闭包与开销（负责人 2026-12-07 问过·结论：不用优化）
+ *  `run(key, action, options)` 的 `action`／`options` 只是调用栈上的形参，不存进任何字段——
+ *  `_states` 里存的是 `{ phase: … }` 纯数据（不持 action、不持 handlers、不持 DOM），
+ *  写完 `_clear()` 直接 `delete`，所以闭包的生命周期就是这个 `await` 本身。
+ *  `settledHoldMs` 是唯一会产生 `setTimeout` 的路径，而全仓暂无一处传它。
+ *  **写回全部是用户点击触发**（实测：`input`／`keyup`／`scroll` 里调写回 0 处；
+ *  也无 autosave／debounce 机制），频率是人类点击级，多一层闭包与一次 `Map.set` 不可测。
+ *  将来若真出现高频写回（输入即存），该改的是在这里加节流，而不是拆闭包。
+ *
  *  限制：状态是「按写回键」分开记的（`key` 由调用侧给，如 `'POST /api/para'` 或带实体 id），
  *        这样「同一屏同时有两条写回」不会互相盖状态；读侧只拿到自己关心的那一个键。
  *        不持有 Promise（调用侧自己 await），不吞异常（`run` 一律把错误原样抛回）。 */
