@@ -12,7 +12,7 @@
  *        会连成一串微任务死循环·整页卡死·负责人 m12985 报的那条）。 */
 import type { FlowSlice, FlowState, FlowTaskView } from '@contracts';
 import { el } from '@ui/runtime/dom';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { createFetchFailure, timeoutAfter } from '@ui/common/fetchFailure';
 import type { UiContext } from '@ui/common/panelSlot';
 import { requestApi } from '@ui/common/requestApi';
@@ -223,19 +223,18 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
     }
 
     function flip(task: FlowTaskView, next: FlowState): void {
-        void submitFlip(task, next, false).catch((error: unknown) => {
-            handleWriteFailure(error, {
-                notify: (message, level) => ctx.notify(message, level),
-                forceRetry: () =>
-                    void submitFlip(task, next, true).catch((again: unknown) => {
-                        ctx.notify(again instanceof Error ? again.message : String(again), 'error');
-                    }),
-                reload: () =>
-                    void load(true).then(() => {
-                        onData();
-                    }),
-                anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
-            });
+        // 状态机只管「一笔写回」：重取与重画仍由 `submitFlip` 自己的 `.then()` 做（它得先 notify 再刷）。
+        void writeVia(ctx, 'flowstep', () => submitFlip(task, next, false), {
+            notify: (message, level) => ctx.notify(message, level),
+            forceRetry: () =>
+                void submitFlip(task, next, true).catch((again: unknown) => {
+                    ctx.notify(again instanceof Error ? again.message : String(again), 'error');
+                }),
+            reload: () =>
+                void load(true).then(() => {
+                    onData();
+                }),
+            anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
         });
     }
 
@@ -258,21 +257,18 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
     }
 
     function editEvidence(task: FlowTaskView, text: string): Promise<boolean> {
-        return submitEvidence(task, text, false).catch((error: unknown) => {
-            handleWriteFailure(error, {
-                notify: (message, level) => ctx.notify(message, level),
-                forceRetry: () =>
-                    void submitEvidence(task, text, true).catch((again: unknown) => {
-                        ctx.notify(again instanceof Error ? again.message : String(again), 'error');
-                    }),
-                reload: () =>
-                    void load(true).then(() => {
-                        onData();
-                    }),
-                anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
-            });
-            return false;
-        });
+        return writeVia(ctx, 'flowstep', () => submitEvidence(task, text, false), {
+            notify: (message, level) => ctx.notify(message, level),
+            forceRetry: () =>
+                void submitEvidence(task, text, true).catch((again: unknown) => {
+                    ctx.notify(again instanceof Error ? again.message : String(again), 'error');
+                }),
+            reload: () =>
+                void load(true).then(() => {
+                    onData();
+                }),
+            anchor: () => document.querySelector(`.${taskRow}[data-tid="${task.tid}"]`),
+        }).then((done) => done !== null);
     }
 
     /** 按 E 才开证据格（旧页面没这入口·默认态不摆）。 */
