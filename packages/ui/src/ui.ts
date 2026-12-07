@@ -367,8 +367,10 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
     section.dataset.w = panel.id;
     const body = document.createElement('div');
     body.id = 'body';
-    // 字号作用域：屏内容根跟顶栏字号走（契约见 `design-system/surface.css.ts`）；屏头 `.winhead` 不挂＝外壳不跟。
-    body.setAttribute(fsScopeAttr, Surface.content);
+    // 字号作用域：由面板自己声明（`surface`·编译期必填）——多数屏跟顶栏字号走（`content`），
+    // 阅读屏是 `fixed`（它自带 `--rd-fs` 三档·不再吃顶栏乘子）。屏头 `.winhead` 不挂＝外壳不跟。
+    // 以前这里无条件写死 `content`：新加一屏默认就吃乘子·而本该恒定的那屏没人会发现。
+    body.setAttribute(fsScopeAttr, panel.surface === 'fixed' ? Surface.fixed : Surface.content);
     statHost = null;
     if (panel.noHead !== true) {
         // 旧平台屏头＝`<div class="winhead …">`（台面是 `winhead desk-head`·`99b-layer.js:1325`）：`headClass` 只补额外类名。

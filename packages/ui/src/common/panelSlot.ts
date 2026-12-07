@@ -102,6 +102,12 @@ export interface PanelModule {
 
     readonly title: string;
 
+    /** 字号作用域（**编译期必填**·口径见 `design-system/surface.css.ts`）：
+     *  `content`＝屏内字号跟顶栏乘子（`--fsstep`）走，容器查询也以屏内容根为参照；
+     *  `fixed`＝屏内字号钉回 1（自带字号档位的屏用它·如阅读屏的 `--rd-fs`）。
+     *  为什么必填：以前壳无条件写 `content`，新加一屏默认就吃乘子——本该恒定的那屏没人会发现。 */
+    readonly surface: 'content' | 'fixed';
+
     /** 这一屏要哪些切片（store 据此预取与订阅）。 */
     readonly slices: readonly SliceKey[];
 

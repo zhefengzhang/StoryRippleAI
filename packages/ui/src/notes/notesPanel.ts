@@ -23,6 +23,7 @@ import * as ds from '@ui/design-system/pill.css';
 
 const panel: PanelModule = {
     id: 'notes',
+    surface: 'content',
     title: '批注',
     slices: [],
     // 认章：换章自己重取（不靠壳拆屏重挂）

@@ -239,8 +239,7 @@ export function createDeskPanel(): PanelModule {
             list.inert = true;
         }
         chapter = ctx.chapter.current();
-        // 这一本没章（清空内容重写·新书·章清单取不到）：章是空串·按章的端点只会回 404·一发也不打。
-        // 不拦的话流程面会「取不到→重画→再取」一轮轮转下去（页面卡死那条的源头之一）。
+        // 这一本没章（清空内容重写·新书·章清单取不到）：章是空串·按章的端点只会回 404·一发也不打；不拦的话流程面会「取不到→重画→再取」一轮轮转下去（页面卡死那条的源头之一）。
         const noChapter = chapter === '';
         const status = await ctx.store.loadAs('chapterstatus', { force }).catch(() => null);
         const row = status?.rows.find((item) => item.chapter === chapter) ?? null;
@@ -377,6 +376,7 @@ export function createDeskPanel(): PanelModule {
 
     const panel: PanelModule = {
         id: 'desk',
+        surface: 'content',
         title: '工作台',
         group: 'create',
         desc: '逐拍卡带与逐段列表（审查主屏）',

@@ -48,6 +48,7 @@ import * as ds from '@ui/design-system/pill.css';
 
 const prosePanel: PanelModule = {
     id: 'prose',
+    surface: 'content',
     title: '正文',
     slices: ['chapters'],
     // 认章：换章自己重取（不靠壳拆屏重挂）

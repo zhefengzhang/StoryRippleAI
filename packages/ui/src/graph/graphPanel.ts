@@ -31,6 +31,7 @@ function sliderToChapter(index: number): string {
 
 const panel: PanelModule = {
     id: 'graph',
+    surface: 'content',
     title: '故事图谱',
     slices: ['graph'] as readonly SliceKey[],
     writes: [],

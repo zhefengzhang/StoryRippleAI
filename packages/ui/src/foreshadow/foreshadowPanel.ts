@@ -62,6 +62,7 @@ export function createForeshadowPanel(): PanelModule {
     const panel: PanelModule = {
         // 面板 id 照旧平台窗口 id（`tools/web/00-core.js:22-28`＝`foresh`）·深链 `?w=foresh` 与旧版一致；切片名不改。
         id: 'foresh',
+        surface: 'content',
         title: '伏笔',
         // 按章取数（契约 `scope: 'chapter'`）：不在壳预取名单里点这一片——预取不带章号＝必抛（认章的屏自己取）。
         slices: [],

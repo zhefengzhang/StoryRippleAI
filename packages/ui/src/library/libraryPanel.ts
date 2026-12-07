@@ -280,6 +280,8 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     const panel: PanelModule = {
         id: panelId,
         title: panelTitle,
+        // 字号跟顶栏乘子走（世界观／资产库这类列表与表单，字变大不会坏版）。
+        surface: 'content',
         // 不把 `library` 写进这里：进屏就全库扫一遍不划算（C-02 同一口径）——面板自己取、自己订阅。
         slices: [],
         writes: ['POST /api/fileop'],

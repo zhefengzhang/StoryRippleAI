@@ -34,6 +34,7 @@ function messageOf(error: unknown): string {
 
 const panel: PanelModule = {
     id: 'assets',
+    surface: 'content',
     title: '资产',
     slices: [],
     writes: [

@@ -445,6 +445,7 @@ export function createReadPanel(): PanelModule {
 
     return {
         id: 'read',
+        surface: 'fixed',
         title: '阅读',
         // 旧平台阅读屏没有屏头（只有一条 `.rd-bar` 在屏内）。
         noHead: true,

@@ -129,6 +129,7 @@ export function createPrefsPanel(): PanelModule {
 
     const panel: PanelModule = {
         id: 'prefs',
+        surface: 'content',
         title: '偏好',
         slices: ['prefs'],
         writes: ['POST /api/prefs'],

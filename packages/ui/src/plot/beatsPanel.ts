@@ -92,6 +92,7 @@ function renderRows(
 
 const beatsPanel: PanelModule = {
     id: 'beats',
+    surface: 'content',
     title: '剧情',
     slices: ['chapters'],
     // 认章：换章自己重取（不靠壳拆屏重挂）
