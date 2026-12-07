@@ -23,31 +23,18 @@ import { paintFactPanel } from '@ui/library/libraryFactPanel';
 import * as view from '@ui/library/libraryView.css';
 import * as ds from '@ui/design-system/pill.css';
 
-/** 旧 `platform_data.py:1115-1116`：规则库那五份根文档的固定序（四份本体在前·规则索引速查表在最后）。 */
-const rulesOrder: readonly string[] = [
-    '仙管所写作陷阱库.md',
-    '仙管所写作语义库.md',
-    '仙管所写作参考经验.md',
-    '仙管所写作风格指南.md',
-    '规则索引速查表.md',
-];
-
-/** 组标题：旧 `library()` 给规则库的是短名（去掉「仙管所写作」前缀与 `.md`），标准库是文件名去 `.md`。
- *  世界观不再显盘上路径（负责人 2026-11-26 定：界面上不给用户看实现相关的内容）·只显「世界观」。 */
+/** 组标题：世界观不显盘上路径（负责人 2026-11-26 定：界面上不给用户看实现相关的内容）·只显「世界观」。
+ *  其余种类已停用（§5 第 11 条），这条分支只为将来放开时留个名字。 */
 function panelLabel(row: LibraryRow, panelId: string): string {
-    const base = row.path.split('/').pop() ?? row.path;
     if (panelId === 'world') {
         return '世界观';
     }
-    if (panelId === 'rules') {
-        return base.replace(/^仙管所写作/, '').replace(/\.md$/, '');
-    }
-    return base.replace(/\.md$/, '');
+    return row.path.split('/').pop() ?? row.path;
 }
 
 /** 只剩路径的组标题要收起（旧 `skinLibPaths()` 的判据）。 */
 function looksLikePath(label: string): boolean {
-    return label.includes('/') || /\.md$/i.test(label);
+    return label.includes('/');
 }
 
 interface LibraryPanelOptions {
@@ -70,7 +57,7 @@ function kvNode(path: string, line: number, title: string): HTMLElement {
     const edit = document.createElement('button');
     edit.className = 'act';
     edit.type = 'button';
-    edit.dataset.edit = 'md';
+    edit.dataset.edit = 'doc';
     edit.dataset.path = path;
     edit.dataset.key = line > 0 ? `${path}|${line}` : path;
     edit.title = '就地改';
@@ -78,7 +65,7 @@ function kvNode(path: string, line: number, title: string): HTMLElement {
     const del = document.createElement('button');
     del.className = 'act dan';
     del.type = 'button';
-    del.dataset.delop = 'md';
+    del.dataset.delop = 'doc';
     del.dataset.path = path;
     del.dataset.key = line > 0 ? `${path}|${line}` : path;
     del.title = '删除（二次确认）';
@@ -107,18 +94,6 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     const failure = createFetchFailure('取文库失败', () => {
         void load(false);
     });
-
-    function sortRows(merged: LibraryRow[]): LibraryRow[] {
-        if (panelId !== 'rules') {
-            return merged;
-        }
-        const rankOf = (row: LibraryRow): number => {
-            const base = row.path.split('/').pop() ?? row.path;
-            const index = rulesOrder.indexOf(base);
-            return index < 0 ? rulesOrder.length : index;
-        };
-        return [...merged].sort((a, b) => rankOf(a) - rankOf(b));
-    }
 
     function paint(): void {
         cols.replaceChildren();
@@ -150,8 +125,10 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     },
                 });
             } else {
-                for (const head of row.heads) {
-                    panelBox.append(kvNode(row.path, head.line, head.title));
+                // 非 JSON 载体的兜底分支（当前读链里不会走到：只剩 JSON 那一本）。
+                // 留着是因为形状上  对任何载体都成立——将来接别的载体不必改这一层。
+                for (const entry of row.entries) {
+                    panelBox.append(kvNode(row.path, entry.index, entry.title));
                 }
             }
             cols.append(panelBox);
@@ -202,7 +179,9 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     // 真的条目是行号大于 0 那几条（一条一节）。没有就直接显 0（负责人 2026-11-26 报的「明明没有条目却显条目 1」）。
                     num.textContent = String(
                         panelId === 'world'
-                            ? (jsonRow?.heads.filter((head) => head.line > 0).length ?? rows[0]?.heads.length ?? 0)
+                            ? (jsonRow?.entries.filter((entry) => entry.index > 0).length ??
+                                  rows[0]?.entries.length ??
+                                  0)
                             : rows.length
                     );
                 }
@@ -224,7 +203,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
                     ])
                 );
             }
-            rows = sortRows(parts.flatMap((part) => part.rows));
+            rows = parts.flatMap((part) => part.rows);
             if (shown === 0) {
                 shown = Math.min(panelPage, rows.length);
             }

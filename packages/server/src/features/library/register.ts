@@ -71,7 +71,7 @@ function storyGraphRulesRows(ctx: ServerContext): LibraryRow[] {
         path: one.path,
         kind: 'worldview' as const,
         name: `${one.title}.json`,
-        heads: one.heads,
+        entries: one.entries,
         size: one.size,
         mtimeMs: one.mtimeMs,
     }));

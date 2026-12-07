@@ -1,14 +1,22 @@
-/** md 载体读链（世界观设定／规则本体／规则索引／写作标准库）＝文库切片的形状（§十七 2·判 6）。
- *  使用时机：`GET /api/library`（清单）与 `GET /api/libraryfile`（点开一份才读全文）；
- *            这四类在 `slicesOfDataFileByKind` 里原先都是 `[]`——watcher 认出外部改动也没片可刷（判 8 落地后
- *            核查会话指出这是「写回生效但页面不刷」的那一格），这一片把它们接上。
+/** 文库读链（世界观设定）＝文库切片的形状（§十七 2·判 6）。
+ *
+ *  ## 当前载体：只有 JSON 一本
+ *  md 读链已退役（负责人 2026-12-08：`.md` 明确不再读取与渲染）。世界观现在只读当前书目录下的
+ *  `世界观.json`（StoryGraph 契约形状），清单与单文都走它。下面几个名字为此重新对齐过：
+ *
+ *  - `libraryEntrySchema`（原 `libraryHeadSchema`）＝清单里一行的「条目占位」：`index` 是它在档里的位置
+ *    （**不是文件行号**·JSON 没有行号），`title` 是那一条的键与摘要（`§2 · ……`）。
+ *    旧名字与旧字段 `line` 都是 md 时代的（`platform_data.py:948 md_headings()`），两个都不再成立。
+ *  - `LibraryRow.entries`（原 `heads`）：它就是「这一份档有哪几条」，不是「md 的标题行」。
+ *  - 旧的 `libraryHeadCapByKind`（每份取多少标题行）随 md 扫描一起删了——JSON 一次读整份，不存在「取前 N 行」。
+ *
+ *  使用时机：`GET /api/library`（清单）与 `GET /api/libraryfile`（点开一份才读全文）。
  *  限制：单文读取不是切片生产者（C-03·`slices: []`）；资产库另有一屏（`assets` 片）不进这一片；
- *        写回（改一份 md／删一份 md）不在本文件里，见 §九 的写回口径；
  *        这四类里现在只开着世界观一类（`libraryOpenKinds`·§5 第 11 条：规则库／标准库整类停用）。 */
 import { z } from 'zod';
 import { contentHashSchema } from './ids';
 
-/** 文库覆盖的 md 种类＝登记里除 `asset`／`foreshadow` 之外的 md 载体（那两类各有自己的屏与切片）。 */
+/** 文库覆盖的种类＝登记里除 `asset`／`foreshadow` 之外的那几类（那两类各有自己的屏与切片）。 */
 export const libraryKinds = ['worldview', 'rules', 'ruleIndex', 'standard'] as const;
 export type LibraryKind = (typeof libraryKinds)[number];
 
@@ -20,12 +28,12 @@ export function isLibraryKind(raw: unknown): raw is LibraryKind {
 /** 文库读链现在**开着**的种类＝那道屏蔽闸的开关（§5 第 11 条·负责人 2026-11-26 定）：
  *  规则库（`rules`／`ruleIndex`）与写作标准库（`standard`）整类停用——数据件暂时为空、页面不渲染（顶栏那两屏摘掉）、
  *  相关代码屏蔽、AI 创作会话不读任何规则库内容；这一类现阶段不维护。
- *  要恢复走「先补数据再放开」：把停用的种类加回这一行，扫盘、单文读、md 写回与删除四个口跟着一起放开，
- *  别处不再各写一份名单。`libraryKinds`（数据形状）不改：登记行与件里仍认得这四类，只是读链不开。 */
+ *  要恢复走「先补数据再放开」：把停用的种类加回这一行，读链相关几个口跟着一起放开，别处不再各写一份名单。
+ *  `libraryKinds`（数据形状）不改：登记行与件里仍认得这四类，只是读链不开。 */
 export const libraryOpenKinds = ['worldview'] as const;
 export type LibraryOpenKind = (typeof libraryOpenKinds)[number];
 
-/** 这一类现在开不开放在文库读链里（闸门谓词·扫盘与写回白名单共用）。 */
+/** 这一类现在开不开放在文库读链里（闸门谓词·写回白名单共用）。 */
 export function isLibraryKindOpen(kind: LibraryKind): boolean {
     return (libraryOpenKinds as readonly string[]).includes(kind);
 }
@@ -35,32 +43,23 @@ export function isOpenLibraryKind(raw: unknown): raw is LibraryOpenKind {
     return typeof raw === 'string' && (libraryOpenKinds as readonly string[]).includes(raw);
 }
 
-/** 一份 md 里的一个标题行（旧 `platform_data.py:948 md_headings()` 同形：`title`＝行原文（带 `#`）·截到 120 字）。 */
-export const libraryHeadSchema = z.object({
-    /** 文件里的行号（1 起）＝点一行开抽屉时落在哪一节、也＝「就地改这一节」与删那一节的入参。 */
-    line: z.number().int().positive(),
+/** 清单里一条「条目占位」：`index` ＝它在档里的位置（JSON 没有行号·0＝档名占位），`title` ＝键与摘要。 */
+export const libraryEntrySchema = z.object({
+    /** 档内序号（1 起＝第几条；0 ＝档名占位·只用来把屏头「条目 N」那一枚读数算对）。 */
+    index: z.number().int().nonnegative(),
     title: z.string(),
 });
-export type LibraryHead = z.infer<typeof libraryHeadSchema>;
+export type LibraryEntry = z.infer<typeof libraryEntrySchema>;
 
-/** 每份取多少标题行＝旧 `library()` 里三个入口的上限（规则索引跟规则本体同屏·同一上限）。
- *  只在服务端这一处用（界面不再自己切）。 */
-export const libraryHeadCapByKind: Record<LibraryKind, number> = {
-    worldview: 60,
-    rules: 12,
-    ruleIndex: 12,
-    standard: 6,
-};
-
-/** 清单行：只给索引（标题行与字数点开才读·§十七 5 索引与正文分离）。 */
+/** 清单行：只给索引（条目与字数点开才读·§十七 5 索引与正文分离）。 */
 export const libraryRowSchema = z.object({
     /** 项目内相对路径（posix 写法·也是单文读取的入参）。 */
     path: z.string().min(1),
     kind: z.enum(libraryKinds),
     /** 文件名（不带目录）。 */
     name: z.string().min(1),
-    /** 标题行（带行号·上限按种类：世界观 60／规则本体与规则索引 12／标准库 6）。 */
-    heads: z.array(libraryHeadSchema),
+    /** 这一份档有哪几条（`index` 是档内序号·不是行号）。 */
+    entries: z.array(libraryEntrySchema),
     size: z.number().int().nonnegative(),
     mtimeMs: z.number().int().nonnegative(),
 });
@@ -87,7 +86,7 @@ export type LibrarySlice = z.infer<typeof librarySliceSchema>;
 
 export const libraryRequestSchema = z.object({
     kind: z.enum(libraryOpenKinds).optional(),
-    /** 按名称与标题筛（服务端筛·旧基线同口径）。 */
+    /** 按名称与条目筛（服务端筛·旧基线同口径）。 */
     q: z.string().default(''),
     offset: z.coerce.number().int().nonnegative().default(0),
     limit: z.coerce.number().int().positive().max(1000).default(200),
@@ -101,12 +100,11 @@ export const libraryFileViewSchema = z.object({
     kind: z.enum(libraryKinds),
     text: z.string(),
     lines: z.number().int().nonnegative(),
-    /** 正文字节数（不含 BOM·与清单行同一把尺）。 */
+    /** 正文字节数（与清单行同一把尺）。 */
     size: z.number().int().nonnegative(),
-    /** 件首有没有 BOM（本书 md 载体有的带·落盘要原样留着）。 */
+    /** 件首有没有 BOM（落盘要原样留着）。 */
     bom: z.boolean(),
-    /** JSON 载体（StoryGraph 契约形状的世界观）给整份档；md 载体＝null。
-     *  界面据此选渲染器：有 `doc` 走 `renderFactDoc`（逐条可改），没有走 `renderMarkdown`。 */
+    /** JSON 载体给整份档；界面据此选渲染器：有 `doc` 走 `renderFactDoc`（逐条可改）。 */
     doc: z.looseObject({}).nullable().default(null),
     rev: contentHashSchema,
 });

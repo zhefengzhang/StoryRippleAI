@@ -330,7 +330,7 @@ function isRulesDoc(abs: string): boolean {
  *  滤掉→ 屏上只剩「条目 0」，人得自己去猜文件坏了）。现在这一行进清单，屏上逐条渲染那一层会把解析错原话抬上来。 */
 export function listStoryGraphRules(
     handle: ProjectHandle
-): { path: string; title: string; heads: { line: number; title: string }[]; size: number; mtimeMs: number }[] {
+): { path: string; title: string; entries: { index: number; title: string }[]; size: number; mtimeMs: number }[] {
     const abs = path.join(handle.bookDirAbs(), worldFileName);
     let stat;
     try {
@@ -347,16 +347,16 @@ export function listStoryGraphRules(
             title: worldFileName.slice(0, -'.json'.length),
             /* 标题行＝那份档的 `facts[].key`（世界观档的 key 就是节号：`§2`、`§4.1-3`）：
              * 屏上那一条条的“条目 N”与点开后的定位都读它。行号用下标（JSON 没有行号）。 */
-            heads: headsOfRules(abs, worldFileName),
+            entries: entriesOfRules(abs, worldFileName),
             size: stat.size,
             mtimeMs: Math.trunc(stat.mtimeMs),
         },
     ];
 }
 
-/** 一份规则档的“标题行”：`facts[].key` ＋ `openQuestions`（JSON 没有行号，用下标当坐标）。 */
-function headsOfRules(abs: string, base: string): { line: number; title: string }[] {
-    const heads: { line: number; title: string }[] = [{ line: 0, title: base }];
+/** 一份世界观档的「条目占位」：`facts[].key` ＋ 摘要（JSON 没有行号，用档内序号当坐标；0＝档名占位）。 */
+function entriesOfRules(abs: string, base: string): { index: number; title: string }[] {
+    const entries: { index: number; title: string }[] = [{ index: 0, title: base }];
     const raw = jsonOf(abs);
     const facts = raw === null ? undefined : (raw as { facts?: unknown }).facts;
     if (Array.isArray(facts)) {
@@ -364,14 +364,14 @@ function headsOfRules(abs: string, base: string): { line: number; title: string 
             const key = typeof entry === 'object' && entry !== null ? (entry as { key?: unknown }).key : undefined;
             if (typeof key === 'string' && key !== '') {
                 const value = (entry as { value?: unknown }).value;
-                heads.push({
-                    line: index + 1,
+                entries.push({
+                    index: index + 1,
                     title: `${key} · ${typeof value === 'string' ? value.slice(0, 60) : ''}`,
                 });
             }
         });
     }
-    return heads;
+    return entries;
 }
 
 /** 试点档与五库档的原始文本（读不到＝空串·调用方按 `null` 折 404）·路径按 `absOfGraphDocPath` 解析。 */
