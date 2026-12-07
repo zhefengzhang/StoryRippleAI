@@ -62,11 +62,15 @@ export function isDataFileKind(raw: unknown): raw is DataFileKind {
  *  写成穷举 Record——新增一种数据件不写映射就编译不过，不会静默漏刷。
  *  `chapterstatus`（章表读数＝逐章章件的投影·顶栏角标与章轨都读它）跟着它那六个源走：
  *  不登记就是「写回生效但页面不刷」（负责人报的那条：删了批注、顶栏角标的待处理数不动）。
- *  验收判定现在落在 `design`／`body` 两件里，所刷的切片就跟着那两件的行走（`beats`／`prose`／`check`）。 */
+ *  验收判定现在落在 `design`／`body` 两件里，所刷的切片就跟着那两件的行走（`beats`／`prose`／`check`）。
+ *  〔2026-12-07 补：`body` 原先漏了 `beats`〕改一段正文会把它身上的「已验收」撕销
+ *  （服务端回 `reviewCleared`），但 `beats` 不在 `body` 的映射里，剧情面的判定就不会重取、
+ *  还显示旧值——看上去写回没生效，其实只是没广播。这条就是定案 §二.2「`reviewCleared` 时
+ *  自动广播刷新判定视图」的落地。 */
 const slicesOfDataFileByKind: Record<DataFileKind, readonly SliceKey[]> = {
     skeleton: ['skeleton', 'chapters'],
     design: ['beats', 'check', 'chapters', 'prose', 'chapterstatus'],
-    body: ['prose', 'check', 'chapters', 'chapterstatus'],
+    body: ['prose', 'beats', 'check', 'chapters', 'chapterstatus'],
     flow: ['flow', 'chapters', 'chapterstatus'],
     state: ['state', 'chapters', 'chapterstatus'],
     note: ['notes', 'prose', 'beats', 'chapters', 'chapterstatus'],
