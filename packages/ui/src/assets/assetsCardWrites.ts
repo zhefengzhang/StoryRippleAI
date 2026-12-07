@@ -4,7 +4,7 @@
  *  限制：整卡文本写回（`POST /api/assetfile`）已从本屏移除（负责人 2026-11-25：json 事实档按条改，
  *        不需要再开一整份 textarea 整卡覆盖）；`assetfile` 端点与它的写回口径仍在，给未来的 md 卡用。 */
 import type { AssetCardView, FactDoc, FactDocRowList } from '@contracts';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { factGridSpecs, gridRows, rowValues } from '@ui/common/docViewGrids';
 import { openFactRowEdit } from '@ui/common/factRowEdit';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -117,24 +117,29 @@ export function cardName(path: string): string {
 
 /** 旧 `assetDelete()`：归档不销毁（端口把件移进备份目录下的 删除/）。 */
 export async function sendCardDelete(deps: CardWritesDeps, path: string, rev: string, force: boolean): Promise<void> {
-    try {
-        const out = await requestApi('POST /api/fileop', {
-            op: 'delete',
-            path,
-            rev,
-            ...(force ? { force: true } : {}),
-        });
-        deps.ctx.notify(`本卡已归档（可撤销）：${out.archive}`);
-        deps.close();
-        deps.onChanged();
-    } catch (error) {
-        handleWriteFailure(error, {
+    const out = await writeVia(
+        deps.ctx,
+        'fileop',
+        () =>
+            requestApi('POST /api/fileop', {
+                op: 'delete',
+                path,
+                rev,
+                ...(force ? { force: true } : {}),
+            }),
+        {
             notify: (message, level) => deps.ctx.notify(message, level),
             forceRetry: () => void sendCardDelete(deps, path, rev, true),
             reload: () => deps.onChanged(),
             anchor: () => deps.sheet.querySelector('.sf'),
-        });
+        }
+    );
+    if (out === null) {
+        return;
     }
+    deps.ctx.notify(`本卡已归档（可撤销）：${out.archive}`);
+    deps.close();
+    deps.onChanged();
 }
 
 /** 接上删除那枚钮（旧 `#adel`·只二次确认·已入文区照删·负责人 2026-11-28 定）。 */

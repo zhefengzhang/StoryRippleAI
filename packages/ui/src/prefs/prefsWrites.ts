@@ -9,7 +9,7 @@
 import type { PrefBlockView, PrefSection, PrefSectionView } from '@contracts';
 import { normalizePrefsFile } from '@contracts';
 import { el } from '@ui/runtime/dom';
-import { handleWriteFailure } from '@ui/common/conflictBar';
+import { writeVia } from '@ui/common/writeButton';
 import { startInlineEdit } from '@ui/common/inlineEdit';
 import type { UiContext } from '@ui/common/panelSlot';
 import * as view from '@ui/prefs/prefsView.css';
@@ -121,27 +121,31 @@ export async function addPrefsSection(
         return false;
     }
     const blocks = sectionText === '' ? [] : [{ t: 'text', text: sectionText }];
-    try {
-        const out = await requestApi('POST /api/prefs', {
-            sections: [...current.sections, { title, blocks }] as PrefSection[],
-            blockRevs: [],
-            rev: current.rev,
-            ...(force ? { force: true } : {}),
-        });
-        deps.ctx.notify(
-            `已加一节「${title}」（${out.file}${out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`}）`
-        );
-        deps.onAdded();
-        return true;
-    } catch (error) {
-        handleWriteFailure(error, {
+    const out = await writeVia(
+        deps.ctx,
+        'prefs',
+        () =>
+            requestApi('POST /api/prefs', {
+                sections: [...current.sections, { title, blocks }] as PrefSection[],
+                blockRevs: [],
+                rev: current.rev,
+                ...(force ? { force: true } : {}),
+            }),
+        {
             notify: (message, level) => deps.ctx.notify(message, level),
             forceRetry: () => void addPrefsSection(deps, title, sectionText, true),
             reload: () => deps.onAdded(),
             anchor: deps.anchor,
-        });
+        }
+    );
+    if (out === null) {
         return false;
     }
+    deps.ctx.notify(
+        `已加一节「${title}」（${out.file}${out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`}）`
+    );
+    deps.onAdded();
+    return true;
 }
 
 /** 在这一节加一条：有列表块就并进那一块的条目，没有就在末尾加一块文字（写成回真）。 */
@@ -185,27 +189,31 @@ export async function addPrefsItem(
             one !== null && typeof one === 'object' ? (one as Record<string, unknown>) : {};
         return { ...base, blocks };
     });
-    try {
-        const out = await requestApi('POST /api/prefs', {
-            sections: nextSections as PrefSection[],
-            blockRevs: [],
-            rev: current.rev,
-            ...(force ? { force: true } : {}),
-        });
-        deps.ctx.notify(
-            `已在「${sectionTitle}」加了一条${out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`}`
-        );
-        deps.onAdded();
-        return true;
-    } catch (error) {
-        handleWriteFailure(error, {
+    const out = await writeVia(
+        deps.ctx,
+        'prefs',
+        () =>
+            requestApi('POST /api/prefs', {
+                sections: nextSections as PrefSection[],
+                blockRevs: [],
+                rev: current.rev,
+                ...(force ? { force: true } : {}),
+            }),
+        {
             notify: (message, level) => deps.ctx.notify(message, level),
             forceRetry: () => void addPrefsItem(deps, sectionTitle, text, true),
             reload: () => deps.onAdded(),
             anchor: deps.anchor,
-        });
+        }
+    );
+    if (out === null) {
         return false;
     }
+    deps.ctx.notify(
+        `已在「${sectionTitle}」加了一条${out.backupRel === '' ? '' : `·改前已备份 ${out.backupRel.split('/').pop() ?? out.backupRel}`}`
+    );
+    deps.onAdded();
+    return true;
 }
 
 /** 抽屉里那一节末尾的「＋ 在这一节加一条」＝就地开一个多行框（`.inl`·样式在逐字节件里）·写成后走上面的追加。 */
