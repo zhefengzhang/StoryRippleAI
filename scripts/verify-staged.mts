@@ -2,7 +2,9 @@
  *
  *  实测各段耗时（本机·2026-12-06）：
  *    42 屏全批自比 165 秒／单屏 55 秒 ← 绝对瓶颈
- *    eslint 全量 23.5 秒／4 个文件 9.6 秒（固定启动开销约 7 秒·局部扫描只省 14 秒）
+ *    eslint 全量 23.5 秒／4 个文件 9.6 秒（固定启动开销约 7 秒·局部扫描只省 14 秒）。
+ *    〔2026-12-07 实测改口〕加了 `--cache` 后同一命令从 21.1 秒降到 **2.8 秒**（命中缓存时），
+ *    缓存文件 `.eslintcache` 已在 `.gitignore` 里。下面那一行也走缓存——包括局部扫（多文件时收益最大）。
  *    prettier 全量 8.6 秒／tsc 7.7 秒／ci:arch 3.0 秒／ci:schemas 1.4 秒／build 2.8 秒
  *  结论：提速的关键不是砍校验，而是**按改动类型选范围**——工具／闸门／脚本的改动不产生像素变化，
  *  跑自比纯属浪费；改界面也只比相关屏。
@@ -102,7 +104,11 @@ const targets = full
       );
 
 run('prettier', `npx prettier --write ${full ? '.' : targets || '.'}`);
-run('eslint', `npx eslint --ext .ts,.mts ${full || targets === '' ? 'packages apps scripts' : targets}`);
+run(
+    'eslint',
+    // `--cache`：未改动的文件直接跳过（实测 21.1 秒 → 2.8 秒）。缓存文件在 `.gitignore` 里。
+    `npx eslint --ext .ts,.mts --cache --cache-location .eslintcache ${full || targets === '' ? 'packages apps scripts' : targets}`
+);
 run('tsc', 'npx tsc -p tsconfig.json --noEmit');
 run('build', 'npm run build');
 run('ci:arch', 'node scripts/ci-arch.mts');

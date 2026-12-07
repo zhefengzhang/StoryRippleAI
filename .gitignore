@@ -17,3 +17,6 @@ Thumbs.db
 平台登记.json
 # 发布包组装目录与 tgz（`scripts/release-package.mts`·产物不进版本库）
 release/
+
+# eslint 增量缓存（本机产物·不入库）
+.eslintcache

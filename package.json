@@ -12,7 +12,7 @@
     "apps/*"
   ],
   "scripts": {
-    "ci:eslint": "eslint --ext .ts,.mts packages apps scripts",
+    "ci:eslint": "eslint --ext .ts,.mts --cache --cache-location .eslintcache packages apps scripts",
     "ci:fmt": "prettier --check .",
     "ci:tsc": "tsc -p tsconfig.json --noEmit",
     "ci:build": "node scripts/build.mts",
