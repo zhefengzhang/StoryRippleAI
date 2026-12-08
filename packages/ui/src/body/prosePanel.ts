@@ -157,7 +157,18 @@ const prosePanel: PanelModule = {
             return { target: 'para', where: pid, block, placeholder: '写批注…（只页面同源·这一段多了这一条）' };
         }
 
+        /** 正在就地编辑的那一段（`null`＝没在编辑）。编辑期间不重画整块：
+         *  `paint()` 第一步就是 `body.replaceChildren()`，那会把 textarea 连同没落的字与选区一起拆掉
+         *  （负责人报的「编辑中丢选区」就是这个）。切片失效时把新数据存进 `pendingSlice`，收笔后再画。 */
+        let editing = false;
+        let pendingSlice: ProseSlice | null = null;
+
         function paint(): void {
+            if (editing) {
+                // 编辑中：只把数据接住，不动 DOM（textarea 与选区原样留着）。
+                pendingSlice = slice;
+                return;
+            }
             if (slice === null) {
                 body.replaceChildren(
                     el('div', { class: 'panel-empty', text: '取这一章的正文中…（每段指纹现算·验收生效态也是现切的）' })
@@ -248,7 +259,19 @@ const prosePanel: PanelModule = {
             save.setAttribute('type', 'button');
             const cancel = el('button', { class: 'act-btn', text: '取消' });
             cancel.setAttribute('type', 'button');
-            cancel.addEventListener('click', () => box.remove());
+            /** 收笔：清编辑态，把攒下的那一帧数据画出来（编辑期间 paint() 只接数据不动 DOM）。 */
+            const finish = (): void => {
+                editing = false;
+                if (pendingSlice !== null) {
+                    slice = pendingSlice;
+                    pendingSlice = null;
+                }
+                paint();
+            };
+            cancel.addEventListener('click', () => {
+                box.remove();
+                finish();
+            });
             const send = (force: boolean): void => {
                 const text = area.value.trim();
                 if (text === '') {
@@ -278,6 +301,7 @@ const prosePanel: PanelModule = {
                         return;
                     }
                     box.remove();
+                    finish();
                     ctx.notify(
                         `第${row.paraIndex}段 已写回（改前已备份 ${result.backupRel === '' ? '无' : result.backupRel}）${
                             result.reviewCleared ? '·这一段的验收判定已自动撑销' : ''
@@ -289,6 +313,7 @@ const prosePanel: PanelModule = {
             save.addEventListener('click', () => send(false));
             box.append(area, save, cancel);
             rowNode.append(box);
+            editing = true;
             area.focus();
         }
 
