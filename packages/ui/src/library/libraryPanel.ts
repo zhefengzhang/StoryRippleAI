@@ -1,17 +1,13 @@
-/** 世界观／规则库／标准库＝同一份读器的三个筛子（旧平台顶栏「创作事实」里那三个入口共用 `drawLibrary`）。
- *  现在只登记世界观那一屏：规则库与标准库整类停用（§5 第 11 条·不登记在 `ui/src/register.ts`·读链开关在契约 `libraryOpenKinds`）。
- *  世界观这一屏读的是 JSON 那一棵（`实验/storygraph-试点/facts/`）：md 一律退出读链（§5 第 10 条·文案不再说 md）。
- *  DOM 照旧平台 `tools/web/50-library-foresh-md.js:2-45`：`#body` 里一个 `.cols`，
- *  每份 md 一个 `.panel`：组标题 `.panel h3` ＋ 每个标题行一条 `.kv`（`:行号` ＋ 标题 ＋ 悬停的 ✎／🗑）。
- *  组标题按旧 ink 层（`99b-layer.js:4801-4810`）收路径：只剩路径的标题整条收起（世界观那一屏），带路径 chip 的只摘 chip（规则库）。
- *  点一行开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
- *  三份的差别只有筛子：world＝一份取 60 条标题行、rules＝四份本体＋一份索引各 12 条、standards＝每份 6 条·一页 120 份带「加载更多」
- *  （上限在服务端一处给＝契约的 `libraryHeadCapByKind`·界面不再自己切）。
- *  限制：改一份 md／删一节接了真写回（`POST /api/mdedit`·锁＝这份 md 的现值指纹）；整份删除走 `POST /api/fileop`（归档不销毁）；
- *        清单走切片（`ctx.store.loadAs('library', { params })`）、单文不是切片走直调（C-03）；
- *        不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02）——面板自己取、自己订阅（C-01）。
- *  标题行形状＝旧 `md_headings()` 同形（`{line,title}`·`title` 是行原文、带 `#`）：`.kv` 那一列的行号与开那一节的落点都读它。 */
-import { libraryKinds, type LibraryKind, type LibraryRow, type LibrarySlice } from '@contracts';
+/** 世界观屏＝文库读器的唯一入口（旧平台顶栏「创作事实」里那三个入口共用 `drawLibrary`，
+ *  规则库与写作标准库已整类退役·负责人 2026-12-08 定 B）。
+ *  载体只剩 JSON 那一本（当前书目录下的 `世界观.json`）——md 读链已退役（§5 第 10 条）。
+ *  DOM：`#body` ���一个 `.cols`，每份档一个 `.panel`；JSON 档走 `paintFactPanel` 就地逐条铺开（每条自带改／删／加）。
+ *  点一条开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
+ *  限制：整份删除走 `POST /api/fileop`（归档不销毁）；清单走切片（`ctx.store.loadAs('library', { params })`）、
+ *        单文不是切片走直调（C-03）；不把 `library` 写进面板 `slices`（否则每次进屏都烧一次全库扫·C-02）
+ *        ——面板自己取、自己订阅（C-01）。
+ *  条目形状＝`{index,title}`（`index` 是档内序号、不是行号；JSON 没有行号）。 */
+import type { LibraryRow, LibrarySlice } from '@contracts';
 import { requestApi } from '@ui/common/requestApi';
 import { writeVia } from '@ui/common/writeButton';
 import { el } from '@ui/runtime/dom';
@@ -23,26 +19,10 @@ import { paintFactPanel } from '@ui/library/libraryFactPanel';
 import * as view from '@ui/library/libraryView.css';
 import * as ds from '@ui/design-system/pill.css';
 
-/** 组标题：世界观不显盘上路径（负责人 2026-11-26 定：界面上不给用户看实现相关的内容）·只显「世界观」。
- *  其余种类已停用（§5 第 11 条），这条分支只为将来放开时留个名字。 */
-function panelLabel(row: LibraryRow, panelId: string): string {
-    if (panelId === 'world') {
-        return '世界观';
-    }
-    return row.path.split('/').pop() ?? row.path;
-}
-
-/** 只剩路径的组标题要收起（旧 `skinLibPaths()` 的判据）。 */
-function looksLikePath(label: string): boolean {
-    return label.includes('/');
-}
-
 interface LibraryPanelOptions {
-    /** 面板 id＝导航与深链的键（旧平台的入口名：world／rules／standards）。 */
+    /** 面板 id＝导航与深链的键（现在只有 `world`）。 */
     readonly id?: string;
     readonly title?: string;
-    /** 这一屏限定的种类（三个入口各自的筛子）。 */
-    readonly kinds?: readonly LibraryKind[];
 }
 
 /** 一条标题行（旧 `rows()`：`.kv` ＝ `<b>:行号</b>` ＋ `<span data-open>` ＋ 悬停的 `.ops`）。 */
@@ -76,10 +56,9 @@ function kvNode(path: string, line: number, title: string): HTMLElement {
 }
 
 function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
-    const allowedKinds: readonly LibraryKind[] = options.kinds ?? libraryKinds;
-    const panelId = options.id ?? 'library';
-    const panelTitle = options.title ?? '文库';
-    const panelPage = panelId === 'standards' ? 120 : 400;
+    const panelTitle = options.title ?? '世界观';
+    /** 一页放几份档（只有一本，留这个量是为了将来放更多档时的分页口径不变）。 */
+    const panelPage = 400;
 
     let host: HTMLElement | null = null;
     let ctx: UiContext | null = null;
@@ -100,19 +79,11 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
         const page = rows.slice(0, shown);
         for (const row of page) {
             const panelBox = el('div', { class: 'panel' });
-            const label = panelLabel(row, panelId);
-            const heading = el('h3', { text: label });
-            if (looksLikePath(label)) {
-                heading.style.display = 'none';
-            }
-            // 世界观那一本（结构化档）自己带「名称＋种类」的抬头，这里不再叠一层组标题（信息重复）。
-            if (!row.name.endsWith('.json')) {
-                panelBox.append(heading);
-            }
+            // JSON 档自己带「名称＋种类」的抬头，这里不再叠一层组标题（信息重复）。
             /* JSON 那一本（StoryGraph 契约形状的世界观）就地逐条铺开（每条自带改／删／加）。
              *  md 与 JSON 不共存（负责人 2026-11-25）：世界观这一栏服务端只列 JSON，
              *  其余两类（规则本体／规则索引／写作标准库）仍是 md，照旧列标题行。 */
-            if (row.name.endsWith('.json') && ctx !== null) {
+            if (ctx !== null) {
                 const context = ctx;
                 panelBox.classList.add(view.factPanel);
                 const body = el('div', { class: view.factHost });
@@ -153,38 +124,17 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             cols.append(
                 el('div', {
                     class: 'empty',
-                    text: panelId === 'world' ? '世界观还没有条目' : `这一屏还没有条目（${panelTitle}）`,
+                    text: `${panelTitle}还没有条目`,
                 })
             );
         }
-        // 屏头读数＝旧 `00-core.js:204-206`：world／standards＝「条目 N」（标题行数）·rules＝「本体 N」（份数）。
+        // 屏头读数：「条目 N」＝这一份档的 facts 条数（JSON 档在清单里只占一行·第一条是档名占位 index 0）。
         const stat = ctx?.statHost() ?? null;
         if (stat !== null) {
-            if (panelId === 'rules') {
-                stat.innerHTML = `<span class="${ds.pill}">本体 <b id="rulecnt">0</b></span>`;
-                const num = stat.querySelector<HTMLElement>('#rulecnt');
-                if (num !== null) {
-                    num.textContent = String(rows.length);
-                }
-            } else {
-                const pillId = panelId === 'world' ? 'worldcnt' : 'stdcnt';
-                stat.innerHTML = `<span class="${ds.pill}">条目 <b id="${pillId}">0</b></span>`;
-                const num = stat.querySelector<HTMLElement>(`#${pillId}`);
-                if (num !== null) {
-                    /* 旧 `drawLibrary`：world 那枚＝这一份的标题行数·standards 那枚＝份数（`ALL.length`）。
-                     * 世界观现在多了一份 JSON（StoryGraph 契约形状那本），两本都在清单里：
-                     * 条目数按 JSON 那一本的 facts 条数算（它是新真相），没有 JSON 才回退到 md 的标题行数。 */
-                    const jsonRow = rows.find((row) => row.name.endsWith('.json'));
-                    // 世界观那一枚数的是**条目条数**，不是清单里有几行：JSON 档在清单里只占一行（第一条是档名占位·行号 0），
-                    // 真的条目是行号大于 0 那几条（一条一节）。没有就直接显 0（负责人 2026-11-26 报的「明明没有条目却显条目 1」）。
-                    num.textContent = String(
-                        panelId === 'world'
-                            ? (jsonRow?.entries.filter((entry) => entry.index > 0).length ??
-                                  rows[0]?.entries.length ??
-                                  0)
-                            : rows.length
-                    );
-                }
+            stat.innerHTML = `<span class="${ds.pill}">条目 <b id="worldcnt">0</b></span>`;
+            const num = stat.querySelector<HTMLElement>('#worldcnt');
+            if (num !== null) {
+                num.textContent = String(rows[0]?.entries.filter((entry) => entry.index > 0).length ?? 0);
             }
         }
     }
@@ -194,16 +144,12 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             return;
         }
         try {
-            const parts: LibrarySlice[] = [];
-            for (const kind of allowedKinds) {
-                parts.push(
-                    await Promise.race([
-                        ctx.store.loadAs('library', { params: { kind, offset: '0', limit: '400' }, force }),
-                        timeoutAfter(9000, '取文库清单超时'),
-                    ])
-                );
-            }
-            rows = parts.flatMap((part) => part.rows);
+            // 只有一个种类：一次取完，不再按 kind 循环拼（那个循环是为「三个入口各自的筛子」写的）。
+            const slice: LibrarySlice = await Promise.race([
+                ctx.store.loadAs('library', { params: { kind: 'worldview', offset: '0', limit: '400' }, force }),
+                timeoutAfter(9000, '取文库清单超时'),
+            ]);
+            rows = [...slice.rows];
             if (shown === 0) {
                 shown = Math.min(panelPage, rows.length);
             }
@@ -266,7 +212,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
     }
 
     const panel: PanelModule = {
-        id: panelId,
+        id: options.id ?? 'world',
         title: panelTitle,
         // 字号跟顶栏乘子走（世界观／资产库这类列表与表单，字变大不会坏版）。
         surface: 'content',

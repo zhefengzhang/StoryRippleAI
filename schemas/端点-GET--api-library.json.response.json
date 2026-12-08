@@ -18,10 +18,7 @@
           "kind": {
             "type": "string",
             "enum": [
-              "worldview",
-              "rules",
-              "ruleIndex",
-              "standard"
+              "worldview"
             ]
           },
           "name": {
@@ -84,10 +81,7 @@
           "kind": {
             "type": "string",
             "enum": [
-              "worldview",
-              "rules",
-              "ruleIndex",
-              "standard"
+              "worldview"
             ]
           },
           "count": {

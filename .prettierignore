@@ -11,3 +11,4 @@ packages/ui/src/styles/legacy-2.css
 packages/ui/src/styles/legacy-3.css
 packages/ui/src/styles/shell-legacy-1.css
 packages/ui/src/styles/shell-legacy-2.css
+docs/*.html

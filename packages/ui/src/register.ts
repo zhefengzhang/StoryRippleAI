@@ -36,13 +36,7 @@ export function registerPanels(registry: PanelRegistry): void {
     // 规则库与标准库两屏不登记（§5 第 11 条·负责人 2026-11-26 定：整类停用·页面不渲染）：
     // 读链那边的开关在契约 `libraryOpenKinds`（扫盘与单文读／写回都不再进这两类）·深链 `?w=rules`／`?w=standards`
     // 现在回「没有这个面板」的原话（不静默空屏）。要恢复走「先补数据再放开」：把这两行加回来。
-    registry.add(
-        place(
-            createLibraryPanel({ id: 'world', title: '世界观', kinds: ['worldview'] }),
-            'facts',
-            '世界观设定·机制公理层'
-        )
-    );
+    registry.add(place(createLibraryPanel({ id: 'world', title: '世界观' }), 'facts', '世界观设定·机制公理层'));
     registry.add(place(createAssetsPanel(), 'facts', '角色·种族·组织·场景·道具五库'));
     registry.add(place(createGraphPanel(), 'facts', '故事图谱：链路查询与实体邻域'));
     registry.add(place(createForeshadowPanel(), 'facts', '伏笔账·埋设与回收'));

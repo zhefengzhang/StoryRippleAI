@@ -16,8 +16,6 @@ import path from 'node:path';
 import {
     fileOpRequestSchema,
     isDeletableDataKind,
-    isLibraryKind,
-    isLibraryKindOpen,
     isOpenLibraryKind,
     notDeletableReason,
     slicesOfDataFile,
@@ -200,9 +198,6 @@ export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOp
     }
     if (!isDeletableDataKind(kind)) {
         throw new ClientRequestError(403, `${notDeletableReason()}：${rel}`);
-    }
-    if (isLibraryKind(kind) && !isLibraryKindOpen(kind)) {
-        throw new ClientRequestError(403, `规则库／标准库本期停用（§5 第 11 条·要恢复走「先补数据再放开」）：${rel}`);
     }
     if (!existsSync(abs) || !statSync(abs).isFile()) {
         throw new ClientRequestError(404, `文件不存在：${rel}`);

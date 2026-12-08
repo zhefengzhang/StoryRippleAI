@@ -16,8 +16,11 @@
 import { z } from 'zod';
 import { contentHashSchema } from './ids';
 
-/** 文库覆盖的种类＝登记里除 `asset`／`foreshadow` 之外的那几类（那两类各有自己的屏与切片）。 */
-export const libraryKinds = ['worldview', 'rules', 'ruleIndex', 'standard'] as const;
+/** 文库的种类。**只剩世界观一类**：规则库（`rules`／`ruleIndex`）与写作标准库（`standard`）
+ *  已整类退役（负责人 2026-12-08 定 B：不再规划的东西删干净，不留「将来放开」的空枚举）。
+ *  它们的 md 载体从未进过登记件，盘上也没有对应文件；读链与渲染早已只剩《世界观.json》。
+ *  要恢复不靠改这一行——已退役的东西恢复＝重新设计一层，不是把三个字符串加回来。 */
+export const libraryKinds = ['worldview'] as const;
 export type LibraryKind = (typeof libraryKinds)[number];
 
 /** 种类守卫（筛选参数先过这一关）。 */
@@ -25,22 +28,9 @@ export function isLibraryKind(raw: unknown): raw is LibraryKind {
     return typeof raw === 'string' && (libraryKinds as readonly string[]).includes(raw);
 }
 
-/** 文库读链现在**开着**的种类＝那道屏蔽闸的开关（§5 第 11 条·负责人 2026-11-26 定）：
- *  规则库（`rules`／`ruleIndex`）与写作标准库（`standard`）整类停用——数据件暂时为空、页面不渲染（顶栏那两屏摘掉）、
- *  相关代码屏蔽、AI 创作会话不读任何规则库内容；这一类现阶段不维护。
- *  要恢复走「先补数据再放开」：把停用的种类加回这一行，读链相关几个口跟着一起放开，别处不再各写一份名单。
- *  `libraryKinds`（数据形状）不改：登记行与件里仍认得这四类，只是读链不开。 */
-export const libraryOpenKinds = ['worldview'] as const;
-export type LibraryOpenKind = (typeof libraryOpenKinds)[number];
-
-/** 这一类现在开不开放在文库读链里（闸门谓词·写回白名单共用）。 */
-export function isLibraryKindOpen(kind: LibraryKind): boolean {
-    return (libraryOpenKinds as readonly string[]).includes(kind);
-}
-
-/** 筛选参数的收窄谓词（只认开着的那几类·停用的种类进不了契约）。 */
-export function isOpenLibraryKind(raw: unknown): raw is LibraryOpenKind {
-    return typeof raw === 'string' && (libraryOpenKinds as readonly string[]).includes(raw);
+/** 筛选参数的收窄谓词（种类只剩一个，但保留守卫：外部传错仍在契约层就被挡下）。 */
+export function isOpenLibraryKind(raw: unknown): raw is LibraryKind {
+    return typeof raw === 'string' && (libraryKinds as readonly string[]).includes(raw);
 }
 
 /** 清单里一条「条目占位」：`index` ＝它在档里的位置（JSON 没有行号·0＝档名占位），`title` ＝键与摘要。 */
@@ -85,7 +75,7 @@ export const librarySliceSchema = z.object({
 export type LibrarySlice = z.infer<typeof librarySliceSchema>;
 
 export const libraryRequestSchema = z.object({
-    kind: z.enum(libraryOpenKinds).optional(),
+    kind: z.enum(libraryKinds).optional(),
     /** 按名称与条目筛（服务端筛·旧基线同口径）。 */
     q: z.string().default(''),
     offset: z.coerce.number().int().nonnegative().default(0),
