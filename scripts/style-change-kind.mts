@@ -17,8 +17,7 @@
  *
  *  使用时机：`scripts/verify-staged.mts` 在跑自比之前问一句 `classifyStyleChange()`。
  *  限制：只判「选择器集合」，不判声明体有没有被改坏——后者正是 `css-cascade-eq` 的活。 */
-import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -75,9 +74,9 @@ export function saveBaselineSnapshot(): boolean {
     if (!existsSync(uiCssAbs)) {
         return false;
     }
-    const dir = path.dirname(snapshotAbs);
-    execSync(`mkdir -p "${dir}"`, { cwd: ROOT });
-    execSync(`cp "${uiCssAbs}" "${snapshotAbs}"`, { cwd: ROOT });
+    // 用 fs API 而不是 `mkdir -p` / `cp`：Windows 上目录已存在时 `mkdir -p` 会报错退出（实测踩到）。
+    mkdirSync(path.dirname(snapshotAbs), { recursive: true });
+    copyFileSync(uiCssAbs, snapshotAbs);
     return true;
 }
 
