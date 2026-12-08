@@ -112,7 +112,10 @@ function makeButton(className: string | null, text: string): HTMLButtonElement {
 export function createReadPanel(): PanelModule {
     let ctx: UiContext | null = null;
     let slice: ProseSlice | null = null;
+    /** 已落笔的章（章号顺序，读者一路往下读）。 */
     let readable: string[] = [];
+    /** 章号 → 章节名（没起名＝空串）。目录项、页内标题、翻章钮都读它。 */
+    let titles = new Map<string, string>();
     let chapter: string = '';
     const rd = loadRd();
     let binding: SliceBinding | null = null;
@@ -264,6 +267,10 @@ export function createReadPanel(): PanelModule {
             const btn = makeButton(name === chapter ? `${styles.tocItem} on` : styles.tocItem, '');
             btn.dataset.rch = name;
             btn.append(el('span', { class: styles.tocN, text: name }));
+            const sub = titles.get(name) ?? '';
+            if (sub !== '') {
+                btn.append(el('span', { class: styles.tocN, text: sub }));
+            }
             btn.addEventListener('click', () => pickChapter(name));
             toc.append(btn);
         }
@@ -328,10 +335,14 @@ export function createReadPanel(): PanelModule {
         page.replaceChildren();
         crumb.replaceChildren();
         crumb.append(el('b', { text: chapter }));
-        // 旧平台的章表读链里没有章标题这一字段（`tools/platform_data.py chapters()` 不带 `title`）→旧阅读页从来不出
-        // crumb 后面的那一段与页内 `.rd-cht`。新侧也不补这一行（要显示得先给章表读链补字段·那是数据链的活不是排版的活）。
+        // 章表读链现在带 `title`（契约 `chapterRow.title`·服务端从正文件的 `title` 格读）：
+        // 页内由「章号」＋「章节名」两行组成，章号与名都在页里出，屏头不再重复显章号。
         const rows: readonly ProseRowView[] = slice?.rows ?? [];
         page.append(el('h1', { class: styles.ch, text: chapter }));
+        const chapterTitle = titles.get(chapter) ?? '';
+        if (chapterTitle !== '') {
+            page.append(el('div', { class: styles.cht, text: chapterTitle }));
+        }
         if (rows.length === 0) {
             const empty = el('div', { class: styles.empty });
             empty.append(el('div', { text: '这一章还没有正文（剧情已排拍·还没执笔）。' }));
@@ -384,6 +395,8 @@ export function createReadPanel(): PanelModule {
         }
         try {
             const listed: ChapterListSlice = await ctx.store.loadAs('chapters', { params: { kind: 'body' } });
+            // 章名表：所有章的 title 都收（不只已落笔的——空章也可能起了名）。
+            titles = new Map(listed.chapters.map((row) => [row.chapter, row.title]));
             readable = listed.chapters
                 .filter((row) => row.paras > 0)
                 .map((row) => row.chapter)

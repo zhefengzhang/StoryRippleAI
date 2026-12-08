@@ -94,6 +94,8 @@ export const chapterRowSchema = z.object({
     chapter: chapterNameSchema,
     /** 段数读数（选择器上标出空章·0＝这一章还没有正文）。 */
     paras: z.number().int().nonnegative(),
+    /** 章节名（正文件 `title` 那一格·没起名＝空串）。阅读页的页内标题、目录项、上一章／下一章钮都读它。 */
+    title: z.string().default(''),
 });
 export type ChapterRow = z.infer<typeof chapterRowSchema>;
 

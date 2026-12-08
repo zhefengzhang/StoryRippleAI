@@ -26,13 +26,16 @@ export async function chapterList(ctx: ServerContext, kindRaw: string): Promise<
             continue;
         }
         let paras = 0;
+        let title = '';
         try {
             const value = (await ctx.store.readKind('body', chapter)).value;
             paras = value.stats?.paras ?? value.paras.length;
+            // 章节名（没起名＝空串）：阅读页的页内标题、目录项、上一章／下一章钮都读它。
+            title = value.title ?? '';
         } catch {
             paras = 0;
         }
-        chapters.push({ chapter, paras });
+        chapters.push({ chapter, paras, title });
     }
     return { ok: true, kind, chapters };
 }
