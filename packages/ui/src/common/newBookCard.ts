@@ -68,7 +68,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
         /** 全书篇幅／叙事节奏／单章篇幅（作者 2026-12-03 提）：都有默认·随 `meta` 原样落。 */
         bookLength: '长篇（50万字）',
         pace: '适中',
-        chapterLength: '主线支线穿插（3500~4500字）',
+        chapterLength: '主线支线穿插（3000~4500字）',
     };
 
     const mask = el('div', { class: cssOverlay });
