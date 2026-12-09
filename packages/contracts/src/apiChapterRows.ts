@@ -109,7 +109,7 @@ export const apiChapterRows = [
         slices: [],
         handler: 'packages/server/src/features/prose/exportProse.ts',
         usecase: 'exportProseTxt',
-        note: '正文导出 txt（只页面同源·`pick` 弹系统文件夹窗让用户选保存处·`export` 按选定目录写 UTF-8 无 BOM 的连续正文·段间不空行·不改数据件）',
+        note: '正文导出 txt（只页面同源·`pick` 弹系统文件夹窗让用户选保存处·`export` 按选定目录写 UTF-8 无 BOM 的连续正文·段间不空行·不改数据件·入参 `scope: book` 把当前这本书的正文按章号升序拼成一份）',
     },
     {
         key: 'GET /api/beats',

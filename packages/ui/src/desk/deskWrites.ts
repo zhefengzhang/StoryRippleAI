@@ -61,9 +61,9 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         reload: () => deps.reload(),
     });
 
-    /** 正文面「导出」：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成 UTF-8 的 txt。
-     *  分两笔走（选目录／写文件）：两笔都只页面同源；导出的格式由服务端拼文本，这里只报结果。 */
-    async function exportProse(): Promise<void> {
+    /** 正文面那两枚导钮（「导出本章」／「导出本书」）：先弹系统文件夹窗让用户挑保存处，再把正文写成 UTF-8 的 txt。
+     *  两笔共用这一段（`scope` 带在哪一圄）：选目录那一步共用·取消＝不做事；导出的格式由服务端拼文本，这里只报结果。 */
+    async function runExport(scope: 'chapter' | 'book'): Promise<void> {
         const ctx = deps.ctx();
         if (ctx === null) {
             return;
@@ -73,7 +73,8 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             const rev = prose?.rev ?? '';
             const pick = await requestApi('POST /api/prose/export', {
                 op: 'pick',
-                chapter: deps.chapter(),
+                scope,
+                chapter: scope === 'chapter' ? deps.chapter() : '',
                 rev,
             });
             if (pick.pickError !== '') {
@@ -85,15 +86,27 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             }
             const out = await requestApi('POST /api/prose/export', {
                 op: 'export',
-                chapter: deps.chapter(),
+                scope,
+                chapter: scope === 'chapter' ? deps.chapter() : '',
                 dir: pick.picked,
                 rev,
                 force: false,
             });
-            ctx.notify(`已导出 ${out.fileName} 到 ${out.written}（${out.paras} 段·UTF-8）`, 'info');
+            const what = scope === 'book' ? `${out.chapters} 章·${out.paras} 段` : `${out.paras} 段`;
+            ctx.notify(`已导出 ${out.fileName} 到 ${out.written}（${what}·UTF-8）`, 'info');
         } catch (error) {
             ctx.notify(error instanceof Error ? error.message : String(error), 'error');
         }
+    }
+
+    /** 正文面「导出本章」：这一章的正文存成一份 txt。 */
+    async function exportProse(): Promise<void> {
+        await runExport('chapter');
+    }
+
+    /** 正文面「导出本书」：当前这本书的正文按章号升序拼成一份 txt。 */
+    async function exportBookProse(): Promise<void> {
+        await runExport('book');
     }
 
     async function writeReview(body: ApiRequestInputOf<'POST /api/review'>, label: string): Promise<void> {
@@ -329,6 +342,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
 
     return {
         exportProse,
+        exportBookProse,
         flipBeat,
         flipPara,
         noteOnBeat,

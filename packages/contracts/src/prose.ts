@@ -105,11 +105,14 @@ export const proseWriteResultSchema = z.object({
 export type ProseWriteResult = z.infer<typeof proseWriteResultSchema>;
 export type ProseSlice = z.infer<typeof proseSliceSchema>;
 
-/** 正文导出请求：按章把正文件里的段文字导成传统小说软件读得了的 txt。
+/** 正文导出请求：把正文件里的段文字导成传统小说软件读得了的 txt。
  *  `op:'pick'` ＝只弹系统文件夹窗（用户在窗口里选保存位置）·`op:'export'` ＝按返回的绝对路径写文件；
- *  `dir` ＝导出目录（绝对路径）·`name` ＝文件名（空＝按章名取·后缀一律 .txt）。 */
+ *  `dir` ＝导出目录（绝对路径）·`name` ＝文件名（空＝按章名或书名取·后缀一律 .txt）；
+ *  `scope`（作者 2026-12-03 提）＝导哪一圏：`chapter`（默认）这一章·`book` 当前这本书的全部正文拼成一份 txt
+ *  （这一圏不拿章名当约束·`chapter` 不用传）。 */
 export const proseExportRequestSchema = z.object({
     op: z.enum(['pick', 'export']),
+    scope: z.enum(['chapter', 'book']).default('chapter'),
     chapter: chapterNameSchema.default(''),
     dir: z.string().default(''),
     name: z.string().default(''),
@@ -120,13 +123,15 @@ export const proseExportRequestSchema = z.object({
 export type ProseExportRequest = z.infer<typeof proseExportRequestSchema>;
 
 /** 正文导出结果：`picked`＝用户在文件夹窗里选中的绝对路径（取消＝空串）·`written`＝真正落盘的 txt 绝对路径；
- *  `pickError` 非空＝这一台机器弹不了系统文件夹窗（文案说清原因·界面要显性报出来）。 */
+ *  `pickError` 非空＝这一台机器弹不了系统文件夹窗（文案说清原因·界面要显性报出来）；
+ *  `chapters`＝这一份 txt 收了哪几章（按章导＝1·全书导＝真落了正文的章数·弹出文件夹窗那一步＝0）。 */
 export const proseExportResultSchema = z.object({
     ok: z.literal(true),
     picked: z.string().default(''),
     pickError: z.string().default(''),
     written: z.string().default(''),
     chapter: z.string().default(''),
+    chapters: z.number().int().nonnegative().default(0),
     fileName: z.string().default(''),
     paras: z.number().int().nonnegative().default(0),
     chars: z.number().int().nonnegative().default(0),

@@ -93,6 +93,11 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
             }
             return;
         }
+        const exportBook = target.closest('[data-pexport-book]');
+        if (exportBook !== null) {
+            void deps.writes.exportBookProse();
+            return;
+        }
         const exportBtn = target.closest('[data-pexport]');
         if (exportBtn !== null) {
             void deps.writes.exportProse();

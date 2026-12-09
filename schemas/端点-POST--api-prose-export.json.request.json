@@ -9,6 +9,14 @@
         "export"
       ]
     },
+    "scope": {
+      "default": "chapter",
+      "type": "string",
+      "enum": [
+        "chapter",
+        "book"
+      ]
+    },
     "chapter": {
       "default": "",
       "type": "string",
@@ -33,6 +41,7 @@
   },
   "required": [
     "op",
+    "scope",
     "chapter",
     "dir",
     "name",

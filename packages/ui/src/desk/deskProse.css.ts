@@ -90,10 +90,19 @@ globalStyle(`${layerStrip}.stale ${layerKey}`, {
 });
 
 // 旧 `.pv-layer .act`（导出钮）：`.act` 是共用类不换，但前缀要跟着换成符号。
+// 正文条右缘现在两枚导钮（「导出本书」＋「导出本章」·作者 2026-12-03 提）：旧 `.pv-layer .act` 把
+// `margin-left:auto` 给了**每一枚**——只有一枚时没问题，两枚就变成一枚被推到中间、一枚靠右，中间空一大块。
+// 这里把 auto 只给第一枚，两枚贴在一起靠右（实测 1440：右缘 917／991·1000px 窄幅下并排不重叠）。
 globalStyle(`${layerStrip} .act`, {
     '@layer': {
-        [componentsLayer]: { marginLeft: 'auto', height: '24px', padding: '0 9px', fontSize: 'var(--fs1)' },
+        [componentsLayer]: { height: '24px', padding: '0 9px', fontSize: 'var(--fs1)' },
     },
+});
+globalStyle(`${layerStrip} .act[data-pexport-book]`, {
+    '@layer': { [componentsLayer]: { marginLeft: 'auto' } },
+});
+globalStyle(`${layerStrip} .act[data-pexport-book] + .act[data-pexport]`, {
+    '@layer': { [componentsLayer]: { marginLeft: '0' } },
 });
 
 /* ===================== 正文屏的段落行（旧 `.pv-row` 那一族） =====================

@@ -2,7 +2,7 @@
  *  使用时机：台面 `.dtbar` 选到「正文」时把行拼进 `#d-list`。
  *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算（§十七 3）；
  *        段上那一枚动作按「生效态＋是不是自己判的」给（归档与批注派生的「已验收」不能靠再点一下撤销）；
- *        正文条上那枚「导出」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把这一章正文写成一个连续段落的 UTF-8 txt；
+ *        正文条上那两枚「导出本章／导出本书」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把正文写成 UTF-8 的 txt（本章＝这一章·本书＝当前这本书按章号升序拼成一份）；
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
@@ -111,7 +111,7 @@ export function paraTextHtml(row: ProseRowView): string {
 function layerStripHtml(slice: ProseSlice, done: number, stale: number): string {
     const tip =
         `正文真源＝章节创作/${slice.chapter}正文.json（段 ${slice.stats.paras} · 字 ${slice.stats.chars}）` +
-        '\n导出＝把这一章正文存成 UTF-8 的 txt（一行一段·段间不空行）·先在系统窗口里挑保存文件夹';
+        '\n导出本章＝把这一章正文存成 UTF-8 的 txt·导出本书＝当前这本书的正文按章号升序拼成一份 txt（都是先选保存文件夹·一行一段·段间不空行）';
     return (
         `<div class="${layerStrip}" title="` +
         tip.replace(/"/g, '&quot;') +
@@ -128,7 +128,8 @@ function layerStripHtml(slice: ProseSlice, done: number, stale: number): string 
         slice.rows.length +
         '</span>' +
         (stale ? `<span class="${layerVerdict} stale">${stale} 段已改动需复核</span>` : '') +
-        '<button class="act" data-pexport="1" type="button" title="把这一章正文导出成 txt：先选保存文件夹·UTF-8·一行一段·段间不空行">导出</button></div>'
+        '<button class="act" data-pexport-book="1" type="button" title="把当前这本书的正文导出成一份 txt（按章号升序拼·没正文件的章跳过）：先选保存文件夹·UTF-8·一行一段·段间不空行">导出本书</button>' +
+        '<button class="act" data-pexport="1" type="button" title="把这一章正文导出成 txt：先选保存文件夹·UTF-8·一行一段·段间不空行">导出本章</button></div>'
     );
 }
 
