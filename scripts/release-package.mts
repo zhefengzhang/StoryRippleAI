@@ -20,6 +20,7 @@ const copyRows: readonly { from: string; to: string }[] = [
     { from: 'apps/plugin/client.js', to: 'client.js' },
     { from: 'apps/plugin/cordis.patch.yml', to: 'cordis.patch.yml' },
     { from: 'apps/plugin/README.md', to: 'README.md' },
+    { from: 'LICENSE', to: 'LICENSE' },
     { from: 'dist/server.mjs', to: 'platform/dist/server.mjs' },
     { from: 'dist/index.html', to: 'platform/dist/index.html' },
     { from: 'dist/app', to: 'platform/dist/app' },
@@ -38,6 +39,7 @@ const requiredRows = [
     'dist/init-home.mjs',
     'templates/流程模板.json',
     'apps/plugin/README.md',
+    'LICENSE',
 ];
 
 async function readJson(rel: string): Promise<Record<string, unknown>> {
@@ -51,11 +53,21 @@ async function writeReleaseManifest(version: string): Promise<void> {
         name: dev['name'],
         version,
         private: true,
+        license: dev['license'],
         type: 'module',
         description: dev['description'],
         main: './index.js',
         exports: dev['exports'],
-        files: ['package.json', 'cordis.patch.yml', 'index.js', 'client.js', 'README.md', 'platform', 'templates'],
+        files: [
+            'package.json',
+            'cordis.patch.yml',
+            'index.js',
+            'client.js',
+            'README.md',
+            'LICENSE',
+            'platform',
+            'templates',
+        ],
         engines: dev['engines'],
         dsh: dev['dsh'],
     };

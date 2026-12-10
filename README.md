@@ -48,3 +48,7 @@ npm run release      # 出发布包 tgz（dsh 插件）
 
 - `master`＝当前主线（新架构）
 - `legacy-v0.1.0`＝旧架构，只作历史参考
+
+## 许可证
+
+[Apache License 2.0](LICENSE)（Copyright 2026 zhefengzhang）

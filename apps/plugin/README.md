@@ -48,3 +48,7 @@
   可在标签右上角「重连」改成服务所在机的地址（需自行放宽 `--host` 与 `frame-ancestors`·alpha 未做默认支持）。
 - 只在 Windows 实测过；macOS / Linux 待自测设备验证。
 - 会话里划选起批注那套（`dsh-session-comment`）不在本包，另起任务；平台页面内的批注屏不受影响。
+
+## 许可证
+
+Apache License 2.0·全文见包根 `LICENSE`。
