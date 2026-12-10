@@ -3,6 +3,8 @@
  *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算（§十七 3）；
  *        段上那一枚动作按「生效态＋是不是自己判的」给（归档与批注派生的「已验收」不能靠再点一下撤销）；
  *        正文条上那两枚「导出本章／导出本书」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把正文写成 UTF-8 的 txt（本章＝这一章·本书＝当前这本书按章号升序拼成一份）；
+ *        正文条上的章节名（作者 2026-12-03 提：这一面原本没地方看与改章节名称）＝正文件 `title` 那一格：
+ *        有名字直接显、没名字显「未命名」；点旁边那枚「命名」进就地框（Enter 保存／Esc 与点框外退回）·走 `POST /api/prose/title`；
  *        导出只往外写文件，不改正文数据件。 */
 import type { ProseRowView, ProseSlice } from '@contracts';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
@@ -24,6 +26,10 @@ import {
     status,
     tagBtn,
     text,
+    titleBtn,
+    titleKey,
+    titleSep,
+    titleText,
 } from '@ui/desk/deskProse.css';
 
 /** 正文面要的是整片（含章级统计）：取到过就用取到的，没取到就用手上的行拼一份占位（不多打一次请求）。 */
@@ -111,7 +117,19 @@ export function paraTextHtml(row: ProseRowView): string {
 function layerStripHtml(slice: ProseSlice, done: number, stale: number): string {
     const tip =
         `正文真源＝章节创作/${slice.chapter}正文.json（段 ${slice.stats.paras} · 字 ${slice.stats.chars}）` +
-        '\n导出本章＝把这一章正文存成 UTF-8 的 txt·导出本书＝当前这本书的正文按章号升序拼成一份 txt（都是先选保存文件夹·一行一段·段间不空行）';
+        '\n导出本章＝把这一章正文存成 UTF-8 的 txt·导出本书＝当前这本书的正文按章号升序拼成一份 txt（都是先选保存文件夹·一行一段·段间不空行）' +
+        '\n章节名存在正文件的 title 那一格（导出 txt 的章标题行就认它）·点「命名」或按 T 就地改';
+    const rawTitle = slice.title.trim();
+    const hasTitle = rawTitle !== '';
+    const title = hasTitle ? rawTitle : '未命名';
+    const titleTip = hasTitle
+        ? '这一章的章节名（写进正文件的 title·导出 txt 的章标题行就认它）·点旁边「命名」或按 T 就地改'
+        : '这一章还没有章节名（导出 txt 里只出章号）·点旁边「命名」或按 T 起个名';
+    const titleHtml =
+        `<span class="${titleKey}">${escText(slice.chapter)}</span>` +
+        `<span class="${titleText}${hasTitle ? '' : ' empty'}" title="${titleTip.replace(/"/g, '&quot;')}">${escText(title)}</span>` +
+        `<button class="${titleBtn}" data-pv-title="1" type="button" title="就地改这一章的章节名（Enter 保存·Esc 或点框外退回·写回前自动备份·T 键同这一钮）">命名</button>` +
+        `<span class="${titleSep}"></span>`;
     return (
         `<div class="${layerStrip}" title="` +
         tip.replace(/"/g, '&quot;') +
@@ -128,6 +146,7 @@ function layerStripHtml(slice: ProseSlice, done: number, stale: number): string 
         slice.rows.length +
         '</span>' +
         (stale ? `<span class="${layerVerdict} stale">${stale} 段已改动需复核</span>` : '') +
+        titleHtml +
         '<button class="act" data-pexport-book="1" type="button" title="把当前这本书的正文导出成一份 txt（按章号升序拼·没正文件的章跳过）：先选保存文件夹·UTF-8·一行一段·段间不空行">导出本书</button>' +
         '<button class="act" data-pexport="1" type="button" title="把这一章正文导出成 txt：先选保存文件夹·UTF-8·一行一段·段间不空行">导出本章</button></div>'
     );

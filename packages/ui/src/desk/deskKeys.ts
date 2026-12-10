@@ -23,6 +23,8 @@ export interface DeskKeyDeps {
     nextOpenNote(): void;
     /** P：开／收「本章正文待处理批注」浮窗（只正文面有这一钮）。 */
     openNoteSheet(): void;
+    /** T：就地改这一章的章节名（只正文面有正文条；其他面按了就提示切面）。 */
+    editTitle(): void;
     /** Esc：取消选中（高亮退回纸面）。 */
     clearSel(): void;
 }
@@ -91,6 +93,11 @@ export function createDeskKeys(deps: DeskKeyDeps): { attach(): void; detach(): v
         if (event.key === 'p' || event.key === 'P') {
             event.preventDefault();
             deps.openNoteSheet();
+            return;
+        }
+        if (event.key === 't' || event.key === 'T') {
+            event.preventDefault();
+            deps.editTitle();
             return;
         }
         if (event.key === 'Escape') {

@@ -103,6 +103,29 @@ export const proseWriteResultSchema = z.object({
     forced: z.boolean().default(false),
 });
 export type ProseWriteResult = z.infer<typeof proseWriteResultSchema>;
+
+/** 章标题写回请求（作者 2026-12-03 提：正文面要能看与改章节名称）。
+ *  章号（`第N章`）是文件身份、不在这里改；这里改的是正文件里的 `title`（导出 txt 的章标题行、阅读屏都读它）。
+ *  `rev`＝这一份正文件的整件指纹（即 `prose` 切片的 `rev`）·不符 409 不盖别人的改动；`force`＝已提醒过仍要写。 */
+export const proseTitleWriteRequestSchema = z.object({
+    chapter: chapterNameSchema,
+    title: z.string().min(1).max(60),
+    rev: z.string().default(''),
+    force: z.boolean().default(false),
+});
+export type ProseTitleWriteRequest = z.infer<typeof proseTitleWriteRequestSchema>;
+
+/** 章标题写回结果：回新标题与重算后的章级读数（标题不算字数·段与字不变）。 */
+export const proseTitleWriteResultSchema = z.object({
+    ok: z.literal(true),
+    chapter: chapterNameSchema,
+    title: z.string(),
+    stats: proseStatsSchema,
+    attempts: z.number().int().nonnegative(),
+    backupRel: z.string(),
+    forced: z.boolean(),
+});
+export type ProseTitleWriteResult = z.infer<typeof proseTitleWriteResultSchema>;
 export type ProseSlice = z.infer<typeof proseSliceSchema>;
 
 /** 正文导出请求：把正文件里的段文字导成传统小说软件读得了的 txt。

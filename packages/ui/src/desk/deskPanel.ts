@@ -19,11 +19,13 @@ import * as cv from '@ui/desk/deskCurve.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
 import { createDeskFlow } from '@ui/desk/deskFlow';
 import { createDeskKeys } from '@ui/desk/deskKeys';
+import { deskKeymap } from '@ui/desk/deskKeymap';
 import { createDeskLive } from '@ui/desk/deskLive';
 import { inlineEditOpen } from '@ui/common/inlineEdit';
 import { createBeatLanding } from '@ui/desk/deskLocate';
 import { renderProseFace } from '@ui/desk/deskProse';
 import { createFaceSel } from '@ui/desk/deskSelect';
+import { createDeskTitleEdit } from '@ui/desk/deskTitleEdit';
 import type { DeskFace } from '@ui/desk/deskSelect';
 import { createSkelFace } from '@ui/desk/deskSkel';
 import { createNoteJump } from '@ui/desk/deskNoteJump';
@@ -76,6 +78,8 @@ export function createDeskPanel(): PanelModule {
     let proseOpenNotes = 0;
     /** 正文待批注的浮窗（读数条上那枚钮点开·`desk/deskNoteSheet.ts`）。 */
     let noteSheet: ReturnType<typeof createNoteSheet> | null = null;
+    /** 正文条上的章节名就地改（`desk/deskTitleEdit.ts`·作者 2026-12-03 提）。 */
+    let titleEdit: ReturnType<typeof createDeskTitleEdit> | null = null;
 
     /** 三面各自的「选中哪一条」（序号在剧情／正文·骨架拍号在骨架面）·见 `desk/deskSelect.ts`。 */
     const sel = createFaceSel({
@@ -390,6 +394,7 @@ export function createDeskPanel(): PanelModule {
             'POST /api/sessreq',
             'POST /api/flowstep',
             'POST /api/para',
+            'POST /api/prose/title',
             'POST /api/prose/export',
             'POST /api/design/beat',
             'POST /api/design/dialogue',
@@ -400,34 +405,7 @@ export function createDeskPanel(): PanelModule {
             'POST /api/note/bind',
             'POST /api/note/reply',
         ],
-        keymap: [
-            { keys: '点卡／点行·↑ / ↓', action: '选中那一拍／那一段／那一行骨架拍（Esc 取消选中）' },
-            { keys: 'Space', action: '翻选中那一拍／那一段的验收判定（骨架面不绑·选型走两步确认）' },
-            {
-                keys: 'A',
-                action: '给选中那一拍／那一段／骨架面选中那一行写批注（重型表单·落点可改·段行上那枚「＋」已摘·只走这一条与划词）',
-            },
-            {
-                keys: '划选卡上／行里的文字',
-                action: '就地出批注浮框（剧情／骨架／正文三面·骨架面连候选级的立论与对比表也能划·流程面不做）',
-            },
-            {
-                keys: 'P',
-                action: '开／收「本章正文待处理批注」浮窗（就地翻状态／改正文／删／回方案·只正文面有这一钮）',
-            },
-            { keys: '1 / 2 / 3 / 4', action: '按页签序切面（创作流程／骨架／剧情／正文）' },
-            { keys: 'C', action: '展开或收起张力曲线' },
-            {
-                keys: 'J',
-                action: '下一处待处理批注（按当前面跳对应的 item：正文面跳段行·骨架面跳骨架拍行·剧情面跳拍卡·从选中那条起·循环）',
-            },
-            { keys: '✎（正文段）·Ctrl+S／Esc', action: '开改稿抽屉·把抽屉里那一笔写回这一段·收起抽屉' },
-            {
-                keys: '卡头 ✎／台词行 ✎',
-                action: '就地改这一拍的梗概与台本（Ctrl+Enter／Enter 保存·Esc 取消·点框外丢弃）',
-            },
-            { keys: 'Space / E（流程面的行焦点）', action: '翻这一条事务的状态／改这一条的证据' },
-        ],
+        keymap: deskKeymap,
         headClass: 'desk-head',
         renderHead: (head) => {
             const box = document.createElement('div');
@@ -489,6 +467,12 @@ export function createDeskPanel(): PanelModule {
                 chapter: () => chapter,
                 onChanged: () => void syncNoteCount(),
             });
+            titleEdit = createDeskTitleEdit({
+                ctx: () => ctx,
+                chapter: () => chapter,
+                reload: () => void reload(true),
+                refresh: () => void reload(true),
+            });
             if (!wired) {
                 wired = true;
                 wireDeskList(list, {
@@ -504,6 +488,7 @@ export function createDeskPanel(): PanelModule {
                     jumpToProseOf: (beatId) => noteJump.toProseOf(beatId),
                     openEdit: (at) => editSheet?.open(at),
                     openNoteSheet: (btn, scope, resolve) => noteSheet?.toggle(btn, scope, resolve),
+                    editTitle: (btn) => titleEdit?.open(btn),
                     repaint: () => paintList(),
                 });
             }
@@ -529,6 +514,7 @@ export function createDeskPanel(): PanelModule {
                 toggleCurve: () => setCurve(!curve),
                 nextOpenNote: () => void noteJump.next(),
                 openNoteSheet: () => noteSheet?.toggle(undefined, undefined, resolveBarNoteBtn),
+                editTitle: () => titleEdit?.open(),
                 clearSel: () => sel.clear(),
             });
             keys.attach();
@@ -574,6 +560,7 @@ export function createDeskPanel(): PanelModule {
             keys?.detach();
             noteSheet?.destroy();
             noteSheet = null;
+            titleEdit = null;
             editSheet?.destroy();
             editSheet = null;
             offChapter?.();

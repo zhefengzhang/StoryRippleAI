@@ -30,6 +30,8 @@ export interface DeskClickDeps {
     skel(): SkelClick | null;
     sel: FaceSel;
     writes: DeskWrites;
+    /** 正文条上那枚「命名」＝就地改这一章的章节名（作者 2026-12-03 提）。 */
+    editTitle(btn: HTMLElement | null): void;
     toggleFold(beatId: string, key: 'dlg' | 'prose'): void;
     setMode(mode: DeskFace): void;
     jumpToProseOf(beatId: string): void;
@@ -91,6 +93,11 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
                 deps.setMode('beat');
                 deps.sel.selectBeat(at, 'top', true);
             }
+            return;
+        }
+        const titleBtn = target.closest<HTMLElement>('[data-pv-title]');
+        if (titleBtn !== null) {
+            deps.editTitle(titleBtn);
             return;
         }
         const exportBook = target.closest('[data-pexport-book]');

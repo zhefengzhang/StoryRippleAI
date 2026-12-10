@@ -25,6 +25,7 @@ export * from './sessions/planSessionReport';
 export * from './prose/assembleProseSlice';
 export * from './prose/exportProseTxt';
 export * from './prose/planProseWrite';
+export * from './prose/planProseTitle';
 export * from './prose/projectProseRow';
 export * from './overview/assembleChapterStatusSlice';
 export * from './books/planBookCreate';

@@ -55,8 +55,7 @@ export const layerKey = style({
     },
 });
 
-/** 「字 N」那一段（旧 `.pv-layer-m`）。 */
-export const layerMeta = style({
+/** 「字 N」那一段（旧 `.pv-layer-m`）。 */ export const layerMeta = style({
     '@layer': { [componentsLayer]: { color: 'var(--ink3)' } },
 });
 
@@ -103,6 +102,77 @@ globalStyle(`${layerStrip} .act[data-pexport-book]`, {
 });
 globalStyle(`${layerStrip} .act[data-pexport-book] + .act[data-pexport]`, {
     '@layer': { [componentsLayer]: { marginLeft: '0' } },
+});
+
+/* ===================== 正文条上的章节名（作者 2026-12-03 提） =====================
+   这一面原本没地方看与改章节名称：章号走小字标签、章节名是这一行的主角（比读数重一档·下面一道虚线下划
+   表示可点）；没名字显「未命名」走淡色。旁边那枚「命名」平时淡着（看得见、不抢导钮的位置）·悬到这一条才提足。
+   点了就地换输入框（共用 `.inl`）。 */
+
+/** 章号小标签（`第1章`）。 */
+export const titleKey = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontSize: 'var(--fs-meta-sm)',
+            letterSpacing: '.06em',
+            color: 'var(--ink3)',
+            whiteSpace: 'nowrap',
+        },
+    },
+});
+
+/** 章节名本体（没名字时加 `empty` 走淡色·仍是原文那一枚节点：就地框要原地换、收框要换回来）。 */
+export const titleText = style({
+    '@layer': {
+        [componentsLayer]: {
+            color: 'var(--ink)',
+            fontWeight: '600',
+            fontSize: 'var(--fs-syn-sm)',
+            maxWidth: '340px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            borderBottom: '1px dashed var(--line2)',
+            selectors: {
+                '&.empty': { color: 'var(--ink3)', fontWeight: '400', fontStyle: 'normal' },
+            },
+        },
+    },
+});
+
+/** 那枚「命名」：平时 0.55 淡·悬到读数条或它自己拿焦点时提足。 */
+export const titleBtn = style({
+    '@layer': {
+        [componentsLayer]: {
+            border: '0',
+            background: 'none',
+            color: 'var(--ink3)',
+            font: 'inherit',
+            fontSize: 'var(--fs-meta-sm)',
+            padding: '1px 5px',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            opacity: '0.55',
+            whiteSpace: 'nowrap',
+            selectors: {
+                '&:hover': { color: 'var(--accent)', background: 'var(--wash)' },
+                '&:focus-visible': { opacity: '1' },
+            },
+        },
+    },
+});
+globalStyle(`${layerStrip}:hover ${titleBtn}`, { '@layer': { [componentsLayer]: { opacity: '1' } } });
+
+/** 分隔竖线（左侧读数与右侧动作之间）。 */
+export const titleSep = style({
+    '@layer': {
+        [componentsLayer]: { width: '1px', height: '14px', background: 'var(--line)', margin: '0 2px' },
+    },
+});
+
+/** 就地框在正文条里：宽度给足（章节名可以长一点），别把整条抻高。 */
+globalStyle(`${layerStrip} .inl`, {
+    '@layer': { [componentsLayer]: { height: '24px', width: '260px', fontSize: 'var(--fs-syn-sm)' } },
 });
 
 /* ===================== 正文屏的段落行（旧 `.pv-row` 那一族） =====================
