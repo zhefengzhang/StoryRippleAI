@@ -62,7 +62,8 @@ export function createDeskWrites(deps: DeskWritesDeps) {
     });
 
     /** 正文面那两枚导钮（「导出本章」／「导出本书」）：先弹系统文件夹窗让用户挑保存处，再把正文写成 UTF-8 的 txt。
-     *  两笔共用这一段（`scope` 带在哪一圄）：选目录那一步共用·取消＝不做事；导出的格式由服务端拼文本，这里只报结果。 */
+     *  两笔共用这一段（`scope` 带在哪一圄）：选目录那一步共用·取消＝不做事；导出的格式由服务端拼文本，这里只报结果。
+     *  全书那一圃**不传 `chapter` 键**（契约里那格的 `default('')` 只在键缺省时生效·显式传空串照样过不了章名正则）。 */
     async function runExport(scope: 'chapter' | 'book'): Promise<void> {
         const ctx = deps.ctx();
         if (ctx === null) {
@@ -71,10 +72,11 @@ export function createDeskWrites(deps: DeskWritesDeps) {
         try {
             const prose = await ctx.store.loadAs('prose', { chapter: deps.chapter() }).catch(() => null);
             const rev = prose?.rev ?? '';
+            const where = scope === 'chapter' ? { chapter: deps.chapter() } : {};
             const pick = await requestApi('POST /api/prose/export', {
                 op: 'pick',
                 scope,
-                chapter: scope === 'chapter' ? deps.chapter() : '',
+                ...where,
                 rev,
             });
             if (pick.pickError !== '') {
@@ -87,7 +89,7 @@ export function createDeskWrites(deps: DeskWritesDeps) {
             const out = await requestApi('POST /api/prose/export', {
                 op: 'export',
                 scope,
-                chapter: scope === 'chapter' ? deps.chapter() : '',
+                ...where,
                 dir: pick.picked,
                 rev,
                 force: false,
