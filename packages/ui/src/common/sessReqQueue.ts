@@ -1,5 +1,5 @@
 /** 会话请求台账＝旧 `reqAdd()`（进队列）＋`askSend()`（真投递）那一对的新平台版。
- *  使用时机：页面上要请创作会话做事的入口（新段／新拍这类）：先落 `可视化/数据/会话请求.json`，再走 `ctx.askSession`
+ *  使用时机：页面上要请创作会话做事的入口（现只剩「＋ 新段」这类）：先落 `可视化/数据/会话请求.json`，再走 `ctx.askSession`
  *            那条投递出口（`shell/aiRailAsk`·闸门两条＝这一屏没嵌（没插件桥）／没绑定会话·与右栏「交给 AI」钮同一道）。
  *  限制：队列是**整份替换**语义（旧 `POST /api/studio/sessreq` 同口径）→ 先取当前队列再追加，并带上队列指纹（`rev`）防撞车；
  *        条目上限 12·同 `kind+name+title` 的旧条目由这一条顶掉（旧 `reqAdd` 先 `filter` 再 `push` 同口径）；
@@ -16,7 +16,7 @@ export interface QueueRequest {
     title: string;
     ask: string;
     expect: string;
-    /** 交出去时手上的量数（旧 `base`：新段＝当前段数·新拍＝当前拍数）·取不到＝`null`。 */
+    /** 交出去时手上的量数（旧 `base`：新段＝当前段数）·取不到＝`null`。 */
     base?: number | null;
 }
 

@@ -1,4 +1,4 @@
-/** 通用小对话框＝旧 `tools/web/99b-layer.js:2888-2915` 的 `mkDialog()`（纸墨卡片·回车即确认·点遮罩关闭）——新拍／新段这类「先给一句话」的入口共用。
+/** 通用小对话框＝旧 `tools/web/99b-layer.js:2888-2915` 的 `mkDialog()`（纸墨卡片·回车即确认·点遮罩关闭）——「先给一句话」的入口（现只剩「＋ 新段」）共用。
  *  口径：类名照旧（`.mkmask`›`.mkdlg`（`h3`＋`.mk-sub`＋`input.mk-in`＋`.mk-acts`›`.act.mk-no`／`.act.pri.mk-ok`））·样式全在逐字节件 `legacy-2.css:114-122`；
  *        `onOk` 回 false＝这一笔没成（框留着·报错由调用侧自己显性报）。
  *  限制：旧版那一格草稿位（`dkey`·填一半下次回来还在）新平台还没有草稿系统，这一件不带。 */
@@ -15,7 +15,7 @@ export interface MkDialogInput {
     /** 空提交时的提示（旧默认「先填一个名字」）。 */
     emptyTip?: string;
     /** 这一格允许空着确认（旧 `newParaDialog()` 的 placeholder 写着「（可选）先写一句开头」）：
-     *  默认必填·不带这一条的入口（新拍这类）照旧拦下。 */
+     *  默认必填·不带这一条的入口照旧拦下。 */
     allowEmpty?: boolean;
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     onOk(value: string): boolean | Promise<boolean>;

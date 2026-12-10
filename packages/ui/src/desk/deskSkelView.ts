@@ -19,8 +19,6 @@ export interface SkelState {
     view: 'list' | 'cmp';
     /** 设计件里已落成的拍（旧 `beats()`·用来对骨架拍落没落）。 */
     design: readonly BeatRowView[];
-    /** 还没落成的骨架拍数（决定页头读数与要不要出「整章交给会话补齐」）。 */
-    unfilledCount: number;
     /** 单看视图里选中那一行骨架拍（骨架拍号）。 */
     selBeat: string;
     /** 逐拍那一块里选中哪一行（骨架拍号）。 */
@@ -147,7 +145,8 @@ function aiBtnHtml(id: string): string {
     );
 }
 
-/** 逐拍剧情那一栅（旧 `fillBeatsHtml()`）：骨架里全部拍都列·没落成的给「创建剧情」·落成的给引用钮。 */
+/** 逐拍路线那一块（旧 `fillBeatsHtml()`）：只列选定那份的拍·落没落成只作读数。
+ *  「创建剧情／整章交给会话补齐」这两枚钮已拆（负责人 2026-12-03 定：剧情件不在正文之前写）。 */
 export function fillFaceHtml(state: SkelState): string {
     const rows = planRows(state);
     const cid = state.slice?.choice?.id ?? '';
@@ -163,8 +162,7 @@ export function fillFaceHtml(state: SkelState): string {
         rows.length +
         ' 拍·' +
         (miss > 0 ? `还缺 ${miss} 拍` : `已落成 ${rows.length} 拍`) +
-        '</b><span>骨架里已有梗概；没落成的逐拍把剧情与台本交给会话写，落成的可以直接点「AI」把这一拍引用到会话框接着提要求。</span>' +
-        (miss > 0 ? '<button class="act" data-fillall="1" type="button">整章交给会话补齐</button>' : '') +
+        '</b><span>这一列是选定骨架给的逐拍路线（只作回看）·要接着提要求就点那一拍的「AI」引用到会话框。剧情件不在正文之前写：正文验收过关后才按成稿产出。</span>' +
         '</div>';
     for (const row of rows) {
         const dots = Array.from(
@@ -185,7 +183,6 @@ export function fillFaceHtml(state: SkelState): string {
             (row.done ? `<span class="${landedTag}">已落成</span>` : '') +
             `<span class="${cardActs}">` +
             aiBtnHtml(shown) +
-            (row.done ? '' : `<button class="act pri" data-fill="${esc(row.id)}" type="button">创建剧情</button>`) +
             '</span></header>' +
             (row.syn === '' ? '' : `<div class="${cardSyn}"><span class="synv">${esc(row.syn)}</span></div>`) +
             '</div>';
@@ -349,8 +346,7 @@ export function skBarHtml(state: SkelState): string {
     if (slice === null) {
         return '';
     }
-    const cid = slice.choice?.id ?? '';
-    if (slice.options.length === 0 || (cid === '' && state.unfilledCount === 0)) {
+    if (slice.options.length === 0) {
         return '';
     }
     return `<div class="${sk.bar}"><span>这里比候选、选一份；选定之后就只留那一份，按它逐拍生成剧情</span></div>`;

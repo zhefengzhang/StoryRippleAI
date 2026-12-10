@@ -9,7 +9,6 @@ import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
 import { guide as guideCls } from '@ui/desk/deskGuide.css';
-import { addRow as addRowCls, addRowHint as addRowHintCls } from '@ui/design-system/addRow.css';
 import { penBtn } from '@ui/desk/deskPanel.css';
 import {
     cardActs,
@@ -165,6 +164,9 @@ export function proseIndexOfBeat(paras: readonly ProseRowView[], beatId: string)
  *  落点的高亮与滚动在台面那一侧做（`desk/deskSelect.ts`：选中贴 `sel`、跳转落点闪 `.jump` 自己退）。 */
 
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路：逐拍卡＋末尾「＋ 新拍」）。 */
+/** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路）：只逐拍卡。
+ *  末尾那枚「＋ 新拍」（旧 `newBeatDialog()`·把一张新拍交给会话）已拆（负责人 2026-12-03 定：
+ *  剧情件不在正文之前写，没正文前造拍的入口）。 */
 export function beatFaceHtml(args: BeatFaceArgs): string {
     let prev = '';
     const cards = args.rows
@@ -175,10 +177,7 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
             return beatItem(row, i, newBatch, args);
         })
         .join('');
-    const addRow = args.designState
-        ? ''
-        : `<button class="${addRowCls}" data-newbeat="1" type="button" title="在「${esc(args.chapter)}」排下一张拍">＋ 新拍<span class="${addRowHintCls}">这一章接着排</span></button>`;
-    return cards === '' ? `${beatFaceGuideHtml(args)}${addRow}` : `${cards}${addRow}`;
+    return cards === '' ? beatFaceGuideHtml(args) : cards;
 }
 
 /** 没拍时的引导（负责人 2026-12-03 十一歩口径：第⑥步「剧情设计」与第⑦步「验收剧情」已删——

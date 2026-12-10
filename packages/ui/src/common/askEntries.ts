@@ -1,4 +1,5 @@
-/** 台面「＋ 新段」「＋ 新拍」这两类入口＝旧 `newParaDialog()`（`99b-layer.js:3581`）与 `newBeatDialog()`（`:3567`）。
+/** 台面「＋ 新段」入口＝旧 `newParaDialog()`（`99b-layer.js:3581`）。
+ *  「＋ 新拍」（旧 `newBeatDialog()`·`99b-layer.js:3567`）已拆（负责人 2026-12-03 定：剧情件不在正文之前写）。
  *  口径（逐字照旧版那两段）：
  *  · 新段的开头**可选**（旧 placeholder 就写着「（可选）先写一句开头」·旧版 `askTx` 按 `v` 有无拼「，开头：」）；
  *  · 交给会话那句话＝`请在《书名》<章> 正文新增一段` ＋（开头非空时 `，开头：` 那一句）＋`（按执行包落笔）。`；
@@ -26,16 +27,6 @@ async function proseCount(ctx: UiContext, chapter: string): Promise<number | nul
         return (await ctx.store.loadAs('prose', { chapter })).rows.length;
     } catch (error) {
         ctx.notify(`当前段数没取到（台账的 base 记空）：${errorText(error)}`, 'warn');
-    }
-    return null;
-}
-
-/** 交出去时手上的拍数（旧 `(beats() || []).length`）·取不到回 `null` 并说出来。 */
-async function beatCount(ctx: UiContext, chapter: string): Promise<number | null> {
-    try {
-        return (await ctx.store.loadAs('beats', { chapter })).rows.length;
-    } catch (error) {
-        ctx.notify(`当前拍数没取到（台账的 base 记空）：${errorText(error)}`, 'warn');
     }
     return null;
 }
@@ -70,23 +61,6 @@ export async function askNewPara(ctx: UiContext, opening: string): Promise<boole
             base,
         },
         { text: `${ask}（按执行包落笔）。` }
-    );
-    return true;
-}
-
-/** 「新建一张拍」：标题必填（旧 `:3570` 那一句）·确认后同样落台账＋真投递（旧版两处都调了 `askSend`）。 */
-export async function askNewBeat(ctx: UiContext, title: string): Promise<boolean> {
-    if (!needChapter(ctx, '这一张拍')) {
-        return false;
-    }
-    const chapter = ctx.chapter.current();
-    const book = await bookTitle(ctx);
-    const ask = `请在《${book === '' ? '本书' : book}》${chapter} 按现有的批与场景接着排下一张拍「${title}」（先给梗概与台本）`;
-    const base = await beatCount(ctx, chapter);
-    await queueAndAskSession(
-        ctx,
-        { kind: 'beat', name: chapter, title, ask, expect: '本章多出一拍', base },
-        { text: ask }
     );
     return true;
 }

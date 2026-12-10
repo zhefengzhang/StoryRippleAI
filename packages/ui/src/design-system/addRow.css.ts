@@ -11,7 +11,7 @@
  *  没有：表里没有 `.d-addrow`，本体的 13px／11px 就是生效值（现场 computed 证实）。
  *
  *  ## 不换的部分
- *  行上的 `data-newbeat`／`data-newpara` 是点击接口（`desk/deskClick.ts` 按它分流），不是样式钩子；
+ *  行上的 `data-newpara` 是点击接口（`desk/deskClick.ts` 按它分流），不是样式钩子（`data-newbeat` 随「＋ 新拍」已拆）；
  *  钮上的共用类没有（这一族自带 `border:0`／`font:inherit` 复位）。 */
 import { style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';

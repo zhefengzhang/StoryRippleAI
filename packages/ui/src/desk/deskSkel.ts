@@ -33,7 +33,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         ask: '',
         view: 'list',
         design: [],
-        unfilledCount: 0,
         selBeat: '',
         selFill: '',
         lastError: '',
@@ -154,46 +153,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         });
     }
 
-    /** 逐拍剧情：把没落成的那一拍交给会话（旧 `fillBeatDialog()` 走对话框·这一版直接进会话请求队列）。 */
-    async function askFillBeat(bid: string): Promise<void> {
-        const row = planRows(state).find((item) => item.id === bid);
-        if (row === undefined) {
-            return;
-        }
-        await queueSessionRequest(ctx, {
-            kind: 'beat',
-            name: chapterOf(),
-            title: `补拍 ${row.did !== '' ? row.did : row.id}`,
-            ask:
-                `请按已选定骨架 ${state.slice?.choice?.id ?? ''} 把这一拍的剧情梗概与台本写进设计件：${row.id}` +
-                `${row.title === '' ? '' : ' ' + row.title}（骨架给的梗概＝${row.syn === '' ? '没给' : row.syn}）`,
-            expect: `设计件里有 ${row.id} 这一拍`,
-        });
-    }
-
-    /** 整章交给会话补齐（旧 `designAsk()` 同一段话·只列前 12 拍）。 */
-    async function askFillAll(): Promise<void> {
-        const miss = planRows(state).filter((row) => !row.done);
-        if (miss.length === 0) {
-            return;
-        }
-        const cid = state.slice?.choice?.id ?? '';
-        await queueSessionRequest(ctx, {
-            kind: 'design',
-            name: chapterOf(),
-            title: `按骨架 ${cid} 补齐 ${miss.length} 拍`,
-            ask:
-                `请按已选定骨架 ${cid}，把这些拍的剧情梗概与台本写进设计件：` +
-                miss
-                    .slice(0, 12)
-                    .map((row) => `${row.id}${row.title === '' ? '' : ' ' + row.title}`)
-                    .join('、') +
-                (miss.length > 12 ? `…（共 ${miss.length} 拍）` : '') +
-                '。设计件里的拍按本章的批与拍编号（1.1、2.1…），顺序与标题对上骨架那一份就行。',
-            expect: '设计件补齐缺的拍',
-        });
-    }
-
     /** 对这一份候选提意见＝交回剧情总监重出（走会话请求·不代写创作事实）。 */
     async function askFeedback(optionId: string): Promise<void> {
         const box = document.getElementById('sb-fb');
@@ -223,7 +182,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         setBeats(rows: readonly BeatRowView[]): void {
             state.design = rows;
             state.beatsCount = rows.length;
-            state.unfilledCount = planRows(state).filter((row) => !row.done).length;
         },
         html(): string {
             const want = chapterOf();
@@ -282,15 +240,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             }
             if (near('[data-sbunpick]') !== null) {
                 hooks.unpick();
-                return true;
-            }
-            const fillOne = near('[data-fill]');
-            if (fillOne !== null) {
-                void askFillBeat(String(fillOne.dataset['fill'] ?? ''));
-                return true;
-            }
-            if (near('[data-fillall]') !== null) {
-                void askFillAll();
                 return true;
             }
             const ai = near('[data-ai]');

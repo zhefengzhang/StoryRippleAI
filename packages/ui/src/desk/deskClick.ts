@@ -4,7 +4,7 @@
  *        选中就地贴 class（`desk/deskSelect.ts`）·不整块重画：重画会丢滚动位置、还会把正在划的字清掉；
  *        正在划字与表单里不抢选中；没接的动作摆 disabled 并写明原因，不留假完成（台账 §4 口径）。 */
 import type { BeatRowView, ProseRowView } from '@contracts';
-import { askNewBeat, askNewPara } from '@ui/common/askEntries';
+import { askNewPara } from '@ui/common/askEntries';
 import { mkDialog } from '@ui/common/mkDialog';
 import * as nr from '@ui/common/noteRows.css';
 import type { UiContext } from '@ui/common/panelSlot';
@@ -124,20 +124,6 @@ export function wireDeskList(list: HTMLElement, deps: DeskClickDeps): void {
         const ai = target.closest<HTMLElement>('[data-ai]');
         if (ai !== null) {
             ctx.cite(`${ctx.chapter.current()}·拍${ai.dataset['ai'] ?? ''}`);
-            return;
-        }
-        const newBeat = target.closest('[data-newbeat]');
-        if (newBeat !== null) {
-            // 旧 `newBeatDialog()`（`99b-layer.js:3567`）：标题必填（旧 `:3570` 同一句）·确认后落台账＋真投递
-            mkDialog({
-                title: '新建一张拍',
-                sub: '拍骨架交剧情总监会话按工序建：这里只把标题带给它。',
-                placeholder: '这张拍要发生什么（一句话当标题）',
-                ok: '交给会话',
-                emptyTip: '给这张拍一句话标题',
-                notify: (message, level) => ctx.notify(message, level),
-                onOk: (text) => askNewBeat(ctx, text),
-            });
             return;
         }
         const newPara = target.closest('[data-newpara]');
