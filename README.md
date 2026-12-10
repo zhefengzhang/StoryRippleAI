@@ -7,21 +7,38 @@ AI 会话与创作事实分开放：平台管数据件与判定，AI 会话只�
 
 ## 装
 
-发布包在仓里：`release/dsh-novel-creator-<版本>.tgz`
+两种方式，选一种。
+
+### 一、双击安装（推荐·Windows / macOS）
+
+到 [Releases](https://github.com/zhefengzhang/StoryRippleAI/releases) 下这四个文件，放同一个文件夹：
+
+```text
+install-windows.bat      Windows 双击
+install-macos.command    macOS 双击
+INSTALL.txt              安装说明
+dsh-novel-creator-*.tgz  插件包
+```
+
+双击对应系统的脚本。它会自检插件包、`dsh` 命令与 DSH 版本（要求 >= 0.2.0-rc.1），
+不对就停下来告诉你原因。
+
+### 二、命令行
 
 ```bash
-# 1. 取包（clone 后就在 release/ 目录，也可在 GitHub 页面直接下）
-# 2. 装进 DSH profile
-cd ~/.dsh/profiles/web
-pnpm add /path/to/dsh-novel-creator-0.2.0-rc1.tgz
-#    然后在同目录 package.json 的 dsh.profile.bundles 里加 "dsh-novel-creator"
-# 3. 重启 dsh web
+# 装（tgz 可从 Releases 下，或 clone 后取 release/ 里那份）
+dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc1.tgz
+# 重启 dsh web
 ```
+
+`dsh plugin add` 会自动把这个插件登记进该 profile 的 `bundles`，不用手改 `package.json`。
+
+### 装完之后
 
 首次启动会在 `~/.dsh/novel-platform/` 建数据根目录并拉起本地服务（默认 `127.0.0.1:8766`），
 dsh 前端会话区出现「小说创作平台」标签即表示装成。
 
-包内 `README.md` 讲安装、环境变量、升级与卸载；创作流程怎么走，装好后在页面里。
+包内 `README.md` 讲环境变量、升级与卸载；创作流程怎么走，装好后在页面里。
 
 ## 本仓库结构
 

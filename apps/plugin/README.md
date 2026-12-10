@@ -15,9 +15,10 @@
 
 前提：设备上已装 DSH web（宿主 Node ≥ 22），跑过一次（有 `~/.dsh/profiles/web`）。
 
-1. 取包：发布包就放在仓里 `release/dsh-novel-creator-0.2.0-rc1.tgz`（直接下或 `git clone` 后取），拷到目标机任意位置。
+1. 取包：到 [Releases](https://github.com/zhefengzhang/StoryRippleAI/releases) 下 `dsh-novel-creator-0.2.0-rc1.tgz`（仓里 `release/` 目录也有同一份）。
 2. 装进 profile（两条路任选）：
-    - 官方 CLI：`dsh plugin --profile web add <tgz 路径>`
+    - 官方 CLI（推荐）：`dsh plugin --profile web add <tgz 路径>`
+      —— 它会自动把这个插件登记进该 profile 的 `bundles`，不用手改 `package.json`。
     - 手动：`cd ~/.dsh/profiles/web` → `pnpm add <tgz 路径>` → 打开该目录 `package.json`，
       在 `dsh.profile.bundles` 数组里加一行 `"dsh-novel-creator"`（已有就不加）
 3. 重启 dsh web。**首启**插件会自动在数据家生成 `平台登记.json`（书目从空开始）并拉起服务；
