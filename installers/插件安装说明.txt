@@ -1,13 +1,16 @@
 小说创作平台插件 —— 安装说明
 ========================================
 
-本目录应包含三个文件（请放在一起，不要分开）：
-  1. 双击安装插件-Windows.bat     —— Windows 用户双击运行
-  2. 双击安装插件-macOS.command   —— macOS 用户双击运行
-  3. dsh-novel-creator-*.tgz      —— 插件安装包
+本目录（或 Release 下载页）应包含四个文件，请放在同一个文件夹里：
+  1. install-windows.bat    —— Windows 用户双击运行
+  2. install-macos.command  —— macOS 用户双击运行
+  3. INSTALL.txt            —— 本说明（就是这个文件）
+  4. dsh-novel-creator-*.tgz —— 插件安装包
+
+（若文件名带「双击安装插件-」中文前缀也是同一份东西，按扩展名认即可：.bat / .command）
 
 环境要求：
-  - DSH 版本 >= 0.2.0-rc.1（低于此版本，dsh 会在安装时拒绝本插件）。
+  - DSH 版本 >= 0.2.0-rc.1（低于此版本，dsh 会在安装时拒绝本插件；安装脚本也会先挡一道）。
   - Node >= 22（随 DSH 安装；安装脚本会用到 pnpm，随 DSH 一起带）。
 
 安装步骤：
@@ -35,10 +38,10 @@
   - 卸载：在终端执行 dsh plugin --profile web remove dsh-novel-creator，然后重启 DSH Web。
 
 数据放在哪：
-  - 创作数据在 `~/.dsh/novel-platform/` 与你自己指定的书目录里，升级 / 卸载插件都不会动它们。
-  - 卸载插件后想彻底清干净，再手动删 `~/.dsh/novel-platform/`（删之前先备份）。
+  - 创作数据在 ~/.dsh/novel-platform/ 与你自己指定的书目录里，升级 / 卸载插件都不会动它们。
+  - 卸载插件后想彻底清干净，再手动删 ~/.dsh/novel-platform/（删之前先备份）。
 
 macOS 补充：
   - 若双击 .command 被系统拦截（「无法打开，因为它来自身份不明的开发者」），
     打开「终端」，把脚本文件拖进去回车运行；或在「系统设置 → 隐私与安全性」里点「仍要打开」。
-  - 首次运行前可执行一次 `chmod +x 双击安装插件-macOS.command`（从某些渠道下载会丢可执行位）。
+  - 首次运行前可执行一次 `chmod +x install-macos.command`（从浏览器下载会丢可执行位）。
