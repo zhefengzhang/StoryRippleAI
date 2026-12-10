@@ -3,7 +3,7 @@
  *            `scripts/init-home.mts`（发布首启初始化·直接 import `@contracts`·经第七条流水线打成自包含 `dist/init-home.mjs`）。
  *  限制：这一份不装载契约——资产模板那份（`factTemplateDoc()` 的结果）由 caller 取来传参，别在这里引 `contracts-loader`；
  *        写一律原子（同名临时件＋rename·D-31）：半截的 `平台登记.json` 会让下一次启动读不动登记。 */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -143,7 +143,13 @@ export function flagValue(name: string): string | null {
     return inline === undefined ? null : inline.slice(name.length + 1);
 }
 
-/** 建初始工程时要落的空模板件（只补缺的）：不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
+/** 通用偏好模板：与建书注入共用 `templates/章节创作偏好.json` 这一份真源。 */
+function defaultPrefsFile(): Record<string, unknown> {
+    const templateAbs = path.resolve(import.meta.dirname, '..', 'templates', '章节创作偏好.json');
+    return JSON.parse(readFileSync(templateAbs, 'utf8')) as Record<string, unknown>;
+}
+
+/** 建初始工程时要落的模板件（只补缺的）：不在位，偏好屏与伏笔屏开屏就是「数据件不存在」。
  *  形状照契约（`prefsFileSchema`／`chapterForeshadowFileSchema`／`factDocSchema`）·`updatedAt` 留空串（谁写谁负时刻）。
  *  章级件里除伏笔外都由建书那一笔种（`packages/runtime/src/domain/books/planBookCreate.ts` 的首章五件）：
  *  这里落的是**项目根**那一份（没有书时章件就在项目根的 `章节创作/` 下·单书期口径）。
@@ -155,13 +161,7 @@ export function templateFiles(
     return [
         {
             rel: '章节创作偏好.json',
-            value: {
-                schemaVersion: 1,
-                file: '章节创作偏好.json',
-                role: '负责人的口味与判定（只写他说的·推断的标「推断·待实」）',
-                owner: '负责人',
-                sections: [],
-            },
+            value: defaultPrefsFile(),
         },
         {
             rel: '章节创作/第1章伏笔.json',

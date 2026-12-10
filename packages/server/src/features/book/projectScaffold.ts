@@ -10,8 +10,8 @@
  *  限制：路径按当前书目录的约定名（偏好档与自述件都不在登记里——书侧件）；已有件不覆盖。 */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { BooksFile } from '@contracts';
-import { factTemplateDoc, normalizeCreationMode } from '@contracts';
+import type { BooksFile, PrefsFile } from '@contracts';
+import { factTemplateDoc, normalizeCreationMode, prefsFileSchema } from '@contracts';
 import {
     atomicWriteLf,
     bookProjectFileName,
@@ -27,25 +27,29 @@ import type { ServerContext } from '@server/context';
 const assetLibs = ['角色库', '种族库', '组织库', '场景库', '道具库'] as const;
 const assetAreas = ['已入文', '待入文', '候选'] as const;
 
-/** 空的偏好档（偏好屏开屏要的就是这一份）。 */
-const emptyPrefsFile: Record<string, unknown> = {
-    schemaVersion: 1,
-    file: '章节创作偏好.json',
-    role: '负责人的口味与判定（只写他说的·推断的标「推断·待实」）',
-    owner: '负责人',
-    sections: [],
-};
+/** 通用偏好模板：建书时注入 8 节跨书口味，题材专属偏好由作者自行增补。 */
+function defaultPrefsFile(ctx: ServerContext): PrefsFile {
+    const templateAbs = path.join(
+        path.dirname(ctx.handle.absOfRegistered(ctx.handle.file.flowTemplate)),
+        '章节创作偏好.json'
+    );
+    const parsed = prefsFileSchema.safeParse(JSON.parse(readFileSync(templateAbs, 'utf8')));
+    if (!parsed.success) {
+        throw new Error(`偏好模板不合契约：${templateAbs}`);
+    }
+    return parsed.data;
+}
 
 /** 补齐这一本书的偏好档（`章节创作偏好.json` 归书籍项目侧·平台不登记不持有——
- *  按当前书目录的约定名补一份空的·只补缺的）·回了没回＝这次落了没有。 */
+ *  按当前书目录的约定名补一份通用口味模板·只补缺的）·回了没回＝这次落了没有。 */
 export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: string): Promise<boolean> {
     const abs = ctx.handle.absOfBook(`${bookDir}/章节创作偏好.json`);
     if (existsSync(abs)) {
         return false;
     }
     mkdirSync(path.dirname(abs), { recursive: true });
-    await atomicWriteLf(abs, renderJson(emptyPrefsFile, { indent: 2, trailingNewline: true, eol: '\n' }));
-    ctx.logger.info('补齐了这本书的偏好档（只补缺的）', { path: ctx.handle.relOf(abs) });
+    await atomicWriteLf(abs, renderJson(defaultPrefsFile(ctx), { indent: 2, trailingNewline: true, eol: '\n' }));
+    ctx.logger.info('补齐了这本书的偏好档（通用口味模板·只补缺的）', { path: ctx.handle.relOf(abs) });
     return true;
 }
 

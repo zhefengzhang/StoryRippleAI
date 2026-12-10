@@ -49,6 +49,7 @@ const requiredRows = [
     'dist/index.html',
     'dist/init-home.mjs',
     'templates/流程模板.json',
+    'templates/章节创作偏好.json',
     'apps/plugin/README.md',
     'LICENSE',
 ];
