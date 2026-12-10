@@ -1,8 +1,10 @@
-/** 发布打包（方案＝`docs/release-package-plan.md`）：组装 `release/dsh-novel-creator/` 再 `npm pack` 出 tgz（内部自测通道·不发 npm）。
+/** 发布打包（方案＝`docs/release-package-plan.md`）：组装 `release/dsh-novel-creator/` 再 `npm pack` 出 tgz。
  *  使用时机：`npm run release`（先 `npm run build`——脚本只查产物在不在，缺就报错指路，不代跑构建）。
  *  限制：版本单一来源＝`apps/plugin/package.json`（发布 manifest 与 `platform/package.json` 都从它抄）；
- *        发布 manifest 保持 `private: true`（内部通道·防误发 npm）；`release/` 不进版本库；
- *        打包只拷出码物不改字节——`dist/` 里是什么发布包就是什么（出码戳与 `no-store` 那套照旧）。 */
+ *        发布 manifest 保持 `private: true`（防误发 npm）；`release/` 只放 tgz 入仓；
+ *        打包只拷出码物不改字节——`dist/` 里是什么发布包就是什么（出码戳与 `no-store` 那套照旧）。
+ *        安装件（双击脚本与安装说明）真源在 `installers/`，这里把它们拷到 `release/` 与 tgz 并排，
+ *        上传 Release Assets 时四个文件一起传。 */
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -13,6 +15,9 @@ const root = path.resolve(import.meta.dirname, '..');
 const pkgName = 'dsh-novel-creator';
 const releaseDir = path.join(root, 'release');
 const pkgDir = path.join(releaseDir, pkgName);
+
+/** 安装件（不包在 tgz 里，跟 tgz 并排当 Release Assets）：真源在 `installers/`。 */
+const installerRows: readonly string[] = ['双击安装插件-Windows.bat', '双击安装插件-macOS.command', '插件安装说明.txt'];
 
 /** 发布包的布局（相对仓根 → 相对包根）：出码物进 `platform/`，模板进 `templates/`，插件两份在包根。 */
 const copyRows: readonly { from: string; to: string }[] = [
@@ -141,6 +146,11 @@ async function main(): Promise<void> {
             ? `tgz 已出在 ${releaseDir}（npm 没报文件名·去目录里看）`
             : `发布包：${path.join(releaseDir, tgz)}`
     );
+    // 安装件拷到 release/ 与 tgz 并排：上传 Release Assets 时四个文件一起传。
+    for (const name of installerRows) {
+        await cp(path.join(root, 'installers', name), path.join(releaseDir, name));
+    }
+    console.log(`安装件已就位（跟 tgz 一起传 Release）：${installerRows.join('、')}`);
 }
 
 void main().catch((error: unknown) => {

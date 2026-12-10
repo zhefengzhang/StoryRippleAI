@@ -20,6 +20,11 @@ release/*
 !release/*.tgz
 # 已发布的旧包不入仓（仓里只留当前对外那一版）
 release/dsh-novel-creator-0.1.0-rc1.tgz
+# 安装脚本与说明以 installers/ 为真源；release/ 下那份是拷进去的装配副本
+release/双击安装插件-Windows.bat
+release/双击安装插件-macOS.command
+release/插件安装说明.txt
+release/插件使用说明.md
 
 # eslint 增量缓存（本机产物·不入库）
 .eslintcache

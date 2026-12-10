@@ -1,4 +1,8 @@
 * text eol=lf
+# Windows 批处理必须是 CRLF：全 LF 时 cmd 的 goto 会跳错标签（实测 84 行全 LF 时那段版本闸门的跳转会错位）。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.command text eol=lf
 *.png binary
 *.tgz binary
 *.zip binary

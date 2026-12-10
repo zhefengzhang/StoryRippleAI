@@ -1,0 +1,44 @@
+小说创作平台插件 —— 安装说明
+========================================
+
+本目录应包含三个文件（请放在一起，不要分开）：
+  1. 双击安装插件-Windows.bat     —— Windows 用户双击运行
+  2. 双击安装插件-macOS.command   —— macOS 用户双击运行
+  3. dsh-novel-creator-*.tgz      —— 插件安装包
+
+环境要求：
+  - DSH 版本 >= 0.2.0-rc.1（低于此版本，dsh 会在安装时拒绝本插件）。
+  - Node >= 22（随 DSH 安装；安装脚本会用到 pnpm，随 DSH 一起带）。
+
+安装步骤：
+  1. 先安装好 DSH，并至少运行过一次（确保 dsh 命令可用、web profile 已初始化）。
+  2. 完全退出 DSH Web —— 关闭主窗口不够，要从托盘 / 菜单栏图标退出。
+     否则 profile 目录被占用，安装会报权限错误（EPERM）。
+  3. 双击对应系统的安装脚本，按窗口提示操作。
+     脚本会自检：插件包在不在、dsh 命令有没有、DSH 版本够不够；不对就停下来告诉你原因。
+  4. 看到「安装成功」后，重新启动 DSH Web；
+     会话区出现「小说创作平台」标签即装成。
+
+不想双击脚本？手动装也一样（终端里两条命令）：
+  cd ~/.dsh/profiles/web
+  dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc1.tgz
+  然后重启 DSH Web。（`dsh plugin add` 会自动把这个插件登记进这个 profile 的 bundles，
+  不需要再手改 package.json。）
+
+常见问题：
+  - 提示找不到 dsh 命令：DSH 不在 PATH 中，请先正确安装 DSH。
+  - 提示找不到插件包：确认 tgz 与脚本在同一个文件夹，且文件名以 dsh-novel-creator- 开头。
+  - 提示 DSH 版本过低：先升级 DSH 到 0.2.0-rc.1 或更高，再重跑脚本。
+  - 安装失败（权限错误 / EPERM）：DSH 还开着。完全退出后重跑脚本。
+  - 安装失败（其它）：把窗口里的错误日志发给维护者；多数是 pnpm 缺失或 profile 被占用。
+  - 升级：用新版本 tgz 换掉旧的（脚本会自动取目录里版本号最大的那个），重新双击即可；创作数据不受影响。
+  - 卸载：在终端执行 dsh plugin --profile web remove dsh-novel-creator，然后重启 DSH Web。
+
+数据放在哪：
+  - 创作数据在 `~/.dsh/novel-platform/` 与你自己指定的书目录里，升级 / 卸载插件都不会动它们。
+  - 卸载插件后想彻底清干净，再手动删 `~/.dsh/novel-platform/`（删之前先备份）。
+
+macOS 补充：
+  - 若双击 .command 被系统拦截（「无法打开，因为它来自身份不明的开发者」），
+    打开「终端」，把脚本文件拖进去回车运行；或在「系统设置 → 隐私与安全性」里点「仍要打开」。
+  - 首次运行前可执行一次 `chmod +x 双击安装插件-macOS.command`（从某些渠道下载会丢可执行位）。
