@@ -16,8 +16,14 @@ const pkgName = 'dsh-novel-creator';
 const releaseDir = path.join(root, 'release');
 const pkgDir = path.join(releaseDir, pkgName);
 
-/** 安装件（不包在 tgz 里，跟 tgz 并排当 Release Assets）：真源在 `installers/`。 */
-const installerRows: readonly string[] = ['双击安装插件-Windows.bat', '双击安装插件-macOS.command', '插件安装说明.txt'];
+/** 安装件（不包在 tgz 里，跟 tgz 并排当 Release Assets）。
+ *  源在 `installers/`（仓里用中文名好认），拷到 `release/` 时换成**纯 ASCII 名**：
+ *  `gh release upload` 传中文名会被截断成 `-Windows.bat` 那样（实测）。 */
+const installerRows: readonly { from: string; to: string }[] = [
+    { from: '双击安装插件-Windows.bat', to: 'install-windows.bat' },
+    { from: '双击安装插件-macOS.command', to: 'install-macos.command' },
+    { from: '插件安装说明.txt', to: 'INSTALL.txt' },
+];
 
 /** 发布包的布局（相对仓根 → 相对包根）：出码物进 `platform/`，模板进 `templates/`，插件两份在包根。 */
 const copyRows: readonly { from: string; to: string }[] = [
@@ -147,10 +153,11 @@ async function main(): Promise<void> {
             : `发布包：${path.join(releaseDir, tgz)}`
     );
     // 安装件拷到 release/ 与 tgz 并排：上传 Release Assets 时四个文件一起传。
-    for (const name of installerRows) {
-        await cp(path.join(root, 'installers', name), path.join(releaseDir, name));
+    // 出口一律用 ASCII 名（`gh release upload` 传中文名会被截断）。
+    for (const row of installerRows) {
+        await cp(path.join(root, 'installers', row.from), path.join(releaseDir, row.to));
     }
-    console.log(`安装件已就位（跟 tgz 一起传 Release）：${installerRows.join('、')}`);
+    console.log(`安装件已就位（跟 tgz 一起传 Release）：${installerRows.map((row) => row.to).join('、')}`);
 }
 
 void main().catch((error: unknown) => {
