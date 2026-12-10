@@ -1,6 +1,7 @@
-# AGENTS.md：novel-platform 平台仓记忆锚点
+# AGENTS.md：StoryRippleAI 平台仓记忆锚点
 
 > 在**平台仓**里干活的会话开局先读这一份：只放命令怎么跑、哪些坑踩过。
+> 仓目录：`D:\Work\Git\StoryRippleAI`（主工作区·`master`＝新架构）；旧架构在 `D:\Work\Git\StoryRippleAI-legacy-v0.1.0`（`legacy-v0.1.0` 分支·同一个 `.git` 的 worktree·只作历史参考）。
 > 建书时注入给每本书的是 `templates/AGENTS.md`（创作侧口径与文件地图）——两份各管各的，不互相抄。
 > 硬约束、现状实测、待做台账在 `任务计划.md`；怎么派单在 `派单手册.md`。
 
@@ -9,8 +10,8 @@
 - **`ci:schemas` 要把临时目录指进仓**：`TMP=./tmp/citmp TMPDIR=./tmp/citmp TEMP=./tmp/citmp npm run ci:schemas`。
   默认落 `%TEMP%`，受限沙箱写不进时报的是 `Failed to write to output file … Access is denied.`——那是沙箱拦写，**不是契约对不上**，别去改契约或对照件。
 - **改到编译期常量要重启服务**（`dist/server.mjs` 里编死的名单／版本号这类）。页面侧 `dist/app/` 与现读盘的模板件刷新即生效。
-- **端口分工**：`:8766`＝负责人正式环境（不动它、不碰它的配置）；`:8767`＝架构实验：
-  `cd /d/Work/Git/novel-platform-arch && node dist/server.mjs --project "D:/Work/Git/novel-platform-arch" --port 8767 --ui-dist dist/app`。
+- **端口分工**：`:8766`＝负责人正式环境（不动它、不碰它的配置）；`:8767`＝开发自测：
+  `cd /d/Work/Git/StoryRippleAI && node dist/server.mjs --project "D:/Work/Git/StoryRippleAI" --port 8767 --ui-dist dist/app`。
   基线与探针只打 8767。
 
 ## 校验分级（每刀提交前 `npm run verify`·阶段收口 `npm run verify:full`）
