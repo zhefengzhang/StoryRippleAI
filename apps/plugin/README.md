@@ -1,6 +1,8 @@
 # dsh-novel-creator — 小说创作平台（DSH 第三方插件·发布包）
 
-版本 `0.1.0-alpha1`·内部小范围自测通道（tgz 直装·不发 npm、不上 dshmarket）。
+版本 `0.1.0-rc1`·内部小范围自测通道（tgz 直装·不发 npm、不上 dshmarket）。
+
+**用法（建书之后那一套怎么跑）见包根的 `使用说明.md`**；这一份只讲装、升级、卸与环境变量。
 
 这一份是小说创作平台的**会话侧插件**：宿主半随 dsh 启动自动拉起平台本地服务（默认 `127.0.0.1:8766`），
 浏览器半在会话区注册标签「小说创作平台」（内嵌平台页面）。平台服务是包内自带的出码单件（`platform/dist/server.mjs`·
@@ -13,7 +15,7 @@
 
 前提：设备上已装 DSH web（宿主 Node ≥ 22），跑过一次（有 `~/.dsh/profiles/web`）。
 
-1. 把 `dsh-novel-creator-0.1.0-alpha1.tgz` 拷到目标机任意位置。
+1. 把 `dsh-novel-creator-0.1.0-rc1.tgz` 拷到目标机任意位置。
 2. 装进 profile（两条路任选）：
     - 官方 CLI：`dsh plugin --profile web add <tgz 路径>`
     - 手动：`cd ~/.dsh/profiles/web` → `pnpm add <tgz 路径>` → 打开该目录 `package.json`，
@@ -40,7 +42,7 @@
 - 卸载：`dsh plugin --profile web remove dsh-novel-creator`（或手动：bundles 摘行＋`pnpm remove dsh-novel-creator`）＋重启。
   创作数据要留就先备份数据家与书目录；要清干净就删 `~/.dsh/novel-platform/`。
 
-## alpha 已知局限
+## rc1 已知局限
 
 - 服务只绑 `127.0.0.1`：从别的机器远程开 DSH 网页版时，嵌页连的是**浏览器那台机**的 `127.0.0.1:8766`——连不上。
   可在标签右上角「重连」改成服务所在机的地址（需自行放宽 `--host` 与 `frame-ancestors`·alpha 未做默认支持）。

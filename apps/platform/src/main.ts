@@ -32,10 +32,13 @@ function usage(): string {
     ].join('\n');
 }
 
-/** 版本号只有一个来源＝根 `package.json`；出码后从 `dist/` 跑时回落到工作目录的 `package.json`。 */
+/** 版本号只有一个来源＝那份 name 为 `novel-platform` 的 `package.json`：开发仓根、出码后从 `dist/` 跑、
+ *  发布包里的 `platform/package.json`（三处都回得到）·只按 name 认·不拿发布 manifest（name＝装载名）与别的 package.json 凑数。 */
 function readPlatformVersion(): string {
     const candidates = [
         path.resolve(import.meta.dirname, '..', '..', 'package.json'),
+        // 发布包：`platform/dist/server.mjs` 往上两级就是 `platform/`（那里放最小 package.json）。
+        path.resolve(import.meta.dirname, '..', 'package.json'),
         path.resolve(process.cwd(), 'package.json'),
     ];
     for (const file of candidates) {
@@ -43,10 +46,9 @@ function readPlatformVersion(): string {
             continue;
         }
         const parsed = JSON.parse(readFileSync(file, 'utf8')) as { version?: string; name?: string };
-        if (typeof parsed.version === 'string' && parsed.name !== 'novel-platform') {
-            continue;
+        if (parsed.name === 'novel-platform' && typeof parsed.version === 'string') {
+            return parsed.version;
         }
-        return parsed.version ?? '未知版本';
     }
     return '未标注';
 }

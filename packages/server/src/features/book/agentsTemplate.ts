@@ -23,9 +23,9 @@ const docTemplateNames = ['创作产物契约.md', '故事图谱使用方法.md'
 const skillsTemplateName = 'skills';
 const skillsIntoBookRel = '.agents/skills';
 
-/** 模板根（登记里 `flowTemplate` 的目录·绝对）。 */
+/** 模板根（登记里 `flowTemplate` 的目录·绝对·发布包里就在包内·数据家之外）。 */
 function templatesRootOf(ctx: ServerContext): string {
-    return path.dirname(ctx.handle.absOf(ctx.handle.file.flowTemplate));
+    return path.dirname(ctx.handle.absOfRegistered(ctx.handle.file.flowTemplate));
 }
 
 /** 读平台仓里的模板原文（不在位或读不出＝回 null 并留日志·由调用侧决定跳过）。 */

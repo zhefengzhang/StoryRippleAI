@@ -19,9 +19,9 @@ const skillsDirName = 'skills';
 /** 每份技能件的文件名（目录里只看这一份）。 */
 const skillFileName = 'SKILL.md';
 
-/** 技能模板根（绝对）：登记里流程模板件的目录＋`skills`。 */
+/** 技能模板根（绝对）：登记里流程模板件的目录＋`skills`（发布包里这一对住在包内·数据家之外）。 */
 function skillsRootOf(ctx: ServerContext): string {
-    return path.join(path.dirname(ctx.handle.absOf(ctx.handle.file.flowTemplate)), skillsDirName);
+    return path.join(path.dirname(ctx.handle.absOfRegistered(ctx.handle.file.flowTemplate)), skillsDirName);
 }
 
 /** 一条技能行：读不出这一份＝null（不影响其他条目）。 */

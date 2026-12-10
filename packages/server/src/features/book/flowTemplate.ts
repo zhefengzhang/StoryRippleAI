@@ -24,7 +24,9 @@ export async function flowTemplateOf(ctx: ServerContext): Promise<FlowTemplate> 
     const tplRel = ctx.handle.file.flowTemplate;
     if (tplRel !== '') {
         try {
-            const parsed = chapterFlowFileSchema.safeParse(await ctx.store.readJson(ctx.handle.absOf(tplRel)));
+            const parsed = chapterFlowFileSchema.safeParse(
+                await ctx.store.readJson(ctx.handle.absOfRegistered(tplRel))
+            );
             if (parsed.success) {
                 ctx.logger.info('建书／建章用登记里的通用流程模板件', {
                     path: tplRel,
