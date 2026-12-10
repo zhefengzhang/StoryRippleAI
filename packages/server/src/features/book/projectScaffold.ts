@@ -1,13 +1,13 @@
 /** 建书时要补齐的空模板件（只补缺的·已存在一律不动）。
  *  使用时机：`features/book/register.ts` 的建书那一笔在种子件之后调；启动时给当前书也补一次（旧书目录里没有）。
- *  口径（负责人 2026-11-27 定）：资产库**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）。
- *  口径（负责人 2026-11-27 定）：资产库与偏好档都**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）。
+ *  口径：资产库**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）。
+ *  口径：资产库与偏好档都**每本书一份**——脚手架落在这本书自己的目录下（与 世界观／`AGENTS.md` 同一口径）。
  *  形状照契约（`prefsFileSchema`／`factDocSchema`）·与 `scripts/init-project.mts` 的模板件同一份·`updatedAt` 不落（谁写谁负时刻）。
  *  资产模板＝五库通用的 v2 事实档（StoryGraph 形状）：内容与给 AI 的指引都由契约那张「类型→词条」真源表生成
  *        （`@contracts` 的 `factTemplateDoc()`）·建书这一条链与 `scripts/init-project.mts` 共用一份·不再各抄一遍；
  *        进图准入只有 `已入文/`·模板在 `候选` 不被图读；平台侧读链（卡面渲染·按条改走 `POST /api/factdoc`）
  *        与项目侧（AI 复制去改）都认这一份。
- *  限制：路径按当前书目录的约定名（偏好档与自述件都不在登记里——书侧件·负责人 2026-11-28 定）；已有件不覆盖。 */
+ *  限制：路径按当前书目录的约定名（偏好档与自述件都不在登记里——书侧件）；已有件不覆盖。 */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BooksFile } from '@contracts';
@@ -36,7 +36,7 @@ const emptyPrefsFile: Record<string, unknown> = {
     sections: [],
 };
 
-/** 补齐这一本书的偏好档（负责人 2026-11-28 定：`章节创作偏好.json` 归书籍项目侧·平台不登记不持有——
+/** 补齐这一本书的偏好档（`章节创作偏好.json` 归书籍项目侧·平台不登记不持有——
  *  按当前书目录的约定名补一份空的·只补缺的）·回了没回＝这次落了没有。 */
 export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: string): Promise<boolean> {
     const abs = ctx.handle.absOfBook(`${bookDir}/章节创作偏好.json`);
@@ -49,9 +49,9 @@ export async function ensureBookPrefsTemplate(ctx: ServerContext, bookDir: strin
     return true;
 }
 
-/** 补齐这一本书的书级自述件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份）。
+/** 补齐这一本书的书级自述件（`<书目录>/项目.json`·：每本书一份·平台只读目标书籍那一份）。
  *  缺时从书目那一行合成（只摆创作侧要读的：身份＋项目描述＋建书时刻）；已有＝不动。
- *  迁移（负责人 2026-11-28 补定：平台侧管理字段不进书目录）：旧写法落的那一份里还克隆着登记行
+ *  迁移（平台侧管理字段不进书目录）：旧写法落的那一份里还克隆着登记行
  *  （`dataFiles`／`books`／`events`／`flowTemplate`／`backup`）＝瘦身重写（身份与描述照它自己那份留）。
  *  主书（`dir` 是 `.`／空串）不补：根上那一份就是它的登记（往根上写会盖掉宿主那份·那是事故）。
  *  使用时机：建书（书目写完、句柄换读之前）、切书、删书回退、启动给当前书补——四处同一把尺。 */

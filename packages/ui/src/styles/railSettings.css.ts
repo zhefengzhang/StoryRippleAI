@@ -1,11 +1,11 @@
 /** M5 从 `styles/railSettings.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据）：
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系
- *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostId } from '@ui/shell/scaffold';
 
-/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
@@ -27,7 +27,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    `shell/aiRailChat.css.ts`：它与 `legacy-ask-tab.css.ts` 那四条 `.ch-empty` 是两版叠加（本件这一版
    靠 `#ar-chat` 的 id 特异性赢），屏件里按实测生效值合成一条、不再拆两半。`#ar-chat` 本身不换。 */
 
-/* 引用芯片行封顶内滚（负责人 2026-11-29 定：底部那块不该自己变高·要能露出更多正文行）。
+/* 引用芯片行封顶内滚（底部那块不该自己变高·要能露出更多正文行）。
    为什么：芯片只往横向排（`legacy-1.css:224` 的 `flex-wrap:wrap`），引用一多「交给」那一块就一行一行长高，
    把右栏内容顶得比它自己那一格还高——整页被撑出可滚·正文面底下露出一条空白（拖一下栏宽芯片重新排、空白就没了）。
    现在：芯片多到三行就自己滚（横滚条本局不显·`legacy-1.css:22`），输入块不再长高；
@@ -35,7 +35,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    （芯片详情浮层 `.ar-qpop` 与设置面板 `.ar-setpop` 都是 `position:fixed`·挂 body·不受这一条影响）。
    2026-11-29 再收两档（负责人定：这一区还要更矮·再窄一半）：胶囊改小（尺寸在 `quoteChip.css`）＋封顶收到 48px，
    胶囊收小后大约两行——再多就自己滞。
-   这一族芯片详情层只由点开（不再悬浮出），滞条就得看得见——不然多出来的引用没任何提示（负责人 2026-11-29 定）。
+   这一族芯片详情层只由点开（不再悬浮出），滞条就得看得见——不然多出来的引用没任何提示。
    样式照右栏设置面板会话那一串的先例（上面 `.ar-set-grp.sessions .ar-set-grp-b` 那三条）：
    6px 细条、`--line2` 圆角滞块、轨道透不占位；全局那条「不出滞条」（`legacy-1.css:22-23`）在这一格上摸回。
    只走 webkit 那三条（与会话那一串同一个写法）＋`scrollbar-width: auto` 把全局那条 `*{scrollbar-width:none}` 摸回来：

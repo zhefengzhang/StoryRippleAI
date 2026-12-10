@@ -4,7 +4,7 @@
  *  `shell-feedback.css.ts` 给本体（等宽、边框、圆角、内边、10px）→ `legacy-fine-print.css.ts` 在后把字号
  *  压成 12px → `ink-paper.css.ts` 最后把字体改成 `var(--sans)`（纸墨层不给微件用等宽）。
  *  三条叠完的生效值就是本件这一条：`--sans` 字体＋12px＋原来的边框圆角内边。**不是把三条原样搬进来**——
- *  那等于把「谁压谁」这件事继续留在旧层里（见 `docs/ui-rebuild-m5-plan.md` §2 与 `AGENTS.md` 的层序那条）。
+ *  那等于把「谁压谁」这件事继续留在旧层里。
  *
  *  ## `ink-paper` 那条是组合选择器
  *  原文是 `.winhead .stat,.chip,.stbtn,.act,.kbd,.dcurve-h,.cv-lab{font-family:var(--sans)}`。

@@ -1,11 +1,11 @@
-/** 资产事实档的「类型→词条」真源表（负责人 2026-11-27 定：卡面按类型切词条·通用节共用；一份模板兼容全部类型的老口径作废）。
+/** 资产事实档的「类型→词条」真源表（卡面按类型切词条·通用节共用；一份模板兼容全部类型的老口径作废）。
  *  使用时机：三张结构化格的行形状（`factRelationSchema`／`factLedgerSchema`／`factPathSchema`）在这里定，`factDocSchema` 引过去；
  *            页面按 `factSectionPlans[type]` 摆节（缺的显示「补这一节」），建书／建卡的预置件按它落节；
  *            给 AI 的指引用从同一份生成（件里不再写指引字段·写法全在书的 `创作产物契约.md` 第九节）；
  *            `audit:data` 按它查「缺该类型的专属节」与「关系对方有没有档」。
  *  限制：只定形状与清单，不写渲染，也不写读链——四处都引这一份，别处不得再抄一张（两处真相就是从这里长出来的）。
  *        `kind`（关系形态）用受控词提示但不做 enum：创作侧的词会长，硬 enum 会把老档判死；对账走提示与告警。
- *        数量一律走字符串（§5 第 7 条：禁浮点·跨语言指纹会分叉）。加字段一律带默认值·不升版。 */
+ *        数量一律走字符串（禁浮点·跨语言指纹会分叉）。加字段一律带默认值·不升版。 */
 import { z } from 'zod';
 import type { AssetLib } from './assetFile';
 
@@ -169,7 +169,7 @@ export const factSectionPlans: Record<FactType, FactTypePlan> = {
     },
     ruleset: {
         lib: '',
-        /** 世界观（规则层）按节号走（`§2`／`§4.1-3`），不用这套受控节名。 */
+        /** 世界观（规则层）按节号走（``／`-3`），不用这套受控节名。 */
         sections: [],
         fields: [],
         relationKinds: [],
@@ -207,8 +207,8 @@ export function commonSectionSpecs(): FactSectionSpec[] {
 
 /** 资产库那份通用模板件（建书那条链与 `scripts/init-project.mts` 共用这一份·两边不再各抄一遍）：
  *  预置节由上面那张真源表生成——表改了模板跟着改·不会再说两套话。
- *  件里不写 `_guide`（负责人 2026-11-29 定）：新建档的写法全在书的 `创作产物契约.md` 第九节。
- *  限制：三轴写死在 角色库／候选（复制去改）·图谱不读它（在候选区）；要不要改成按类一份见台账 §4〔待拍板〕。 */
+ *  件里不写 `_guide`：新建档的写法全在书的 `创作产物契约.md` 第九节。
+ *  限制：三轴写死在 角色库／候选（复制去改）·图谱不读它（在候选区）；要不要改成按类一份〔待裁定〕。 */
 export function factTemplateDoc(): Record<string, unknown> {
     return {
         schemaVersion: 1,

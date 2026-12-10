@@ -1,4 +1,4 @@
-/** 文件纪律三查（从 `ci-arch.mts` 拆出来的一节·§7.2／§2.2）：行数红线、源码里的豁免注释、
+/** 文件纪律三查（从 `ci-arch.mts` 拆出来的一节／）：行数红线、源码里的豁免注释、
  *  屏件里 `globalStyle` 必须在顶层直接调用。三条都是「一份源码文本 → 结论」的纯文本判据，
  *  放在一起比散在主件里好读；拆出来也让 `ci-arch.mts` 自己守住同一道行数红线。
  *
@@ -13,7 +13,7 @@ const cssSoftLineLimit = 600;
 const cssHardLineLimit = 900;
 
 /** 行数红线不开豁免：过渡期的老样式件同样要守——超标的按界面族切开（`scripts/split-legacy-css.mts`），
- *  而不是按行数机械分段、把「文件太大」换成「文件很多」（`docs/ui-rebuild-m5-plan.md` §2.2）。 */
+ *  而不是按行数机械分段、把「文件太大」换成「文件很多」。 */
 function checkLineCounts(file: string, rel: string, text: string, findings: Finding[]): void {
     const lines = text.split('\n').length;
     const isCss = rel.endsWith('.css');
@@ -26,7 +26,7 @@ function checkLineCounts(file: string, rel: string, text: string, findings: Find
     }
 }
 
-/* 扫描器自己也在被扫的目录里：标记拆成两段写，免得本文件自撞（豁免注释只准出现在配置与生成物·§7.2）。 */
+/* 扫描器自己也在被扫的目录里：标记拆成两段写，免得本文件自撞（豁免注释只准出现在配置与生成物）。 */
 const forbiddenMarks = ['eslint' + '-disable', '@ts-' + 'ignore', '@ts-' + 'expect-' + 'error', '@ts-' + 'nocheck'];
 const forbiddenCommentRe = new RegExp(
     '(' + forbiddenMarks.map((mark) => mark.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')',
@@ -39,7 +39,7 @@ function checkForbiddenComments(file: string, rel: string, text: string, finding
             file,
             line: text.slice(0, match.index).split('\n').length,
             level: 'error',
-            message: `${rel} 源码里出现豁免注释「${match[1]}」——只有配置文件与生成物允许（§7.2）`,
+            message: `${rel} 源码里出现豁免注释「${match[1]}」——只有配置文件与生成物允许`,
         });
     }
 }

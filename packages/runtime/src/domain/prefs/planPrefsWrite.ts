@@ -4,7 +4,7 @@
  *  使用时机：`POST /api/prefs` 的处理器（用例名 `writePrefsBlocks`）；`assemblePrefsSlice` 也调 `prefBlockHash` 给页面算 `h`（同一处算·这一处比）。
  *  限制：纯函数（不碰盘）·件级还有一道 `rev`（这份件的现值指纹）兜底：节与块的数目对不上（页面上加了／删了／改了一节的标题）＝
  *        退回整份节结构替换·那时只认件级指纹。
- *  **落盘只写件里原物形**（§8 第 5 条）：没改的块原样拿件里那一份（不是套过契约默认值的投影块），
+ *  **落盘只写件里原物形**：没改的块原样拿件里那一份（不是套过契约默认值的投影块），
  *        改了的块也只留它与原件键集相同的那些键——否则第一次写就给每块添上 `head/rows/items` 这类默认字段，
  *        版本库 diff 成倍爆量。 */
 import type { PrefBlock, PrefsFile, PrefSection } from '@contracts';
@@ -20,7 +20,7 @@ export interface PrefsWritePlanInput {
     readonly current: PrefsFile;
     /** 同一份原物（判 2：件级 `rev` 与块级 `h` 都必须与读侧同源——
      *  读侧 `assemblePrefsSlice` 算的是件里原物，写侧若用套过契约默认值的 `current` 算，
-     *  两边永远对不上、每一笔都 409（台账 §8 第 8 条）。 */
+     *  两边永远对不上、每一笔都 409。 */
     readonly rawFile: unknown;
     /** 页面编辑后的节与块（件形）。 */
     readonly sections: readonly PrefSection[];

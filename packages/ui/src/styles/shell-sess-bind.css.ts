@@ -1,7 +1,7 @@
 /** 旧平台外壳基础 CSS（旧 `tools/platform_page.py` 里的样式串·逐字节搬进来）——这一段装的是**会话绑定控件：顶栏绑定钮、会话 chip、批注框里的绑定行**。
  *  由 `shell-legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 /* 本件的规则已全部迁完（M6-2·B 段）：`.schip`／`.nbind` 迁进 `common/sessBind.css.ts`·
    `.sess` 那一族早因零挂点删掉。
    样板函数与 import 随之退出（已清空件的统一写法）。

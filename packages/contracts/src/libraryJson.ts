@@ -1,16 +1,16 @@
-/** 文库的一份档（JSON 载体）＝世界观设定／规则本体／规则索引／写作标准库的文档形状（§4 第 5a 步）。
+/** 文库的一份档（JSON 载体）＝世界观设定／规则本体／规则索引／写作标准库的文档形状（第 5a 步）。
  *  使用时机：这四类从 md 转 JSON 之后按本形状落盘；读侧与创作事实档共用同一套积木（`docBlocks.ts`），
  *            只是顶层的轴不同——资产库按「库／区」分（`assetDocSchema`），文库按「种类／标签编号」分。
  *  限制：**不套 `assetDocSchema`**——`assetLibs` 里没有标准库，`assetAreas`（已入文／待入文／候选）
  *        在文库上不存在；硬扩那两个枚举就是造出不存在的轴。这里只换顶层两轴（`lib+area` → `kind+label`），
  *        底下的节／块／行内断点／坐标／引用／元信息行／表格格全部复用那一份；
- *        形状里不得内嵌 transform（`z.toJSONSchema()` 判为不可表示类型·§8.3）。 */
+ *        形状里不得内嵌 transform（`z.toJSONSchema` 判为不可表示类型）。 */
 import { z } from 'zod';
 import { docBlockSchema, docMetaEntrySchema, docSectionSchema } from './docBlocks';
 import { libraryKinds } from './libraryFile';
 
 /** 本形状的版本。口径与 `assetDocSchemaVersion` 同一条：加字段不升版（新字段一律带 `default()`），
- *  删字段／改语义／收紧必填才升版并配迁移函数（`docs/asset-json-model.md` 记策略）。 */
+ *  删字段／改语义／收紧必填才升版并配迁移函数。 */
 export const libraryDocSchemaVersion = 1;
 
 export const libraryDocVersionSchema = z.number().int().positive().default(libraryDocSchemaVersion);

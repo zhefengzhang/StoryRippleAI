@@ -2,7 +2,7 @@
  *  使用时机：任何函数需要「一个 pid」或「一个拍号」时，把参数写成品牌类型——把拍号传给要 pid 的位置，
  *            写代码当场编译期报错（消 H6 的四写混传：`paraId`／`pid`／`p.id`／`paraIds`）。
  *  限制：品牌只由本文件的出口函数颁发（校验不过回 null，不进业务）；别处不得用 `as` 造品牌；
- *        形状 schema 不内嵌 transform——`z.toJSONSchema()` 把 transform 判为不可表示类型（§8.3）。 */
+ *        形状 schema 不内嵌 transform——`z.toJSONSchema` 把 transform 判为不可表示类型。 */
 import { z } from 'zod';
 
 export const chapterNameRe = /^(?:第\d+章|序章)$/;
@@ -13,7 +13,7 @@ export const beatIdRe = /^\d+(?:\.\d+)*$/;
 export const batchIdRe = /^\d+$/;
 export const hashRe = /^[0-9a-f]{12}$/;
 
-/** 品牌标记：只由本文件的出口函数颁发，别处不得用 `as` 造品牌（§8.3）。
+/** 品牌标记：只由本文件的出口函数颁发，别处不得用 `as` 造品牌。
  *  下面出口里那几处 `parsed.data as X` 是本机制的必然开销，不是 zod 的限制：zod 4 的 `.brand()`
  *  （返回同一实例·`toJSONSchema` 照常出 pattern）可以直接产出品牌类型、不需要断言；改成那种写法要动
  *  五个类型定义与它们在 runtime／ui 的全部使用点，收益只是少 5 处 `as`，不改（裁定者实测过·m08330）。 */
@@ -28,14 +28,14 @@ export type BatchId = string & BrandMarker<'BatchId'>;
 export type ContentHash = string & BrandMarker<'ContentHash'>;
 
 export const chapterNameSchema = z.string().regex(chapterNameRe);
-/** 数据件里的章号字段形状（只校“能认”，归一不在 schema 里做·§8.3：形状 schema 不内嵌 transform）。 */
+/** 数据件里的章号字段形状（只校“能认”，归一不在 schema 里做：形状 schema 不内嵌 transform）。 */
 export const chapterRefSchema = z.union([z.string().regex(chapterRefRe), z.number().int().positive()]);
 export const paraIdSchema = z.string().regex(paraIdRe);
 export const beatIdSchema = z.string().regex(beatIdRe);
 export const batchIdSchema = z.string().regex(batchIdRe);
 export const contentHashSchema = z.string().regex(hashRe);
 
-/** 段的展示序数：可随删段漂移，只用于显示与排序，绝不当身份用（§7.4）。 */
+/** 段的展示序数：可随删段漂移，只用于显示与排序，绝不当身份用。 */
 export const paraIndexSchema = z.number().int().positive();
 export type ParaIndex = number;
 

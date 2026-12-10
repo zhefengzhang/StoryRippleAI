@@ -4,7 +4,7 @@
  *  （`beatsPanel.ts` 建表时挂）·同层没有别的规则压它。
  *  〔更正过一次〕我一度按静态判据怀疑这一族是死规则（找不到挂 `grid` 的 `<table>`）——实测挂点在
  *  `plot/beatsPanel.ts` 的 `el('table', { class: \`grid ${css.table}\` })`·它是活的。教训已写进
- *  `docs/ui-rebuild-m6-plan.md` §1：静态判「无挂点」是可靠下界，判「有挂点」不可靠。
+ *   静态判「无挂点」是可靠下界，判「有挂点」不可靠。
  *
  *  ## 为什么用 `globalStyle` 而不是 `selectors`
  *  vanilla-extract 的 `style()` 第二参里，`selectors` 的键必须命中 `&`（如 `&:hover`、`${parent} &`），

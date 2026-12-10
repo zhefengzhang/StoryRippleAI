@@ -89,7 +89,7 @@ globalStyle(`${head} b`, {
 // 收起整栏时藏掉栏头（旧 `body[data-rail="off"] #airail > *{display:none}`）。
 // 这一条必须写在屏件里：旧那条在 `globals` 层·而本件给栏头写的 `display:flex` 在 `components` 层·
 // 层序上 components 压过 globals → 旧规则失效·收起后栏头还剩 34px 宽·「AI 会话」被挤成竖排
-//（负责人 2026-12-05 指出·旧架构收起时没有这一竖条）。同层补一条更具体的才能赢。
+//（实测·旧架构收起时没有这一竖条）。同层补一条更具体的才能赢。
 globalStyle('body[data-rail="off"] #airail > ' + head, {
     '@layer': { [componentsLayer]: { display: 'none' } },
 });
@@ -110,8 +110,7 @@ globalStyle(`${head} b`, {
  *  · hover（两层都有·纸墨那条排在后·所以生效的是它）：color var(--ink)／border-color var(--line2)／background var(--wash)
  *  · `svg`：14×14／display block
  *  · **`.ar-clr.sh + .ar-fold { margin-left: 0 }`**：「对话」面里清空钮显形时·收起钮不再被推到最右
- *    （负责人 2026-12-06 真机指出这一族与旧版有差异·根因就是这一条与上面那条 svg 当时没搬、
- *    color 误写成了 `--ink2`）。 */
+ *    （原因为这一条与上面那条 svg 此前未迁移、color 误写成了 `--ink2`）。 */
 export const fold = style({
     '@layer': {
         [componentsLayer]: {

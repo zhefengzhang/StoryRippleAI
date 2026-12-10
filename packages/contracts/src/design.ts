@@ -1,7 +1,7 @@
-/** 剧情件（`章节创作/第N章剧情.json`）＝逐拍规格＋台本＋本章要点。字段名照数据件原名（§7.4）。
+/** 剧情件（`章节创作/第N章剧情.json`）＝逐拍规格＋台本＋本章要点。字段名照数据件原名。
  *  使用时机：剧情面按 `scenes[].beats[]` 投影；`beats[].paraIds` 是「拍→段」的锚；`beats[].accepted` 是设计件归档（legacyAccepted·只读）。
  *  限制：字段只结构化到平台要读的那几项，其余原样保留（`looseObject`）——AI 会话写的字段不能被契约丢掉。
- *        验收判定内联在这一拍上（`beats[].review`·负责人 2026-11-29 定：不再单独摆 `可视化/数据/第N章验收.json`）。 */
+ *        验收判定内联在这一拍上（`beats[].review`·：不再单独摆 `可视化/数据/第N章验收.json`）。 */
 import { z } from 'zod';
 import { beatIdSchema, chapterNameSchema, chapterRefSchema, contentHashSchema } from './ids';
 import { reviewEntrySchema, reviewSourceSchema, reviewStateSchema } from './review';
@@ -95,7 +95,7 @@ export const beatDialogueViewSchema = z.object({
 });
 export type BeatDialogueView = z.infer<typeof beatDialogueViewSchema>;
 
-/** 剧情面一行＝投影结果（切片 `beats` 的元素·形状一次写全·§十七 6）。 */
+/** 剧情面一行＝投影结果（切片 `beats` 的元素·形状一次写全）。 */
 export const beatRowViewSchema = z.object({
     beatId: beatIdSchema,
     batchId: z.string(),

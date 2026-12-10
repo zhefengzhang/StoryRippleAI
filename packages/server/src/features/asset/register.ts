@@ -1,11 +1,11 @@
 /** 资产功能域＝五库清单、单档全文，以及一张卡的写回（`GET /api/assets`、`GET /api/asset`、`POST /api/assetfile`）。
  *  插槽＝`register(router, ctx)`。
  *  写回口径（判 2）：一件一实体——这张卡的全文就是那个实体；锁＝`GET /api/asset` 给的 `rev`（当前全文现算），
- *        不符且无 `force`＝409；写前备份·写完清这一张的卡面缓存并按登记发事件（不清＝点开还是旧全文·§8 第 4 条）。
+ *        不符且无 `force`＝409；写前备份·写完清这一张的卡面缓存并按登记发事件（不清＝点开还是旧全文）。
  *  限制：整文件删除归档走 `POST /api/fileop`（在文库那一侧·同一道白名单口径）；
  *        清单每次现扫盘（1,500 量级·一次几十毫秒·常驻索引与增量归 P4 的 watch）；
- *        卡面走有界 LRU（120 张或 8 MB 先到为准·§12.2）；越界与不在资产库前缀＝拒读拒写（403）；
- *        资产库按**当前书目录**解析（每本书一份·负责人 2026-11-27 定）：卡面路径是书目录内的相对写法。 */
+ *        卡面走有界 LRU（120 张或 8 MB 先到为准）；越界与不在资产库前缀＝拒读拒写（403）；
+ *        资产库按**当前书目录**解析（每本书一份）：卡面路径是书目录内的相对写法。 */
 import type {
     AssetCardView,
     AssetCreateResult,
@@ -48,7 +48,7 @@ import { writeFactDoc } from '@server/features/asset/factDoc';
 import { createAssetCard } from '@server/features/asset/create';
 import { retypeAssetDoc } from '@server/features/asset/retype';
 
-/** 卡面缓存（一个进程一个服务·模块级一份就够·上限写死在这里·§十七 5）。
+/** 卡面缓存（一个进程一个服务·模块级一份就够·上限写死在这里）。
  *  键带 `mtimeMs:size` 拼串·只缓存 `kind === 'ok'` 的结果（B-02）：把 `missing`／`forbidden` 也缓存下去，
  *  平台外新建的档就会在淘汰或重启前永远回 404；在平台外改了档也会读到旧全文。 */
 interface CachedCard {
@@ -198,7 +198,7 @@ export function cardCacheStats(): { entries: number; bytes: number; hits: number
     return cardCache.stats();
 }
 
-/** 这份档的卡面缓存删掉（写回成功后调：不删＝点开还是旧内容·§8 第 4 条）。 */
+/** 这份档的卡面缓存删掉（写回成功后调：不删＝点开还是旧内容）。 */
 export function dropCardCache(rel: string): void {
     cardCache.delete(rel);
 }

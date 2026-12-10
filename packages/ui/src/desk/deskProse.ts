@@ -1,6 +1,6 @@
 /** 台面的「正文」面（旧 `paintProseList()`＋`layerOf()` 逐块照搬·真源 `tools/web/99b-layer.js:4911-5037`）。
  *  使用时机：台面 `.dtbar` 选到「正文」时把行拼进 `#d-list`。
- *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算（§十七 3）；
+ *  口径：生效验收态一律读服务端投影（`reviewState`／`reviewSource`／`reviewStale`），这里不重算；
  *        段上那一枚动作按「生效态＋是不是自己判的」给（归档与批注派生的「已验收」不能靠再点一下撤销）；
  *        正文条上那两枚「导出本章／导出本书」走 `POST /api/prose/export`：先弹系统文件夹窗让用户挑保存处，再把正文写成 UTF-8 的 txt（本章＝这一章·本书＝当前这本书按章号升序拼成一份）；
  *        正文条上的章节名（作者 2026-12-03 提：这一面原本没地方看与改章节名称）＝正文件 `title` 那一格：
@@ -108,7 +108,7 @@ export interface ProseFaceArgs {
 }
 
 /** 正文一段的文字（HTML 转义后）：正文面只摆文字本体，不再把引号包成带下划线的台词标记
- *  （负责人 2026-11-28 定：正文里不画台词／心理下划线——那一族标记已从正文件与契约退出）。
+ *  （正文里不画台词／心理下划线——那一族标记已从正文件与契约退出）。
  *  引号仍原样留在文字里，读者照样看得见是谁在说话。 */
 export function paraTextHtml(row: ProseRowView): string {
     return escText(row.text);
@@ -214,7 +214,7 @@ export function proseFaceHtml(args: ProseFaceArgs): string {
                 '<div class="' +
                 acts +
                 '">' +
-                // 三枚竖向堆叠（负责人 2026-11-29 定：`＋` 删了·`✎` 改成文字钮「修改」）：验收／看批注／修改
+                // 三枚竖向堆叠（`＋` 删了·`✎` 改成文字钮「修改」）：验收／看批注／修改
                 `<button class="${accept}${st === 'ok' || st === 'no' ? ' on' : ''}${st === 'no' ? ' no' : ''}" data-pacc="${i}" type="button" title="${act.tip}">${act.lab}</button>` +
                 // 这一段挂着未收口批注才给这一枚：点开只看这一段的批注
                 (row.openNoteCount

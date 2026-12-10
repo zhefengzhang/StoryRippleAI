@@ -1,4 +1,4 @@
-/** `schemas/` 生成与对平＝契约表与 schema 名单的可读对照（§三 3·不手写第二份文档）。
+/** `schemas/` 生成与对平＝契约表与 schema 名单的可读对照（不手写第二份文档）。
  *  使用时机：`npm run schemas` 重生成；`npm run ci:schemas` 对平（磁盘与契约不一致＝红）。
  *  限制：先把 `contracts` 连 zod 打成临时单件再 import（工作区别名 Node 不解析·zod 只此一份）；
  *        产物不带时间戳与顺序抖动（每次生成字节级一致·对平才有意义）。 */

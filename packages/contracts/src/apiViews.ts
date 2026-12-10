@@ -1,6 +1,6 @@
 /** 契约表的公共形状与界面读数（端点行的类型、进程与清单类响应、契约表自身的投影）。
  *  使用时机：`api.ts` 的行按这里的 `EndpointContract` 写；界面与闸门读这里的投影形状。
- *  限制：这里只放「与具体路由无关」的形状，路由行本身只在 `api.ts` 登记一处（§十七 2）。 */
+ *  限制：这里只放「与具体路由无关」的形状，路由行本身只在 `api.ts` 登记一处。 */
 import { z } from 'zod';
 import { chapterNameSchema } from './ids';
 import { sliceKeys, type DataFileKind, type SliceKey } from './slices';
@@ -46,9 +46,9 @@ export const healthSliceSchema = z.object({
     node: z.string(),
     startedAt: z.number().int().nonnegative(),
     uptimeMs: z.number().int().nonnegative(),
-    /** 常驻内存读数＝§十七 5 的现场证据入口（只呈读数·不作结论）。 */
+    /** 常驻内存读数＝现场证据入口（只呈读数·不作结论）。 */
     rssBytes: z.number().int().nonnegative(),
-    /** 静态件 gzip 缓存读数（有界缓存·§十七 5）：几份、占多少、命中多少。 */
+    /** 静态件 gzip 缓存读数（有界缓存）：几份、占多少、命中多少。 */
     /** 扫盘 watcher 读数（判 8）：挂了几个登记目录、结算过几条路径（不是监听集大小·启动为 0）、广播了几笔外部改动、吞了几笔自写。 */
     watcher: z.object({
         dirs: z.number().int().nonnegative(),
@@ -65,7 +65,7 @@ export const healthSliceSchema = z.object({
         evictions: z.number().int().nonnegative(),
         maxEntries: z.number().int().nonnegative(),
     }),
-    /** 数据件解析缓存读数（有界 LRU·§十七 5）：只呈读数·不作结论。 */
+    /** 数据件解析缓存读数（有界 LRU）：只呈读数·不作结论。 */
     dataCache: z.object({
         entries: z.number().int().nonnegative(),
         bytes: z.number().int().nonnegative(),

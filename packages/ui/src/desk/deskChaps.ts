@@ -3,7 +3,7 @@
  *  口径：章的状态点四类＝已排拍／已入档／已写正文／未落笔（旧 `cchip <st>`·类名 `design` 不改）；
  *        章名在条上只留号（序章＝「序」·其余去掉「第」「章」）；当前章加 `on` 并把条滚到中间；
  *        竖轮当横轮用（旧版同一处理·滚到头交回页面）；
- *        「＋ 新章」直建（`POST /api/chapter`·落章级五件·章名自动排下一个号）——旧「把建章请求交给创作会话」那条已删（负责人 2026-11-26 定）。 */
+ *        「＋ 新章」直建（`POST /api/chapter`·落章级五件·章名自动排下一个号）——旧「把建章请求交给创作会话」那条已删。 */
 import type { ChapterStatusRow } from '@contracts';
 // 局部变量里本来就有 `chip` 这个名字（closest 回来的那一枚），所以导入用别名避开。
 import { chip as chipClass, chipDot as chipDotClass } from '@ui/desk/deskChaps.css';
@@ -21,7 +21,7 @@ export interface ChapStripHandlers {
     newChapter?: () => void;
 }
 
-/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（负责人 2026-12 十一歩）：入档优先→已写正文→已排拍（有剧情件未写正文）→未落笔。 */
+/** 旧 `paintChaps`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（十一歩）：入档优先→已写正文→已排拍（有剧情件未写正文）→未落笔。 */
 function stageClass(row: ChapterStatusRow): string {
     if (row.flowArchived) {
         return 'arch';
@@ -98,7 +98,7 @@ export function createChapStrip(
     }
 
     /** 「＋ 新章」直建：落五件后把当前章切到新那一章（章轨与台面随切片事件重取）；
-     *  失败走平台浮层提醒（负责人 2026-11-26 定：不在钮上改字）。 */
+     *  失败走平台浮层提醒（不在钮上改字）。 */
     async function createNextChapter(buttonEl: HTMLButtonElement): Promise<void> {
         buttonEl.disabled = true;
         try {

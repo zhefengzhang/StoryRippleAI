@@ -1,6 +1,6 @@
 /** 正文功能域＝正文面切片（`GET /api/prose?chapter=第18章`）＋正文段写回（`POST /api/para`）＋章标题写回（`POST /api/prose/title`）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：路径只从登记件读（`ctx.store.readKind(kind, 章名)`·§8.5），这里不拼路径；
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
+ *  限制：路径只从登记件读（`ctx.store.readKind(kind, 章名)`），这里不拼路径；
  *        剧情件可以不存在（尚未拆拍）＝传 null，投影层回「待验收」，不报错；
  *        正文件不存在＝抛错，由派发层回 500 信封并留痕（界面显性报错·禁静默）；
  *        段写回只页面同源（派发层按契约 `guard: 'rev'` 挡）＋带**这一段自己的内容指纹**做 409

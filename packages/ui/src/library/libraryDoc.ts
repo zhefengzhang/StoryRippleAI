@@ -1,7 +1,7 @@
 /** 文库的文档抽屉＝旧平台 `#docsheet` 那张 `.sheet`（骨架 `tools/platform_page.py:402-408`·行为 `tools/web/50-library-foresh-md.js:47-104`）：
  *  `.sh`（文件名＋路径＋阅读／原文两个页签＋✕）／`.sb`（正文）。
  *  点组里一行（`.kv`）开的就是这一张，定位到那一行（阅读页签滚到 `[data-line]`·原文页签按行高滚）。
- *  限制：这一张只读——md 写回（`POST /api/mdedit`）已退役（§5 第 10／13 条），就地改与编辑页签一并摘了；
+ *  限制：这一张只读——md 写回（`POST /api/mdedit`）已退役，就地改与编辑页签一并摘了；
  *        整份删除走 `POST /api/fileop`（在屏上那一排 🗑 那一侧）；
  *        `.sheet` 的基础样式在逐字节件里（`shell-legacy-2.css:26-34`＋`ink.css:186-187`）·页签行不再被顶栏盖住（`base.css` 的 `.sheet{top:var(--topbar-h)}`），`Esc` 也能收。 */
 import { renderPlainDoc } from '@ui/common/plainTextDoc';

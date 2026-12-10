@@ -1,8 +1,8 @@
 /** 新建一张资产卡（`POST /api/assetnew` 的用例）：按库推种类，按真源表预置该类的节，落进当前书的资产库。
- *  口径（负责人 2026-11-27 定）：平台要能在资产屏上直接建卡；`id`＝档名＝实体本名（一个实体一份档·图按 id 认节点）。
- *  限制：没有当前书就不落（§8 第 53 条：句柄没书时指在项目根·直建类端点必须验有当前书）；
+ *  口径：平台要能在资产屏上直接建卡；`id`＝档名＝实体本名（一个实体一份档·图按 id 认节点）。
+ *  限制：没有当前书就不落（句柄没书时指在项目根·直建类端点必须验有当前书）；
  *        名字里不许路径分隔符与控制字符；同名已在盘上＝409（不覆盖别人写过的东西）；
- *        写完按 `asset` 那条发事件（清单要刷·§8 第 5 条）。 */
+ *        写完按 `asset` 那条发事件（清单要刷）。 */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { AssetCreateRequest, AssetCreateResult, FactType } from '@contracts';
@@ -39,7 +39,7 @@ function checkName(raw: string): string {
 }
 
 /** 排一份新档：三轴（种类／库／区）由选择推出，节按真源表预置（值是空的·可见档标「还没定」）。
- *  不写 `_guide`（负责人 2026-11-29 定：件的写作要求全在书的 `创作产物契约.md`）。 */
+ *  不写 `_guide`（件的写作要求全在书的 `创作产物契约.md`）。 */
 function presetDoc(request: AssetCreateRequest, name: string): Record<string, unknown> {
     const type = typeOfLib(request.lib);
     const plan = sectionsFor(type);
@@ -84,7 +84,7 @@ export async function createAssetCard(ctx: ServerContext, request: AssetCreateRe
     const name = checkName(request.name);
     const cur = ctx.handle.bookDir();
     if (cur === '' || cur === '.') {
-        // 书目段住在登记件里（旧 `书目.json` 已并入·负责人 2026-11-28 定）：这里只问「登记里有没有书」。
+        // 书目段住在登记件里（旧 `书目.json` 已并入）：这里只问「登记里有没有书」。
         const known = ctx.handle.file.books.length > 0;
         if (!known) {
             throw new ClientRequestError(400, '先建一本书——资产卡要知道它是哪本书的');

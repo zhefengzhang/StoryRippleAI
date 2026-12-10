@@ -1,7 +1,7 @@
 /** 资产卡抽屉的删除与改动史（旧行为真源 `tools/web/30-assets.js:160-204`）。
  *  口径：删除走 `POST /api/fileop`（二次确认在调用侧·端口把件归档进备份目录下的 删除/·引用未闭合会拦住）·
  *        改动史走 `GET /api/history`；409 一律走共用冲突提示条（先重取／已提醒过仍要写入两条出路·判 2）。
- *  限制：整卡文本写回（`POST /api/assetfile`）已从本屏移除（负责人 2026-11-25：json 事实档按条改，
+ *  限制：整卡文本写回（`POST /api/assetfile`）已从本屏移除（json 事实档按条改，
  *        不需要再开一整份 textarea 整卡覆盖）；`assetfile` 端点与它的写回口径仍在，给未来的 md 卡用。 */
 import type { AssetCardView, FactDoc, FactDocRowList } from '@contracts';
 import { writeVia } from '@ui/common/writeButton';
@@ -24,13 +24,13 @@ export interface CardWritesDeps {
 }
 
 /** 三张结构化格（关系／账面／动线）的行级写入口：改、删、加一行都走 `POST /api/factdoc`（按条改·锁＝这张卡全文指纹）。
- *  口径（负责人 2026-11-27 定：四处同一把尺）：页面上要能改这些行，不能只让会话写文件；
+ *  口径（四处同一把尺）：页面上要能改这些行，不能只让会话写文件；
  *  对方没建档的关系会被服务端拒（400 说清先建卡），报错就在框边上显出来（不静默）。 */
 export interface RowWriteDeps {
     ctx: UiContext;
     /** 当前这张卡（没读到＝null）。 */
     cardOf(): AssetCardView | null;
-    /** 写成之后重取这张卡（指纹变了才能接着改下一条·§8 第 5 条）。 */
+    /** 写成之后重取这张卡（指纹变了才能接着改下一条）。 */
     reload(path: string): Promise<void>;
 }
 
@@ -142,7 +142,7 @@ export async function sendCardDelete(deps: CardWritesDeps, path: string, rev: st
     deps.onChanged();
 }
 
-/** 接上删除那枚钮（旧 `#adel`·只二次确认·已入文区照删·负责人 2026-11-28 定）。 */
+/** 接上删除那枚钮（旧 `#adel`·只二次确认·已入文区照删）。 */
 export function wireAssetCardWrites(deps: CardWritesDeps): void {
     let armed = false;
     deps.del.onclick = () => {

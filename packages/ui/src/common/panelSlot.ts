@@ -1,7 +1,7 @@
-/** 面板插槽＝前端功能域自注册的口径（§十七 1：加一屏＝新目录写一个面板文件＋`desk/register.ts` 加一行，中心文件不再长别的）。
+/** 面板插槽＝前端功能域自注册的口径（加一屏＝新目录写一个面板文件＋`desk/register.ts` 加一行，中心文件不再长别的）。
  *  使用时机：面板实现 `PanelModule`；`ui.ts` 按注册表渲染导航与挂载。
  *  限制：面板之间不得互相 import（跨面板只走切片与事件·`ci:arch` 判红）；
- *        `unmount()` 里必须注销自己的订阅与定时器（不注销＝泄漏·§十七 5）。 */
+ *        `unmount` 里必须注销自己的订阅与定时器（不注销＝泄漏）。 */
 import type { ApiRouteKey, SliceKey } from '@contracts';
 import type { FeedClient } from '@ui/common/feed';
 import type { SliceStore } from '@ui/runtime/store';
@@ -65,7 +65,7 @@ export interface PanelScope {
 /** 面板能拿到的平台底座（取数与订阅都走这里·不自己 fetch）。 */
 export interface UiContext {
     readonly store: SliceStore;
-    /** 写回状态机（一次写回的 `idle → saving → synced | conflict | error`·见定案 §二.2）。
+    /** 写回状态机（一次写回的 `idle → saving → synced | conflict | error`·见定案 ）。
      *  写回点用 `writes.run(key, action, { onConflict, onSettled })` 把状态推到位；
      *  「正在保存」可以同时问 `writes.savingKeys()`。 */
     readonly writes: WriteStore;
@@ -75,10 +75,10 @@ export interface UiContext {
     /** 屏头读数槽＝旧 `00-core.js:196-213` 的 `.winhead > .stat`：屏自己把这一屏的读数胶囊填进去（没有屏头回 null）。 */
     statHost(): HTMLElement | null;
     /** 当前这一屏的作用域：`document`／`window` 上的监听与定时器都挂它，换屏时壳自动 `dispose()`。
-     *  用法：`ctx.scope().listen(document, 'keydown', onKey)`——`unmount()` 就不用再记得摘（§十七 5 的落法）。
+     *  用法：`ctx.scope.listen(document, 'keydown', onKey)`——`unmount` 就不用再记得摘（落法）。
      *  **不会回 null**：壳在挂屏之前一定先建好作用域（没有屏也就没有 `ctx`）。 */
     scope(): PanelScope;
-    /** 状态条一行（成功与失败都显性·禁静默·§11.5）。 */
+    /** 状态条一行（成功与失败都显性·禁静默）。 */
     notify(message: string, level?: 'info' | 'warn' | 'error'): void;
     /** 把一条引用递到右栏会话框（卡上那枚「AI」的落点）：栏在哪、收没收都只壳那一侧知道。 */
     cite(label: string): void;
@@ -116,14 +116,14 @@ export interface PanelModule {
     /** 这一屏要哪些切片（store 据此预取与订阅）。 */
     readonly slices: readonly SliceKey[];
 
-    /** 这一屏会打哪些写回端点（路由键·与契约表同一份名单·`ci:arch` 两边互为对账·§十七 2）；不写＝只读屏。 */
+    /** 这一屏会打哪些写回端点（路由键·与契约表同一份名单·`ci:arch` 两边互为对账）；不写＝只读屏。 */
     readonly writes?: readonly ApiRouteKey[];
 
     /** 认章＝这一屏自己订阅 `ctx.chapter.onChanged` 并就地重取。认章的屏换章时壳不拆屏重挂
      *  （拆屏会让屏内空一帧＝看着像闪一下）；不认章的屏照旧由壳重挂一次。 */
     readonly chapterLocal?: boolean;
 
-    /** 这一屏的键位登记（界面与文档只引用这一份·快捷键不再散落·§十七 2）。 */
+    /** 这一屏的键位登记（界面与文档只引用这一份·快捷键不再散落）。 */
     readonly keymap?: readonly PanelKeymapRow[];
 
     /** 顶栏归属组与一句说明（在 `register.ts` 那张表上补·面板文件不掺导航信息）。 */
@@ -177,7 +177,7 @@ export interface PanelKeymapRow {
     readonly action: string;
 }
 
-/** 面板注册表：顺序＝导航顺序（数据驱动·§十七 1）。 */
+/** 面板注册表：顺序＝导航顺序（数据驱动）。 */
 export class PanelRegistry {
     private readonly _panels: PanelModule[] = [];
 

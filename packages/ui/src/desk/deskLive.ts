@@ -5,7 +5,7 @@
  *  逐条重画就是同一帧里画四遍（闪四下）。这里把一串事件压成一笔。
  *  限制：**正在改稿（改稿抽屉开着）或就地开框时不打断**：手上有没落的字，重画会把框与字一起带走。
  *        这时改成盯一段（每 400 ms 看一次），收笔之后自己补刷一次；盯到 15 秒还没收就说一句（不静默吞）。
- *        订阅必须注销（`dispose()`·§四）。 */
+ *        订阅必须注销（`dispose`）。 */
 import type { SliceKey } from '@contracts';
 import { bindSlices } from '@ui/runtime/bindSlice';
 import type { SliceStore } from '@ui/runtime/store';

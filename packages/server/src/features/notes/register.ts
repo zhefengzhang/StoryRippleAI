@@ -1,6 +1,6 @@
 /** 批注功能域＝本章批注切片（读侧）＋六道写回的插槽与处理器：`GET /api/notes`、`POST /api/note`、
  *  `POST /api/note/status`、`POST /api/note/edit`、`POST /api/note/delete`、`POST /api/note/reply`。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  分工：这一份只管「路由登记＋body 过契约＋调用例」；落盘那一半（守卫→计划→原子写＋备份→留痕→发事件）在 `noteWrites.ts`，
  *        投影（`side`／`open`／`h`）在 `noteView.ts`；改会话绑定那道在 `features/sessions/register.ts`（它同时要算批注计数）。
  *  限制：批注件是一个数组（旧基线同形）·缺件读回空表、写回报 404；未收口／已收口的计数只在投影里算一次。 */

@@ -1,4 +1,4 @@
-/** 闸门：各包 `package.json` 的依赖名单（负责人 2026-11-24 改口径：`dependencies` 里声明过的包都放行·版本必须锁死）。
+/** 闸门：各包 `package.json` 的依赖名单（`dependencies` 里声明过的包都放行·版本必须锁死）。
  *  `devDependencies` 仍只留构建与闸门工具（D-22），不让依赖面在开发侧悄悄铺开。
  *  使用时机：`scripts/ci-arch.mts` 调 `checkDependenciesField(findings)`。 */
 import { existsSync, readFileSync } from 'node:fs';

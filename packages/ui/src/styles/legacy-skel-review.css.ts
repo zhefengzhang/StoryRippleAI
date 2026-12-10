@@ -1,7 +1,7 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**骨架评审台：候选卡、详情、动作与状态**这一段。
  *  由 `legacy-3.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。
+ *  挂 `globals` 层的口径与过渡件身份／。
  *  **本件的规则已全部迁出**（M5-4 desk 换符号：结构族与详情族进 `desk/deskSkel.css.ts`、详情容器与逐拍族进
  *  `desk/deskSkelRows.css.ts`；零产出者的死规则就地删）·件暂时留空作占位·等 M5-5 `globals` 归零时
  *  与其余过渡件一起从 barrel 退出。所以这里不再需要 `atLegacy` 样板。 */

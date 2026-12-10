@@ -4,7 +4,7 @@
  *        `design-system/surface.css.ts` 与 `styles/fontScale.css`）；
  *        梗概字号走 `--detsyn` 乘子（默认比全局字号大 30%）。这里不取数据、不碰切片。
  *
- *  **页面缩放不在这里做**（负责人 2026-12 定）：缩放交浏览器（Ctrl±，整屏原生缩放，浮层与 1px 线一起走）。
+ *  **页面缩放不在这里做**：缩放交浏览器（Ctrl±，整屏原生缩放，浮层与 1px 线一起走）。
  *  自建 `zoom` 要在四处手工折算坐标，且与浏览器缩放叠在一起时两套刻度打架。字号仍由本件管。
  */
 import { localGet, localSet } from '@ui/common/uiState';

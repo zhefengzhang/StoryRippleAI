@@ -1,10 +1,10 @@
-/** 创作事实的一档（JSON 载体）＝资产库五库三区里一份档的结构化形状（§4 新段·2026-11-24 负责人裁定：
+/** 创作事实的一档（JSON 载体）＝资产库五库三区里一份档的结构化形状（新段·2026-11-24 负责人裁定：
  *  这些内容只用 JSON 维护，全平台只管理 JSON，不再接受 md 文档）。
  *  使用时机：转数据按本形状落盘；读侧按 `assetIndexRowSchema` 出清单行，点开取本形状出卡面。
  *  限制：一份档＝一个实体一件（不是全库一个大 JSON：全库一件会让单条改动的 diff 炸开）；
  *        本文件只定数据形状，不写 `el()` 与任何渲染实现；
- *        形状 schema 不内嵌 transform——`z.toJSONSchema()` 把 transform 判为不可表示类型（§8.3）；
- *        裁定元信息（`〔负责人 2026-11-06 批注61 定〕`）不进模型，原 md 留作归档（`docs/asset-json-model.md`）。
+ *        形状 schema 不内嵌 transform——`z.toJSONSchema` 把 transform 判为不可表示类型；
+ *        裁定元信息（如历史批注定稿标记）不进模型，md 源已退役。
  *        **积木（块／节／行内／坐标／引用／元信息／表格格）的定义已挪到 `docBlocks.ts`**：`libraryJson.ts` 的新文档
  *        用同一套，本文件里 `asset*` 这些名字是指向那一份的别名——形状是同一批 zod 对象，已转的 122 份数据一格不变。 */
 import { z } from 'zod';
@@ -35,7 +35,7 @@ import {
 } from './docBlocks';
 
 /** 本形状的版本。以后加字段走「向后兼容的加法」不升版；删字段、改语义、收紧必填才升版并配迁移函数
- *  （`docs/asset-json-model.md` 记策略）。没有版本号就没有迁移路径：v1 存的数据在 v3 读器下会直接加载失败。 */
+ *  。没有版本号就没有迁移路径：v1 存的数据在 v3 读器下会直接加载失败。 */
 export const assetDocSchemaVersion = 1;
 
 export const assetDocVersionSchema = z.number().int().positive().default(assetDocSchemaVersion);

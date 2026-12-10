@@ -1,7 +1,7 @@
 /** 建作品卡片：壳与封面（`components` 层）——M5-4 换符号第一半：旧 `.nbk`／`.nbk-card`／`.nbk-h`／
  *  `.nbk-x`／`.nbk-body`／`.nbk-left`／`.nbk-cov*`／`.nbk-covtools`。
  *
- *  右半表单与封面选色那一排在 `newBookForm.css.ts`（第二半）——按界面族切开，避免单件超行数软上限（§2.2）。
+ *  右半表单与封面选色那一排在 `newBookForm.css.ts`（第二半）——按界面族切开，避免单件超行数软上限。
  *
  *  ## 对照为什么不用 33 屏基线
  *  建作品卡片是**弹窗**，`scripts/ui-baseline.mts` 只按 URL 截屏、没有「点开卡片」那一步，33 屏盖不到它。

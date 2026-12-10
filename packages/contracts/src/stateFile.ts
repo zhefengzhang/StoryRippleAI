@@ -1,4 +1,4 @@
-/** 状态件（`章节创作/第N章状态.json`）＝断点令牌＋未闭合事项＋审查与验收读数＋平台告警（§0.8 归属表）。
+/** 状态件（`章节创作/第N章状态.json`）＝断点令牌＋未闭合事项＋审查与验收读数＋平台告警（归属表）。
  *  使用时机：新会话 P0 只读这一件；平台的章列表与「告警」条读 `token`／`alerts`。
  *  限制：汇总数字（拍数／字数／已交付）只写在这一件的 `token` 里，别处一律引用——契约不复制数字。 */
 import { z } from 'zod';
@@ -23,7 +23,7 @@ export const stateAlertSchema = z.looseObject({
 export type StateAlert = z.infer<typeof stateAlertSchema>;
 
 /** 未闭合事项（旧件写法：`{item,status,where}`·状态带 ☑／☐ 标记）。
- *  创作侧写入方也常就写一条裸字符串（真机：超能力风云录2 第1章状态件·负责人 2026-11-28 报的 400）：
+ *  创作侧写入方也常就写一条裸字符串（真机：超能力风云录2 第1章状态件·实测 400）：
  *  读侧归一——字符串行收成 `{item:那一行,status:'',where:''}`（加法不升版·盘不原地改·写回照旧在原物上动）。 */
 export const stateOpenItemSchema = z.looseObject({
     item: z.string().min(1),
@@ -58,14 +58,14 @@ export const chapterStateFileSchema = z.looseObject({
 export type ChapterStateFile = z.infer<typeof chapterStateFileSchema>;
 
 /** 机械核对读数一行（旧件里 `mechCheck` 是个形状不定的对象，界面只拿得到「名字＋值」）。
- *  值一律在投影层现格式化成字符串（界面不再猜形状·§十七 3）。 */
+ *  值一律在投影层现格式化成字符串（界面不再猜形状）。 */
 export const mechCheckRowSchema = z.object({
     name: z.string(),
     value: z.string(),
 });
 export type MechCheckRow = z.infer<typeof mechCheckRowSchema>;
 
-/** 状态切片＝状态件的界面读数（汇总数字只引用 `token`·不在别处再算一遍·§0.8）。
+/** 状态切片＝状态件的界面读数（汇总数字只引用 `token`·不在别处再算一遍）。
  *  `authorFixed`/`lessons` 的新旧混写在这一层归一成字符串行（界面只吃一种形状）。 */
 export const stateSliceSchema = z.object({
     chapter: chapterNameSchema,

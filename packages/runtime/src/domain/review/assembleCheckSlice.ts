@@ -1,6 +1,6 @@
-/** 验收台账组装器＝把正文切片与剧情切片里已解析的判定汇成一片（纯函数·不读盘·§六）。
+/** 验收台账组装器＝把正文切片与剧情切片里已解析的判定汇成一片（纯函数·不读盘）。
  *  使用时机：服务端 `features/review` 取两面切片后调这一处；界面只认台账行的形状。
- *  限制：这里不重算生效态（生效态只在 `resolveReviewState` 一处·§十七 3）；判定时刻从两面切片的
+ *  限制：这里不重算生效态（生效态只在 `resolveReviewState` 一处）；判定时刻从两面切片的
  *        `reviewUpdatedAt` 带（条目内联在实体上·投影时一并取出），没有显式条目＝空串；
  *        行序＝先段（文档序）后拍（文档序），界面按 kind 分组呈。 */
 import type {
@@ -29,7 +29,7 @@ function excerptOf(text: string, limit: number): string {
     return flat.length <= limit ? flat : `${flat.slice(0, limit)}…`;
 }
 
-/** 一次遍历算全的计数（对象形状一次写全·循环里不增删属性·§十七 6）。 */
+/** 一次遍历算全的计数（对象形状一次写全·循环里不增删属性）。 */
 function emptyCounts(): CheckCounts {
     return {
         paras: 0,

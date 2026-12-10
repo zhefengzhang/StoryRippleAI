@@ -1,11 +1,11 @@
 /** 剧情件功能域＝改这一拍的字面（`POST /api/design/beat`）＋改一句台词（`POST /api/design/dialogue`）
  *  ＋改台词用的按需详情（`GET /api/beatdialogue`·台词不进逐拍列表）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：剧情件的写入方＝剧情总监（§0.2），页面只改负责人在详情面板上点到的那几个字面字段（旧白名单同尺）；
- *        旧 `POST /api/beat` 的加拍／删拍不迁——那是结构改动（拍号是位置标识·删拍要重排·§0.1 例外），归剧情总监写设计件；
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
+ *  限制：剧情件的写入方＝剧情总监，页面只改负责人在详情面板上点到的那几个字面字段（旧白名单同尺）；
+ *        旧 `POST /api/beat` 的加拍／删拍不迁——那是结构改动（拍号是位置标识·删拍要重排 例外），归剧情总监写设计件；
  *        删台词句同样不迁（旧句「台词原句不能清空（要删句走设计件侧）」）；
  *        锁＝整拍指纹（旧 `_rev_bad(body, digest(beat))` 同位）·不符 409 带回现值·`force` 可强写并记留痕；
- *        落盘照件里原有排版（`readKindRaw`＋`renderJson(value, style)`）·写前备份·每一笔尝试落留痕（§0.2 ②）。 */
+ *        落盘照件里原有排版（`readKindRaw`＋`renderJson(value, style)`）·写前备份·每一笔尝试落留痕（②）。 */
 import type {
     BeatDialogueSlice,
     ChapterDesignFile,

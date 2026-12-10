@@ -2,7 +2,7 @@
  *  使用时机：`POST /api/prose/title` 的处理器（用例名 `writeProseTitle`）。
  *  限制：纯函数（不碰盘、不碰 http）·`rev` 比的是**整份正文件的规范指纹**（`digest(current)`·与正文切片的 `rev` 同一把尺）——
  *        标题是件级字段，锁只能到件级（段写回锁的是那一段·两回事）；
- *        只动 `title` 与件级 `updatedAt`：段、字数、`schemaVersion` 等其余键一律原样带过（键集合不变·§8.5）；
+ *        只动 `title` 与件级 `updatedAt`：段、字数、`schemaVersion` 等其余键一律原样带过（键集合不变）；
  *        标题不得清空、不得超 60 字（超长在落盘前挡·不写进件里再靠读侧兜）；
  *        章号（`第N章`）是文件身份，不在这里改——要挪章号走删章重建，那是另一条链。 */
 import type { ChapterProseFile, ContentHash, ProseStats } from '@contracts';

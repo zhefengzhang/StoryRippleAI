@@ -48,7 +48,7 @@ export const sessReqFileSchema = z.looseObject({
 });
 export type SessReqFile = z.infer<typeof sessReqFileSchema>;
 
-/** 派生态：这条请求等的回件到没到（现算·不落盘·§四 原则 5）。`unknown`＝判不了（没给期望标识或种类不认）。 */
+/** 派生态：这条请求等的回件到没到（现算·不落盘 原则 5）。`unknown`＝判不了（没给期望标识或种类不认）。 */
 export const sessReqExpectStateSchema = z.enum(['unknown', 'waiting', 'met']);
 export type SessReqExpectState = z.infer<typeof sessReqExpectStateSchema>;
 

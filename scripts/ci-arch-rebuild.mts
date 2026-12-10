@@ -74,7 +74,7 @@ function checkNoNewCss(findings: RebuildFinding[]): void {
                 file: path.join(stylesDir, name),
                 line: 1,
                 level: 'error',
-                message: `新增了 .css 文件「${rel}」——换代期不许再写 CSS：样式写进同目录的 \`*.css.ts\`（\`vanilla-extract\`），或放进 \`design-system/\`（§5 M0 闸门①）`,
+                message: `新增了 .css 文件「${rel}」——换代期不许再写 CSS：样式写进同目录的 \`*.css.ts\`（\`vanilla-extract\`），或放进 \`design-system/\`（M0 闸门①）`,
             });
         }
     }
@@ -98,7 +98,7 @@ function checkNoDynamicImport(files: readonly string[], findings: RebuildFinding
                     line: i + 1,
                     level: 'error',
                     message:
-                        '`packages/ui` 里出现动态 `import()`——`vanilla-extract` 的 esbuild 插件在多入口下会把层声明复制进每份 CSS，层序就错了。要分片先改装配（§5 M0 闸门②）',
+                        '`packages/ui` 里出现动态 `import`——`vanilla-extract` 的 esbuild 插件在多入口下会把层声明复制进每份 CSS，层序就错了。要分片先改装配（M0 闸门②）',
                 });
             }
         }
@@ -138,7 +138,7 @@ function checkBareClassNames(files: readonly string[], findings: RebuildFinding[
             file: path.join(repoRoot, 'packages/ui/src'),
             line: 1,
             level: 'error',
-            message: `手写裸类名从 ${bareClassNameBudget} 涨到 ${total}——类名要走 \`*.css.ts\` 导出的符号或 \`Surface.*\`，不许新写字符串（§5 M0 闸门③；真删了代码就把\`bareClassNameBudget\` 调小）`,
+            message: `手写裸类名从 ${bareClassNameBudget} 涨到 ${total}——类名要走 \`*.css.ts\` 导出的符号或 \`Surface.*\`，不许新写字符串（M0 闸门③；真删了代码就把\`bareClassNameBudget\` 调小）`,
         });
     }
 }

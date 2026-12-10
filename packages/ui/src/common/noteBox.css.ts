@@ -4,7 +4,7 @@
  *  本体 9 条在 `shell-notebox.css.ts`；`ink-rail.css.ts` 在后把浮层改成「纸上浮纸」（`--layer` 底、
  *  `--line2` 框、圆角 3px、`--shade` 阴影）——同特异性、在后的赢；`ink-paper.css.ts` 再给 `.nb-quote`
  *  衬线字体。本件写的是叠完的结果（圆角 3px 不是 10px、底色 `--layer` 不是 `--layer2`），
- *  不是把三份原样搬进来（口径见 `docs/ui-rebuild-m5-plan.md` §2 与 `AGENTS.md` 的层序那条）。
+ *  不是把三份原样搬进来。
  *
  *  ## 跨件那两条怎么拆
  *  `ink-rail` 那条是 `.det,.sheet,.notebox` 三个共用：`.det` 写在 `index.html` 的静态骨架里换不成符号·

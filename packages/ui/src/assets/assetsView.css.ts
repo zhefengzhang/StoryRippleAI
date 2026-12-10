@@ -8,7 +8,7 @@
  *  这里按**实际生效值**合成一份（照 M4 那几屏的口径：不照抄文件里写的字）。
  *
  *  ## 什么没换
- *  - `.ops`／`.act`／`.chip`／`.dan`：全平台共用的动作与状态类，换成本屏哈希会拆散共用口径（v3 §3.11）。
+ *  - `.ops`／`.act`／`.chip`／`.dan`：全平台共用的动作与状态类，换成本屏哈希会拆散共用口径。
  *  - `.scroll`：列表视图的滚动容器是多屏共用的（`prose`／`plot` 也用），留在过渡件里。
  *  - `#acard`／`#acmeta`／`#acbody` 这些 id：JS 按 id 找节点，不换。
  *  - `.spacer`：只用来占高度，没有样式规则（保留类名当标记）。
@@ -92,7 +92,7 @@ globalStyle(`${card} .t`, {
 globalStyle(`${card} .s`, {
     '@layer': { [componentsLayer]: { fontSize: 'var(--fs-syn-sm)', color: 'var(--ink3)', marginTop: '4px' } },
 });
-// 卡底那行 md 路径不显示（负责人 2026-11-18：界面上不露文件路径），DOM 仍产这一行。
+// 卡底那行 md 路径不显示（界面上不露文件路径），DOM 仍产这一行。
 globalStyle(`${card} .m`, { '@layer': { [componentsLayer]: { display: 'none' } } });
 
 /** 列表里一行（旧 `.vrow`）。 */

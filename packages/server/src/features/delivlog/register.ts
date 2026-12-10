@@ -1,9 +1,9 @@
 /** 投递现场日志功能域＝`POST /api/delivlog`：插件每一笔「交给会话」的尝试落一行到 `可视化/事件/投递.jsonl`
  *  （旧基线 `viz_server.py:506 _post_api_delivlog` 同口径·本地诊断件·不进版本库）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  使用时机：会话侧插件不直发平台（判 3 的同源守卫会把 DSH 宿主页发来的请求拒掉），这一笔由页面同源代发。
- *  限制：追加型·不读回；`kind`／`askId`／`sid` 至少要有一样（跨字段条件在这一处校·§8.3 不在形状里嵌 custom）；
- *        文本字段截 300 字（旧基线同尺）；每笔同时往 `写回.jsonl` 落一行留痕（§九「禁静默」）；
+ *  限制：追加型·不读回；`kind`／`askId`／`sid` 至少要有一样（跨字段条件在这一处校 不在形状里嵌 custom）；
+ *        文本字段截 300 字（旧基线同尺）；每笔同时往 `写回.jsonl` 落一行留痕（「禁静默」）；
  *        时刻用完整 ISO（诊断留痕的口径·不走 `nowStamp()` 的分钟精度）。 */
 import { mkdir, appendFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';

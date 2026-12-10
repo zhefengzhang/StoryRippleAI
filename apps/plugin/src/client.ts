@@ -1,11 +1,11 @@
 /** dsh-novel-creator — 浏览器半（TS/ESM）。
- *  分工定死（负责人 2026-11-12 定·会话侧剥到独立插件后重读一遍）：审批只发生在**页面里**（新平台的屏与右栏）；
+ *  分工定死（会话侧剥到独立插件后重读一遍）：审批只发生在**页面里**（新平台的屏与右栏）；
  *  这一份插件只剩两件事：
  *    ① 会话区标签「小说创作平台」（`conversation.view`·内嵌新平台那一屏·`./flowView`）；
  *    ② 页面点名投递：页面把一条处理请求投给绑定的那条会话（`./delivery`·要读要写都 `postMessage` 给同源页面代发·`./bridge`）。
  *  会话里划选批注、待带入 dock、批注栏、落点叠加层、协议块折叠与发送位——**已全部剥到独立插件 `dsh-session-comment`**，
  *  这一份不再挂、也不再注册 `conversation.input.dock` 与 `conversation.input.left`。
- *  限制：两条槽的注册与卸载都在这一件里（卸载必须把监听、定时器与代发等待全拆干净·§四）。 */
+ *  限制：两条槽的注册与卸载都在这一件里（卸载必须把监听、定时器与代发等待全拆干净）。 */
 import { dropWaiters } from './bridge';
 import { veilReset, veilSelfCheck, veilState } from './composerVeil';
 import { FlowView } from './flowView';

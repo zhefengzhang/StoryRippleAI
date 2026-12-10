@@ -57,7 +57,7 @@ function asList(value: unknown, field: string): unknown[] {
     return value;
 }
 
-/** 章名走契约的出口函数颁发（别处不得用 `as` 造品牌·§8.3）。 */
+/** 章名走契约的出口函数颁发（别处不得用 `as` 造品牌）。 */
 function asChapter(value: unknown): ChapterName {
     const hit = toChapterRef(asText(value, 'chapter'));
     if (hit === null) {
@@ -122,7 +122,7 @@ function reportRows(value: unknown): SessionReportRow[] {
             cwd: asTextOr(row['cwd']),
             updatedAt: asTextOr(row['updatedAt']),
             running: asFlag(row['running']),
-            // 归属（§4 L：上报现在跳工作区、每条带自己的名字与根）：旧版插件不报这两项，取不到就空串。
+            // 归属（上报现在跳工作区、每条带自己的名字与根）：旧版插件不报这两项，取不到就空串。
             ws: asTextOr(row['ws']),
             wsPath: asTextOr(row['wsPath']),
         };

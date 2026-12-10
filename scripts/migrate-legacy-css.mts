@@ -12,7 +12,7 @@
  *  展开成 TS 会比原文件长很多（旧件习惯一行塞好几条声明），超过行上限就按**原文件内的规则顺序**切成
  *  `<名>.css.ts` + `<名>-part2.css.ts`…；段与段按同一顺序副作用导入 → 层内先后不变。
  *
- *  迁完一份要做的四件事（顺序不能换·`docs/ui-rebuild-m5-plan.md` §2）：
+ *  迁完一份要做的四件事：
  *   ① `packages/ui/src/styles/legacy.ts` 里按交付顺序插一行副作用 import；
  *   ② `scripts/ci-arch-rebuild.mts` 的 `legacyCssDebt` 清单里删掉那一份；
  *   ③ 删掉 `.css` 源文件；
@@ -355,7 +355,7 @@ function makeHead(part: readonly string[], lead: readonly string[]): string[] {
     const out: string[] = [...lead];
     out.push(`/** M5 从 \`${srcRel}\` 机械搬进 TS（\`scripts/migrate-legacy-css.mts\` 出码·搬迁判据见对账）：`);
     out.push(' *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系');
-    out.push(' *  （`docs/ui-rebuild-m5-plan.md` §2）。 */');
+    out.push(' *   */');
     out.push("import { globalStyle } from '@vanilla-extract/css';");
     if (part.some((one) => one.includes('globalKeyframes('))) {
         out.push("import { globalKeyframes } from '@vanilla-extract/css';");
@@ -365,7 +365,7 @@ function makeHead(part: readonly string[], lead: readonly string[]): string[] {
     }
     out.push("import { globals } from '@ui/design-system/layers.css';");
     out.push('');
-    out.push('/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */');
+    out.push('/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·）。 */');
     out.push('function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {');
     out.push("    globalStyle(selector, { '@layer': { [globals]: rule } });");
     out.push('}');

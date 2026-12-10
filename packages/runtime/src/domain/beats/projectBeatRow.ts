@@ -1,6 +1,6 @@
-/** 剧情面一行投影＝逐拍联「验收切面 × 批注计数 × 骨架批名」（纯函数·不读盘·§六）。
+/** 剧情面一行投影＝逐拍联「验收切面 × 批注计数 × 骨架批名」（纯函数·不读盘）。
  *  使用时机：切片 `beats` 的生成；新增一个关注点＝加一个切面入参，剧情件本身零改动。
- *  限制：不做 I/O；行形状一次写全（§十七 6）；拍指纹一律现算（`beatReviewHash`），
+ *  限制：不做 I/O；行形状一次写全；拍指纹一律现算（`beatReviewHash`），
  *        验收条目锁的指纹与现算不符＝作废（回落下一级并标 stale）。 */
 import type { BeatRow, BeatRowView, ContentHash, ReviewEntry, SceneRow } from '@contracts';
 import { toBatchId, toBeatId } from '@contracts';
@@ -30,7 +30,7 @@ export function projectBeatRow(beat: BeatRow, context: BeatRowContext): BeatRowV
     const batchId = toBatchId(beatId.split('.')[0] ?? '');
     const resolution = resolveBeatReviewState({
         currentHash: context.entityHash,
-        // 缺条目＝传 null（不用条件展开·入参形状固定·§十七 6·D-06）。
+        // 缺条目＝传 null（不用条件展开·入参形状固定·D-06）。
         entry: context.entry ?? null,
         archived: beat.accepted !== undefined,
         openNoteCount: context.openNoteCount,

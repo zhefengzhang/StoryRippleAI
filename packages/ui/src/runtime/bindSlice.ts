@@ -1,4 +1,4 @@
-/** 切片绑定＝「这一屏依赖哪一片、变了怎么画」的唯一写法（定案 §二.2 的落地面）。
+/** 切片绑定＝「这一屏依赖哪一片、变了怎么画」的唯一写法（定案 落地面）。
  *
  *  ## 它替掉了什么
  *  以前每个屏自己三段式：`await ctx.store.loadAs(slice, { chapter, force: true })` → 算 → `body.replaceChildren(…)`，

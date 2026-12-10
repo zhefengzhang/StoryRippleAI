@@ -2,7 +2,7 @@
  *
  *  M5-4 从 `styles/library.css.ts` 搬出来：那一件里其余 27 条（`.panel-skeleton`／`.sk-card` 一族／
  *  `.books-*` 一族）在全仓没有任何产出者、还引用着不存在的令牌（`--radius`／`--surface`／`--ink-soft`），
- *  属于旧平台遗留的死规则，已删（`docs/ui-rebuild-m5-plan.md` §5）。
+ *  属于旧平台遗留的死规则，已删。
  *  这一条留着并且是活的：`--error`／`--tint-todo` 都有声明（`design-system/tokens.css.ts`）。 */
 import { style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';

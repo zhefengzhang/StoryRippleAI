@@ -1,7 +1,7 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**骨架对比表、张力条与评审台的宽度自适应（含 `.sbk2` 族那两块 `@container`）**这一段。
  *  由 `legacy-3.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 
@@ -12,14 +12,14 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 
 /* 对比表：表格本体（`.sbk2-table` 一族）已随旧版死规则退出；`.sbk2-cmp` 只剩那段间距，已迁进
    `desk/deskSkel.css.ts`（`cmp`）。 */
-/* `.sbk2-cmpsel` 三条已删（全仓零产出者·候选对比选择面未接）。 */ /* `.sbk2-table` 一族（8 条）已删：新平台的候选面不出表格形态·全仓零产出者（见计划 §5）。 */
+/* `.sbk2-cmpsel` 三条已删（全仓零产出者·候选对比选择面未接）。 */ /* `.sbk2-table` 一族（8 条）已删：新平台的候选面不出表格形态·全仓零产出者（见计划 ）。 */
 /* 候选未落件那一块（`.sbk2-none`／`.sbk2-nw` 含 `>b`／`>span`／`code`、“两条路”那一栅 `.sbk2-two`、
    一张路一卡 `.sbk2-card`、贴文本那一块 `.sbk2-paste`／`.sbk2-pacts`／`.sbk2-prev`、意见行 `.sbk2-fb`）
    已迁进 `desk/deskSkel.css.ts`（`emptyWrap`／`emptyNote`／`twoCol`／`pathCard`／`paste`／`pasteActs`／
    `pastePrev`／`feedback`）。 */
 /* `.sbk2-prevh`／`.sbk2-prow`（含 `>b`／`>span`／`>em`）／`.sbk2-err` 已删：这一族是「贴会话候选→解析预览」那条通道的
    预览行与报错行·而那条双写入口本版未接（`desk/deskSkelView.ts` 里只出禁点的 textarea／按钮·不产预览行）·
-   全仓零产出者（口径见计划 §5）。`sbk2-paste`／`sbk2-pacts`／`sbk2-prev` 有产出者·归换符号那一刀。 */
+   全仓零产出者（口径见计划 ）。`sbk2-paste`／`sbk2-pacts`／`sbk2-prev` 有产出者·归换符号那一刀。 */
 /* 待形成面那一族（`.pch-sent` 及其 `>summary`／`::-webkit-details-marker`／`:hover`／`[open]>summary`／`>.pch-pre`）已删：
    与 `legacy-pending-chapter.css.ts` 同族·全仓零产出者（新平台没有「待形成章」那一面）。 */
 /* 张力读数 `.tq` 已迁进屏件（`tensionDots`）：本件里它写了两组——五段小条与后面改成的「一条 34px 墨轨」

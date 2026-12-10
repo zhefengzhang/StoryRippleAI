@@ -6,7 +6,7 @@
  *
  *  ## 为什么不合进 `tokens.css.ts`
  *  令牌契约走 `createGlobalThemeContract`＋`createGlobalTheme`，表达不了 `@media` 响应式覆盖；
- *  而 `--railw` 的语义就是「随视口档位变」（负责人 2026-11-20 定的版面口径：不钉一档、栏永远占自己那一列）。
+ *  而 `--railw` 的语义就是「随视口档位变」（的版面口径：不钉一档、栏永远占自己那一列）。
  *  所以另立一件、用 `globalStyle(':root', { vars, '@media' })`，与令牌同层。
  *
  *  ## 换层为什么安全
@@ -33,7 +33,7 @@ globalStyle(':root', {
                 [railTabVar]: '34px',
             },
             '@media': {
-                // 版面口径（负责人 2026-11-20 定）：随窗口收窄，不钉一档，也不悬浮覆盖——
+                // 版面口径：随窗口收窄，不钉一档，也不悬浮覆盖——
                 // 会话栏永远占自己那一列，台面跟着变窄、文字重新换行、高度自己调。整页不横向滚。
                 '(max-width:1180px)': { vars: { [railWidthVar]: 'clamp(280px,26vw,380px)' } },
                 '(max-width:860px)': { vars: { [railWidthVar]: 'clamp(250px,42vw,300px)' } },

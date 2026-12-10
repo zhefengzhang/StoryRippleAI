@@ -1,9 +1,9 @@
-/** 本章伏笔件的一次写回计划（纯函数·不碰盘·§十七 5）：只改那一行或删那一行，其余原样。
+/** 本章伏笔件的一次写回计划（纯函数·不碰盘）：只改那一行或删那一行，其余原样。
  *  使用时机：`POST /api/foreshadow` 的用例 `writeForeshadow` 按这份计划落盘（旧基线 `_post_api_foresh` 三个分支的对应实现）。
  *  限制：`op: 'status'` 只换件里的 `state` 字段（`progress` 的说明文字一字不动·md 那套行首标记字符已随载体退出）；
  *        `op: 'text'` 不得清空（要移除条目走 `delete`·旧基线同句）；
  *        守卫＝这一行的现值指纹（`rev` 空串＝不校·旧基线同口径），不符即 `conflict`（调用侧据此 409 或带 `force` 强写）；
- *        件里其余键（`chapter`／`updatedAt`）与其余条目原样带着走，不往旧条目添默认字段（§8.5）；
+ *        件里其余键（`chapter`／`updatedAt`）与其余条目原样带着走，不往旧条目添默认字段；
  *        立空账走 `seedForeshadowFile`（章件不在盘上时补一份·建书·建章那一步没走到的章）；
  *        入参的 `id` 可以缺（`op: 'seed'` 不指条目）：缺到这一层＝排一句「没给条目编号」（调用侧回 400·不静默）。 */
 import type { ChapterForeshadowFile, ChapterForeshadowRow, ForeshadowState } from '@contracts';
@@ -11,7 +11,7 @@ import { nowStamp } from '@runtime/core';
 import { foreshadowRowHash } from './foreshadowRowHash';
 
 /** 给这一章立一份空的伏笔账（字段与建书·建章种的种子件一字不差）。落盘由调用侧做（备份与事件都在那一层）。
- *  负责人 2026-11-29 定：章件不再写 `_guide`——写作要求全在书的 `创作产物契约.md`。 */
+ *：章件不再写 `_guide`——写作要求全在书的 `创作产物契约.md`。 */
 export function seedForeshadowFile(chapter: string): ChapterForeshadowFile {
     return {
         schemaVersion: 1,

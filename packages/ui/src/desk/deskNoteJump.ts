@@ -224,7 +224,7 @@ export function createNoteJump(deps: NoteJumpDeps): NoteJump {
         deps.setMode('prose');
         // 落点交给 `selectPara` 的 `flash`（与上面 `jumpNextOpenPara` 同一走法）。
         // 先前这里是「自己 querySelector 找行 + flashRow」·但换面要取数重画·那一刷是异步的·
-        // 查询落在重画之前必然拿到 null·于是能选中能滚、就是闪不动（负责人 2026-12-05 真机指出）。
+        // 查询落在重画之前必然拿到 null·于是能选中能滚、就是闪不动（真机指出）。
         deps.sel.selectPara(at, 'top', true);
     }
 

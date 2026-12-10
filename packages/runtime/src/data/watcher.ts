@@ -1,5 +1,5 @@
-/** 数据件扫盘 watcher（判 8·计划 §11.2）：AI 会话或编辑器在平台外改了登记里的数据件，页面要自己刷新。
- *  不做这一条，计划 §11.2、`events.ts` 的注释与 `registry.watchedDirs()` 三处都在承诺一件没发生的事——
+/** 数据件扫盘 watcher（判 8·计划 ）：AI 会话或编辑器在平台外改了登记里的数据件，页面要自己刷新。
+ *  不做这一条，计划 、`events.ts` 的注释与 `registry.watchedDirs` 三处都在承诺一件没发生的事——
  *  文档承诺与实现脱节比不做更贵。
  *  使用时机：`server.ts` 起服务后 `start()`、优雅关闭时 `stop()`；事件仍走同一个 `ChangeRing.publish` 出口，
  *  `seq` 由环颁发（不新开通道·页面照常按切片失效）。
@@ -196,7 +196,7 @@ export function createDataWatcher(options: DataWatcherOptions): DataWatcher {
                     counters.dirs += 1;
                     options.logger.info('挂上监听', { dir: dir.dirAbs, recursive: dir.recursive });
                 } catch {
-                    // 递归监听起不来（平台或权限差异）：退回单层并显性记一笔，别静默少挂（§0.2 ②）。
+                    // 递归监听起不来（平台或权限差异）：退回单层并显性记一笔，别静默少挂（②）。
                     try {
                         const handle = watch(dir.dirAbs, listener);
                         watchers.push(handle);

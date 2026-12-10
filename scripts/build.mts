@@ -1,4 +1,4 @@
-/** 出码＝七条流水线（§十）：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
+/** 出码＝七条流水线：① `contracts` 连 zod 打成单文件 vendor；② 页面按切片分包、`@contracts` 走 importmap；
  *  ③ 服务端＋`runtime` 打成单文件 ESM（`node:*` 保持 external）；④ 会话侧插件两份：浏览器半（`client.ts`·宿主经 `__ModuleLoader__` 载）
  *  与宿主半（`index.ts`·`platform: 'node'`·`node:*` external·`target: 'node22'`），都走 ESM，落 `apps/plugin/`（包目录里·不在 `dist/`）；
  *  ⑤ 书侧 StoryGraph CLI 的命令壳与引擎单件（`dist/tools/`·建书／启动时注入书目录：AI 会话只能访问本书目录时也跑得起来）；
@@ -23,7 +23,7 @@ import { buildShellHtml } from './buildHtml.mts';
 const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
 /** 出码不再掏空现役：六条先全出到 `dist.tmp/`，都成功才按文件换上去（现役正被服务读着·整片改名 EPERM）。
- *  任一入口语法错停在半路时，现役 `dist/` 一个字节不动——负责人那一页不会白屏（台账 §8 第 32 条）。 */
+ *  任一入口语法错停在半路时，现役 `dist/` 一个字节不动——负责人那一页不会白屏。 */
 const stageDir = path.join(root, 'dist.tmp');
 const oldDir = path.join(root, 'dist.old');
 /** 当前落点（相对仓根）：`oneShot` 出码期＝`dist.tmp`，换完与 `watch` 全程＝`dist`（原地覆盖·不删现役）。
@@ -55,17 +55,17 @@ function retarget(options: object): { outfile?: string; outdir?: string } {
 }
 
 /** 出码两种模式：默认＝开发（不压缩、带 sourcemap·改动即刷新）；`--production`＝交付（页面侧两份压缩、不带 sourcemap）。
- *  服务端件不压——留痕与报错里的行号要能对上（§十四）；`charset: 'utf8'` 让中文串不被打成 `\u` 转义。 */
+ *  服务端件不压——留痕与报错里的行号要能对上；`charset: 'utf8'` 让中文串不被打成 `\u` 转义。 */
 const production = process.argv.includes('--production');
 const pageOptimize = production
     ? { minify: true, charset: 'utf8' as const, sourcemap: false as const }
     : { charset: 'utf8' as const, sourcemap: true as const };
 
-/** 出码版本戳（§4 R）：一次构建一个戳＝出码时刻的 base36。写进 `dist/index.html` 的资源引用后面（`?v=<戳>`），
+/** 出码版本戳：一次构建一个戳＝出码时刻的 base36。写进 `dist/index.html` 的资源引用后面（`?v=<戳>`），
  *  与静态件的 `no-store` 双保险：浏览器不会再拿上一轮的旧 JS/CSS 当这一轮的用（弱 etag 命中 304 那个坑）。 */
 const buildStamp = Date.now().toString(36);
 
-/** 工作区别名 → 源码目录与具名入口（tsconfig 的 `paths` 同一张表·§7.1·§7.4）。 */
+/** 工作区别名 → 源码目录与具名入口（tsconfig 的 `paths` 同一张表）。 */
 const aliasRows: readonly { find: string; dir: string; entry: string }[] = [
     { find: '@contracts', dir: 'packages/contracts/src', entry: 'contracts.ts' },
     { find: '@runtime', dir: 'packages/runtime/src', entry: 'runtime.ts' },
@@ -123,7 +123,7 @@ const staticRows: readonly { from: string; to: string }[] = [
     { from: bookCliScript, to: 'dist/tools/storygraph.mjs' },
 ];
 
-/** 产物末尾那句 `sourceMappingURL` 也带上同一个出码戳（§4 R）：DevTools 取 map 的 URL 跟着换，
+/** 产物末尾那句 `sourceMappingURL` 也带上同一个出码戳：DevTools 取 map 的 URL 跟着换，
  *  不会拿上一轮那张旧 map（跑的是新码、断点与行号却是旧的＝白验）。只改产物·源文件不动。 */
 async function stampSourceMaps(): Promise<void> {
     for (const rel of ['dist/app/ui.js', 'dist/vendor/contracts.js', 'dist/app/ui.css']) {
@@ -142,7 +142,7 @@ async function stampSourceMaps(): Promise<void> {
     }
 }
 
-/** 壳页：按骨架声明生成（M6-1）。资源引用带上 `?v=<出码戳>`（§4 R·与原来同一口径·由 `buildShellHtml` 加）。
+/** 壳页：按骨架声明生成（M6-1）。资源引用带上 `?v=<出码戳>`（与原来同一口径·由 `buildShellHtml` 加）。
  *  硬判据：生成结果与旧手写版逐字节一致（`tmp/m5/htmlcheck.mts` 可比）——结构改动一律改声明，不改产物。 */
 async function writeShellHtml(toAbs: string): Promise<void> {
     await writeFile(toAbs, await buildShellHtml(buildStamp), 'utf8');

@@ -1,8 +1,8 @@
-/** 项目句柄：`--project <小说项目根>` 在这一处解析，其余地方一律走句柄（§8.5·消 H10 的「ROOT 写死＋拼路径」）。
+/** 项目句柄：`--project <小说项目根>` 在这一处解析，其余地方一律走句柄（消 H10 的「ROOT 写死＋拼路径」）。
  *  使用时机：启动壳解析命令行 → `openProject()` → 句柄注入服务端与用例；写回白名单按同一张登记表放行。
  *  限制：缺 `平台登记.json`（宿主根的平台侧登记·旧名 `项目.json` 自动改名一次）或形状不合契约＝启动即抛错并给生成命令，不静默套内置默认（那是第二真相）；
  *        任何越出项目根（或当前书目录）的绝对路径＝抛错（白名单的底座）；句柄只读，不改调用方传进来的对象。
- *        登记件的住处（负责人 2026-11-29 定）：它住在**平台仓自己的根**（`novel-platform/平台登记.json`·不进创作内容目录），
+ *        登记件的住处：它住在**平台仓自己的根**（`novel-platform/平台登记.json`·不进创作内容目录），
  *        `--project` 就指那一处；书目按绝对目录登记，平台自己的账（事件／会话分区／会话请求／备份）落仓内 `tmp/` 下。 */
 import { existsSync, readFileSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ import { migrateRegistryFile } from './registryMigrate';
 
 export const projectFileName = '平台登记.json';
 /** 书级自述件的名字（每本书目录根那一份·`bookProjectFileSchema`）。
- *  两份不共名分（负责人 2026-11-28 补定）：`项目.json` 只指**书**的自述；
+ *  两份不共名分：`项目.json` 只指**书**的自述；
  *  平台侧那份登记叫 `平台登记.json`（住宿主根·创作侧不读），再叫 `项目.json` 会和书籍项目侧歧义。
  *  旧名迁移：宿主根只有 `项目.json`（旧写法）没有 `平台登记.json`＝启动时改名一次（内容同一份·不重写）。 */
 export const bookProjectFileName = '项目.json';
@@ -32,11 +32,11 @@ export class ProjectHandleError extends Error {
 }
 
 /** 一个小说项目的句柄：根目录＋登记件＋按登记取路径（其余地方不再拼路径）。
- *  多书（P6）＋书级自述（负责人 2026-11-28 定两道口径）：登记件里书目段的 `cur` 指到哪一本，
+ *  多书（P6）＋书级自述（两道口径）：登记件里书目段的 `cur` 指到哪一本，
  *  平台就换读那一本自己的 `项目.json`（`<书目录>/项目.json`）——**只认身份与项目描述**；
  *  数据件登记（`dataFiles` 那张表＋`writeApi` 这类管理字段）是平台侧的事，只住在宿主根那一份里，
- *  不进书目录（负责人 2026-11-28 补定：创作侧不该在书的 `项目.json` 里读到平台管理信息）。
- *  两类登记行跟着书走：`file` 带 `{chapter}` 占位的章级行，与标了 `book: true` 的书级行（资产库·负责人 2026-11-27 定每本书一份）；
+ *  不进书目录（创作侧不该在书的 `项目.json` 里读到平台管理信息）。
+ *  两类登记行跟着书走：`file` 带 `{chapter}` 占位的章级行，与标了 `book: true` 的书级行（资产库每本书一份）；
  *  平台级的行（书目、会话分区、会话队列这类跨书账）按宿主根解析，不跟着换。路径只在这一处按当前书拼，别处不得自己拼。 */
 export interface ProjectHandle {
     /** 当前书的身份：换了书就是那一本自述里的 id／书名（没带自述＝回宿主登记那一对）。 */
@@ -55,7 +55,7 @@ export interface ProjectHandle {
      *  登记件是操作员／init-home 写的配置，不是请求带来的：发布包里模板住在包内（数据家之外），
      *  这一处照对路径放行；相对路径仍按项目根解析并要求在内。请求里的路径一律不走这一条（仍由 `absOf` 守）。 */
     absOfRegistered(rel: string): string;
-    /** 书目录 → 绝对路径：项目内相对路径或项目外的绝对路径都行（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
+    /** 书目录 → 绝对路径：项目内相对路径或项目外的绝对路径都行（书可以建在工作区之外(a)·2026-11-26 判）。 */
     absOfBook(rel: string): string;
     /** 绝对路径 → 项目内相对路径（项目内一律正斜杠；项目外回绝对路径本身·日志与留痕照旧看得懂）。 */
     relOf(absPath: string): string;
@@ -74,7 +74,7 @@ export interface ProjectHandle {
     /** 把句柄指到另一本书（切书＝只改这一处·章级数据件的路径都跟着走）。
      *  只指目录不换登记件——切书要连那一本的 `项目.json` 一起换读走 `openBook`。 */
     useBook(dir: string): void;
-    /** 切书＋换读那一本的自述（负责人 2026-11-28 定：平台只读目标书籍的 `项目.json`）：
+    /** 切书＋换读那一本的自述（平台只读目标书籍的 `项目.json`）：
      *  `<书目录>/项目.json` 在位＝过契约换上（id／name 就是那一本的）·回了有没有换上；
      *  不在位＝只指目录（自述回 null·下一句 `ensureBookProjectFile` 会补）。
      *  在位但不合契约＝抛错（不静默沿用上一本的·那是第二真相）。数据件登记不动（平台侧住在宿主那一份）。 */
@@ -92,7 +92,7 @@ function sameOrInside(candidate: string, base: string): boolean {
 }
 
 /** 读 `平台登记.json` 并过契约；缺件或不合契约＝抛错（不内置默认·那是第二真相）。
- *  旧名迁移（负责人 2026-11-28 补定：平台侧那份不再叫 `项目.json`·与书级自述分清）：
+ *  旧名迁移（平台侧那份不再叫 `项目.json`·与书级自述分清）：
  *  根上只有旧名 `项目.json`＝改名一次（内容同一份登记·不重写不套默认），日志走 stdout（启动壳本来就往那儿报）。 */
 export function openProject(rootArg: string): ProjectHandle {
     const rootAbs = path.resolve(rootArg);
@@ -151,7 +151,7 @@ export function openProject(rootArg: string): ProjectHandle {
         if (clean === '') {
             throw new ProjectHandleError('书目录是空串');
         }
-        // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本自己选的·放行。
+        // 项目外的绝对路径：允许建在工作区之外的绝对目录——放行。
         if (isAbsDir(clean)) {
             return path.resolve(clean);
         }
@@ -164,7 +164,7 @@ export function openProject(rootArg: string): ProjectHandle {
 
     const absOf = (rel: string): string => {
         const abs = path.resolve(rootAbs, rel);
-        // 项目内一律放行；项目外只放行当前书目录里的路径（负责人 2026-11-26 判：书可以建在工作区之外·
+        // 项目内一律放行；项目外只放行当前书目录里的路径（书可以建在工作区之外·
         // 那一本自己的章级数据件就在那儿·除它之外仍不许写出项目根）。
         if (!sameOrInside(abs, rootAbs) && !sameOrInside(abs, bookAbsRoot)) {
             throw new ProjectHandleError(`路径越出项目根：${rel}`);
@@ -190,7 +190,7 @@ export function openProject(rootArg: string): ProjectHandle {
     };
 
     /** 当前书目录（`.`＝项目根）。只有章级行跟着走，所以这一处就是多书的唯一开关。
-     *  `bookAbsRoot`＝当前书的绝对目录（书可以建在工作区之外·§4 Q(a)·2026-11-26 判）。 */
+     *  `bookAbsRoot`＝当前书的绝对目录（书可以建在工作区之外(a)·2026-11-26 判）。 */
     let bookRel = '.';
     let bookAbsRoot = rootAbs;
     /** 登记件在盘上的指纹（mtime＋字节数）：走平台写回路径会更新它，手工修档／外部工具写回也会。
@@ -202,7 +202,7 @@ export function openProject(rootArg: string): ProjectHandle {
     };
     let lastStamp = registryStamp();
     /** 登记件在库外被改过就重读一份：`file` 快照、按 kind 的索引、还有 `cur` 指到的那一本（目录＋自述）
-     *  都跟着盘上走。不合契约当场抛错（不静默沿用旧快照·§11.5）。 */
+     *  都跟着盘上走。不合契约当场抛错（不静默沿用旧快照）。 */
     function syncRegistryFromDisk(): void {
         let stamp: string;
         try {
@@ -256,7 +256,7 @@ export function openProject(rootArg: string): ProjectHandle {
         if (clean === '') {
             throw new ProjectHandleError('书目录是空串（书目登记里这一本的 dir 没写）');
         }
-        // 项目外的绝对路径：负责人 2026-11-26 判（书可以建在工作区之外）——这一本是负责人自己选的·放行。
+        // 项目外的绝对路径：允许建在工作区之外的绝对目录——放行。
         if (isAbsDir(clean)) {
             bookAbsRoot = path.resolve(clean);
             bookRel = bookAbsRoot;
@@ -368,7 +368,7 @@ export function openProject(rootArg: string): ProjectHandle {
     };
 }
 
-/** 按登记件里的书目段（`cur`＋`books`·负责人 2026-11-28 定：旧 `书目.json` 已并入）把句柄指到当前书，
+/** 按登记件里的书目段（`cur`＋`books`·：旧 `书目.json` 已并入）把句柄指到当前书，
  *  并换读那一本自己的 `项目.json`（书级自述·P6 启动侧的入口）。
  *  认不出 `cur` 那一本、或那一本没登记目录＝留在项目根回空串（单书期口径·不拦启动）。 */
 export function applyCurrentBook(handle: ProjectHandle): string {

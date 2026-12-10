@@ -6,7 +6,7 @@
  *        搬之前先摘监听（Windows 上 watcher 开着的目录句柄会让 rename 报 EPERM·真机踩过一次）。
  *
  *  ## 跨盘要能搬（2026-12-10 修）
- *  `rename` 只在同一个卷内成立。数据家在 C:、书常建在 D:（`D:/Work/...`），此时 `rename` 报
+ *  `rename` 只在同一个卷内成立。数据家与书目录若在不同盘符（如 C: 与 D:），`rename` 会报
  *  `EXDEV: cross-device link not permitted`——删书整笔 500、目录留在原地、登记没改。
  *  所以「搬」分两条路：同卷先试 `rename`（快、原子）；跨卷退化「递归复制 → 校验件数 → 删源」。
  *  复制成功才删源：中途失败留下的是「源还在＋归档目录半份」，源不动＝不丢书，
@@ -62,9 +62,9 @@ function moveDir(fromAbs: string, toAbs: string): void {
 
 /** 把这一本的目录搬进备份区的 删除/ 下·返回搬去了哪。
  *
- *  口径（§4 Q(a)·2026-11-26 判）：书目录永远是「选中的父目录下面·以书名命名的那个文件夹」——
+ *  口径（Q(a)·2026-11-26 判）：书目录永远是「选中的父目录下面·以书名命名的那个文件夹」——
  *  那是平台自己建的那一个·所以整本搬走是安全的（用户自己的父目录里别的文件一律不动）。
- *  旧口径「把用户选的目录本身当书目录」已撤·那种情形下搬整个目录会搬走别人的仓（实测 rename `D:\Work\Git` 直接 EPERM）。 */
+ *  （直接把父目录本身当书目录会导致搬走整个上级目录、触发 EPERM）。 */
 export function archiveBookDir(ctx: ServerContext, dir: string, bookAbs: string): BookArchiveResult {
     const dirOnDisk = existsSync(bookAbs) && statSync(bookAbs).isDirectory();
     // 归档落点：项目内的书照旧 `tmp/备份/删除/<书目录>`；项目外的书按目录名收进同一处。

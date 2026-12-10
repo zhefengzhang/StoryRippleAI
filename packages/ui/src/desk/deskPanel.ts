@@ -527,7 +527,7 @@ export function createDeskPanel(): PanelModule {
                 void reload(true, true);
             });
             offStatus = context.store.subscribe('chapterstatus', () => void syncNoteCount());
-            // 盘上被别人改过（会话侧直写／编辑器保存／另一个标页写回）：这一屏自己重取重画（负责人 2026-11-28 报的
+            // 盘上被别人改过（会话侧直写／编辑器保存／另一个标页写回）：这一屏自己重取重画（实测
             // 「正文页开着、外部改了正文.json，得手动刷新才看得到」）。压成一笔：一次落盘会带好几条切片事件。
             // 手上有没落的字（改稿抽屉开着）就先让住，收笔后自己补刷一次（见 `deskLive` 的限制）。
             live?.dispose();

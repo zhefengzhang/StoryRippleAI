@@ -1,9 +1,9 @@
 /** 技能目录功能域＝`GET /api/skills`：扫平台仓技能模板 `templates/skills/<目录>/SKILL.md` 的 frontmatter，回 `id`／`name`／`description`／`dir`。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  分工：frontmatter 的切分在 `frontmatter.ts`（按行认 `key: value`·不猜正则），这里只管扫目录、读件、拼行。
- *  口径（负责人 2026-12 定）：技能模板真源在平台仓 `templates/skills/`·建书时注入每本书目录（`writeBookSkills`）；
+ *  口径：技能模板真源在平台仓 `templates/skills/`·建书时注入每本书目录（`writeBookSkills`）；
  *        这一屏列的就是那份真源（旧「数据仓 `.agents/skills/` 两份分叉」口径作废·平台根旧 `plot-design/` 已删）。
- *        模板根按登记里 `flowTemplate` 那一行的目录解（§8.5：路径从登记来·不写死）。
+ *        模板根按登记里 `flowTemplate` 那一行的目录解（路径从登记来·不写死）。
  *  限制：只读——数据仓一个字节都不写；目录不存在或读不到＝回 `{ ok: true, rows: [] }` 并在日志留一行（不许 500、不许静默）；
  *        只取 frontmatter 的 `name`／`description`，正文不读；`name` 缺失退回目录名，读不出的那一条跳过、不影响其他条目。 */
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1,11 +1,11 @@
 /** M5 从 `styles/desk.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据）：
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系
- *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globalKeyframes } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
@@ -13,7 +13,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
 /* 工作台三面（骨架／剧情／正文）的「点中」态。
    口径：朱印只落在你现在看的那一处（`tokens.css` 头注）——点一下卡或行就把这一条标出来，
         键盘走到哪一条也标同一处；跳转落点闪一下就自己退掉，不留在屏上。
-   层叠：`legacy-*.css` 与 `ink.css` 是逐字节移植件（台账 §8 第 9 条·一个字节都不动），
+   层叠：`legacy-*.css` 与 `ink.css` 是逐字节移植件（一个字节都不动），
         这一件在拼接表里排在它们最后，同名选择器以这里为准。 */
 /* 可点卡／行的那一组交互态（旧 `.bitem` 与 `.pv-row` 同组写的六条：可点、悬停、选中、键盘焦点、
    跳转落点、加 reduced-motion 那条）已随 M5-4 换符号拆到两个屏件：
@@ -51,13 +51,13 @@ globalKeyframes('jumpmark', {
 
 /* 台面张力曲线带：带子的左右内缩量按正文列对齐——卡带 `.bitem` 与页签条 `.dtbar` 都是 26px·
    卡里的文字落在 26—1049；带子（含 SVG·带底那条 `.dcurve::after`·图例行）若用逐字节件里那个 22px
-   就会两头都顶到文字列外（负责人 2026-11-24 报的那两条竖线）。本件在拼接表里排在逐字节件最后·
+   就会两头都顶到文字列外（实测那两条竖线）。本件在拼接表里排在逐字节件最后·
    这里只重定 `--cvpad` 一个值（`ink.css:126`／`legacy-1.css:430` 的原值不动）：带子 padding、
    图例行与底线（两处都读 `var(--cvpad)`）全跟着走·不写第二遍。 */
 /* 曲线带的 `--cvpad: 26px`（本件在后压过 `ink-desk` 的 22px）已随 M5-4 迁进 `desk/deskCurve.css.ts`：
    图例行与底线（两处都读 `var(--cvpad)`）全跟着走·不写第二遍。 */
 
-/* 台面几条「低价值 chrome」整体缩一档（负责人 2026-11-29 定：选章条／四面页签条／正文读数条吃掉了正文阅读区）。
+/* 台面几条「低价值 chrome」整体缩一档（选章条／四面页签条／正文读数条吃掉了正文阅读区）。
    本件在拼接表里排在逐字节件（`legacy-1.css:297-337` 那几条）与 `ink.css` 最后·同名选择器以这里为准·原件一个字节不动。
    只收三条辅助带的内边距与字号·不动正文行本身（`.pv-row` 的内边距与字号是阅读面·不缩）。 */
 atLegacy('.desk-head', {
@@ -82,7 +82,7 @@ atLegacy('.chapstrip', {
 /* 读数条那一族（旧 `.pv-layer`、`.pv-layer .act`）已随 M5-4 换符号迁进 `desk/deskProse.css.ts`：
    屏件按三份过渡件叠完的最终生效值写（`gap:8px`／`padding:5px 18px` 是 `desk.css` 在后头压过的值）。 */
 
-/* 正文面排法收一档（负责人 2026-11-29 定：左列两项放同一列·把正文左侧的空间让给正文；
+/* 正文面排法收一档（左列两项放同一列·把正文左侧的空间让给正文；
    右钮区三枚文字钮竖向堆叠：验收／看批注／修改·`＋` 删了）：
    逐字节件 `legacy-1.css:328` 那一行是三列 136px｜正文｜100px，左列里「第N段」与「☑ 已验收」横着排、
    一行放不下就换行，136px 全给了辅助信息。这里只改列宽与排法（一个字节不改原件）：
@@ -95,6 +95,6 @@ atLegacy('.chapstrip', {
 
 /* 这一段挂着的待处理批注：数写在右区那枚「看批注」上，左列不再重复一遍。
    （`.pv-nt` 这条逐字节件里的样式在新排法下没有产出者·留着不挡事·不动它。） */
-/* 右钮区三枚竖向堆叠（负责人 2026-11-29 定：验收／看批注／修改·同一档文字钮）。
+/* 右钮区三枚竖向堆叠（验收／看批注／修改·同一档文字钮）。
    逐字节件那两条（`.pv-act` 悬停才显 `legacy-1.css:369-371`、`.pv-acc` 的虚线下划线 `:355-362`）
    一个字节不动：新排法不再用 `.pv-act` 这一族，`＋` 也已摘掉。 */

@@ -12,7 +12,7 @@ const root = path.resolve(import.meta.dirname, '..');
 export const initHomeEntry = 'scripts/init-home.mts';
 export const initHomeOutfile = 'dist/init-home.mjs';
 
-/** 第七条流水线的出码选项：自包含单件。`charset: 'utf8'` 同其余 Node 侧产物；不压缩（报错行号要能对上·§十四）。 */
+/** 第七条流水线的出码选项：自包含单件。`charset: 'utf8'` 同其余 Node 侧产物；不压缩（报错行号要能对上）。 */
 export function initHomeOptionsOf(aliasPlugin: (external?: readonly string[]) => Plugin): BuildOptions {
     return {
         absWorkingDir: root,

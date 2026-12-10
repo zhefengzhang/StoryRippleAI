@@ -1,6 +1,6 @@
-/** 数据件登记索引：把 `平台登记.json` 的 `dataFiles[]` 折成「绝对路径 ↔ kind」双向表（§8.1 §8.5）。
+/** 数据件登记索引：把 `平台登记.json` 的 `dataFiles[]` 折成「绝对路径 ↔ kind」双向表。
  *  使用时机：写回白名单（不在表里的路径＝403）、watcher 扫盘目录清单、事件流「改了这个文件→刷哪些片」。
- *  限制：登记与实际文件对平才算完（§十五 风饩 5）——本文件只解释登记，不猜路径。
+ *  限制：登记与实际文件对平才算完（风饩 5）——本文件只解释登记，不猜路径。
  *  多书（P6）：目录不预先钉死，每次按当前书现算（`handle.dataDirAbs`）；切书后只要重挂监听（`watcher.stop(); start()`）。 */
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -45,7 +45,7 @@ function escapeForRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 章名排序：`第N章` 按 N 降序（最新的在前），`序章` 排末；逐章清单与章况总览共用同一个排序（§十七 3）。 */
+/** 章名排序：`第N章` 按 N 降序（最新的在前），`序章` 排末；逐章清单与章况总览共用同一个排序。 */
 export function compareChapterDesc(a: string, b: string): number {
     const numOf = (name: string): number => {
         const digits = /^第(\d+)章$/.exec(name)?.[1];

@@ -1,23 +1,23 @@
-/** 文库读链（世界观设定）＝文库切片的形状（§十七 2·判 6）。
+/** 文库读链（世界观设定）＝文库切片的形状（判 6）。
  *
  *  ## 当前载体：只有 JSON 一本
- *  md 读链已退役（负责人 2026-12-08：`.md` 明确不再读取与渲染）。世界观现在只读当前书目录下的
+ *  md 读链已退役（`.md` 明确不再读取与渲染）。世界观现在只读当前书目录下的
  *  `世界观.json`（StoryGraph 契约形状），清单与单文都走它。下面几个名字为此重新对齐过：
  *
  *  - `libraryEntrySchema`（原 `libraryHeadSchema`）＝清单里一行的「条目占位」：`index` 是它在档里的位置
- *    （**不是文件行号**·JSON 没有行号），`title` 是那一条的键与摘要（`§2 · ……`）。
+ *    （**不是文件行号**·JSON 没有行号），`title` 是那一条的键与摘要（`……`）。
  *    旧名字与旧字段 `line` 都是 md 时代的（`platform_data.py:948 md_headings()`），两个都不再成立。
  *  - `LibraryRow.entries`（原 `heads`）：它就是「这一份档有哪几条」，不是「md 的标题行」。
  *  - 旧的 `libraryHeadCapByKind`（每份取多少标题行）随 md 扫描一起删了——JSON 一次读整份，不存在「取前 N 行」。
  *
  *  使用时机：`GET /api/library`（清单）与 `GET /api/libraryfile`（点开一份才读全文）。
  *  限制：单文读取不是切片生产者（C-03·`slices: []`）；资产库另有一屏（`assets` 片）不进这一片；
- *        这四类里现在只开着世界观一类（`libraryOpenKinds`·§5 第 11 条：规则库／标准库整类停用）。 */
+ *        这四类里现在只开着世界观一类（`libraryOpenKinds`：规则库／标准库整类停用）。 */
 import { z } from 'zod';
 import { contentHashSchema } from './ids';
 
 /** 文库的种类。**只剩世界观一类**：规则库（`rules`／`ruleIndex`）与写作标准库（`standard`）
- *  已整类退役（负责人 2026-12-08 定 B：不再规划的东西删干净，不留「将来放开」的空枚举）。
+ *  已整类退役（B：不再规划的东西删干净，不留「将来放开」的空枚举）。
  *  它们的 md 载体从未进过登记件，盘上也没有对应文件；读链与渲染早已只剩《世界观.json》。
  *  要恢复不靠改这一行——已退役的东西恢复＝重新设计一层，不是把三个字符串加回来。 */
 export const libraryKinds = ['worldview'] as const;
@@ -41,7 +41,7 @@ export const libraryEntrySchema = z.object({
 });
 export type LibraryEntry = z.infer<typeof libraryEntrySchema>;
 
-/** 清单行：只给索引（条目与字数点开才读·§十七 5 索引与正文分离）。 */
+/** 清单行：只给索引（条目与字数点开才读 索引与正文分离）。 */
 export const libraryRowSchema = z.object({
     /** 项目内相对路径（posix 写法·也是单文读取的入参）。 */
     path: z.string().min(1),
@@ -55,7 +55,7 @@ export const libraryRowSchema = z.object({
 });
 export type LibraryRow = z.infer<typeof libraryRowSchema>;
 
-/** 按种类的计数写成行（不写成动态键·§十七 3）。 */
+/** 按种类的计数写成行（不写成动态键）。 */
 export const libraryCountRowSchema = z.object({
     kind: z.enum(libraryKinds),
     count: z.number().int().nonnegative(),

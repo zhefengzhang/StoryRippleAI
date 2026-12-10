@@ -4,7 +4,7 @@
  *  分工：这一件只管「画这一条 bar」与「哪一面被选中」的显示态——不取数、不写数据件、不重画屏里内容：
  *        本章待处理批注数由台面取到后传进来；换面之后重取与重画那一面交回 `pickFace`；
  *        曲线开关的状态也在台面（它翻完把读数 `setReadings` 回来·钮的按下态另走 `setCurvePressed`）。
- *  口径：页签序＝负责人 2026-11-22 定的那一排（创作流程｜骨架｜剧情｜正文）；开局停哪一面＝`?face=` 优先
+ *  口径：页签序＝（创作流程｜骨架｜剧情｜正文）；开局停哪一面＝`?face=` 优先
  *        （旧写法 `?w=flow` 也算·并进工作台后旧深链照旧能用）→ 本机记的 → 默认「剧情」；
  *        旧样式按 `body[data-mode]`／`body[data-curve]` 排（`ink.css:127`、`legacy-1.css:431`）·这两个写入点在本件；
  *        曲线钮的按下态（`.on`）只有点过才贴（旧版开局不贴·别在重画里补·补了像素就变）。 */
@@ -30,7 +30,7 @@ const modeKey = 'novel-platform:face';
 export interface DeskBarReadings {
     /** 张力曲线开关（决定钮的显隐与 `body[data-curve]`）。 */
     curve: boolean;
-    /** 本章正文上挂着的未收口批注数（那一枚胶囊的文案·负责人 2026-11-29 定：胶囊只报这个数）。 */
+    /** 本章正文上挂着的未收口批注数（那一枚胶囊的文案·：胶囊只报这个数）。 */
     proseOpenNotes: number;
 }
 
@@ -116,7 +116,7 @@ export function createDeskBar(deps: DeskBarDeps): DeskBar {
         // 旧样式按 `body[data-curve]` 收放曲线带（`ink.css:127`、`legacy-1.css:431`）·每次重画都重申一遍。
         document.body.dataset.curve = next.curve ? 'on' : 'off';
         if (noteBtn !== null) {
-            // 只一枚胶囊、报的是本章正文上的未收口批注（负责人 2026-11-29 定：全书那一枚删掉·读数条上那一枚也删）。
+            // 只一枚胶囊、报的是本章正文上的未收口批注（全书那一枚删掉·读数条上那一枚也删）。
             noteBtn.innerHTML = next.proseOpenNotes
                 ? `本章正文待处理批注 <b>${next.proseOpenNotes}</b>`
                 : '本章正文无待处理批注';

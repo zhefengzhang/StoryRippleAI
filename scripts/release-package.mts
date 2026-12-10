@@ -1,4 +1,4 @@
-/** 发布打包（方案＝`docs/release-package-plan.md`）：组装 `release/dsh-novel-creator/` 再 `npm pack` 出 tgz。
+/** 发布打包：组装 `release/dsh-novel-creator/` 再 `npm pack` 出 tgz。
  *  使用时机：`npm run release`（先 `npm run build`——脚本只查产物在不在，缺就报错指路，不代跑构建）。
  *  限制：版本单一来源＝`apps/plugin/package.json`（发布 manifest 与 `platform/package.json` 都从它抄）；
  *        发布 manifest 保持 `private: true`（防误发 npm）；`release/` 只放 tgz 入仓；
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
         return;
     }
     // 页面产物里带 `sourceMappingURL`＝开发档出码：能打包（alpha 自测够用），但交付前该用 `npm run build:prod` 重出再打（只提醒不拦）。
-    // 判的是产物内容不是 dist 里有没有 `.map`——旧 map 不会被 `build:prod` 掏掉（§8 第 32 条欠账），看文件会误报。
+    // 判的是产物内容不是 dist 里有没有 `.map`——旧 map 不会被 `build:prod` 掏掉（第 32 条欠账），看文件会误报。
     if ((await readFile(path.join(root, 'dist/app/ui.js'), 'utf8')).includes('sourceMappingURL')) {
         console.warn('提醒：现役出码是开发档（页面侧带 sourcemap）——正式交付先 `npm run build:prod` 再跑本脚本');
     }
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     for (const row of copyRows) {
         const to = path.join(pkgDir, row.to);
         await mkdir(path.dirname(to), { recursive: true });
-        // `.map` 不进发布包：`build:prod` 不会掏掉 dist 里的旧 map（§8 第 32 条欠账），打包侧自己挡掉。
+        // `.map` 不进发布包：`build:prod` 不会掏掉 dist 里的旧 map（第 32 条欠账），打包侧自己挡掉。
         await cp(path.join(root, row.from), to, {
             recursive: true,
             filter: (src) => !src.endsWith('.map'),

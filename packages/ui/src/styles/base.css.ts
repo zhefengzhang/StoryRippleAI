@@ -1,10 +1,10 @@
 /** M5 从 `styles/base.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据）：
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系
- *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 
-/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
@@ -50,7 +50,7 @@ atLegacy('body', {
 /* 旧平台的「工作台壳」与「自检面板」两族（`.desk-header`／`.desk-nav`／`.desk-main`／`.desk-status`／
    `.panel-self-check`／`.check-grid`／`.check-wide-column`／`.table-scroll`）已删：八个类名在全仓**零产出者**
    （新平台的壳与自检面用另一套结构），而且引用着不存在的令牌（`--surface`／`--radius`／`--ink-soft`／`--gap`）。
-   与 `styles/library.css.ts` 里那 27 条同类（口径见 `docs/ui-rebuild-m5-plan.md` §5）。 */
+   与 `styles/library.css.ts` 里那 27 条同类。 */
 
 /* 旧自检面的表宽限定（`table.grid.table-contract` 三条、含「端点列不换行」那条·`table.grid.table-files`）
    与 `.cell-mono` 已删：全仓零产出者——新平台的自检面不用这一套表类名。 */
@@ -115,7 +115,7 @@ atLegacy('.act-clear', {
    `desk/deskFlow.css.ts`：这一条是活的（实测 `data-win="desk"` 与 `data-mode="flow"` 都成立）·
    它的四个值就胜在 `shell-feedback` 的本体上·屏件里按这一份生效值写·不再需要属性前缀。 */
 
-/* 流程事务的状态下拉＝原来那枚翻状态钮（负责人 2026-12 定：改成下拉选状态）。
+/* 流程事务的状态下拉＝原来那枚翻状态钮（改成下拉选状态）。
    配色与字体沿用现成的 `.stbtn.<状态>` 那几张规则（`ink.css:62-65`、`shell-legacy-1.css:125-131`），
    这里只管下拉自身：去掉原生外框、右侧补一个三角、选中态给一道细框。 */
 atLegacy('select.stbtn', {

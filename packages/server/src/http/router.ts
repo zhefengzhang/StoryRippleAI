@@ -1,4 +1,4 @@
-/** 路由注册与派发＝只按契约表（`apiContract`）派发的唯一入口（§十七 2：登记了没实现＝启动即红）。
+/** 路由注册与派发＝只按契约表（`apiContract`）派发的唯一入口（登记了没实现＝启动即红）。
  *  使用时机：功能域在自己的 `register(router, ctx)` 里挂处理器；`server.ts` 收到请求调 `dispatch()`。
  *  限制：路由、方法、守卫、入参 schema 只从契约表读，这里不再写一份；
  *        出参不在运行期重复校（类型由契约表在编译期保证·省热路径），入参必校（不合契约＝400 并留痕）。 */
@@ -32,7 +32,7 @@ interface HandlerPair {
     post?: PostHandler | undefined;
 }
 
-/** 空处理器对（一次写全两个键·运行期不再新增属性·§十七 6）。 */
+/** 空处理器对（一次写全两个键·运行期不再新增属性）。 */
 function emptyPair(): HandlerPair {
     return { get: undefined, post: undefined };
 }

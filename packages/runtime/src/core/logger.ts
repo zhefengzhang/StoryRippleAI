@@ -1,4 +1,4 @@
-/** 日志口径（§7.1「日志必带模块·路径·关键入参」）：作用域＋字段一次带全，落哪儿由注入的 sink 决定。
+/** 日志口径（「日志必带模块·路径·关键入参」）：作用域＋字段一次带全，落哪儿由注入的 sink 决定。
  *  使用时机：任何一层只依赖 `Logger` 接口；服务端把 warn/error 落到 stderr 与留痕件，页面侧可换成收集器。
  *  限制：本文件环境无关——不碰 `node:console` 之外的东西；默认 sink 只写 warn／error（`no-console` 口径）。 */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -32,7 +32,7 @@ export const consoleSink: LogSink = (record) => {
         console.warn(formatScope(record.scope) + record.message, record.fields);
         return;
     }
-    // info 也落日志：启动与生命周期读数（挂了几个监听·刷了哪一片）是现场诊断要看的（§0.2 ②）·debug 不落。
+    // info 也落日志：启动与生命周期读数（挂了几个监听·刷了哪一片）是现场诊断要看的（②）·debug 不落。
     if (record.level === 'info') {
         console.info(formatScope(record.scope) + record.message, record.fields);
     }

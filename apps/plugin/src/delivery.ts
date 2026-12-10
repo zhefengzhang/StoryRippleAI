@@ -4,7 +4,7 @@
  *  「随消息发出」那一段事务（草稿前插协议块→确认入列→原生 submit）已随会话侧批注剥到独立插件·这里不再留。
  *  限制：`try` 只包 `await`（§陷阱 8）；插件这一侧的投递现场日志随剥离删净——
  *        页面自己那一笔仍落 `可视化/事件/投递.jsonl`（`packages/ui/src/shell/aiRailAsk.ts`）。
- *  现场状态（任务计划 §4 T·`docs/ai-rail-live-status-plan.md`）：盯梢顺带把宿主事件窗口的过程折成 `flow:live` 报给页面
+ *  现场状态：盯梢顺带把宿主事件窗口的过程折成 `flow:live` 报给页面
  *        （开始处理／在想第几步／在调哪个工具／在写回话）·每个 sid 记最近一份·页面重连时随回件一起补投·盯梢收摊清掉。 */
 import { postToPage } from './bridge';
 import { gatewayPrompt, retainSession, usingSession } from './host';

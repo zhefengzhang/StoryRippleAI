@@ -5,7 +5,7 @@
  *        按 `pid` 找，找不到再按段序数兜底，并把当时的段指纹记进 `anchorH`（引文是否过期据此判）；
  *        候选级（`skel`）只校 `optionId` 非空并截到 12 字（与选型写入那把尺同口径）——
  *        骨架件可以还没落定（候选会被剧情总监重出），不拿它拦页面上的意见；
- *        跨字段条件在这里校（形状 schema 不内嵌 custom·§8.3）；删除只从件里摘掉这一条，写前备份由调用侧做。 */
+ *        跨字段条件在这里校（形状 schema 不内嵌 custom）；删除只从件里摘掉这一条，写前备份由调用侧做。 */
 import type { NoteCreateRequest, NoteRow, ParaRow } from '@contracts';
 
 /** 新建批注的入参（`paras`＝本章正文件的段清单·用来验段类落点；`assetExists` 由调用侧查盘给）。 */

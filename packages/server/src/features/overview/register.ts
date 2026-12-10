@@ -1,6 +1,6 @@
 /** 章况功能域＝跨章总览（`GET /api/chapterstatus`·第十二屏之后的第十三屏数据源）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：章清单由登记与盘上文件对平得出（按章件取并集·同一排序 `compareChapterDesc`·§十七 3）；
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
+ *  限制：章清单由登记与盘上文件对平得出（按章件取并集·同一排序 `compareChapterDesc`）；
  *        每一章的读数一律走各章切片的装配器现算（不在这里另写一套计数）；
  *        这里只读不写（判定与状态的写回归各章面上的写回口）。 */
 import type { ChapterName, ChapterStatusSlice } from '@contracts';

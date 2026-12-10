@@ -2,7 +2,7 @@
  *  使用时机：`api.ts` 把这一半与另两半拼成唯一那张表；派生与推导只在那一头做。
  *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；
  *        写回口的 `rev` 一律是「读侧给页面的那一份原物指纹」（判 2·D-32）；
- *        旧基线的 `/api/mdedit`（改一份 md）已退役（§5 第 10／13 条：md 退出读链·写回只开白名单那几类）。 */
+ *        旧基线的 `/api/mdedit`（改一份 md）已退役（md 退出读链·写回只开白名单那几类）。 */
 import {
     assetWriteRequestSchema,
     assetWriteResultSchema,

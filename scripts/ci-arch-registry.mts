@@ -1,6 +1,6 @@
 /** `ci:arch` 的登记表对账部分（从 `ci-arch.mts` 拆出·同一道闸门的另一半）：
  *  契约表里登记的处理器与用例名必须真在；面板声明的切片与写回端点必须在名单里，
- *  契约里的写回口也必须被某个面板登记（写了没人用＝界面缺入口）（§十七 2：调用链从登记表可读）。
+ *  契约里的写回口也必须被某个面板登记（写了没人用＝界面缺入口）（调用链从登记表可读）。
  *  使用时机：`ci-arch.mts` 在扫完依赖与行数后调这里；结论并进同一份 findings。
  *  限制：正则取声明（零依赖·不做 AST）——这里只判「登记得对不对」，不判语义。 */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ function tableFiles(): readonly string[] {
         .sort();
 }
 
-/** 与 `ci-arch.mts` 同形的一条结论（结构化兼容·两边共用一份形状·§十七 6）。 */
+/** 与 `ci-arch.mts` 同形的一条结论（结构化兼容·两边共用一份形状）。 */
 export interface RegistryFinding {
     file: string;
     line: number;
@@ -25,7 +25,7 @@ export interface RegistryFinding {
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
-/** 契约表里登记的处理器必须真在（调用链从表里读·§十七 2）；用例名必须真导得出（D-21）。 */
+/** 契约表里登记的处理器必须真在（调用链从表里读）；用例名必须真导得出（D-21）。 */
 export function checkContractHandlers(findings: RegistryFinding[]): void {
     const exported = collectExportedNames();
     for (const tableFile of tableFiles()) {

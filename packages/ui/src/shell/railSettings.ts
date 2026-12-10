@@ -1,5 +1,5 @@
-/** 右栏设置钮＝右上角 `#ar-set` 的弹出式小面板（绑定会话在这里做·负责人 2026-11-26：对话窗只做对话）。
- *  使用时机：`aiRail.ts` 把这颗钮挂进栏头；点开＝按工作区分组（§4 L：一次上报跳几个区就有几组·认不出归属的归「未分组」
+/** 右栏设置钮＝右上角 `#ar-set` 的弹出式小面板（绑定会话在这里做·：对话窗只做对话）。
+ *  使用时机：`aiRail.ts` 把这颗钮挂进栏头；点开＝按工作区分组（一次上报跳几个区就有几组·认不出归属的归「未分组」
  *  ·默认只展开当前工作区那一组）＋该组下的会话列表，点一行即绑（旧平台 `.ar-qpop` 的教训：往下摆会盖住输入框和发送键——
  *  这里贴栏右缘、钮下展开，面板自身封顶 `380×520`，盖不到输入区）。
  *  限制：绑定走 `POST /api/sessions/bind`（判 2·锁＝分区件现值指纹）；写回失败收口走共用冲突条；
@@ -150,7 +150,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
     }
 
     /** 选中的工作区（面板内状态·换区只重画这一片、不重取清单）。重载后接着上一回的区
-     *  （负责人 2026-11-24：刷新页面就看不到之前绑的会话）。 */
+     *  （刷新页面就看不到之前绑的会话）。 */
     let chosenWs = localGet(wsLsKey);
 
     /** 顶部那枚钮的「进行中」态与上一次上报的结果（都只在这一片里显·禁静默）。 */
@@ -316,7 +316,7 @@ export function createRailSettings(deps: RailSettingsDeps): RailSettings {
                 chosenWs = bucket.name;
                 localSet(wsLsKey, bucket.name);
                 renderPanel(slice);
-                // 选完就自动拉这一区：面板不靠人再点一次（负责人 2026-11-24：选区之后自动拉该区的会话）。
+                // 选完就自动拉这一区：面板不靠人再点一次（选区之后自动拉该区的会话）。
                 deps.scan('ws', wsKeyOf(bucket.name));
             };
             line.addEventListener('click', pick);

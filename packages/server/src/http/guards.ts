@@ -3,7 +3,7 @@
  *  限制（判 3）：启动时算好的允许源名单是凭据·**不信 `Host` 头**（那是客户端写的·
  *        旧写法 `origin === 'http://' + host` 只要脚本带两个匹配的假头就能过）；
  *        协议从 socket 或 `x-forwarded-proto` 推·不写死 http；
- *        拒绝必留痕＋日志（禁静默·§九）。 */
+ *        拒绝必留痕＋日志（禁静默）。 */
 import type { ServerContext } from '@server/context';
 import { errorEnvelope, sendJson } from '@server/http/respond';
 import type { IncomingMessage, ServerResponse } from 'node:http';

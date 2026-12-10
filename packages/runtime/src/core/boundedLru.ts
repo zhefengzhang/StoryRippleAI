@@ -1,4 +1,4 @@
-/** 有界 LRU（§12.2）：条数与字节两条上限，先到为准；冷章节自动淘汰，杜绝「无界 Map 按章累积」。
+/** 有界 LRU：条数与字节两条上限，先到为准；冷章节自动淘汰，杜绝「无界 Map 按章累积」。
  *  使用时机：服务端切片缓存（最近 20 章或 30 MB）、资产卡与文本缓存；页面 store 只留当前章＋2 章时也用这一份语义。
  *  限制：字节数由调用方给 `bytesOf`（不猜·不把 JSON 字符串化来估大小）；命中会把条目移到队尾（Map 的插入序当 LRU 序）。 */
 export interface BoundedLruOptions<V> {
@@ -7,7 +7,7 @@ export interface BoundedLruOptions<V> {
     bytesOf: (value: V) => number;
 }
 
-/** 缓存体检读数（条目数·字节·命中／miss·淘汰次数）——内存上限是否够用的唯一可读口（§十七 5）。 */
+/** 缓存体检读数（条目数·字节·命中／miss·淘汰次数）——内存上限是否够用的唯一可读口。 */
 export interface LruStats {
     entries: number;
     bytes: number;
@@ -103,7 +103,7 @@ export class BoundedLru<V> {
         };
     }
 
-    /** 最早插入的键（`Map` 保持插入序）。提成私有方法而不在淘汰循环里造闭包（§十七 6·热路径不产函数对象）。 */
+    /** 最早插入的键（`Map` 保持插入序）。提成私有方法而不在淘汰循环里造闭包（热路径不产函数对象）。 */
     private _oldestKey(): string | undefined {
         for (const key of this._store.keys()) {
             return key;

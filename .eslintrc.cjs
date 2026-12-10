@@ -2,12 +2,12 @@
 
 // ============================================================
 // ESLint 配置＝负责人 `init-eslint-prettier.command` 的基线（规则本体一字不改）
-// 本仓只按《架构设计计划》§7.2 做三处 monorepo 适配，且只加不减：
+// 本仓只做三处 monorepo 适配，且只加不减：
 //   ① 检查范围＝`packages/**`＋`apps/**`＋`scripts/**`（不再排 `**/packages/**`），生成物与依赖进 `ignorePatterns`；
 //   ② 加一层类型感知 override（`no-unsafe-*`／`no-floating-promises`／`no-misused-promises`）；
-//   ③ 加一层环境边界 override（`contracts`／`ui` 不得出现 Node 全局·§五 铁律），并在 `no-restricted-syntax`
-//      与 `no-restricted-imports` 里加 §7.1 的导入路径口径（禁简写与向上跳目录·跨目录走包别名）。
-// 依赖方向、单文件行数、源码里的豁免注释不在 ESLint 里判，归 `scripts/ci-arch.mts`（§7.3）。
+//   ③ 加一层环境边界 override（`contracts`／`ui` 不得出现 Node 全局 铁律），并在 `no-restricted-syntax`
+//      与 `no-restricted-imports` 里加 导入路径口径（禁简写与向上跳目录·跨目录走包别名）。
+// 依赖方向、单文件行数、源码里的豁免注释不在 ESLint 里判，归 `scripts/ci-arch.mts`。
 // ============================================================
 
 module.exports = {
@@ -49,11 +49,11 @@ module.exports = {
             'error',
             {
                 selector: 'ImportDeclaration[source.value=/^\\.\\.$/]',
-                message: '禁止使用简写的相对导入路径（跨目录走包别名·§7.1）',
+                message: '禁止使用简写的相对导入路径（跨目录走包别名）',
             },
             {
                 selector: 'ImportDeclaration[source.value=/^\\.$/]',
-                message: '禁止使用简写的相对导入路径，请使用 "./文件名"（§7.1）',
+                message: '禁止使用简写的相对导入路径，请使用 "./文件名"',
             },
             {
                 selector:
@@ -210,7 +210,7 @@ module.exports = {
             },
         ],
 
-        // ================== 本仓加严（§7.1 导入路径口径） ==================
+        // ================== 本仓加严（导入路径口径） ==================
         'no-restricted-imports': [
             'error',
             {
@@ -274,7 +274,7 @@ module.exports = {
             },
         },
         {
-            /* 两端共享的最内层与页面侧：不得出现 Node 全局（§五 铁律·与 ci:arch 的 `node:` import 扫描配对） */
+            /* 两端共享的最内层与页面侧：不得出现 Node 全局（铁律·与 ci:arch 的 `node:` import 扫描配对） */
             files: ['packages/contracts/**/*.ts', 'packages/ui/**/*.ts'],
             rules: {
                 'no-restricted-globals': [

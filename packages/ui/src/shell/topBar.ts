@@ -265,7 +265,7 @@ export function createTopBar(deps: TopBarDeps): TopBar {
                 tabsHost.append(span);
                 continue;
             }
-            // 分组点开＝流式列表带说明（负责人 2026-11-20 定·旧 `99b-layer.js:58-59` 同一做法）。
+            // 分组点开＝流式列表带说明（旧 `99b-layer.js:58-59` 同一做法）。
             const hit = mine.some((panel) => panel.id === active);
             tabsHost.append(dropGroup(group.label, mine, hit ? active : ''));
         }

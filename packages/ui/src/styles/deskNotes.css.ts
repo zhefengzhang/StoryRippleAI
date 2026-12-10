@@ -1,13 +1,13 @@
 /** 正文面「本章待处理批注」浮窗（`desk/deskNoteSheet.ts`）的样式。
  *  为什么单独一件：`desk.css` 已 234 行、`notesScreen.css` 是批注屏的屏级排版，这一窗是台面正文面的东西，
- *  按 §十七 1（按功能域分件）另立一件。
+ *  （按功能域分件）另立一件。
  *  限制：行卡（`.note-row`／`.note-head`／`.note-acts`／`.note-edit`／`.note-rf`）一律吃 `review.css` 现成规则，
  *  这里不重写一个字节——窗里那些行与批注屏上的行必须长得一样；
  *  颜色与字号只吃 `tokens.css` 里已声明过的令牌；壳的观感照同族浮层（`.ar-qpop`／`.nsel-pop`／`.ar-setpop`）。
  *
  *  M5 从 `styles/deskNotes.css` 机械搬进 TS（由 `tmp/m5/css2ts.mts` 生成·对账见 `tmp/m5/diff-ui.mts`）：
  *  选择器与声明值原样，只做了属性名驼峰化。挂 `globals` 层是为了保住与还没迁的件的相对胜负关系
- *  （`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 
@@ -102,7 +102,7 @@ globalStyle('.pn-sheet-x:hover', {
 });
 
 /* 里面那一串行卡自己滚（窗不跟着长高·不然正文面被顶出屏）。
-   全局那条 `*{scrollbar-width:none}`（`legacy-1.css:22`）在 Chrome 158 会把 webkit 三条整族拤掉（§8 第 65 条）：
+   全局那条 `*{scrollbar-width:none}`（`legacy-1.css:22`）在 Chrome 158 会把 webkit 三条整族拤掉：
    这一窗要看得见的滞条，先摸回来再摆样式（写法与右栏会话那一串、引用芯片区同档）。 */
 globalStyle('.pn-sheet-b', {
     '@layer': {

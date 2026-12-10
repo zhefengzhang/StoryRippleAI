@@ -3,7 +3,7 @@
  *  启动时探端口 → 没人应答就 `node <出码目录>/dist/server.mjs --project <登记件住处> --port 8766`，
  *  日志落**登记件住处的** `tmp/可视化服务.log`；收摊挂在**宿主进程退出**（不是 cordis effect·见 `startService` 里的 A 条）：
  *  dsh 退出时带走自己拉起的子进程（不常驻）；子进程意外退出按 60 秒一次、最多补两次。
- *  两种装法都认（负责人 2026-12 定发布形态）：**开发态**＝本仓 `apps/plugin` link 给宿主（登记件在仓根·出码在仓 `dist/`）；
+ *  两种装法都认（发布形态）：**开发态**＝本仓 `apps/plugin` link 给宿主（登记件在仓根·出码在仓 `dist/`）；
  *  **发布态**＝tgz 装进 profile（出码在包内 `platform/`·登记件与平台账在数据家 `~/.dsh/novel-platform/`·
  *  哪都没有登记件＝首启先跑包内 `init-home.mjs` 在数据家生成一份再起服务；安装目录会被升级抹掉·数据不往那放）。
  *  环境变量语义不变：关掉自动拉起 `DSH_PLOTFLOW_NO_AUTOSTART=1`；换登记件住处 `DSH_PLOTFLOW_DIR`；换端口 `DSH_PLOTFLOW_PORT`；
@@ -31,7 +31,7 @@ const heartbeatMs = 45_000;
 /** 心跳补起的上限（防着端口被人一直抢着时反复抢）·到数就只报不试。 */
 const maxHeartbeatSpawn = 40;
 
-/** 数据家（发布态·负责人 2026-12 定）：`<用户目录>/.dsh/novel-platform/`。
+/** 数据家（发布态）：`<用户目录>/.dsh/novel-platform/`。
  *  登记件与平台账（`tmp/平台数据·事件·备份`）住这里——插件安装目录（node_modules）升级即被抹，数据不往那放。 */
 function dataHomeDir(): string {
     try {
@@ -61,7 +61,7 @@ function devRepoRoot(): string {
 
 /** 登记件住处：`DSH_PLOTFLOW_DIR`（显式指定·旧名不变）→ 开发仓根（link 开发态·行为照旧）→ 数据家 →
  *  哪都没有＝首启：回数据家并带 `needsInit`，宿主半先跑包内 `init-home.mjs` 生成登记件再起服务。
- *  （负责人 2026-11-29 定：登记件住平台仓自己的根；书目按绝对目录登记·书在仓外仓内都行。） */
+ *  （登记件住平台仓自己的根；书目按绝对目录登记·书在仓外仓内都行。） */
 function projectDir(): { dir: string; needsInit: boolean } {
     const env = process.env.DSH_PLOTFLOW_DIR;
     if (typeof env === 'string' && env !== '' && hasRegistry(env)) {
@@ -92,7 +92,7 @@ function hereDir(): string {
 }
 
 /** 平台出码目录＝有 `dist/server.mjs` 的那一个：环境变量 → 发布包内 `platform/` → 开发仓根。
- *  写死的 `D:/Work/Git/novel-platform` 兜底已删：外部设备吃包内那一份，开发机吃仓根，其余走 `DSH_PLOTFLOW_PLATFORM`。 */
+ *  外部设备吃包内那一份，开发机吃仓根，其余走 `DSH_PLOTFLOW_PLATFORM`。 */
 function platformDir(): string {
     const hereRaw = hereDir();
     const candidates = [
@@ -295,7 +295,7 @@ function startService(ctx: CordisContext): void {
         breadcrumb(home, `已拉起 pid=${child.pid}·因 ${why}`);
     };
 
-    // A（负责人 2026-11-24）：**同步**探端口并拉起，不再挂 300 ms 定时器。
+    // A：**同步**探端口并拉起，不再挂 300 ms 定时器。
     // 为什么必须同步：宿主这一行的 `ctx.effect` 在 apply 之后 1 ms 内就被收掉（`tmp/插件宿主半.log` 实测：
     // `apply 已跑` 紧接一行就是 `effect 收掉了…child=无`），300 ms 定时器与 45 秒心跳都活不到点，
     // 服务从来没被自动拉起过——每次重启 dsh 都得手工起。

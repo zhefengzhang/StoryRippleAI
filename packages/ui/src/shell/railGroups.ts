@@ -1,5 +1,5 @@
 /** 会话面板的工作区分组（从 `railSettings.ts` 拆出来：那边只管选择与绑定，这一份是纯读数）。
- *  口径＝§4 L：区名单由插件上报（`slice.workspaces`）——这会儿一条会话都没登记的区也要能选（选完就是去拉它）；
+ *  口径＝区名单由插件上报（`slice.workspaces`）——这会儿一条会话都没登记的区也要能选（选完就是去拉它）；
  *  会话行自带的 `ws`／`wsPath` 用来把会话落进桶里、并对上「当前区」。认不出归属的行归「未分组」。 */
 import type { SessionsSlice } from '@contracts';
 

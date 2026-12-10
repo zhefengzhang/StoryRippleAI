@@ -1,5 +1,5 @@
 /** 旧平台「会话队列面」那一族的样式（旧 `tools/web/99b-layer.js` 注入的样式串·逐字节搬进来的过渡件）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。
+ *  挂 `globals` 层的口径与过渡件身份／。
  *
  *  **本件的规则已全部删除**（M5-4 desk 后续清理·2026-12-05）：`.sq-stat`／`.sq-search`／`.sq-form`（含
  *  `-kind`／`-name`／`-title`／`-expect`／`-expectid`／`[hidden]`）／`.sq-body`／`.sq-row`（含 `:focus`）／

@@ -1,4 +1,4 @@
-/** 会话分区件（`可视化/数据/会话分区.json`）＝宿主会话清单＋平台绑定＋分工标签（§0.8 归属表）。
+/** 会话分区件（`可视化/数据/会话分区.json`）＝宿主会话清单＋平台绑定＋分工标签（归属表）。
  *  使用时机：插件上报全部未归档的会话（跳工作区·每条带自己的归属 `ws`／`wsPath`·upsert）；页面写绑定与分工标签；批注按 `sid` 分区。
  *  限制：真源仍在批注档里的 `sid/stit/srole`——这一件只登记「哪条交给哪个会话处理」与绑定关系。 */
 import { z } from 'zod';
@@ -12,7 +12,7 @@ export const sessionRowSchema = z.looseObject({
     lastSeen: z.string().default(''),
     running: z.boolean().default(false),
     role: z.string().default(''),
-    /** 这一笔属于哪个工作区（名与根路径·§4 L 跳工作区绑定·空＝未分组）。 */
+    /** 这一笔属于哪个工作区（名与根路径 跳工作区绑定·空＝未分组）。 */
     ws: z.string().default(''),
     wsPath: z.string().default(''),
 });
@@ -24,7 +24,7 @@ export const archivedSessionSchema = z.looseObject({
 });
 export type ArchivedSession = z.infer<typeof archivedSessionSchema>;
 
-/** 一个工作区条目（§4 L：面板先挑区、再只拉那一区的会话——区名单由插件上报，不靠会话行反推）。
+/** 一个工作区条目（面板先挑区、再只拉那一区的会话——区名单由插件上报，不靠会话行反推）。
  *  `count` ＝插件这会儿在该区看到多少条可绑会话（认不出＝0）。 */
 export const sessionWorkspaceRowSchema = z.object({
     ws: z.string().min(1),
@@ -62,7 +62,7 @@ export const sessionRowViewSchema = z.object({
     lastSeen: z.string(),
     running: z.boolean(),
     archived: z.boolean(),
-    /** 这一笔属于哪个工作区（§4 L：跳工作区都能绑·空＝未分组）。 */
+    /** 这一笔属于哪个工作区（跳工作区都能绑·空＝未分组）。 */
     ws: z.string().default(''),
     wsPath: z.string().default(''),
     counts: sessionCountsSchema,

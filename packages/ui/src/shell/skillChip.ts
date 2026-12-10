@@ -1,4 +1,4 @@
-/** 已引用 skill 的那枚芯片（§4 M-b）：输入框上方一行，`.ar-skchip`（`legacy-2.css:203-210` 现成样式：
+/** 已引用 skill 的那枚芯片（M-b）：输入框上方一行，`.ar-skchip`（`legacy-2.css:203-210` 现成样式：
  *  外框 `.skc`、`i` 是那枚 ◆、`b` 是简名、`em` 是目录名、`✕` 是取消引用）。
  *  使用时机：`shell/aiRail.ts` 在 `skillPicker.ref()` 变了之后调 `paintSkillChip()`。
  *  口径照旧平台 `tools/web/99b-layer.js:3782-3791`（`paintSkillChip`）：没有引用＝整块 `.off` 收掉。

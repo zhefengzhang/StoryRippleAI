@@ -67,7 +67,7 @@ export function renderShellHtml(): string {
 }
 
 /** 生成最终 HTML（prettier 走一遍·与手写版同一格式来源）。
- *  `stamp`＝出码戳：给 `./app/*` 与 `./vendor/*` 的资源引用加 `?v=`（§4 R·与原来同一口径）。 */
+ *  `stamp`＝出码戳：给 `./app/*` 与 `./vendor/*` 的资源引用加 `?v=`（与原来同一口径）。 */
 export async function buildShellHtml(stamp: string): Promise<string> {
     const raw = renderShellHtml();
     const pretty = await format(raw, { parser: 'html', tabWidth: 4, printWidth: 120 });

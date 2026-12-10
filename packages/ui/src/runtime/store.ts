@@ -1,9 +1,9 @@
 /** 页面切片仓库＝按切片取数与订阅的唯一真相（`runtime` 层：只管「已取到的读数与它的订阅」，不认业务）；
- *  面板不各自 fetch（§十七 1）；只留最近若干片，超预算从最旧淘汰（§十七 5）。
+ *  面板不各自 fetch；只留最近若干片，超预算从最旧淘汰。
  *  使用时机：面板取一片调 `loadAs<T>(slice, { chapter })`；订阅变化调 `subscribe(slice, fn)`；
  *            「这一片按不按章」不在面板里写，由契约表里那一行的 `scope` 决定（判 1·D-02 的根）。
  *  限制：这里只存「已取到的读数」，不存派生态（派生由服务端投影·页面不再算一遍）；
- *        切片→端点的对照不在这里手写，调 `sliceSourceOf()` 由契约表派生（§十七 2）；
+ *        切片→端点的对照不在这里手写，调 `sliceSourceOf` 由契约表派生；
  *        缓存键含章号与其他 query 维度（`kind`、分页参数），换章不会读到别章的读数。 */
 import type { SliceKey, SliceTypeMap } from '@contracts';
 import { sliceSourceOf } from '@contracts';
@@ -11,10 +11,10 @@ import { requestGetByRoute } from '@ui/common/requestApi';
 import { effect, type Effect } from '@ui/runtime/effect';
 import { signal, type Signal } from '@ui/runtime/signal';
 
-/** 写回状态机与切片仓库同层同出口（一个管「读到的读数」、一个管「写出去的动作」·见定案 §二.2）。 */
+/** 写回状态机与切片仓库同层同出口（一个管「读到的读数」、一个管「写出去的动作」·见定案 ）。 */
 export { WriteStore } from '@ui/runtime/writeStore';
 export type { WriteState, WriteOutcome } from '@ui/runtime/writeStore';
-/** 切片绑定（「我要这一片、变了就画」的单一写法·定案 §二.2）。 */
+/** 切片绑定（「我要这一片、变了就画」的单一写法·定案 ）。 */
 export { bindSlice, bindSlices } from '@ui/runtime/bindSlice';
 export type { SliceBinding, BindSliceOptions, BindSlicesOptions } from '@ui/runtime/bindSlice';
 
@@ -44,9 +44,9 @@ function keyOf(slice: SliceKey, options: LoadOptions): string {
     return parts.join('|');
 }
 
-/** 有界切片缓存（默认 40 片·页面用量级＝当前章＋2 章·§12.2）。
+/** 有界切片缓存（默认 40 片·页面用量级＝当前章＋2 章）。
  *
- *  ## 信号切片（定案 §二.2：17 个 `sliceKey` 升级为带类型的信号切片）
+ *  ## 信号切片（定案 17 个 `sliceKey` 升级为带类型的信号切片）
  *  每一片带一条**版本信号**（`Signal<number>`）。变化只发生在 `invalidate()`：丢缓存 + 版本 +1。
  *  于是「读片」也能自动收依赖：在 `effect` 里调 `valueOf(slice)` 就登记了「这一片变了我要重跑」，
  *  不必再手写 `subscribe(...)` 回调。

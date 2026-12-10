@@ -3,8 +3,7 @@
  *  ## 按生效值写，不照抄旧声明
  *  这一族原本散在三份过渡件里，靠 `globals` 层内先后叠出最终效果：
  *  - `.sbk2`：`legacy-skel-review` 给全套（`max-width:1000px`、`padding:14px 16px 16px`），
- *    `legacy-skel-fine-print` 在后头只改 `max-width:1780px` 与 `padding:16px 22px 18px`（负责人 2026-11-19
- *    标注：宽屏下 1000px 的卡只占四成）→ 这里取后者，其余属性取前者。
+ *    `legacy-skel-fine-print` 在后头只改 `max-width:1780px` 与 `padding:16px 22px 18px`（宽屏下 1000px 的卡只占四成）→ 这里取后者，其余属性取前者。
  *  - `.sbk2-h>b`／`.sbk2-h>em`：`review` 里写 15px／10px，`fine-print` 在后头压成 17px／11px（这一面要逐字读）
  *    → 取 17px／11px。
  *  - `.sbk2-body`：`review` 给 `238px minmax(0,1fr)`＋`gap:16px`，`fine-print` 在后头改成单列＋`gap:22px`，

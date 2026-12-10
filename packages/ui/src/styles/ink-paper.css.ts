@@ -1,11 +1,11 @@
 /** 旧平台的「纸墨」层（手写件）——逐字节移植：令牌与纸面底色都在这一份里。
  *  M5 由 `scripts/migrate-legacy-css.mts` 从旧件机械搬进 TS（选择器与声明值原样·只做属性名驼峰化·注释原样带过去）；
- *  挂 `globals` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  挂 `globals` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系。 */
 
 /** 旧平台「纸墨」层（手写件·令牌与纸面·逐字节搬进来）——这一段装的是**纸与墨：底色与暖光、字体分工、去框线改墨痕、控件方角、墨点状态与折叠计数**。
  *  由 `ink.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostClass, hostId } from '@ui/shell/scaffold';

@@ -209,7 +209,7 @@ export function planSessionReport(input: SessionReportPlanInput): SessionReportP
             .trim()
             .slice(0, wsMax);
         if (ownWs !== '') {
-            // 上报侧每条带自己的归属（§4 L：一份清单可能跨几个工作区）·带不上才用本次的批次名。
+            // 上报侧每条带自己的归属（一份清单可能跨几个工作区）·带不上才用本次的批次名。
             row.ws = ownWs;
         } else if (wsName !== '') {
             row.ws = wsName;

@@ -1,6 +1,6 @@
-/** 书侧 StoryGraph CLI 的注入（负责人 2026-12 定：平台侧那套 `tools/storygraph.mjs` 要跟着书走一份）。
+/** 书侧 StoryGraph CLI 的注入（平台侧那套 `tools/storygraph.mjs` 要跟着书走一份）。
  *  为什么要一份：AI 创作会话的工作区是**它自己那本书的目录**，通常还被限制只能访问本书目录；
- *  平台仓 `D:\Work\Git\novel-platform\tools\` 在工作区之外，这种会话里根本跑不到——于是「查图谱」这件小事
+ *  平台仓的 `tools/` 在工作区之外，这种会话里根本跑不到——于是「查图谱」这件小事
  *  变成要先申请越界访问。把命令壳与图引擎单件铺进 `<书目录>/tools/`，会话在自己的工作区里就能跑。
  *  使用时机：建书那一笔（`features/book/register.ts` 的 `writeBook`·种子件与文档模板之后）与启动时给当前书补一次
  *        （`server.ts` 的 `startServer`·旧书建的时候还没有这一份）。

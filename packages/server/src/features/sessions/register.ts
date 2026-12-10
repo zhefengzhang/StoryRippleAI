@@ -1,5 +1,5 @@
 /** 会话分区功能域＝分区清单的读与四处写（`GET /api/sessions`、`POST /api/sessions/bind`、`POST /api/note/bind`、`POST /api/sessions`）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  分工：这一份只管「路由登记＋body 过契约＋调用例」；落盘那一半（守卫→计划→原子写＋备份→留痕→发事件）在 `runtime/domain/sessions`。
  *  限制：分区登记件里的会话清单由插件上报（`POST /api/sessions`·插件不直发、由页面同源代发），页面只写两样——
  *        平台绑定（`bound`）与批注落在哪个分区（批注件里的 `sid/stit/srole`）；

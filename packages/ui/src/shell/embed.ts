@@ -14,7 +14,7 @@
  *
  *  ## 装配
  *  由 `ui.ts` 起来（挂壳上·不塞进任何面板内部·面板之间不得互 import）。
- *  限制：卸载时注销 `message` 监听（§四：`unmount()` 里必须注销订阅与监听）；不在页面里存插件的会话状态。
+ *  限制：卸载时注销 `message` 监听（`unmount` 里必须注销订阅与监听）；不在页面里存插件的会话状态。
  */
 import { toChapterRef } from '@contracts';
 import type { UiContext } from '@ui/common/panelSlot';

@@ -1,8 +1,8 @@
-/** 服务端入口＝`node:http` ＋ 契约表派发 ＋ 功能域插槽 ＋ 静态托管 ＋ 优雅关闭（§十一·§十七 1）。
+/** 服务端入口＝`node:http` ＋ 契约表派发 ＋ 功能域插槽 ＋ 静态托管 ＋ 优雅关闭。
  *  使用时机：`apps/platform`（或插件侧半程）解析 `--project` 后调 `startServer()`；一个进程一个句柄。
  *  限制：路由、方法、守卫、入参只从契约表读（登记了没挂处理器＝启动即抛）；
- *        加功能域＝在 `featureSlots` 加一行（中心文件只长这张表·§十七 1）；
- *        关闭时销毁未结束的长连接（SSE 不留悬挂·§十七 5）。 */
+ *        加功能域＝在 `featureSlots` 加一行（中心文件只长这张表）；
+ *        关闭时销毁未结束的长连接（SSE 不留悬挂）。 */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
@@ -73,7 +73,7 @@ export interface ServerInstance {
     readonly ctx: ServerContext;
 }
 
-/** 功能域插槽表：一行一个功能域（§十七 1）。 */
+/** 功能域插槽表：一行一个功能域。 */
 const featureSlots: readonly { name: string; register: (router: Router, ctx: ServerContext) => void }[] = [
     { name: 'system', register: registerSystem },
     { name: 'project', register: registerProject },
@@ -177,16 +177,16 @@ export async function startServer(options: StartOptions): Promise<ServerInstance
     router.assertComplete();
     ctx.logger.info('功能域已挂载', { slots: featureSlots.map((slot) => slot.name).join('、') });
 
-    // 书级脚手架补齐（只补缺的）：资产库与偏好档每本书一份（负责人 2026-11-27 定）——旧书目录下没这两族，启动这一笔补上，
+    // 书级脚手架补齐（只补缺的）：资产库与偏好档每本书一份——旧书目录下没这两族，启动这一笔补上，
     // 补在挂监听之前（登记目录不在位就不挂监听）。
     await ensureBookPrefsTemplate(ctx, ctx.handle.bookDir());
     await ensureAssetScaffold(ctx, ctx.handle.bookDir());
-    // 书级自述件同这一批（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份认身份）：
+    // 书级自述件同这一批（每本书一份·平台只读目标书籍那一份认身份）：
     // 旧书（如建书时还没有这一族的）启动补一次，补好就把句柄换读到那一本的件（登记索引仍按宿主那份·不动）。
     if (await ensureBookProjectFile(ctx, ctx.handle.bookDir())) {
         ctx.handle.openBook(ctx.handle.bookDir());
     }
-    // 书侧 StoryGraph CLI 同属「给这本书配齐跑得起来的一套」（负责人 2026-12 定）：旧书目录下没有 `tools/` 的启动补上；
+    // 书侧 StoryGraph CLI 同属「给这本书配齐跑得起来的一套」：旧书目录下没有 `tools/` 的启动补上；
     // 建书时也注一次（那一笔在 `features/book/register.ts` 的 `writeBook`）。件已一致就不写。
     await writeBookCliTool(ctx, ctx.handle.bookDir());
 

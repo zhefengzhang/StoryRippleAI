@@ -1,7 +1,7 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**两个审查面：剧情（按拍）／正文（按段）的列表、审批态与验收钮**这一段。
  *  由 `legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 
@@ -28,7 +28,7 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    在后头压过的 8px／5px 18px·不是本件的 10px／9px 18px）。 */
 
 /* 段落审批态：只显示状态，不在这里点（改态走右侧 ✓／✗） */
-/* 段落审批态（负责人 2026-11-18）：不包围框、不占位——只当一行小字注在段号后面，
+/* 段落审批态：不包围框、不占位——只当一行小字注在段号后面，
    靠颜色分态（待验收=琥珀·处理中=蓝·已验收=绿·驳回=红）；写成胶囊会把左栏撑宽、和正文抢眼 */
 
 /* 段上验收钮（正文面·主行动）：不盒不底、与状态小字和同一调子——虚线代可点；已验收时换成「↺ 撤销」 */

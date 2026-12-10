@@ -41,7 +41,7 @@ const deadInNewForm: readonly { token: string; why: string }[] = [
     },
     {
         token: '--spk',
-        why: '旧正文面台词标记的说话人配色（`.mk.dlg`／`.mk.inner` 的下划线色·旧 `20-prose.js:190` 按 `cast[].color` 上色）。负责人 2026-11-28 定：正文面不画台词／心理下划线，正文件也不再存 `dlg` 标记——那两条规则在新界面里没有产出者，配色也就无数据可撑。',
+        why: '旧正文面台词标记的说话人配色（`.mk.dlg`／`.mk.inner` 的下划线色·旧 `20-prose.js:190` 按 `cast[].color` 上色）。：正文面不画台词／心理下划线，正文件也不再存 `dlg` 标记——那两条规则在新界面里没有产出者，配色也就无数据可撑。',
     },
 ];
 

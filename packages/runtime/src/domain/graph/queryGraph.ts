@@ -2,7 +2,7 @@
  *  使用时机：`GET /api/graph`（服务端读盘后调这里）与 `tools/storygraph.mjs`（CLI 读盘后调这里）——
  *            **两边打的是同一份实现**，CLI 只是薄壳，不抄第二份。
  *  限制：本文件不读盘、不碰 DOM；`asOf` 空串＝全书（调用侧负责把用户没带的默认成当前章）；
- *        世界观（`type: 'ruleset'`）不进载荷，只给 `worldview` 指针（边界见 `docs/storygraph-scope.md`）；
+ *        世界观（`type: 'ruleset'`）不进载荷，只给 `worldview` 指针；
  *        空结果必须带 `notes` 说清为什么空（`ok:true` ＋ 空数组会被读成「这一章没人」）。 */
 import type { ChapterDoc, FactDoc, GraphMode, GraphRequest, GraphSlice, LegacyEntityDoc } from '@contracts';
 import { buildGraph } from './buildGraph';
@@ -29,7 +29,7 @@ function resolveId(index: ReturnType<typeof buildGraph>, byId: ReadonlyMap<strin
     return hit?.id ?? '';
 }
 
-/** 世界观指针（＝规则层档的 `sourcePath`·去重排序）：图不装世界观内容（边界见 `docs/storygraph-scope.md`），
+/** 世界观指针（＝规则层档的 `sourcePath`·去重排序）：图不装世界观内容，
  *  只把「硬约束在哪个文件里」交给读的人，会话据此走 `GET /api/library` 去读。 */
 function worldviewOf(facts: readonly FactDoc[]): string {
     const paths = new Set<string>();

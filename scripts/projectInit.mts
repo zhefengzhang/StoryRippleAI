@@ -1,4 +1,4 @@
-/** 登记件与空模板件的生成共用件（§8.5 的内容侧·从 `init-project.mts` 拆出：装载契约的方式两个 caller 各管各的）。
+/** 登记件与空模板件的生成共用件（内容侧·从 `init-project.mts` 拆出：装载契约的方式两个 caller 各管各的）。
  *  使用时机：`scripts/init-project.mts`（开发 CLI·契约走 `contracts-loader` 现场出码）与
  *            `scripts/init-home.mts`（发布首启初始化·直接 import `@contracts`·经第七条流水线打成自包含 `dist/init-home.mjs`）。
  *  限制：这一份不装载契约——资产模板那份（`factTemplateDoc()` 的结果）由 caller 取来传参，别在这里引 `contracts-loader`；
@@ -22,8 +22,8 @@ export interface DataFileRow {
     note?: string;
 }
 
-/** 登记行＝只认 json 生态的数据件（md 载体已退出登记与读链·§5 第 10／11 条）。
- *  路径写法照旧仓真源（`ch_rel()`）：章件是 `章节创作/第18章正文.json` 这样的平铺文件，`{chapter}` 占位＝章名（`第18章`／`序章`）。 */
+/** 登记行＝只认 json 生态的数据件（md 载体已退出登记与读链）。
+ *  路径写法：章件是 `章节创作/第18章正文.json` 这样的平铺文件，`{chapter}` 占位＝章名（`第18章`／`序章`）。 */
 export const dataFileRows: readonly DataFileRow[] = [
     {
         kind: 'skeleton',
@@ -104,8 +104,8 @@ export const dataFileRows: readonly DataFileRow[] = [
         // 插件上报口（旧 `POST /api/sessions` 全量替清单）要到 P5 插件 TS 化时迁；页面这一侧只写绑定与批注改绑。
         note: '旧 REGISTRY 名＝note-session；页面写绑定＝POST /api/sessions/bind·批注改绑＝POST /api/note/bind（在批注件里）',
     },
-    // 验收行退役（负责人 2026-11-29 定：判定内联进剧情件 `beats[].review` 与正文件 `paras[].review`，不再单独摆一张件）。
-    // 书目行退役（负责人 2026-11-28 定：`书目.json` 与登记件功能定义重合·并入本件的 `cur`/`books` 段）；
+    // 验收行退役（判定内联进剧情件 `beats[].review` 与正文件 `paras[].review`，不再单独摆一张件）。
+    // 书目行退役（`书目.json` 与登记件功能定义重合·并入本件的 `cur`/`books` 段）；
     // 偏好行退役（同日定：`章节创作偏好.json` 归书籍项目侧·平台不登记不持有·页面只渲染、数据按当前书目录读）。
     {
         kind: 'foreshadow',
@@ -115,7 +115,7 @@ export const dataFileRows: readonly DataFileRow[] = [
         role: '真源',
         owner: '剧情总监（落条目）与负责人（页面翻状态）',
         writeApi: 'POST /api/foreshadow',
-        note: '一章一份（§5 第 12 条·不再用跳章 md 表）：翻状态／改条目文本／删一行只页面同源·带那一行的指纹做 409·只改那一条其余原样',
+        note: '一章一份（不再用跳章 md 表）：翻状态／改条目文本／删一行只页面同源·带那一行的指纹做 409·只改那一条其余原样',
     },
     {
         kind: 'asset',
@@ -123,7 +123,7 @@ export const dataFileRows: readonly DataFileRow[] = [
         file: '一X一档.json',
         // 五库的真源在子树里（`资产库/<库>/<区>/<档>.json`），不标 `tree` 就会被当成「目录的直接子文件」（B-03）。
         scope: 'tree',
-        // 每本书一份（负责人 2026-11-27 定）：这一行按当前书目录解析。
+        // 每本书一份：这一行按当前书目录解析。
         book: true,
         carrier: 'json',
         role: '真源',
@@ -245,7 +245,7 @@ export function renderProjectFile(rootAbs: string, homeMode: boolean, templatesD
             }
             return entry;
         }),
-        // 书目段（负责人 2026-11-28 定：旧 `书目.json` 并入登记件）：新建时从空开始·`cur` 等建书那一笔指过去。
+        // 书目段（旧 `书目.json` 并入登记件）：新建时从空开始·`cur` 等建书那一笔指过去。
         cur: '',
         books: [],
         // 平台自己的账（事件留痕／会话分区／会话请求／备份）都落在登记件住处的 `tmp/` 下（不进版本库）。

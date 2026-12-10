@@ -8,7 +8,7 @@
  *        在 `styles/shell-legacy-2.css:45-52`·输入框 `.inl` 在 `:43`·钮 `.act`／`.act.pri` 与会话芯片
  *        `.nbind`／`.schip` 在 `shell-legacy-1.css`）——本件不新写一条样式；
  *        「＋加批注」那种要手选落点的场景照旧走 `common/noteCreateForm.ts` 那张重型表单·两种形态不混用；
- *        挂在 `document`／`window` 上的监听只在 `destroy()` 里注销（面板 `unmount()` 必须调·§十七 5）。 */
+ *        挂在 `document`／`window` 上的监听只在 `destroy` 里注销（面板 `unmount` 必须调）。 */
 import type { NoteTarget } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import * as nb from '@ui/common/noteBox.css';

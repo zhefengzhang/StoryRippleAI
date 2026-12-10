@@ -1,5 +1,5 @@
-/** 系统功能域＝进程读数（含常驻内存·§十七 5 的现场证据入口）与「切片→端点」对照（对照由契约表派生）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+/** 系统功能域＝进程读数（含常驻内存·现场证据入口）与「切片→端点」对照（对照由契约表派生）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  限制：只呈读数不作结论（内存是否够用由负责人判）；对照表不在这里手写，调 `sliceRouteRows()` 由契约表生成。 */
 import type { ContractRowView, ContractTableSlice, HealthSlice, SliceRoutesSlice } from '@contracts';
 import { apiRowsByRoute, sliceRouteRows } from '@contracts';

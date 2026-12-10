@@ -1,6 +1,6 @@
 /** 契约表的「平台底座与跨章」那一半（进程·项目登记·章清单·切片对照·事件流·契约表本身·会话分区）。
  *  使用时机：`api.ts` 把这一半与 `apiChapterRows` 拼成唯一那张表；派生与推导只在那一头做。
- *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；只登记已实现的端点（§十七 2）。 */
+ *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；只登记已实现的端点。 */
 import { z } from 'zod';
 import {
     chapterListSliceSchema,

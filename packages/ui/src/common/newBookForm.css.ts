@@ -2,13 +2,13 @@
  *  `.nbk-chips`／`.nbk-chip`／`.nbk-count`／`.nbk-f2`／`.nbk-err`，以及封面选色那一排
  *  （`.nbk-swatches`／`.nbk-sw`／`.nbk-swc`）与「上传封面」（`.nbk-up`）。
  *
- *  壳与封面在 `newBookCard.css.ts`（第一半）；这一件按界面族切开，避免单件超行数软上限（§2.2）。
+ *  壳与封面在 `newBookCard.css.ts`（第一半）；这一件按界面族切开，避免单件超行数软上限。
  *
  *  ## 这一件里有一处不只是换符号
  *  卡片里那三枚「选文件…／选择…」钮过去挂 `act stbtn`（跨屏共用类），而旧规则
  *  `body:not([data-win="desk"]):not([data-win="read"]) .stbtn{border:0;border-bottom:1px dashed …}`
  *  本意是给**窗内状态徽标**去框——但建作品卡片是全局弹层，从批注／世界观／图谱窗点开时，卡片里这几枚钮
- *  也被它扫到，于是「从工作台打开有框、从别的窗打开就没框」（负责人 2026-12-05 指出）。
+ *  也被它扫到，于是「从工作台打开有框、从别的窗打开就没框」（实测）。
  *  现在换成卡片专属符号 `pickBtn`，窗级规则再也命不到，两个窗下观感一致。
  *  `pickBtn` 的值取自旧版在 `desk` 窗下的实际 computed（两版实测一致：`1px solid` 线色 30%、
  *  `padding:2px 8px`、`11px/600`、`radius 2px`）。
@@ -302,7 +302,7 @@ export const pickBtn = style({
     },
 });
 
-/* 「＋ 自定义」那一型 chip 与就地输入框（旧 `styles/newBookChips.css.ts`·负责人 2026-11-28 定：
+/* 「＋ 自定义」那一型 chip 与就地输入框（旧 `styles/newBookChips.css.ts`·：
    分类与标签支持自定义添加）。这一族本来散在**另一件**里·差点漏掉：前段 `.nbk-chip`／`.nbk-chips`
    换成屏件符号后·旧规则就命不到了·所以跟着同一族一起迁。本级短名 `nbk-add`／`nbk-addin` 不换
    （它们只在卡片里用·不跟旧前缀·登记会误伤整族）。 */

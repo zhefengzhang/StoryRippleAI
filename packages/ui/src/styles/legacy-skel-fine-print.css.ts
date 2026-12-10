@@ -1,9 +1,9 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**小字债收尾、版面微调、详情行宽**这一段。
  *  由 `legacy-3.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。
+ *  挂 `globals` 层的口径与过渡件身份／。
  *  其中「AI 回话弹窗」（`#aipops`／`.aip*` 与 keyframes）与「草稿位回执态」（`has-draft`／`.dchip`／`.plg-warn`）
- *  两族已删：全仓零产出者（口径见计划 §5）。 */
+ *  两族已删：全仓零产出者（口径见计划 ）。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostId } from '@ui/shell/scaffold';
@@ -63,7 +63,7 @@ atLegacy(`body[data-rail="off"] #${hostId.rail}>*`, {
 /* 旧 `body[data-win="flow"] .flowcols` 两条已删：死规则。`data-win` 取的是屏名（desk／read／assets…）·
    从来不会取 `flow`（台面四面走的是另一个属性 `data-mode`·实测值＝flow|beat|prose|skel）·
    这一族选择器永远命不到·那两条底部渐隐（mask-image）从来没落到屏上。 */
-/* 骨架评审台（负责人 2026-11-19 三条标注）：
+/* 骨架评审台（三条标注）：
    1) 宽屏：1000px 居中卡在宽窗口只占四成，读起来像没适配——放开到 1460px，候选列 320px、
       详情列跟着走；长文行宽仍收在 78ch（一行拉到底反而更难读）。
    2) 看不全：梗概注（.sbk2-note）两行裁切去掉，全文摆出来；候选标题不再省略号。
@@ -90,7 +90,7 @@ atLegacy(`body[data-rail="off"] #${hostId.rail}>*`, {
 /* `.bi-batch` 已删：死规则（分批那行场景名早已换符号进 `desk/deskBeats.css.ts` 的 `cardBatch`·
    页面上实测 `.bi-batch`=0）。由 `ci:arch` 的失效引用闸门拓出。 */
 /* 「AI 回话弹窗」（旧 `#aipops`／`.aip*` 与 keyframes `aipin`／`aipout`）已删：这一族在全仓零产出者
-   （`packages`／`apps`／`templates` 都搜过·只有出码产物里有），新平台没接这个提醒面·与 `docs/ui-rebuild-m5-plan.md` §5 同一口径。 */
+   （`packages`／`apps`／`templates` 都搜过·只有出码产物里有），新平台没接这个提醒面。 */
 /* 系统记录那一行（旧 `.ch-sys` 及 `span`）已随 M5-4 换符号迁进 `shell/aiRailChat.css.ts`
    （`sysLine`）：产出者只有 `shell/aiRailChat.ts` 一处（`pushSys` 落的那一行）。 */
 /* 草稿位与「交给会话」的回执态（改版层 JS 在用、样式在这一块补齐）：

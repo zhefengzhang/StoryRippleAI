@@ -37,7 +37,7 @@ function rosterOf(items: readonly { ws: string; wsPath: string }[]): { ws: strin
     return [...byName.values()];
 }
 
-/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒）。口径＝§4 L：每条会话都带自己的归属 `ws`／`wsPath`。
+/** 把宿主会话目录上报给平台（分区清单真源·节流 4 秒）。口径＝每条会话都带自己的归属 `ws`／`wsPath`。
  *  `scope` 决定这一笔动到哪一圈：`all`＝整份清单（挂载那一笔）、`ws`＝只换那一区的会话（面板上那枚「刷新工作区会话」）、
  *  `wsOnly`＝只登记区名单（那枚「获取工作区」·会话一行不动）；批次名 `ws: dir.wsName` 只在 `all` 那一笔当兜底。
  *  成／败与原因都回嵌页一句 `flow:sessions:done`（台面状态条要说得出为什么没成·禁静默）；

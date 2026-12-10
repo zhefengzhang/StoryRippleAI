@@ -1,11 +1,11 @@
-/** 页面取数＝只按契约表的键取端点，入参与返回类型两端同源（§十七 2·把 `pid` 写成 `paraId` 这类错当场编译期标红）。
+/** 页面取数＝只按契约表的键取端点，入参与返回类型两端同源（把 `pid` 写成 `paraId` 这类错当场编译期标红）。
  *  使用时机：面板取一片走 `store.load`（由契约决定要不要带 `chapter`·判 1）；直接写回走 `requestApi('POST /api/…', body)`；
  *            不在页面里手写 URL 与字段名。
- *  限制：错误一律抛 `ApiError`（带状态码与服务端信封文本·界面必显性报错·§11.5）；GET 的 query 走对象，其余走 body。 */
+ *  限制：错误一律抛 `ApiError`（带状态码与服务端信封文本·界面必显性报错）；GET 的 query 走对象，其余走 body。 */
 import type { ApiRequestInputOf, ApiRouteKey, ApiResponseOf } from '@contracts';
 import { contractOf } from '@contracts';
 
-/** 按契约键发一次请求的错误：带状态码与路由键（界面显性报错用·禁静默·§11.5）·`detail`＝服务端信封里的额外读数（409 的现值指纹等）。 */
+/** 按契约键发一次请求的错误：带状态码与路由键（界面显性报错用·禁静默）·`detail`＝服务端信封里的额外读数（409 的现值指纹等）。 */
 export class ApiError extends Error {
     public readonly status: number;
 
@@ -14,7 +14,7 @@ export class ApiError extends Error {
     public readonly detail: Record<string, unknown>;
 
     public constructor(status: number, routeKey: string, message: string, detail: Record<string, unknown> = {}) {
-        // 屏上只演服务端原话（§5 第 14 条：界面不摆端点名这类实现字眼）；
+        // 屏上只演服务端原话（界面不摆端点名这类实现字眼）；
         // 路由键留在 `routeKey` 属性上——控制台与网络面板里照旧查得到是哪一笔。
         super(message);
         this.name = 'ApiError';

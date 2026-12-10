@@ -1,6 +1,6 @@
-/** 正文面投影器＝按 pid 把「正文 × 验收 × 批注 × 拍归属」联成一行（§8.2·无副作用的纯函数）。
+/** 正文面投影器＝按 pid 把「正文 × 验收 × 批注 × 拍归属」联成一行（无副作用的纯函数）。
  *  使用时机：切片 `prose` 的生成；新增一个关注点＝加一个切面文件＋这里加一行入参，正文件本身零改动。
- *  限制：不做 I/O、不读盘（数据由调用方按登记取好传进来）；行形状一次写全，投影循环里不增删属性（§十七 6）。 */
+ *  限制：不做 I/O、不读盘（数据由调用方按登记取好传进来）；行形状一次写全，投影循环里不增删属性。 */
 import {
     toParaId,
     type BatchId,
@@ -19,7 +19,7 @@ export interface ProseRowContext {
     paraIndex: number;
     beatId: BeatId | null;
     batchId: BatchId | null;
-    /** 验收切面按 pid 取到的条目（没有＝未显式判定·传 null·不用可选字段·§十七 6）。 */
+    /** 验收切面按 pid 取到的条目（没有＝未显式判定·传 null·不用可选字段）。 */
     paraEntry: ReviewEntry | null;
     /** 所属拍的显式判定（段的第二级继承源）。 */
     beatEntry: ReviewEntry | null;
@@ -36,11 +36,11 @@ export function projectProseRow(para: ParaRow, context: ProseRowContext): ProseR
     if (paraId === null) {
         return null;
     }
-    // 段指纹一律现算：验收条目锁的是「判定那一刻」的指纹，现算与锁定的不符即作废（§四 原则 5）。
+    // 段指纹一律现算：验收条目锁的是「判定那一刻」的指纹，现算与锁定的不符即作废（原则 5）。
     const currentHash: ContentHash = digest(para.t);
     const resolution = resolveParaReviewState({
         currentHash,
-        // 三个切面条目一律按字段传（缺＝null）：不用条件展开，入参对象形状固定（§十七 6·D-06）。
+        // 三个切面条目一律按字段传（缺＝null）：不用条件展开，入参对象形状固定（D-06）。
         paraEntry: context.paraEntry,
         beatEntry: context.beatEntry,
         beatHash: context.beatHash,

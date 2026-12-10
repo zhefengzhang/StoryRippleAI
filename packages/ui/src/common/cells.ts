@@ -1,5 +1,5 @@
 /** 共用的表格单元＝中文文案与悬停证据的唯一来源（正文面与剧情面共用·界面不得各写一份）。
- *  使用时机：面板拼行时调它们；只呈读数与证据，不作结论（验收判定归负责人·§0.2）。
+ *  使用时机：面板拼行时调它们；只呈读数与证据，不作结论（验收判定归负责人）。
  *  限制：这里不取数、不订阅切片（取数归 store 与面板）；文案是中文，枚举名只出现在悬停里。 */
 import { el } from '@ui/runtime/dom';
 import { cellNote, cellOk, cellWarn } from '@ui/design-system/reviewCell.css';

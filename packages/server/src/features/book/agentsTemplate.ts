@@ -1,4 +1,4 @@
-/** 建书注入的书侧模板（负责人 2026-12 定：模板真源都在平台仓 `templates/` 下、版本化维护）：
+/** 建书注入的书侧模板（模板真源都在平台仓 `templates/` 下、版本化维护）：
  *  - `templates/AGENTS.md` → `<书目录>/AGENTS.md`（`{书名}` 占位换真书名）；
  *  - `templates/创作产物契约.md`／`templates/故事图谱使用方法.md` → 原样落 `<书目录>/`（字段契约与图谱用法·建书注入）；
  *  - `templates/skills/<技能>/SKILL.md` → `<书目录>/.agents/skills/<技能>/SKILL.md`（技能模板）。
@@ -6,7 +6,7 @@
  *  使用时机：`features/book/register.ts` 的 `writeBook` 落完种子件后依次调 `writeBookAgentsMd`、`writeBookSkills`、`writeBookDocs`。
  *  口径：三份都**只补缺不覆盖**（旧书自己改过的那份是创作侧的资产·建书不动）。
  *  限制：写法走 `atomicWriteLf`＋原文（不是 `renderJson`——那是 JSON 的尺）；这些件不进 `planBookCreate` 的 seeds
- *        （那族只落 JSON·且那件已近行数软上限）；模板文件不在位＝显性记一行日志再跳（不静默·§11.5）。 */
+ *        （那族只落 JSON·且那件已近行数软上限）；模板文件不在位＝显性记一行日志再跳（不静默）。 */
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { atomicWriteLf } from '@runtime';
@@ -16,7 +16,7 @@ import type { ServerContext } from '@server/context';
 const titleToken = '{书名}';
 
 /** 平台仓内的模板名（相对登记里 `flowTemplate` 那一行所在的目录）与书侧落点名。
- *  口径（§8.5：路径从登记来·不写死）：模板根＝登记里流程模板件的目录（现部署＝平台仓 `templates/`·
+ *  口径（路径从登记来·不写死）：模板根＝登记里流程模板件的目录（现部署＝平台仓 `templates/`·
  *  `--project` 指到别的根也照同一份模板注入）。 */
 const agentsTemplateName = 'AGENTS.md';
 const docTemplateNames = ['创作产物契约.md', '故事图谱使用方法.md'] as const;
@@ -73,9 +73,9 @@ export async function writeBookDocs(ctx: ServerContext, bookDir: string): Promis
     ctx.logger.info('建书注入书侧文档模板（只补缺）', { dir: bookDir, total: docTemplateNames.length });
 }
 
-/** 注入技能模板（负责人 2026-12 定：`templates/skills/` 是平台仓真源·建书时把每一本技能
+/** 注入技能模板（`templates/skills/` 是平台仓真源·建书时把每一本技能
  *  复制成 `<书目录>/.agents/skills/<技能>/SKILL.md`·已有不覆盖·只补缺）。
- *  模板目录不在位＝不注入并显性记一行（不静默·§11.5）。 */
+ *  模板目录不在位＝不注入并显性记一行（不静默）。 */
 export async function writeBookSkills(ctx: ServerContext, bookDir: string): Promise<void> {
     const srcRoot = path.join(templatesRootOf(ctx), skillsTemplateName);
     const dstRoot = ctx.handle.absOfBook(`${bookDir}/${skillsIntoBookRel}`);

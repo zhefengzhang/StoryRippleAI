@@ -86,7 +86,7 @@ const mountRes: readonly RegExp[] = [
 
 /** 按口径本来就该保持字面量的类（只减不增·每条带一句为什么）。 */
 const keepLiteral: ReadonlyMap<string, string> = new Map([
-    ['det', '抽屉外壳·写在 `index.html:45` 的静态骨架里（§M5 计划 C1 判据明确列为不换）'],
+    ['det', '抽屉外壳·写在 `index.html:45` 的静态骨架里（计划 C1 判据明确列为不换）'],
     ['act', '跨屏共用微件钮·几十处挂'],
     ['tab', '跨屏共用页签'],
     ['chip', '跨屏共用胶囊'],

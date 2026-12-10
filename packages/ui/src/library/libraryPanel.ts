@@ -1,6 +1,6 @@
 /** 世界观屏＝文库读器的唯一入口（旧平台顶栏「创作事实」里那三个入口共用 `drawLibrary`，
- *  规则库与写作标准库已整类退役·负责人 2026-12-08 定 B）。
- *  载体只剩 JSON 那一本（当前书目录下的 `世界观.json`）——md 读链已退役（§5 第 10 条）。
+ *  规则库与写作标准库已整类退役）。
+ *  载体只剩 JSON 那一本（当前书目录下的 `世界观.json`）——md 读链已退役。
  *  DOM：`#body` ���一个 `.cols`，每份档一个 `.panel`；JSON 档走 `paintFactPanel` 就地逐条铺开（每条自带改／删／加）。
  *  点一条开的是文档抽屉 `libraryDoc.ts`（旧 `#docsheet`），不是屏内的一栏读窗。
  *  限制：整份删除走 `POST /api/fileop`（归档不销毁）；清单走切片（`ctx.store.loadAs('library', { params })`）、
@@ -81,7 +81,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             const panelBox = el('div', { class: 'panel' });
             // JSON 档自己带「名称＋种类」的抬头，这里不再叠一层组标题（信息重复）。
             /* JSON 那一本（StoryGraph 契约形状的世界观）就地逐条铺开（每条自带改／删／加）。
-             *  md 与 JSON 不共存（负责人 2026-11-25）：世界观这一栏服务端只列 JSON，
+             *  md 与 JSON 不共存：世界观这一栏服务端只列 JSON，
              *  其余两类（规则本体／规则索引／写作标准库）仍是 md，照旧列标题行。 */
             if (ctx !== null) {
                 const context = ctx;
@@ -120,7 +120,7 @@ function createLibraryPanel(options: LibraryPanelOptions = {}): PanelModule {
             cols.append(more);
         }
         if (rows.length === 0) {
-            // 世界观只读 JSON 那一棵（md 不在读链·§5 第 10 条）：空态说清读的是哪里，不再写「没有对得上的 md」。
+            // 世界观只读 JSON 那一棵（md 不在读链）：空态说清读的是哪里，不再写「没有对得上的 md」。
             cols.append(
                 el('div', {
                     class: 'empty',

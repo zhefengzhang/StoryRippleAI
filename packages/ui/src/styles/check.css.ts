@@ -1,5 +1,5 @@
 /** M5 从 `styles/check.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据），
- *  挂 `globals` 层的口径见 `docs/ui-rebuild-m5-plan.md` §2。
+ *  挂 `globals` 层的口径。
  *
  *  **本件的规则已全部删除**（M5-4 清理·2026-12-05）：`.panel-check`／`.ck-search`（含 `:focus-visible`）／
  *  `.ck-body`／`.ck-stat`／`.ck-section`／`.ck-none`／`.ck-row`（含 `:focus-visible`／`.ck-void`）／`.ck-head`／

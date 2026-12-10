@@ -1,4 +1,4 @@
-/** 变更流事件的形状与上限：服务端 publish、watcher 扫盘、页面 store 三处共用一份（§九 §12.2）。
+/** 变更流事件的形状与上限：服务端 publish、watcher 扫盘、页面 store 三处共用一份。
  *  使用时机：写回成功后发事件、watcher 扫到外部改动发事件、页面按 `slice`＋`ids` 做字段级 patch。
  *  限制：事件环只留最近 `eventRingCap` 条（断线重连不撑爆内存）；`origin` 标出这一笔是谁写的，
  *        本进程自己写的走 `self`（watcher 的 `lastWrittenHashes` 会吞掉重复扫盘，不刷第二遍）。 */

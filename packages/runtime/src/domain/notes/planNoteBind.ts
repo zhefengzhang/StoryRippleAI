@@ -1,6 +1,6 @@
 /** 把一批批注归到某个会话分区（旧基线 `viz_server.py:844 _post_api_notes_bind` 同口径）。
  *  使用时机：批注面的「归到绑定会话／解除绑定」（`POST /api/note/bind`·只页面同源）。
- *  限制：只改 `sid/stit/srole` 与 `updated`，别的字段一律不动（也不给旧条目添默认字段·§九）；
+ *  限制：只改 `sid/stit/srole` 与 `updated`，别的字段一律不动（也不给旧条目添默认字段）；
  *        `sid` 空＝清掉这三个字段（件里不留空字段）；没点到的条目原样留着。 */
 import type { ChapterNotesFile, NoteRow } from '@contracts';
 
@@ -26,10 +26,10 @@ export interface NoteBindPlan {
 }
 
 /** 清掉三个绑定字段（件里不留空字段·旧基线 `pop` 同口径）。
- *  重建而不是 `delete`（D-12·§十七 6）：删属性会让对象从快模式转成字典模式，
+ *  重建而不是 `delete`（D-12）：删属性会让对象从快模式转成字典模式，
  *  后续同形状的写入与指纹遍历全部去优化。`exactOptionalPropertyTypes` 开着，不能拿 `undefined` 占位。 */
 function clearBinding(note: NoteRow): NoteRow {
-    // 重建而非 `delete`（D-12·§十七 6：删属性会让对象从快模式转字典模式）；
+    // 重建而非 `delete`（D-12：删属性会让对象从快模式转字典模式）；
     // 解构写法在仓里基线下要拿双重断言或下划线变量过关，都不如这一份直白。
     const keep: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(note)) {

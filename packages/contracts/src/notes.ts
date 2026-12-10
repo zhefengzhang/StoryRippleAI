@@ -1,4 +1,4 @@
-/** 批注件（`章节创作/第N章批注.json`·整件是一个数组）＝审查留痕＋交给 AI 会话处理的载体（§8.1）。
+/** 批注件（`章节创作/第N章批注.json`·整件是一个数组）＝审查留痕＋交给 AI 会话处理的载体。
  *  使用时机：页面与插件划选写批注；`sid/stit/srole` 把这一条绑到某个会话分区；`replies` 是方案往来。
  *  限制：状态只有四态（☐→◇→☑／✗）·由负责人在页面上翻；批注正文与裁定只由负责人改，
  *        AI 会话只能在 `replies` 里回方案并署自己的角色名（`by`＝会话角色名）。 */
@@ -116,7 +116,7 @@ export type NoteEditWriteRequest = z.infer<typeof noteEditWriteRequestSchema>;
 
 /** 新建批注请求（只页面同源·旧基线 `_post_api_notes` 同口径：`by` 固定＝负责人，AI 会话的处理结果在会话里说）。
  *  跨字段条件（拍类要 `beatId`、段类要 `pid` 或段序数、`field`/`did` 只对拍类有效）在 `runtime/domain` 里校——
- *  形状 schema 不内嵌 custom，否则 `z.toJSONSchema()` 报不可表示类型（§8.3）。 */
+ *  形状 schema 不内嵌 custom，否则 `z.toJSONSchema` 报不可表示类型。 */
 export const noteCreateRequestSchema = z.object({
     chapter: chapterNameSchema,
     target: noteTargetSchema,

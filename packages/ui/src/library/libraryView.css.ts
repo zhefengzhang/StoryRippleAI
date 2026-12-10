@@ -12,7 +12,7 @@
  *  2. **拆开与图谱屏共用的那条**：原文是 `.lf-fact-host .md p:has(.ops), .gv-detail .md p:has(.ops)` 一条两屏，
  *     这里只接走世界观这一半，图谱那一半（`.gv-detail`）留在过渡件里，等图谱屏那一刀再迁。
  *  3. **`.ops`／`.act`／`.panel`／`.cols`／`.empty` 保持字面量**：动作与布局短名全平台共用。
- *     （容器 `.md` 已不再保持字面量：负责人 2026-12-06 裁定彻底删除 markdown 渲染·还在用的排版
+ *     （容器 `.md` 已不再保持字面量：已删除 markdown 渲染·还在用的排版
  *     改成现在的渲染方式·见 `design-system/docSheet.css.ts`。）
  *
  *  限制：取值仍写 `var(--x)`，换成 `tokens.*` 符号是 M5-5 的事。 */

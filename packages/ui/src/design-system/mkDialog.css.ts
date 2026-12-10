@@ -3,7 +3,7 @@
  *
  *  ## 为什么进 `design-system/`
  *  它是跨屏共用的微件（新拍／新段／命名章节这类「先给一句话」的入口都用 `common/mkDialog.ts` 起），
- *  按负责人 2026-12-06 已裁定的归属：共用微件照 `.pill`／`.kbd` 的做法进 `design-system/`。
+ *  共用微件照 `.pill`／`.kbd` 的做法进 `design-system/`。
  *
  *  ## 字号两条从 `fontScale.css.ts` 搬进来
  *  旧侧 `fs('.mkdlg h3','--fs4')` 与 `fs('.mkdlg .mk-in','--fs-lead')` 在装配序上排在

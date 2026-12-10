@@ -39,7 +39,7 @@ function newItemId(): string {
     return `r${Date.now().toString(36)}${idSeq}`;
 }
 
-/** 报错口径（`ApiError` 带状态码与路由键·§11.5 显性报错）。 */
+/** 报错口径（`ApiError` 带状态码与路由键 显性报错）。 */
 export function errorText(error: unknown): string {
     return error instanceof ApiError || error instanceof Error ? error.message : String(error);
 }

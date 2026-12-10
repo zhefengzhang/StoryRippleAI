@@ -1,11 +1,11 @@
 /** 会话区标签「小说创作平台」＝内嵌新平台页面（旧 `client.js:1050-1200` 那一份·四个槽里的第一个）。
  *  这一处还是页面消息的唯一入口：`flow:ready`（回会话分键）／`flow:ask`（页面点名投递）／
  *  `flow:sessions:sync`（页面点「刷新会话清单」→现在扫一遍宿主目录再上报）／`flow:api:done`（这一批多的代发回执）。
- *  `flow:add`／`flow:status` 两条已撤（负责人 2026-11-24 判：创作平台内的批注不再转发到会话侧批注管理面板）；
+ *  `flow:add`／`flow:status` 两条已撤（创作平台内的批注不再转发到会话侧批注管理面板）；
  *  投递现场日志的插件侧两笔随剥离删净——页面自己那一笔仍落 `可视化/事件/投递.jsonl`。
  *  这一屏也不用宿主输入条：挂上就让座（`./composerVeil`），卸下（切回会话、换会话、热重载）就复原。
  *  限制：只认这一页那一源（源不符就报警不处理）；`postMessage` 的 targetOrigin 未知时不投递；
- *        卸载时注销 `message` 监听与补发定时器（§四）。 */
+ *        卸载时注销 `message` 监听与补发定时器。 */
 import { takeApiReply, postToPage } from './bridge';
 import { veilViewMount } from './composerVeil';
 import { deliverAsk, replayReplies } from './delivery';
@@ -165,7 +165,7 @@ export function FlowView(props: ViewProps): unknown {
                 void reportSessions(sessionId || currentSessionId(), true, msg.scope, msg.ws);
                 return;
             }
-            // 页面不再发 `flow:add`／`flow:status`（负责人 2026-11-24）：平台里的批注不再进批注栏。
+            // 页面不再发 `flow:add`／`flow:status`：平台里的批注不再进批注栏。
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);

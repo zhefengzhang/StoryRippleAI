@@ -1,9 +1,9 @@
-/** 章功能域＝章名清单＋建章（页面的章选择器读这一片·章号不写死在代码里·§十七 2 数据驱动）。
+/** 章功能域＝章名清单＋建章（页面的章选择器读这一片·章号不写死在代码里 数据驱动）。
  *  插槽＝`register(router, ctx)`。
  *  限制：清单由「登记里带 `{chapter}` 的那一行」与盘上实际文件对平生成（登记没有这一类＝回空表）；
  *        本期只列有正文件的章（kind 默认 `body`），别的种类同一入口传 `kind` 取；
- *        段数按登记逐份读出来（十几章·一次面板载入读一遍）——常驻章索引归 P3（§十二）；
- *        建章走直建（`POST /api/chapter`·负责人 2026-11-26 定：不再走会话请求队列）：
+ *        段数按登记逐份读出来（十几章·一次面板载入读一遍）——常驻章索引归 P3；
+ *        建章走直建（`POST /api/chapter`·：不再走会话请求队列）：
  *        落盘与建书首章同一把尺（`planBookCreate` 的 `chapterSeeds`），流程件从通用流程模板件种（真源在登记·不拿某一章的流程件当源头）。 */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -55,7 +55,7 @@ export async function createChapter(ctx: ServerContext, body: Record<string, unk
             `入参不合契约：${parsed.error.issues.map((issue) => issue.path.join('.') + '：' + issue.message).join('；')}`
         );
     }
-    // 书目段住在登记件里（旧 `书目.json` 已并入·负责人 2026-11-28 定）：现读现写拿当前书那一行。
+    // 书目段住在登记件里（旧 `书目.json` 已并入）：现读现写拿当前书那一行。
     const section = (await readRegistrySection(ctx)).section;
     const curBook = section.books.find((row) => row.id === section.cur);
     if (curBook === undefined) {

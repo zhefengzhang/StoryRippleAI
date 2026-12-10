@@ -2,7 +2,7 @@
  *  使用时机：批注面板（`notes/notesPanel.ts`）画每一行时调 `renderNoteRow`；台面正文面的待批注窗
  *            （`desk/deskNoteSheet.ts`）也用同一份；筛选片要按落点分类也读 `targetKind`。
  *  为什么在 `common/`：行卡是「一行批注」这张界面的本体，批注屏与台面正文面都要——
- *            面板不得引兄弟面板（§十七 1），所以这一族跟 `conflictBar.ts`／`inlineEdit.ts` 一样住在共用层。
+ *            面板不得引兄弟面板，所以这一族跟 `conflictBar.ts`／`inlineEdit.ts` 一样住在共用层。
  *  限制：这里只画不取数、不写回——三个动作（翻状态／改正文／删除）由调用侧给回调，状态机只有一处；
  *        中文状态串就是数据件里存的值（界面照呈·不另造一套标签）。 */
 import type { NoteRowView, NoteStatus } from '@contracts';

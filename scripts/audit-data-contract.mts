@@ -1,6 +1,6 @@
-/** 契约对平盘上数据件＝逐份读登记里的 JSON 数据件、过对应 schema、报不符（§十五 风险 5·登记与实际对平才算完）。
+/** 契约对平盘上数据件＝逐份读登记里的 JSON 数据件、过对应 schema、报不符（风险 5·登记与实际对平才算完）。
  *  使用时机：`npm run audit:data -- --project <小说项目根>`（加 `--full` 出逐份清单）；改到数据件形状或契约形状之后跑一次。
- *  限制：这是静态登记对平（读盘＋校形状·不驱动页面、不断言「已修好」·§0.2）；
+ *  限制：这是静态登记对平（读盘＋校形状·不驱动页面、不断言「已修好」）；
  *        md 载体的种类本期没有 JSON 契约＝跳过并计数；登记有、盘上没有的文件不算错（尚未产生的验收件等），只计数；
  *        有不符＝退出码 1（可挂闸门）。 */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -138,7 +138,7 @@ function checkRegistryAgainstContract(project: ProjectFileLike, mod: ContractsMo
         methodByKey.set(row.key, row.method);
     }
     const registeredKinds = new Set<string>(project.dataFiles.map((entry) => entry.kind));
-    // 不要求登记行的种类（负责人 2026-11-28 定）：`books`＝书目段已并入登记件本体（写的就是这一份）·
+    // 不要求登记行的种类：`books`＝书目段已并入登记件本体（写的就是这一份）·
     // `prefs`＝偏好档归书籍项目侧（平台不登记不持有·按当前书目录约定名读写）。
     const unregisteredWriteKinds = new Set<string>(['books', 'prefs']);
     for (const entry of project.dataFiles) {

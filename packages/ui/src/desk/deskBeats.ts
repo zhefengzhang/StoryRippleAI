@@ -4,7 +4,7 @@
  *  口径：**卡内不嵌正文段**——只给一枚跳到正文面的钮（负责人 m11298 定：「剧情页面内不应该也能看正文，
  *        而只是提供一个跳到正文的跳转按钮即可」·旧版在卡里内嵌这一拍的正文段·这一条按他为准）；
  *        台本默认展开（旧版同一做法）；
- *        验收态与批注计数一律读服务端投影行，这里不重算（§十七 3）。 */
+ *        验收态与批注计数一律读服务端投影行，这里不重算。 */
 import type { BeatDialogueView, BeatRowView, ProseRowView } from '@contracts';
 import { esc } from '@ui/desk/deskHtml';
 import { beatCard } from '@ui/desk/deskBeats.css';
@@ -165,7 +165,7 @@ export function proseIndexOfBeat(paras: readonly ProseRowView[], beatId: string)
 
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路：逐拍卡＋末尾「＋ 新拍」）。 */
 /** 「剧情」面的整块 markup（旧 `paintList()` 剧情支路）：只逐拍卡。
- *  末尾那枚「＋ 新拍」（旧 `newBeatDialog()`·把一张新拍交给会话）已拆（负责人 2026-12-03 定：
+ *  末尾那枚「＋ 新拍」（旧 `newBeatDialog`·把一张新拍交给会话）已拆（
  *  剧情件不在正文之前写，没正文前造拍的入口）。 */
 export function beatFaceHtml(args: BeatFaceArgs): string {
     let prev = '';
@@ -180,7 +180,7 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
     return cards === '' ? beatFaceGuideHtml(args) : cards;
 }
 
-/** 没拍时的引导（负责人 2026-12-03 十一歩口径：第⑥步「剧情设计」与第⑦步「验收剧情」已删——
+/** 没拍时的引导（十一歩口径：第⑥步「剧情设计」与第⑦步「验收剧情」已删——
  *  剧情件不是写正文前的设计稿，它到正文验收过关入档那一步（第⑪步 11-4）才按成稿产出）。 */
 function beatFaceGuideHtml(args: BeatFaceArgs): string {
     if (!args.designState) {

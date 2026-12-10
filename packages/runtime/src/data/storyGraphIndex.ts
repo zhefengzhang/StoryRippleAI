@@ -43,13 +43,13 @@ export const storyGraphRoots: readonly StoryGraphRoot[] = [
 const characterRootRel = '资产库/角色库/已入文';
 
 /** 五库的 `已入文` 那五棵＝v2 事实档（`docType:'fact'`）进图的根（模板件在 `候选`·不进图）。
- *  准入只收已入文：`待入文` 是已设计未出场、`候选` 是外部素材与提案（§4 F 口径）。
+ *  准入只收已入文：`待入文` 是已设计未出场、`候选` 是外部素材与提案（口径）。
  *  这些是**当前书目录内**的相对路径（资产库每本书一份）。 */
 const assetFactRootRels: readonly string[] = (['角色库', '种族库', '组织库', '场景库', '道具库'] as const).map(
     (lib) => `资产库/${lib}/已入文`
 );
 
-/** 世界观那一屏读的档名（负责人 2026-11-26 定：读**当前书目录**下的这一份·不再读试点目录）。 */
+/** 世界观那一屏读的档名（读**当前书目录**下的这一份·不再读试点目录）。 */
 export const worldFileName = '世界观.json';
 
 /** 这一份是不是某本书的世界观档：按档名认（路径可以是项目内相对写法，也可以是书建在库外时的绝对写法）。 */
@@ -63,7 +63,7 @@ export function isWorldDocPath(rel: string): boolean {
 }
 
 /** 试点目录的绝对前缀（`GET /api/asset` 的读范围判据·与 `资产库/` 并列）。
- *  五库三区的 json 也算这一族（负责人 2026-11-26 定：资产档按 v2 事实档形状写·按条改走 `POST /api/factdoc`）：
+ *  五库三区的 json 也算这一族（资产档按 v2 事实档形状写·按条改走 `POST /api/factdoc`）：
  *  卡面读侧不靠这一条（`readAssetCard` 本来就认 `资产库/` 前缀），这一条管的是按条改的闸门与文库单文读的分支。 */
 export function isStoryGraphPath(rel: string): boolean {
     const posix = rel
@@ -78,7 +78,7 @@ export function isStoryGraphPath(rel: string): boolean {
 }
 
 /** 这一族档落在哪（卡面读·按条改·文库单文读共用这一口）：`资产库/` 开头的按**当前书目录**解析
- *  （负责人 2026-11-27 定：资产库每本书一份），其余（试点目录、库外书的世界观绝对写法）按项目句柄解析。
+ *  （资产库每本书一份），其余（试点目录、库外书的世界观绝对写法）按项目句柄解析。
  *  越界＝抛错，调用方折 403。 */
 export function absOfGraphDocPath(handle: ProjectHandle, rel: string): string {
     const posix = rel
@@ -228,7 +228,7 @@ function docsOf(
 
 /** 一次图查询要的三份输入：事实层（试点＋当前书五库已入文）＋事件层＋旧形状角色档。三处读口共用这一份。
  *  事件层**不落盘**：直接读当前书的 `章节创作/<章>剧情/正文/伏笔.json` 在内存里拼（见 `graphChapterDocs.ts`）——
- *  负责人 2026-11-29 定：创作侧契约与字段是稳定的，不另存中间产物，也不在书目录里建任何图专用文件夹。
+ *：创作侧契约与字段是稳定的，不另存中间产物，也不在书目录里建任何图专用文件夹。
  *  同一个 `id`／章名只认第一份（先试点、再当前书；同实体两份就是图上一对撞节点）。
  *  `rootAbs`＝项目根（试点那两棵在根上）·`bookAbs`＝当前书目录（五库已入文与章件真源都在书目录下）。 */
 export function loadStoryGraphInputs(rootAbs: string, bookAbs: string = rootAbs): StoryGraphInputs {
@@ -283,7 +283,7 @@ export function loadStoryGraphInputs(rootAbs: string, bookAbs: string = rootAbs)
 
 /** 清单行（与 `资产库/` 扫出来的行同形：卡面只认 `path`·`title` 由文件名去扩展）。
  *  **世界观档（`type: 'ruleset'`）不在这一份里**：它是规则层，归“世界观”那一屏（文库切片），
- *  不该混在资产卡的九张里（负责人 2026-11-25）。 */
+ *  不该混在资产卡的九张里。 */
 export function listStoryGraphIndex(handle: ProjectHandle): AssetIndexRow[] {
     const rows: AssetIndexRow[] = [];
     for (const root of storyGraphRoots) {
@@ -324,7 +324,7 @@ function isRulesDoc(abs: string): boolean {
     return raw !== null && (raw as { type?: unknown }).type === 'ruleset';
 }
 
-/** 世界观那一屏的清单＝**当前书目录**下的 `世界观.json`（负责人 2026-11-26 定：一本书一份·不读试点）。
+/** 世界观那一屏的清单＝**当前书目录**下的 `世界观.json`（一本书一份·不读试点）。
  *  这一份不在位＝回空表（屏上显「世界观还没有条目」·不是报错）。
  *  **件在盘上但 JSON 坏了也照样列出来**（真机 2026-11-28：第44 行一个尾逗号→ `type` 读不到→ 这一行被当成「不是世界观档」
  *  滤掉→ 屏上只剩「条目 0」，人得自己去猜文件坏了）。现在这一行进清单，屏上逐条渲染那一层会把解析错原话抬上来。 */
@@ -345,7 +345,7 @@ export function listStoryGraphRules(
         {
             path: handle.relOf(abs),
             title: worldFileName.slice(0, -'.json'.length),
-            /* 标题行＝那份档的 `facts[].key`（世界观档的 key 就是节号：`§2`、`§4.1-3`）：
+            /* 标题行＝那份档的 `facts[].key`（世界观档的 key 就是节号：``、`-3`）：
              * 屏上那一条条的“条目 N”与点开后的定位都读它。行号用下标（JSON 没有行号）。 */
             entries: entriesOfRules(abs, worldFileName),
             size: stat.size,

@@ -2,7 +2,7 @@
  *  使用时机：`assetJson.ts`（五库三区的创作事实档）与 `libraryJson.ts`（世界观／规则本体／规则索引／标准库）
  *            共用这一份——这两类只是顶层轴不同（`lib+area` 对 `kind+label`），底下都是同一套文档结构。
  *  限制：这六个积木与「库/区」「kind/label」都无关，所以名字里不带任何一种轴；形状里不得内嵌 transform
- *        （`z.toJSONSchema()` 判为不可表示类型·§8.3）；不写 `el()` 与任何渲染实现。
+ *        （`z.toJSONSchema` 判为不可表示类型）；不写 `el` 与任何渲染实现。
  *        本文件是积木的唯一定义处：`assetJson.ts` 里的 `asset*` 名字只是指向这里同名形状的别名
  *        （已转的 122 份数据一格不变·两侧 parse 的是同一批 zod 对象）。 */
 import { z } from 'zod';
@@ -23,8 +23,8 @@ export const docCiteSchema = z.object({
     line: z.number().int().nonnegative().default(0),
     /** 拍号（`3.3` 这种）；空串＝没给。 */
     beat: z.string().default(''),
-    /** 节坐标（`§4.3` 这种·原 md 的 `〔世界观 §4.3〕` 落这里）。
-     *  **`chapter:0` ＋ `section:'§4.3'` ＝指向另一份档的某节**：哪一份由同一段的 `refs` 认（`refs.path`），
+    /** 节坐标（`` 这种·原 md 的 `〔世界观 〕` 落这里）。
+     *  **`chapter:0` ＋ `section:''` ＝指向另一份档的某节**：哪一份由同一段的 `refs` 认（`refs.path`），
      *  本件自己的节由 `docSectionSchema` 认，不重复落。空串＝没给。 */
     section: z.string().default(''),
     note: z.string().default(''),
@@ -36,7 +36,7 @@ export type DocCite = z.infer<typeof docCiteSchema>;
 export const docRefSchema = z.object({
     /** 项目内相对路径（posix 写法·与 `assetIndexRowSchema.path` 同一把尺）。 */
     path: z.string().min(1),
-    /** 那一节（`§二 行动组具名行` 原文·或节名 `组内传讯链路`）；空串＝引整件。 */
+    /** 那一节（` 行动组具名行` 原文·或节名 `组内传讯链路`）；空串＝引整件。 */
     section: z.string().default(''),
     /** 行号（`仙管所.md:22` 的 22）；0＝没给。 */
     line: z.number().int().nonnegative().default(0),

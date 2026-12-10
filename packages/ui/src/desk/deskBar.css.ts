@@ -136,7 +136,7 @@ globalStyle(`${bar} .act.ic svg`, {
 
 // 正文页隐藏曲线钮（旧 `body[data-mode="prose"] #d-curve`）：这一半**必须跟着搬进本件**。
 // 旧规则在 `globals` 层·而我上面那组 `.act.ic{display:inline-flex}` 在 `components` 层——
-// 不搬就会被层序压住（实测：切到正文页曲线钮不再消失·负责人 2026-12-05 指出）。
+// 不搬就会被层序压住（实测：切到正文页曲线钮不再消失·实测）。
 // `#d-curve` 是 id·按口径不换；同一旧规则的另一半（`body[data-mode="prose"] .dcurve`）不属本件·留在过渡件。
 globalStyle(`body[data-mode="prose"] ${bar} #d-curve`, {
     '@layer': { [componentsLayer]: { display: 'none' } },

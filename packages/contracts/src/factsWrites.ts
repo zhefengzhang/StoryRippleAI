@@ -60,7 +60,7 @@ export const assetWriteResultSchema = z.object({
 });
 export type AssetWriteResult = z.infer<typeof assetWriteResultSchema>;
 
-/** 删得动的数据件种类＝**可重生资源**（负责人 2026-11-28 定）：资产卡（平台「＋ 新卡」建、AI 照资产 skill 也能建）
+/** 删得动的数据件种类＝**可重生资源**：资产卡（平台「＋ 新卡」建、AI 照资产 skill 也能建）
  *  加建书／建章自动种的章级五件（骨架／正文／状态／流程／本章伏笔账·剧情件不种·正文验收过关后第⑪步按成稿落件）与本章批注件。
  *  名单只在这一处：写回口与界面置灰都读它，别处不再列一份。 */
 export const deletableDataKinds: readonly DataFileKind[] = [

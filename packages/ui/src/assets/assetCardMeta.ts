@@ -4,7 +4,7 @@
  *        `lib`／`area`；类别／别名／首现章读事实档的同名字段，没填就摆「未记」（不猜、不从别处凑）。
  *        准入状态是「区」的那句人话，四档跟 `assetAreas` 走：已入文＝进图·待入文＝已设计未出场·
  *        候选＝不得原样进稿·序章试点＝不参与准入；长句只放在悬停提示上。
- *        档的路径不上屏（负责人 2026-11-27 定）：路径只在悬停与改动史里用得到。
+ *        档的路径不上屏：路径只在悬停与改动史里用得到。
  *  限制：样式在 `styles/assetsCard.css` 的 `#acmeta` 那一段（颜色只吃已声明的令牌）；屏面不出英文与端点名。 */
 import type { AssetCardView, FactDoc } from '@contracts';
 import { docTypeOf, factDocSchema } from '@contracts';

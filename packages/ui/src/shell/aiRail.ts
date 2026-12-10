@@ -1,4 +1,4 @@
-/** 右侧常驻 AI 栏＝AI 会话窗口（负责人 2026-11-26：这一栏只做对话——批注上位到顶栏「批注」屏
+/** 右侧常驻 AI 栏＝AI 会话窗口（这一栏只做对话——批注上位到顶栏「批注」屏
  *  （`notes/notesPanel.ts`）·绑定会话收进右上角设置面板（`shell/railSettings.ts`）。
  *  使用时机：壳装配时挂进 `#airail`；会话切片失效、绑定变化都调 `refresh()`。
  *  分工：对话区在 `aiRailChat.ts`（四态怎么显示）·投递链在 `aiRailAsk.ts`（闸门／refs／回执状态机）·
@@ -195,7 +195,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     });
     aiHead.append(bound, sessRefresh);
 
-    /* 引用芯片区（§4 O：芯片怎么画、序号详情怎么出都在 `quoteChip.ts`·这一行只是容器 `#ar-quotes`）。 */
+    /* 引用芯片区（芯片怎么画、序号详情怎么出都在 `quoteChip.ts`·这一行只是容器 `#ar-quotes`）。 */
     const quoteBox = el('div', { class: quoteBoxClass });
     quoteBox.id = 'ar-quotes';
     quoteBox.setAttribute('aria-label', '会话引用');
@@ -246,7 +246,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
             persistQuotes();
         },
     });
-    /* 引用芯片＋序号详情浮层（§4 O：拆到 `quoteChip.ts`·芯片与浮层的样式都在自家 `quoteChip.css.ts`·
+    /* 引用芯片＋序号详情浮层（拆到 `quoteChip.ts`·芯片与浮层的样式都在自家 `quoteChip.css.ts`·
        容器与浮层本体另用 id `#ar-quotes`／`#ar-qpop` 认（id 不换）。 */
     const chips = createQuoteChips({
         host: quoteBox,
@@ -286,7 +286,7 @@ export function createAiRail(ctx: UiContext, deps: AiRailDeps): AiRail {
     send.addEventListener('click', () => {
         void askChain.submit();
     });
-    /* 两套弹出层（§4 M-b）：`/` 引 skill、`@` 引内容。它们抢同一个输入框的键与光标，所以接线全在 `railPickers.ts`
+    /* 两套弹出层（M-b）：`/` 引 skill、`@` 引内容。它们抢同一个输入框的键与光标，所以接线全在 `railPickers.ts`
        ——面板开着时 ↑↓／↵／Tab／Esc 先归面板（这时 ↵ 是「选中」不是「发送」），`Ctrl+Enter` 仍发送。 */
     const pickers: RailPickers = createRailPickers({
         host: inWrap,

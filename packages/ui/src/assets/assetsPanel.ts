@@ -98,7 +98,7 @@ const panel: PanelModule = {
             return b;
         }
 
-        /** 建一张新卡（负责人 2026-11-27 定：平台要能直接建资产）：库与区就按屏上现在筛着的那一对·没筛就默认 角色库·候选；
+        /** 建一张新卡（平台要能直接建资产）：库与区就按屏上现在筛着的那一对·没筛就默认 角色库·候选；
          *  种类由库推、节按那一类的真源表预置。名字空／同名／没当前书都在框里说清（不静默）。 */
         function openNewCard(): void {
             const targetLib = (lib === '' || !libChoices.includes(lib) ? '角色库' : lib) as AssetCardLib;
@@ -243,7 +243,7 @@ const panel: PanelModule = {
             { passive: true }
         );
 
-        /** 卡／行上的 ✎ 与 🗑（旧 `handleOps(e,'asset')`）：✎ 开抽屉到阅读页，🗑 走二次确认（已入文区照删·负责人 2026-11-28 定）。 */
+        /** 卡／行上的 ✎ 与 🗑（旧 `handleOps(e,'asset')`）：✎ 开抽屉到阅读页，🗑 走二次确认（已入文区照删）。 */
         let armedDelete = '';
         list.addEventListener('click', (event: MouseEvent) => {
             const target = event.target;

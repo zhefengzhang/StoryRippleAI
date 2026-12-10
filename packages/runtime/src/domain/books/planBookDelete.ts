@@ -3,7 +3,7 @@
  *  限制：登记里只剩一本＝不删（删了就没有书可写·旧口径不留空登记）；
  *        项目根那一本（`dir: '.'`·主书）不在可删范围——它的数据件就在项目根，归档等于搬走整个项目；
  *        删的是当前书＝`cur` 跟着移到剩下第一本（调用侧据此把句柄指过去）；
- *        件里原物上只换 `books` 与（必要时）`cur`·不套契约默认值、不重排键序（§8.12）。 */
+ *        件里原物上只换 `books` 与（必要时）`cur`·不套契约默认值、不重排键序。 */
 import type { BooksFile } from '@contracts';
 
 export interface BookDeletePlanInput {
@@ -39,7 +39,7 @@ export function planBookDelete(input: BookDeletePlanInput): BookDeletePlan {
         return { ...empty, error: '这一本的数据件就在项目根（dir 是 `.`）·不在可删范围' };
     }
     // 只剩一本也可以删：删完就是「没有书」（登记里 `cur` 回空串·`books` 空）——
-    // 建作品入口就在同一枚书胶囊里，负责人 2026-11-26 报的就是「唯一那一行没有删除钮」。
+    // 建作品入口就在同一枚书胶囊里，实测就是「唯一那一行没有删除钮」。
     const left = input.current.books.filter((book) => book.id !== input.id);
     const wasCur = input.current.cur === input.id;
     const nextCur = wasCur ? (left[0]?.id ?? '') : input.current.cur;

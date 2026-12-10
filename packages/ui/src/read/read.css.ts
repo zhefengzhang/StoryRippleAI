@@ -9,7 +9,7 @@
  *  - **id 照旧**（`#rd-toc`／`#rd-panel`／`#rd-scroll`／`#rd-page`／`#rd-fill`／`#rd-pos`／`#rd-tocbtn`／`#rd-aabtn`）：
  *    JS 按 id 找节点，换符号只换类名。
  *  - **状态短名 `on` 保持共用**（`.rd-seg button.on`／`.rd-toc-i.on`）：`on` 是全平台的状态类，
- *    换成本屏哈希会把「同一状态口径」拆散（v3 §3.11 明确不换）。
+ *    换成本屏哈希会把「同一状态口径」拆散（v3  明确不换）。
  *  - **`--rd-fs`／`--rd-lh`／`--rd-w`** 由面板 `applyRd()` 现设（`setProperty`），闸门按「界面代码里现设」认。
  *  - **5 条 `body[data-win="read"]` 对壳的耦合**留在 `legacy-read-page.css.ts`：它们选的是壳的类名
  *    （`.wrap`／`.nav`／`#airail`／`#ctlbtn`／`.uictl`），要跟外壳一起做才干净，见 M5-4 的壳那一刀。

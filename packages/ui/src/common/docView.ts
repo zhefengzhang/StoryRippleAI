@@ -61,7 +61,7 @@ export function createLineCursor(start = 1): LineCursor {
 }
 
 /** 标题行：`名字`＋类型徽标＋首现章。 */
-/** 实体种类的中文标（界面上不出现受控词原文·负责人 2026-11-26 定：不给用户看实现相关内容、不出现英文）。 */
+/** 实体种类的中文标（界面上不出现受控词原文·：不给用户看实现相关内容、不出现英文）。 */
 const factTypeLabels: Record<string, string> = {
     character: '角色',
     race: '种族',
@@ -246,7 +246,7 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
     /* 三段自由文本（腔调／边界／知情）：可整段改。空段也上屏——不然新填的那一段没地方点。
      * 仅在调用方给了写入口（`onTextField`）时才把空段也列出来，只读场景保持原来的「空就不显」。 */
     /* 三段自由文本（腔调／边界／知情）是**实体卡**的字段：规则层（`ruleset`＝世界观）不该有它，
-     * 否则世界观屏会出现三个空框（负责人 2026-11-25）。`limits`／`knowledge` 同理。 */
+     * 否则世界观屏会出现三个空框。`limits`／`knowledge` 同理。 */
     const blocks: readonly (readonly [string, FactDocTextField, string])[] =
         doc.type === 'ruleset'
             ? []
@@ -280,7 +280,7 @@ export function renderFactDoc(host: HTMLElement, doc: FactDoc, opts?: ViewOpts):
     }
 
     /* 溯源与覆盖节是**转换期的审计读数**（原 md 路径、这一份覆盖了哪几节），不是内容：
-     * 世界观屏上不该出现（负责人 2026-11-25）。台账用不到就靠档里那个字段，不在屏上列。 */
+     * 世界观屏上不该出现。台账用不到就靠档里那个字段，不在屏上列。 */
 
     /* 三张结构化格（关系／账面／动线）：列定义与渲染在 `docViewGrids.ts`（这一件顶在行数软上限上）；
      *  给了写入口就带「改／删」与「加一行」（图详情与世界观屏不给＝只读）。 */

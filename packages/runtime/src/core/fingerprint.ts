@@ -1,6 +1,6 @@
 /** 内容指纹＝与旧 Python 基线同一把尺子：sha1 的 UTF-8 字节摘要取前 12 位（`platform_data.digest`／`text_digest`）。
  *  使用时机：验收条目锁实体指纹（写时锁·读时比·改字即作废）、写回守卫的 `rev`、资产索引行指纹。
- *  限制：纯 JS 实现（不用 `node:crypto`）——页面侧也要能算同一个指纹，环境无关（§五 铁律）；
+ *  限制：纯 JS 实现（不用 `node:crypto`）——页面侧也要能算同一个指纹，环境无关（铁律）；
  *        对象走 `canonicalJson`（键排序＋Python 风格分隔符），保证两把尺子对同一实体算出同一个值。 */
 
 import { toContentHash, type ContentHash } from '@contracts';
@@ -193,7 +193,7 @@ function compareKeysByCodePoint(a: string, b: string): number {
     return a.length - ia - (b.length - ib);
 }
 
-/** 实体内容指纹（12 位·写回守卫与变更流共用一份算法）。出口处颁品牌（§8.3）。 */
+/** 实体内容指纹（12 位·写回守卫与变更流共用一份算法）。出口处颁品牌。 */
 export function digest(value: unknown): ContentHash {
     const text = sha1Hex12(typeof value === 'string' ? value : canonicalJson(value));
     const branded = toContentHash(text);

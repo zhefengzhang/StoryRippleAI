@@ -1,7 +1,7 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**小对话框（新章／新拍／新段）与骨架面的视图切换、待创建拍行**这一段。
  *  由 `legacy-2.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 /* 本件的规则已全部清空（M5-4 换符号）：小对话框一族迁进 `design-system/mkDialog.css.ts`·
    待创建拍与骨架面那一栏迁进 `desk/deskSkel.css.ts`·卡与状态迁进 `desk/deskBeats.css.ts`·
    零产出者的几条（`.mkdlg.wide`、`.mkdlg textarea.mk-in`、`.fill-fix`、`.fill-lb`、`.bi-wait`）已删。

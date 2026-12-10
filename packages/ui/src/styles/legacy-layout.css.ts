@@ -1,12 +1,12 @@
 /** 旧平台改版层手写件（旧 `layer.css`）拆成的三段之一——逐字节移植：拆段只为单文件行数，拼回来与旧件逐字节相同。
  *  这一段＝版面与顶栏／阅读宽度那一族规则。
  *  M5 由 `scripts/migrate-legacy-css.mts` 从旧件机械搬进 TS（选择器与声明值原样·只做属性名驼峰化·注释原样带过去）；
- *  挂 `globals` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系（`docs/ui-rebuild-m5-plan.md` §2）。 */
+ *  挂 `globals` 层是为了保住与别的规则「同层内先后＋特异性」的胜负关系。 */
 
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**版面口径与窄档让位（不钉一档、底部行、滚动条、body grid 列宽）**这一段。
  *  由 `legacy-1.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostClass } from '@ui/shell/scaffold';
@@ -22,13 +22,13 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
    看现行界面＝地址加 ?base=1。 */
 /* `:root` 的 `--railw`／`--railtab`（含三档 `@media`）已随 M6-4 搬进 `design-system/railWidth.css.ts`：
    它们是**变量定义**不是版面规则·本来就该与令牌同住（全仓只有这一处定义·换层不改胜负）。 */
-/* 版面口径（负责人 2026-11-20 定）：随窗口收窄，不钉一档，也不悬浮覆盖——会话栏永远占自己那一列，
+/* 版面口径：随窗口收窄，不钉一档，也不悬浮覆盖——会话栏永远占自己那一列，
    台面跟着变窄、文字重新换行、高度自己调。≥1200 栏 320—420；≤1180 收到 280—380；≤860 收到 250—300；
    ≤620 收到 220—260；≤860 开局收起（N 或右边竖标签拉开）。整页不横向滚。 */
 atLegacy('body', {
     minWidth: '0',
 });
-/* 底部那一行不再显示（负责人 2026-11-20 定）：只放服务地址与键位提示，不值一行台面；键位照用。 */
+/* 底部那一行不再显示：只放服务地址与键位提示，不值一行台面；键位照用。 */
 atLegacy(`footer.${hostClass.status}`, {
     display: 'none',
 });
@@ -51,7 +51,7 @@ atLegacy(`.${hostClass.top}`, {
 /* `:root` 的 ≤620 档 `--railw` 同上·已搬进 `design-system/railWidth.css.ts`。 */
 /* 右栏栏头窄窗口那两条（旧 `.ar-h>b` 在 max-width:620px 下隐藏标题、`.ar-h` 的 gap 收成 6px）
    已随 M5-4 换符号迁进 `shell/aiRail.css.ts`（写在屏件的 `@media` 里）。 */
-/* 不显示滚动条（负责人 2026-11-18）：滚动照用·条不出现也不占位。
+/* 不显示滚动条：滚动照用·条不出现也不占位。
    本件那两条 `*` 的重复副本（`scrollbarWidth`／`msOverflowStyle`）已随 M6-4b 去重删掉·
    同层同名的逐字相同声明留 `base.css.ts` 一份·删副本不改生效值。
    下面这条 `*::-webkit-scrollbar` 与 `shell-base.css.ts` 的 `::-webkit-scrollbar` **不是同一条**

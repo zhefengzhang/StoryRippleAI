@@ -5,14 +5,14 @@
  *  ## 为什么这三条不换符号
  *  胶囊的类名写在 **HTML 骨架**里（`骨架声明件 `packages/ui/src/shell/scaffold.ts`（出码生成 HTML·M6-1）:31` 的 `class="bkbtn" id="bkbtn"`），
  *  不是 JS 产出的节点——哈希类名没法写进静态骨架。它属 M5-4「外壳那一刀」的对象（骨架与壳类名一起收），
- *  这一轮先留在原位、留在原层：换层会跨层压制（`docs/ui-rebuild-m5-plan.md` §2 的教训）。
+ *  这一轮先留在原位、留在原层：换层会跨层压制。
  *  胶囊**里面**的三个子节点（书图标、书名 `<b>`、下拉箭头）由 `shell/bookBtn.ts` 产出，其中图标与箭头
  *  已换成 `shell/bookPop.css.ts` 的符号，所以本件里 `${'${arrow}'}` 那条按 `.bkbtn:hover` 前缀写。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostClass } from '@ui/shell/scaffold';
 
-/** 本件的规则一律挂在 `globals` 层里（样板收在这一处·口径见 `docs/ui-rebuild-m5-plan.md` §2）。 */
+/** 本件的规则一律挂在 `globals` 层里。 */
 function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): void {
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }

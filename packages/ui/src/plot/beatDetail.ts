@@ -2,7 +2,7 @@
  *  使用时机：行上的「详情」钮（或行焦点按 E）打开；改完只写点到的字段（白名单由契约挡）。
  *  限制：台词只在打开这一拍时按需取（`GET /api/beatdialogue`·逐拍列表里不带台词·载荷有界）；
  *        锁＝整拍指纹（与旧口径同位）·每保存一次就把服务端回的新指纹接着用（同一拍连改几个字段不会自己撞 409）；
- *        加拍／删拍／删台词句不在页面上做（结构改动归剧情总监写设计件·§0.2）。 */
+ *        加拍／删拍／删台词句不在页面上做（结构改动归剧情总监写设计件）。 */
 import type { BeatDialogueSlice, BeatRowView, DesignBeatFields, DesignDialogueFields } from '@contracts';
 import { writeVia } from '@ui/common/writeButton';
 import { el } from '@ui/runtime/dom';

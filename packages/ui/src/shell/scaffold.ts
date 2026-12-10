@@ -1,4 +1,4 @@
-/** 壳的骨架＝前端唯一的 DOM 结构真源（M6-1·负责人 2026-12-06 定「完全 TS 化」）。
+/** 壳的骨架＝前端唯一的 DOM 结构真源（壳与骨架全 TS 化）。
  *
  *  ## 为什么要这一份
  *  在此之前壳的骨架手写在一个 TS 之外的文件里（手写的 `packages/ui/index.html`·M6-1 已删），于是：
@@ -100,10 +100,10 @@ export const headConfig = {
     lang: 'zh-CN',
     title: '小说创作平台',
     meta: [{ charset: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
-    /** 标签图标＝平台自己的朱印（内联 SVG·不发第二笔请求）：静态出口走白名单（§8 第 30 条）、
+    /** 标签图标＝平台自己的朱印（内联 SVG·不发第二笔请求）：静态出口走白名单、
      *  `.ico` 不在名单里，浏览器默认去求 `/favicon.ico` 就是每开一页一条 404 的控制台报错。 */
     iconNote:
-        '标签图标＝平台自己的朱印（内联 SVG·不发第二笔请求）：静态出口走白名单（§8 第 30 条）、`.ico` 不在名单里，\n             浏览器默认去求 `/favicon.ico` 就是每开一页一条 404 的控制台报错。',
+        '标签图标＝平台自己的朱印（内联 SVG·不发第二笔请求）：静态出口走白名单、`.ico` 不在名单里，\n             浏览器默认去求 `/favicon.ico` 就是每开一页一条 404 的控制台报错。',
     iconHref:
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3.5' fill='%23b8402c'/%3E%3Crect x='4.2' y='4.2' width='7.6' height='7.6' rx='1.4' fill='none' stroke='%23faf6ee' stroke-width='1.3'/%3E%3C/svg%3E",
     stylesheet: './app/ui.css',
@@ -114,7 +114,7 @@ export const headConfig = {
     moduleScript: './app/ui.js',
     /** `body` 前那段注释（骨架真源的来处与三个态的含义）。 */
     bodyNote:
-        '骨架照旧平台（真源 `tools/platform_page.py:374-418`·地图见 `tmp/新平台UI对齐迁移-处理计划.md` §6.1）。\n         `body` 上挂三个态：`data-win`（当前屏·旧样式按它排 `.wrap` 的列与右栏）、`data-rail`（右栏开合）、`data-mode`（工作台三面）。',
+        '骨架照旧平台（真源 `tools/platform_page.py:374-418`）。\n         `body` 上挂三个态：`data-win`（当前屏·旧样式按它排 `.wrap` 的列与右栏）、`data-rail`（右栏开合）、`data-mode`（工作台三面）。',
 } as const;
 
 /** 骨架元素的一行声明（生成器按它渲染；`attrs` 的键顺序即产物里的属性顺序）。 */

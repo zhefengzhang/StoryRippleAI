@@ -146,7 +146,7 @@ function aiBtnHtml(id: string): string {
 }
 
 /** 逐拍路线那一块（旧 `fillBeatsHtml()`）：只列选定那份的拍·落没落成只作读数。
- *  「创建剧情／整章交给会话补齐」这两枚钮已拆（负责人 2026-12-03 定：剧情件不在正文之前写）。 */
+ *  「创建剧情／整章交给会话补齐」这两枚钮已拆（剧情件不在正文之前写）。 */
 export function fillFaceHtml(state: SkelState): string {
     const rows = planRows(state);
     const cid = state.slice?.choice?.id ?? '';

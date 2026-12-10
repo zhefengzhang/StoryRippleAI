@@ -154,7 +154,7 @@ export interface HostSessionRow {
     cwd: string;
     updatedAt: string;
     running: boolean;
-    /** 这一笔属于哪个工作区（名与根路径·认不出＝空串）。§4 L：跨工作区的会话也要能报上去、能绑。 */
+    /** 这一笔属于哪个工作区（名与根路径·认不出＝空串）。跨工作区的会话也要能报上去、能绑。 */
     ws: string;
     wsPath: string;
 }
@@ -206,7 +206,7 @@ function workspaceOf(sid: string): { ids: string[]; name: string } | null {
     return null;
 }
 
-/** 整份工作区表一次建成 `sid → { 名, 根路径 }`（§4 L：逐条查归属·不每条调一次 `ctx.get()`）。同名 sid 落在多组时按表里先出现的·不猜。 */
+/** 整份工作区表一次建成 `sid → { 名, 根路径 }`（逐条查归属·不每条调一次 `ctx.get`）。同名 sid 落在多组时按表里先出现的·不猜。 */
 function workspaceTable(): Map<string, { name: string; path: string }> {
     const table = new Map<string, { name: string; path: string }>();
     const rows = workspaceRows();

@@ -1,5 +1,5 @@
 /** 流程功能域＝本章十一歩切片与事务翻状态（`GET /api/flow` ＋ `POST /api/flowstep`）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  限制：翻状态只页面同源（契约里 `guard: 'rev'`＝同源守卫＋实体指纹检查两道）；
  *        写回带 `rev`＝页面拿到的事务指纹，与现值不符＝409（把现值一并回给页面·不默吞别处的改动），
  *        页面已提醒过仍要写才带 `force`（强写也在留痕里记一笔）；

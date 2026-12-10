@@ -1,4 +1,4 @@
-/** 台面那一屏的键位表＝只一份名单（界面快捷键面板与闸门都引这一份·§十七 2「键位登记不散落」）。
+/** 台面那一屏的键位表＝只一份名单（界面快捷键面板与闸门都引这一份「键位登记不散落」）。
  *  使用时机：`desk/deskPanel.ts` 的 `keymap` 字段直接引 `deskKeymap`。
  *  限制：这里只写「有什么键、干什么」；按键怎么翻成动作在 `desk/deskKeys.ts`，两边改了要一起改。 */
 import type { PanelKeymapRow } from '@ui/common/panelSlot';

@@ -1,6 +1,6 @@
 /** 页面入口＝壳装配：面板插槽 → 顶栏（`#tabs`＋`#tools`）→ 左栏章表（`#nav`）→ 屏（`#stage` 里的 `section.win`）→ 底栏（`#status`）→ 事件流接回 store。
- *  骨架与类名照旧平台（真源 `tools/platform_page.py:374-418`＋`tools/web/00-core.js:133-213`·地图见 `tmp/新平台UI对齐迁移-处理计划.md` §6.1）。
- *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长·§十七 1）；
+ *  骨架与类名照旧平台（真源 `tools/platform_page.py:374-418`＋`tools/web/00-core.js:133-213`）。
+ *  口径：这里只装配，不写业务；导航、章表、底栏读数都由注册表与切片生成（中心文件不随功能增长）；
  *        章的选择归壳（左栏章表·深链·插件侧半都是入口），面板只读 `ctx.chapter` 并订阅变化；
  *        `body` 上挂 `data-win`（当前屏）／`data-rail`（右栏开合）／`data-mode`（工作台三面）三个态，旧样式按它们排版。 */
 /* 样式分层唯一真源：这一行副作用导入会把 `@layer reset; @layer globals; …` 六行声明排在 `ui.css` 最前。 */
@@ -46,7 +46,7 @@ registerPanels(registry);
 
 const store = new SliceStore();
 
-/** 写回状态机：与切片仓库同层（一个管读、一个管写·见定案 §二.2）。 */
+/** 写回状态机：与切片仓库同层（一个管读、一个管写·见定案 ）。 */
 const writes = new WriteStore();
 
 const stage = document.getElementById(hostId.stage);
@@ -127,7 +127,7 @@ function currentRow(): ChapterStatusRow | null {
     return statusRows.find((row) => row.chapter === rememberedChapter) ?? null;
 }
 
-/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔；旧「已排拍优先」判序作废。 */
+/** 状态词（十一歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔；旧「已排拍优先」判序作废。 */
 function stageWord(row: ChapterStatusRow | null): string {
     if (row === null) {
         return '未落笔';
@@ -152,7 +152,7 @@ const feed = new FeedClient({
         if (events.some((event) => event.slice === 'notes' || event.slice === 'sessions')) {
             void rail?.refresh();
         }
-        // 负责人 2026-11-24 判：创作平台内的批注不再转发到 DSH 会话内的批注管理面板——
+        //：创作平台内的批注不再转发到 DSH 会话内的批注管理面板——
         // 连「账变了」都不再报给插件（原先这一笔会让插件重拉本会话分区、把平台批注摆进它的批注栏）。
         void refreshChapterReadings(false);
     },
@@ -214,7 +214,7 @@ const ctx: UiContext = {
     // 挂在屏之前一定先建好（见 `mountPanel`），所以这里不会回 null；万一真没建（壳没走 mountPanel），
     // 给一个不收集的“空作用域”兜底——面板代码不该因为壳没初始化就炸。
     scope: () => panelScope,
-    // 引用只进本平台的会话框（负责人 2026-11-24：不再转发到 DSH 会话内的批注管理面板）。
+    // 引用只进本平台的会话框（不再转发到 DSH 会话内的批注管理面板）。
     cite: (label) => {
         rail?.cite(label);
     },
@@ -257,7 +257,7 @@ const bookSwitch = createBookSwitch({
     store,
     notify,
     // 书目变了（删了一本）：只把顶栏那一枚书胶囊重画。页签与工具条跟书目无关，
-    // 整块清空重画就是屏幕上看得见的那一下（负责人 2026-11-26 报的「闪」）。
+    // 整块清空重画就是屏幕上看得见的那一下（实测「闪」）。
     onBooksChanged: () => {
         topBar.renderBook();
     },
@@ -353,7 +353,7 @@ async function mountPanel(id: string, force: boolean): Promise<void> {
         return;
     }
     // 〔已在那一屏就不再重挂〕点顶栏当前那一项（或书签落在同一屏）时，旧行为是无条件卸旧屏、
-    // 重取所有切片、重建整块 DOM——于是同一屏会闪一下（负责人 2026-12-07 报的「工作台再点一次会闪」）。
+    // 重取所有切片、重建整块 DOM——于是同一屏会闪一下（实测「工作台再点一次会闪」）。
     // 这一屏已经在台上时直接返回：不拆、不重取、不重画。
     // `force === true` 的那些调用点（换书、事件缺口、显式 remount）仍要走完整重挂。
     if (!force && current !== null && current.id === id) {

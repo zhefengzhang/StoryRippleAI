@@ -1,4 +1,4 @@
-/** 契约装载器＝把 `contracts` 连 zod 打成临时单件再 import（脚本侧共用·§三 3）。
+/** 契约装载器＝把 `contracts` 连 zod 打成临时单件再 import（脚本侧共用）。
  *  使用时机：`ci-schemas`（生成与对平 `schemas/`）与 `audit-data-contract`（契约对平盘上数据件）都用它。
  *  限制：工作区别名（`@contracts`）Node 运行期不解析，所以必须先出码；zod 只此一份，别在脚本里再 import。 */
 import { build } from 'esbuild';

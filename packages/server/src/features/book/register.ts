@@ -1,8 +1,8 @@
 /** 书目功能域＝书目切片＋建书（`GET /api/books`、`POST /api/book`）。建书那一笔：首章五件＋本书世界观落进书目录，
  *  再带一份书级记忆锚点（`AGENTS.md`·模板归平台仓），创作模式与对标书籍随书目那一行走（每本书一份）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  建书还带一份书级自述件（`<书目录>/项目.json`·负责人 2026-11-28 定：每本书一份·平台按书目 `cur` 只读那一份认身份·登记这类平台管理不进书目录）。
- *  书侧 StoryGraph CLI（`<书目录>/tools/`·命令壳＋图引擎单件）也在这里铺一份（负责人 2026-12 定）：
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
+ *  建书还带一份书级自述件（`<书目录>/项目.json`·：每本书一份·平台按书目 `cur` 只读那一份认身份·登记这类平台管理不进书目录）。
+ *  书侧 StoryGraph CLI（`<书目录>/tools/`·命令壳＋图引擎单件）也在这里铺一份：
  *  AI 创作会话的工作区就是这本书的目录，通常还被限制只能访问本书目录——平台仓的 `tools/` 那种会话里跑不到。
  *  限制：建书、切书与删书都只页面同源（旧基线 403「建书只由负责人在页面上发起（AI 会话不得代建）」·派发层按契约 `guard: 'pageOrigin'` 挡）；
  *        删书＝从登记里摘掉这一本＋整本目录归档进 `tmp/备份/删除/`（不销毁·可撤销）·项目根那一本（`dir: '.'`）不在可删范围；
@@ -77,12 +77,12 @@ async function switchBook(ctx: ServerContext, request: BookWriteRequest): Promis
     let attempts = 0;
     let backupRel = '';
     if (current.cur !== hit.id) {
-        // 在登记件件里原物上只换 `cur`（不套契约默认值·不重排键序·§8.12）。
+        // 在登记件件里原物上只换 `cur`（不套契约默认值·不重排键序）。
         const written = await writeRegistrySection(ctx, read, { ...current, cur: hit.id });
         attempts = written.attempts;
         backupRel = written.backupAbs === null ? '' : ctx.handle.relOf(written.backupAbs);
     }
-    // 书级自述件（负责人 2026-11-28 定：每本书一份·平台只读目标书籍那一份认身份·旧写法落的那份顺手瘦身）：缺的先补，再换读那一本的 `项目.json`。
+    // 书级自述件（每本书一份·平台只读目标书籍那一份认身份·旧写法落的那份顺手瘦身）：缺的先补，再换读那一本的 `项目.json`。
     // 数据件登记住宿主根那一份（平台侧管理·不进书目录）；监听只重挂（目录按当前书现算）。
     await ensureBookProjectFile(ctx, hit.dir);
     ctx.handle.openBook(hit.dir);
@@ -213,7 +213,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     if (request.op === 'pick') {
         return await pickBookDir(ctx, request.pickKind);
     }
-    // 目录必填（负责人 2026-11-26 定）：不选目录就不知道这本书存在哪·不再默默往 `books/` 里建。
+    // 目录必填：不选目录就不知道这本书存在哪·不再默默往 `books/` 里建。
     if (request.dir.trim() === '') {
         throw new ClientRequestError(400, '建书要先选一个目录——这本书要有个存放处（点「选择…」挑一个文件夹）');
     }
@@ -261,7 +261,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
         await atomicWriteLf(abs, renderJson(seed.value, { indent: 1, trailingNewline: true, eol: '\n' }));
         seeded.push(seed.relPath);
     }
-    // 对标书档随书走（负责人 2026-11-28 定）：选来的文件复制进 `<书目录>/对标书/`，
+    // 对标书档随书走：选来的文件复制进 `<书目录>/对标书/`，
     // 登记那一行与书级自述件里写的都是相对书目录的路径（不再存本机源路径·创作侧在书目录里直接读得到）。
     const copiedBenchmarks = copyBenchmarksIntoBook(ctx, plan.dir, request.benchmarks);
     const nextRegistry: BooksFile =
@@ -275,20 +275,20 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
               };
     // 书级记忆锚点（AGENTS.md）：模板在平台仓里（`features/book/agentsTemplate.ts`）·每本书根目录落一份。
     await writeBookAgentsMd(ctx, plan.dir, request.title.trim());
-    // 技能模板注入（负责人 2026-12 定）：`templates/skills/` 是平台仓真源·建书时复制进 `<书目录>/.agents/skills/`·已有不覆盖。
+    // 技能模板注入：`templates/skills/` 是平台仓真源·建书时复制进 `<书目录>/.agents/skills/`·已有不覆盖。
     await writeBookSkills(ctx, plan.dir);
-    // 书侧文档模板（创作产物契约／故事图谱使用方法）：同样从平台仓 `templates/` 注入·只补缺（负责人 2026-12 定）。
+    // 书侧文档模板（创作产物契约／故事图谱使用方法）：同样从平台仓 `templates/` 注入·只补缺。
     await writeBookDocs(ctx, plan.dir);
-    // 书侧 StoryGraph CLI（命令壳＋引擎单件·`<书目录>/tools/`）：AI 创作会话只能访问本书目录时要靠它查图谱（负责人 2026-12 定）。
+    // 书侧 StoryGraph CLI（命令壳＋引擎单件·`<书目录>/tools/`）：AI 创作会话只能访问本书目录时要靠它查图谱。
     await writeBookCliTool(ctx, plan.dir);
-    // 书级空模板件只补缺的（负责人 2026-11-26 报的缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
+    // 书级空模板件只补缺的（实测缺口：建书后偏好屏与资产屏不能再开屏没东西；2026-11-27 定：两者都落在这本书自己的目录下）。
     await ensureBookPrefsTemplate(ctx, plan.dir);
     await ensureAssetScaffold(ctx, plan.dir);
     const regRel = read.relPath;
     const written = await writeRegistrySection(ctx, read, nextRegistry);
     // 建书也把 `cur` 指到新那一本：句柄跟着换目录＋换读这一本的 `项目.json`＋监听重挂（同切书那条）——不然登记里 `cur` 已是新书、
     // 章级件却还按上一本的目录解析（台面只能报「取不到这一章的流程件」）。
-    // 书级自述件（负责人 2026-11-28 定：每本书一份·只摆创作侧要读的）：书目写完才能按那一行合成·补在换读之前（建书就带，不用等启动补）。
+    // 书级自述件（每本书一份·只摆创作侧要读的）：书目写完才能按那一行合成·补在换读之前（建书就带，不用等启动补）。
     await ensureBookProjectFile(ctx, plan.dir);
     ctx.handle.openBook(plan.dir);
     ctx.watcher.stop();
@@ -336,7 +336,7 @@ export async function writeBook(ctx: ServerContext, request: BookWriteRequest): 
     };
 }
 
-/** 弹系统文件夹选择窗（§4 Q(a)·2026-11-26 判：建书要能指定建在本机哪个目录·可以选到工作区之外）。
+/** 弹系统文件夹选择窗（Q(a)·2026-11-26 判：建书要能指定建在本机哪个目录·可以选到工作区之外）。
  *  这一笔不写任何数据件·只回选中的绝对路径（项目外的书登记里就存那个绝对路径）。
  *  窗口在服务端弹（页面没有系统权限）·macOS 这版不做（明确回「不支持」·不静默退成手打路径）。 */
 async function pickBookDir(ctx: ServerContext, kind: 'folder' | 'file'): Promise<BookWriteResult> {

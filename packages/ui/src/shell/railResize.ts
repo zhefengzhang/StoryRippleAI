@@ -1,5 +1,5 @@
 /** 右栏（AI 会话）栏宽＝旧 `99b-layer.js` 那一条「拖这一栏的左边缘」（样式早留在 `styles/legacy-1.css:125-129`
- *  的 `.ar-rz`／`body.ar-resizing`，迁移时只造了把手没接线＝hover 有提示、拖不动·负责人 2026-11-29 报的那条）。
+ *  的 `.ar-rz`／`body.ar-resizing`，迁移时只造了把手没接线＝hover 有提示、拖不动·实测那条）。
  *  使用时机：壳装配（`ui.ts`）在 `createAiRail` 之后 `wireRailWidthDrag()` 一次——把手是右栏自己造的 `#ar-rz`；
  *            开局（或换偏好）要接回上次拖过的宽，调 `applySavedRailWidth()`；顶栏「恢复默认」调 `clearSavedRailWidth()`。
  *  口径：栏宽只有一处真值＝根元素的 `--railw`（`legacy-1.css:91-94` 与 `legacy-2.css:17-18` 那四条 `.wrap` 网格都吃它），

@@ -39,7 +39,7 @@ export function countBeatNotes(
     return { open, closed };
 }
 
-/** 一批批注里落在这一段上的：分成未收口与已收口两个计数（派生态只算不落盘·§四 原则 5）。 */
+/** 一批批注里落在这一段上的：分成未收口与已收口两个计数（派生态只算不落盘 原则 5）。 */
 export function countParaNotes(
     notes: readonly NoteRow[],
     pid: ParaId,

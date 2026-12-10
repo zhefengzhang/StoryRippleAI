@@ -9,7 +9,7 @@ import type { ProjectHandle } from '@runtime/infra';
 export function countDesignChapters(handle: ProjectHandle, dir: string): number {
     let abs: string;
     try {
-        // 书可以建在工作区之外（§4 Q(a)·2026-11-26 判）·所以走 `absOfBook`（项目外绝对路径也放行）。
+        // 书可以建在工作区之外（Q(a)·2026-11-26 判）·所以走 `absOfBook`（项目外绝对路径也放行）。
         abs = handle.absOfBook(`${dir}/章节创作`);
     } catch {
         return 0;

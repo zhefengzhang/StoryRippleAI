@@ -202,7 +202,7 @@ export const paraRow = style({
             '@media': {
                 // 旧版把时长压到 0.01s 是在 `prefers-reduced-motion: reduce` 里（只在系统要求减少动态时）。
                 // 我一开始照 effective 的读数把它当成无条件声明搬进来·导致跳转高亮动画**永远不播放**
-                //（负责人 2026-12-05 真机指出：从剧情面点正文段跳过来·高亮动画没动）。
+                //（真机指出：从剧情面点正文段跳过来·高亮动画没动）。
                 '(prefers-reduced-motion: reduce)': { animationDuration: '0.01s' },
             },
         },

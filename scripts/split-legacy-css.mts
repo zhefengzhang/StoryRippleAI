@@ -282,7 +282,7 @@ function makeHead(part: string, srcName: string, label: string, origin: string):
     lines.push(`/** ${origin}——这一段装的是**${label}**。`);
     lines.push(` *  由 \`${srcName}\` 按界面族切出（\`scripts/split-legacy-css.mts\`）：规则顺序与原文完全一致，`);
     lines.push(' *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。');
-    lines.push(' *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */');
+    lines.push(' *  挂 `globals` 层的口径与过渡件身份。 */');
     lines.push("import { globalStyle } from '@vanilla-extract/css';");
     if (part.includes('globalKeyframes(')) {
         lines.push("import { globalKeyframes } from '@vanilla-extract/css';");

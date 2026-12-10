@@ -1,8 +1,8 @@
-/** 正文切片组装器＝把「正文件（带内联的验收判定）× 剧情件拍锚（拍上的判定往下继承）× 批注」拼成一片（纯函数·不读盘·§六）。
+/** 正文切片组装器＝把「正文件（带内联的验收判定）× 剧情件拍锚（拍上的判定往下继承）× 批注」拼成一片（纯函数·不读盘）。
  *  使用时机：服务端 `features/prose` 按登记取好两份数据件后调这一处；页面只认切片的行形状。
  *  限制：段指纹一律现算（`digest(para.t)`）——正文件不再存 `h`；判定在段自己身上（`paras[].review`）；
  *        条目锁的指纹与现算不符＝作废（`reviewVoidState`）；
- *        行形状一次写全，循环里不增删属性（§十七 6）。 */
+ *        行形状一次写全，循环里不增删属性。 */
 import {
     toBatchId,
     toBeatId,
@@ -42,7 +42,7 @@ export interface ProseSliceSources {
     readonly notes?: readonly NoteRow[];
 }
 
-/** 拍→段锚表：`scenes[].beats[].paraIds` 的值就是 pid（§7.4）。 */
+/** 拍→段锚表：`scenes[].beats[].paraIds` 的值就是 pid。 */
 function anchorsByPara(design: ChapterDesignFile | null): Map<ParaId, ParaAnchor> {
     const table = new Map<ParaId, ParaAnchor>();
     if (design === null) {

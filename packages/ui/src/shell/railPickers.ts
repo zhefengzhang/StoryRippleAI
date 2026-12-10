@@ -1,4 +1,4 @@
-/** 右栏会话框的两套弹出层接线（§4 M-b）：`/` 引 skill、`@` 引内容。
+/** 右栏会话框的两套弹出层接线（M-b）：`/` 引 skill、`@` 引内容。
  *  使用时机：`shell/aiRail.ts` 建好输入框与对话区之后调 `createRailPickers()`，拿到 `submit()`／`onInput()`／
  *            `onKey()`／`destroy()` 四个出口自己用。
  *  为什么单起一件：两套面板抢同一个输入框的 `keydown`、方向键、回车、Esc 与光标，接线必须一处写全

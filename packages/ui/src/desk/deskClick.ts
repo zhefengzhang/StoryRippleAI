@@ -2,7 +2,7 @@
  *  使用时机：`deskPanel` 挂载时调一次（`wireDeskList`）·四面共用这一条监听，换面不改监听。
  *  口径：顺序＝从最具体的控件到最泛的落点——控件先拿走点击，最后才是「点到卡／点到行＝选中这一条」；
  *        选中就地贴 class（`desk/deskSelect.ts`）·不整块重画：重画会丢滚动位置、还会把正在划的字清掉；
- *        正在划字与表单里不抢选中；没接的动作摆 disabled 并写明原因，不留假完成（台账 §4 口径）。 */
+ *        正在划字与表单里不抢选中；没接的动作摆 disabled 并写明原因，不留假完成。 */
 import type { BeatRowView, ProseRowView } from '@contracts';
 import { askNewPara } from '@ui/common/askEntries';
 import { mkDialog } from '@ui/common/mkDialog';

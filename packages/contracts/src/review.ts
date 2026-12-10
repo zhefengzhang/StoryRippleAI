@@ -1,9 +1,9 @@
-/** 验收判定的条目形状与生效态口径（§8.3 §8.4）。
- *  落点（负责人 2026-11-29 定）：判定**内联在它判的那一处实体上**——拍进 `第N章剧情.json` 的 `beats[].review`、
+/** 验收判定的条目形状与生效态口径。
+ *  落点：判定**内联在它判的那一处实体上**——拍进 `第N章剧情.json` 的 `beats[].review`、
  *  段进 `第N章正文.json` 的 `paras[].review`；不再有单独的 `可视化/数据/第N章验收.json`（旧件由 `scripts/migrate-review-inline.mts` 搬完归档）。
  *  使用时机：页面点 ✓／Space 写一条显式判定（写回落在那一处的实体件里）；投影层按「显式判定→所属拍继承→设计件归档→批注派生→待验收」算生效态。
  *  限制：一条判定锁「判定那一刻的实体指纹」——读侧比对不符即作废（改字后自动回落并标「已改动需复核」）；
- *        显式判定只有 ok／no，`proc`（处理中）与「待验收」都是派生态，永不落盘（§四 原则 5）。 */
+ *        显式判定只有 ok／no，`proc`（处理中）与「待验收」都是派生态，永不落盘（原则 5）。 */
 import { z } from 'zod';
 import { chapterNameSchema, contentHashSchema } from './ids';
 
@@ -64,11 +64,11 @@ export type ReviewWriteResult = z.infer<typeof reviewWriteResultSchema>;
 export const effectiveReviewStateSchema = z.enum(['pending', 'ok', 'rejected', 'processing', 'legacy']);
 export type EffectiveReviewState = z.infer<typeof effectiveReviewStateSchema>;
 
-/** 这一格现在的判定是从哪儿来的（界面 title 要写清来源与指纹·§11.3）。 */
+/** 这一格现在的判定是从哪儿来的（界面 title 要写清来源与指纹）。 */
 export const reviewSourceSchema = z.enum(['explicit', 'beatInherit', 'legacyArchived', 'noteDerived', 'none']);
 export type ReviewSource = z.infer<typeof reviewSourceSchema>;
 
-/** 一处实体的复核态解析结果：形状一次性写全，投影循环里不增删属性（§十七 6）。 */
+/** 一处实体的复核态解析结果：形状一次性写全，投影循环里不增删属性。 */
 export const reviewResolutionSchema = z.object({
     state: effectiveReviewStateSchema,
     source: reviewSourceSchema,
@@ -83,7 +83,7 @@ export type ReviewResolution = z.infer<typeof reviewResolutionSchema>;
 
 /** 验收台账的一行＝一个实体（段或拍）的判定切面（派生·不落盘·由正文切片与剧情切片拼出）。
  *  使用时机：负责人整章验收时一眼看完「哪些已判、哪些作废、哪些还待验收」。
- *  限制：这里不重算生效态——只把两面已有的解析结果汇到一处（单一来源·§十七 3）。 */
+ *  限制：这里不重算生效态——只把两面已有的解析结果汇到一处（单一来源）。 */
 export const checkRowViewSchema = z.object({
     kind: z.enum(['para', 'beat']),
     /** 段＝`pid`·拍＝拍号（写回 `POST /api/review` 的 `ident` 就是它）。 */

@@ -3,7 +3,7 @@
  *  口径（判 2 同一把尺）：锁＝`GET /api/asset` 给的那份全文指纹（`rev`），不符且无 `force` ＝ 409 带 `{now}`；
  *        写前备份（`atomicWriteLf` 的 `backupRel`）·写完清这一张卡的缓存并按 `asset` 那条发事件刷屏。
  *  限制：只改 `事实档`（`docType: 'fact'`）——试点目录、世界观与五库那几棵都在这一族（`isStoryGraphPath`）；
- *        五库的路径按**当前书目录**解析（资产库每本书一份·负责人 2026-11-27 定）。
+ *        五库的路径按**当前书目录**解析（资产库每本书一份）。
  *        写的是 JSON 而不是 md：一条一条地动，别的条目的字节不被重排。 */
 import type { FactDocWriteRequest, FactDocWriteResult } from '@contracts';
 import { factDocSchema, slicesOfDataFile } from '@contracts';
@@ -61,7 +61,7 @@ export async function writeFactDoc(ctx: ServerContext, request: FactDocWriteRequ
     if (plan.next === null) {
         throw new ClientRequestError(400, plan.error === '' ? '这一笔没排下去' : plan.error);
     }
-    // 关系写的对方必须在**本书的资产库**里有档（负责人 2026-11-27 定：没建档就不给写·不是报疑点）。
+    // 关系写的对方必须在**本书的资产库**里有档（没建档就不给写·不是报疑点）。
     if (request.list === 'relations' && request.op === 'update') {
         const rows = Array.isArray(plan.next['relations']) ? (plan.next['relations'] as unknown[]) : [];
         const row = rows[request.index === -1 ? rows.length - 1 : request.index];

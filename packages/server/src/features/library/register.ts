@@ -1,12 +1,12 @@
 /** 文库功能域＝md 载体的清单与单文全文，加一份写回口（条目删除归档）。
  *  插槽＝`register(router, ctx)`。
- *  md 写回已退役（`POST /api/mdedit`·§5 第 10／13 条：md 一律退出读链·写回只开白名单那几类）；
+ *  md 写回已退役（`POST /api/mdedit`：md 一律退出读链·写回只开白名单那几类）；
  *  文库读链现在只开世界观一类（开关在契约 `libraryOpenKinds`），世界观屏只列书目录下的 `世界观.json`。
- *  删除口径（统一管道·负责人 2026-11-28 定）：登记里的数据件都走这一条，md／json 载体一视同仁，不再「只删 md」；
+ *  删除口径（统一管道）：登记里的数据件都走这一条，md／json 载体一视同仁，不再「只删 md」；
  *        只开**可重生资源**那一类（`deletableDataKinds`：资产卡＋建书／建章自动种的章级五件与批注件）——
  *        偏好档、世界观这类全书唯一的真源不给删（要改就在它自己那一屏改）；
  *        归档不销毁（移到备份目录下的 `删除/` 同构路径·按原扩展名·可撤销）·落写回留痕；
- *        已入文区的卡照删（负责人 2026-11-28 定：删除不做「入文不删」的守卫·旧内容从归档那一份拿回）；
+ *        已入文区的卡照删（删除不做「入文不删」的守卫·旧内容从归档那一份拿回）；
  *        资产卡还要过引用闭合（章件里还在指这张名＝拦住）。
  *  限制：单文走有界 LRU（120 份或 8 MB·与资产卡同一把尺·键带 `mtimeMs:size`）；写成功要清这一份的缓存并按登记发事件；
  *        可删范围＝登记里的数据件（`runtime/data/mdIndex.ts` 按登记判·这里不再写死目录）；
@@ -53,11 +53,11 @@ function toRequest(query: Record<string, string>): LibraryRequest {
 }
 
 /** 文库清单（只给索引·筛与分页都在服务端）。现在只开世界观一类：
- *  **世界观只列 JSON 那一本**（`实验/storygraph-试点/facts/世界观.json`）：原 md 不再列、不再渲（负责人 2026-11-25：
- *  两套渲染不共存）。规则本体／规则索引／写作标准库整类不进读链（§5 第 11 条·开关在契约 `libraryOpenKinds`）。
+ *  **世界观只列 JSON 那一本**（`实验/storygraph-试点/facts/世界观.json`）：原 md 不再列、不再渲（
+ *  两套渲染不共存）。规则本体／规则索引／写作标准库整类不进读链（开关在契约 `libraryOpenKinds`）。
  *  停用类硬送 `kind` 参数＝契约层就回 400（`libraryRequestSchema` 只认开着的那几类）。 */
 export function librarySlice(ctx: ServerContext, query: Record<string, string>): LibrarySlice {
-    // md 读链已退役（负责人 2026-12-08：.md 明确不再读取与渲染）：
+    // md 读链已退役（.md 明确不再读取与渲染）：
     // 原先这里是 listLibrary() 扫盘再 filter 掉 worldview；现在只剩 JSON 那一本，扫盘那一趟整个省掉。
     const scanned = storyGraphRulesRows(ctx);
     return assembleLibrarySlice({ rows: scanned, ...toRequest(query) });
@@ -178,7 +178,7 @@ function resolveDataFileAbs(ctx: ServerContext, rel: string): string {
 }
 
 /** 条目删除＝归档（统一管道·旧 `/api/fileop` 同口径）：登记里的数据件都走这一条，md／json 载体一视同仁，
- *  原件移进备份目录下的 `删除/`（可撤销）。只开可重生资源（契约 `deletableDataKinds`·负责人 2026-11-28 定）。 */
+ *  原件移进备份目录下的 `删除/`（可撤销）。只开可重生资源（契约 `deletableDataKinds`）。 */
 export function fileOpDelete(ctx: ServerContext, request: FileOpRequest): FileOpResult {
     const rel = request.path
         .split('\\')

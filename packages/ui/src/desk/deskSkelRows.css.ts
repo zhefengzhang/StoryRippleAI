@@ -226,7 +226,7 @@ globalStyle(`${confirm} > div`, {
 /** 拍行上的张力读数（旧 `.tq`）：旧版生效的是「一条 34px 墨轨」那一组·**没有 `gap`、也没有
  *  `padding-top`**（真源是下面 `${beats} .${tensionDots}` 那条把内边距清掉的规则·旧版实测
  *  `padding-top:0`）。带上 `padding-top:8px` 后轨道变 34×8、`>i` 的 `height:100%` 在 `overflow:hidden`
- *  下算出内容高 0 → 只剩灰轨、朱红填充画不出来（负责人 2026-12-05 指出）。 */
+ *  下算出内容高 0 → 只剩灰轨、朱红填充画不出来（实测）。 */
 export const tensionDots = style({
     '@layer': {
         [componentsLayer]: {

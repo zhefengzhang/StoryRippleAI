@@ -1,4 +1,4 @@
-/** 写回状态机（`runtime` 层·规划见 `docs/架构优化定案.md` §二.2）：
+/** 写回状态机：
  *  把「一次写回」的生命周期收成一个可观察的状态，让壳与面板都能看见「正在存／已存／撞了别人的改动／出错」。
  *
  *  ## 为什么要这一层
@@ -20,7 +20,7 @@
  *  与 `SliceStore` 同一层、同一个出口（`@ui/runtime/store`）：一个管「读到的读数」，一个管「写出去的动作」。
  *  写成功后的重取由调用侧给（`onSettled`），本模块不去猜该刷哪一片。
  *
- *  ## 闭包与开销（负责人 2026-12-07 问过·结论：不用优化）
+ *  ## 闭包与开销（早期讨论过·结论：不用优化）
  *  `run(key, action, options)` 的 `action`／`options` 只是调用栈上的形参，不存进任何字段——
  *  `_states` 里存的是 `{ phase: … }` 纯数据（不持 action、不持 handlers、不持 DOM），
  *  写完 `_clear()` 直接 `delete`，所以闭包的生命周期就是这个 `await` 本身。
@@ -62,7 +62,7 @@ export class WriteStore {
         return this._states.get(key) ?? idleState;
     }
 
-    /** 订阅某一写回键的状态变化；返回注销函数（面板卸载时必须调·§十七 5）。 */
+    /** 订阅某一写回键的状态变化；返回注销函数（面板卸载时必须调）。 */
     public subscribe(key: string, listener: (state: WriteState) => void): () => void {
         const existing = this._listeners.get(key);
         if (existing === undefined) {

@@ -1,9 +1,9 @@
-/** JSON 数据件的读入口：按登记取路径 → 读盘 → `safeParse` → 类型化（§十四 1·不合契约不得进业务）。
+/** JSON 数据件的读入口：按登记取路径 → 读盘 → `safeParse` → 类型化（不合契约不得进业务）。
  *  使用时机：投影层与用例都经这一件取数；md 载体的种类走只读文本（`readText`），不校形状。
  *  限制：读失败＝抛错带路径与 schema 问题清单（界面显性报错·禁静默）；这里不写盘（写盘归写回管道）；
- *        解析结果按「绝对路径＋mtime＋size」进有界 LRU（§十七 5：换盘即换键·不需要手工失效），
+ *        解析结果按「绝对路径＋mtime＋size」进有界 LRU（换盘即换键·不需要手工失效），
  *        缓存里的对象只给读侧用（投影不改它）；写回口一律走 `readKindRaw`＝不缓存、每次现读件里原物。
- *        读入口对「JSON 解析失败」等 120 ms 重读重试一次（扫盘 watcher 可能在大件写一半时读到半截件·§4 B）。 */
+ *        读入口对「JSON 解析失败」等 120 ms 重读重试一次（扫盘 watcher 可能在大件写一半时读到半截件）。 */
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { hasDataFileSchema, schemaOfDataFile, type DataFileValue, type JsonDataFileKind } from '@contracts';
@@ -67,7 +67,7 @@ export class JsonDataStore {
         this._cache = new BoundedLru<ParsedEntry>({
             maxEntries: 300,
             // 堆内一个解析过的对象图比原文大得多（本书实测 82 份件≈原文字节的 13 倍），
-            // 所以按原文字节×12 计费，上限 18 MB 计费≈真实堆占用（§十七 5：有界、可预测）。
+            // 所以按原文字节×12 计费，上限 18 MB 计费≈真实堆占用（有界、可预测）。
             maxBytes: 18 * 1024 * 1024,
             bytesOf: (entry) => entry.bytes * 12,
         });
@@ -155,7 +155,7 @@ export class JsonDataStore {
 
     /** 按种类读并过契约，但返回**件里原物**（不套 schema 默认值）。
      *  使用时机：写回口要改写这份件时用这一条——契约只校不改，落盘才不会往旧件里添键
-     *  （否则第一次写就给 60 条批注各添上默认字段·版本库 diff 成倍爆量·§8.5）。投影与用例仍走 `readKind`。
+     *  （否则第一次写就给 60 条批注各添上默认字段·版本库 diff 成倍爆量）。投影与用例仍走 `readKind`。
      *  这一条**不走缓存**：调用侧会改这份对象，缓存里的东西必须保持只读。 */
     public async readKindRaw<K extends JsonDataFileKind>(
         kind: K,

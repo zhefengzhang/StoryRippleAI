@@ -1,7 +1,7 @@
 /** 新建作品卡片＝旧 `99b-layer.js:2687-2864` 那张 `.nbk-card`（作品信息表单·封面用「配色＋书名」的占位封面·点一下换一套色）。
  *  口径：遮罩与卡片的所有类名／id 照旧（`#nbk`·`.nbk-h`·`.nbk-body`·`.nbk-left`·`.nbk-cov`·`.nbk-covtools`·`.nbk-swatches`·
  *        `.nbk-right`·`.nbk-f`·`.nbk-seg`·`.nbk-chips`·`.nbk-f2`·`#nbk-go`）·样式全在逐字节移植件 `legacy-2.css:295-356`，这里只贴类名；
- *        三张表与取色算法在 `common/newBookForm.ts`（照旧一份不改）·封面前景色写进那枚元素的 `--cov-ink`（旧 `:2750`·§4 A 那一条）；
+ *        三张表与取色算法在 `common/newBookForm.ts`（照旧一份不改）·封面前景色写进那枚元素的 `--cov-ink`（旧 `:2750` 那一条）；
  *        提交走 `POST /api/book`（`op:'create'`·带书目登记件现值指纹做 `rev`·判 2）·成功后的 toast 文案照旧 `:2856`。
  *  限制：「上传封面」旧版就是摆着不实现（原型不传图）·这里照旧给一句显性说明，不做假上传；
  *        全书篇幅／叙事节奏／单章篇幅三档单选（作者 2026-12-03 提）随 `meta` 原样落进书目那一行与书的 `项目.json`·
@@ -183,7 +183,7 @@ export function openNewBookCard(deps: NewBookDeps): void {
 
     right.append(inputRow(3));
 
-    // 目录那一行：真系统文件夹窗口（可选到工作区之外·§4 Q(a)·2026-11-26 判）·不让人手打路径。
+    // 目录那一行：真系统文件夹窗口（可选到工作区之外(a)·2026-11-26 判）·不让人手打路径。
     const dirRow = createDirRow({ notify: (m, l) => deps.notify(m, l) });
     right.append(dirRow.row);
 

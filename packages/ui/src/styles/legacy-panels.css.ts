@@ -1,7 +1,7 @@
 /** 旧平台改版层手写件（旧 `layer.css`·拆成 `legacy-1/2/3` 三段逐字节搬进来）里**管理页版式与面板：去卡片化、多列留空、状态小标、资产卡、创作流程、偏好卡、伏笔行**这一段。
  *  由 `legacy-2.css.ts` 按界面族切出（`scripts/split-legacy-css.mts`）：规则顺序与原文完全一致，
  *  切点只落在原注释分区的边界上、不重排任何规则 → `globals` 层内的先后不变（同名压层不受影响）。
- *  挂 `globals` 层的口径与过渡件身份见 `docs/ui-rebuild-m5-plan.md` §2／§2.2。 */
+ *  挂 `globals` 层的口径与过渡件身份／。 */
 import { globalStyle } from '@vanilla-extract/css';
 import { globals } from '@ui/design-system/layers.css';
 import { hostClass } from '@ui/shell/scaffold';
@@ -11,12 +11,12 @@ function atLegacy(selector: string, rule: Parameters<typeof globalStyle>[1]): vo
     globalStyle(selector, { '@layer': { [globals]: rule } });
 }
 
-/* 会话管理窗已删（负责人 2026-11-18）：内容并入右侧「AI 批注」栏，这一块样式不再需要。 */
-/* ---------- 管理页：窗头与主体照工作台的版式（负责人 2026-11-18） ----------
+/* 会话管理窗已删：内容并入右侧「AI 批注」栏，这一块样式不再需要。 */
+/* ---------- 管理页：窗头与主体照工作台的版式 ----------
    工作台那一套＝一条 44px 的墨线工具条（左面名·右读数），下面直接是内容，没有大标题、
    没有白卡边框。这里把世界观／规则库／标准库／资产／伏笔／偏好／创作流程一起拉齐：
    .winhead 收成工具条、.srcbar 同底同高、.panel 去框去圆角、行靠墨痕分隔。 */
-/* 这些页不看章（负责人 2026-11-18）：左侧选章条整列收起，内容吃满（右侧批注栏照旧） */
+/* 这些页不看章：左侧选章条整列收起，内容吃满（右侧批注栏照旧） */
 atLegacy(`body:not([data-win="desk"]):not([data-win="read"]) .${hostClass.nav}`, {
     display: 'none',
 });

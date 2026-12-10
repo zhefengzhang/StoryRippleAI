@@ -1,5 +1,5 @@
-/** 静态托管＝出码目录的唯一出口：ETag／304、页面与静态件一律 `no-store`、CSP `frame-ancestors`（§九·§十五 风险 3）。
- *  `no-store` 不只给页面（§4 R）：`no-cache` 是「每次回来验」，弱 etag（size-mtime）粒度不够——同一次改动里
+/** 静态托管＝出码目录的唯一出口：ETag／304、页面与静态件一律 `no-store`、CSP `frame-ancestors`（风险 3）。
+ *  `no-store` 不只给页面：`no-cache` 是「每次回来验」，弱 etag（size-mtime）粒度不够——同一次改动里
  *  CSS 生效、JS 还是旧的。出码另有版本戳（`scripts/build.mts` 的 `buildStamp`），两道一起上。
  *  使用时机：`Router.dispatch()` 返回 false（不是契约表里的路径）后由 `server.ts` 调用。
  *  限制：只允许 `<出码目录>` 内**该给页面看的那几类**出去（越界＝404·出码目录里还躺着服务端产物·见 `servedFrom`）；
@@ -33,7 +33,7 @@ function inside(candidate: string, base: string): boolean {
 
 /** 页面能用到的出口只有这几类：壳页 `index.html`、`app/**`（页面分包与样式）、`vendor/**`（契约包），
  *  且扩展名在这份名单里。出码目录里其余的（`server.mjs` 与它的 map、任何 `.json`／`.ts`／`.mts`／`.lock`／`.log`）
- *  虽在目录内也不给出口——`inside()` 只判越界，判不了「该不该给页面看」（§4 R）。 */
+ *  虽在目录内也不给出口——`inside` 只判越界，判不了「该不该给页面看」。 */
 const servedDirs: readonly string[] = ['app', 'vendor'];
 const servedExts: readonly string[] = ['.js', '.css', '.map', '.svg', '.png', '.jpg', '.webp', '.woff2'];
 
@@ -109,7 +109,7 @@ export async function serveStatic(
     res.setHeader('cache-control', 'no-store');
     res.setHeader('content-security-policy', `frame-ancestors ${ctx.frameAncestors}`);
     res.setHeader('x-content-type-options', 'nosniff');
-    // 文本类静态件（契约包／样式／页面）gzip 后再送：有界缓存·换 bundle 即换键（§十七 5）。
+    // 文本类静态件（契约包／样式／页面）gzip 后再送：有界缓存·换 bundle 即换键。
     if (wantsGzip(req.headers['accept-encoding'], ext, size)) {
         try {
             const packed = await compressedBody(abs, size, mtimeMs);

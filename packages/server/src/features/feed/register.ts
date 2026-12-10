@@ -1,7 +1,7 @@
 /** 变更流功能域＝断线补事件（`GET /api/events`）与 SSE 长连接（`GET /api/stream`）。
  *  插槽＝`register(router, ctx)`。
  *  限制：环只留最近 `eventRingCap` 条，补不到时回 `gap: true`（客户端整片重取）；
- *        SSE 在 `req.on('close')` 里必须注销订阅＋清心跳（订阅闭包不注销＝泄漏·§十七 5）。 */
+ *        SSE 在 `req.on('close')` 里必须注销订阅＋清心跳（订阅闭包不注销＝泄漏）。 */
 import type { ChangeEvent } from '@contracts';
 import type { ServerContext } from '@server/context';
 import type { GetHandler, Router } from '@server/http/router';

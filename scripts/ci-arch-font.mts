@@ -1,4 +1,4 @@
-/** 字号闸门（`ci:arch` 的一节·口径与机制见 `docs/font-scale-plan.md`）。两件事：
+/** 字号闸门。两件事：
  *  ① 正向：内容清单里的选择器，按级联解算后**最后生效**的那条 `font-size` 必须引用 `--fs*` 标尺——
  *     写死那条出自逐字节移植件＝warn（只能在靠后的自家件压回来），出自自家件＝error。
  *  ② 反向：自家样式件里、内容族选择器（`.bi-`／`.sbk2-`／`.note-`／`.md` …）不许把 `font-size`／`line-height`
@@ -6,7 +6,7 @@
  *     旧屏遗留、界面代码里没产出者的规则挂在 `fontScaleDebt` 账上（只减不增·清死样式时一并删）。
  *  级联怎么读：`./css-cascade.mts`（装配产物 `dist/app/ui.css` ＋ 源标记映射回源文件）。M5 起样式同时来自
  *  `.css`（还没迁的）与 `*.css.ts`（已迁的），源文件顺序不再等于级联顺序——这一节因此不再自己扫文件清单
- *  （拆子层那次按顺序推断推错、33 屏全红·见 `docs/ui-rebuild-m5-plan.md` §2）。
+ *  。
  *  使用时机：`ci-arch.mts` 调 `checkFontScale(findings)`。 */
 import path from 'node:path';
 import { cascadeRules, normSel } from './css-cascade.mts';
@@ -221,7 +221,7 @@ export function checkFontScale(findings: StyleFinding[]): void {
             line: last.line,
             message:
                 `内容文字「${want}」的字号写死了（${value}）——顶栏字号档位管不到它。` +
-                '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …·见 docs/font-scale-plan.md）',
+                '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …）',
             level: 'error',
         });
     }
@@ -244,7 +244,7 @@ export function checkFontScale(findings: StyleFinding[]): void {
             line: last.line,
             message:
                 `内容族符号「${last.sel}」（旧族名 ${sym}）的字号写死了（${value}）——顶栏字号档位管不到它。` +
-                '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …·见 docs/font-scale-plan.md）',
+                '按标尺压回来（`--fs-body`／`--fs-lead`／`--fs-meta` …）',
             level: 'error',
         });
     }

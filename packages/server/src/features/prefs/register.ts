@@ -1,11 +1,11 @@
 /** 偏好功能域＝偏好档的只读切片与按块写回（`GET /api/prefs`、`POST /api/prefs`）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  写回口径（判 2·旧基线 `tools/viz_server.py:1347` 是整文件重写无守卫·那条不搬）：
  *        每一块各锁各的（块指纹＝件里原物那一块现算·读侧切片块视图上的 `h` 就是它·两侧同一处算）；
  *        页面把编辑后的节与块交回来，端口只把真变了的那几块换下去·没动的块连字节都不改；
  *        件级还有一道 `rev`（这份件的现值指纹）兜底：节本身有增删／改标题时只认这一道；
  *        「没变不动盘」按要落的那一份与件里原物现算比（不按块数·删节这类也是 0 块）。
- *  限制：偏好档归书籍项目侧（负责人 2026-11-28 定：平台不登记不持有·按当前书目录的约定名读）：缺件＝ 404（「这本书目录下没有 章节创作偏好.json」）；
+ *  限制：偏好档归书籍项目侧（平台不登记不持有·按当前书目录的约定名读）：缺件＝ 404（「这本书目录下没有 章节创作偏好.json」）；
  *        切片上的 `raw`＝件里原物的文本（按件自己的 JSON 样式重排）·编辑页签改的就是这一份，不是界面投影。 */
 import { existsSync } from 'node:fs';
 import {
@@ -25,7 +25,7 @@ import { guardRev } from '@server/http/revGuard';
 import type { Router } from '@server/http/router';
 
 /** 件里原物一次取齐（读侧与写侧都从这一处拿·判 2 那条「同源」靠的就是它）。
- *  路径按当前书目录的约定名（`章节创作偏好.json`）——这一族不在登记里（平台不持有·负责人 2026-11-28 定）。 */
+ *  路径按当前书目录的约定名（`章节创作偏好.json`）——这一族不在登记里（平台不持有）。 */
 async function readPrefsRaw(ctx: ServerContext): Promise<{
     absPath: string;
     relPath: string;

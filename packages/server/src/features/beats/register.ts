@@ -1,5 +1,5 @@
 /** 剧情功能域＝逐拍切片（`GET /api/beats?chapter=第18章`）。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
  *  限制：缺骨架件＝按空算（不报错）；缺剧情件＝抛错→404（这一章还没设计·界面显性报错）。
  *        验收判定内联在剧情件的逐拍上（`beats[].review`·不再有一张验收件）。 */
 import type { BeatsSlice } from '@contracts';

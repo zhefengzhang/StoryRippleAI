@@ -1,6 +1,6 @@
-/** `npm run ci:arch`＝反膨胀的机械闸门（§7.3·不是测试）：依赖方向、单文件行数、源码里的豁免注释、运行时依赖名单。
+/** `npm run ci:arch`＝反膨胀的机械闸门（不是测试）：依赖方向、单文件行数、源码里的豁免注释、运行时依赖名单。
  *  使用时机：每次提交前与 `npm run ci` 里跑；任何一条 error＝编译失败级红。
- *  限制：白名单与《架构设计计划》§五 的依赖图一字不差——改图先改这张表（`allowedByPackage`），别靠人盯；
+ *  限制：白名单与依赖图一字不差——改图先改这张表（`allowedByPackage`），别靠人盯；
  *        扫描用正则取 import 说明符（零依赖·够用），不做 AST：这里只判「引了谁」，不判语义；
  *        `scripts/*.mts` 是开发侧工具（不参与出码·可拿 devDependency），但仍过同一道命名与行数口径。 */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -27,7 +27,7 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 type PackageName = 'contracts' | 'runtime' | 'server' | 'ui' | 'app-platform' | 'app-plugin';
 type Scope = PackageName | 'scripts';
 
-/** 包归属 → 允许的跨包入口（只允许包入口·§五 铁律）。写成行＋查表：包名（`app-platform`）是数据不是标识符。 */
+/** 包归属 → 允许的跨包入口（只允许包入口 铁律）。写成行＋查表：包名（`app-platform`）是数据不是标识符。 */
 const allowedRows: readonly { pkg: Scope; aliases: readonly string[] }[] = [
     { pkg: 'contracts', aliases: ['@contracts'] },
     { pkg: 'runtime', aliases: ['@contracts', '@runtime'] },
@@ -39,7 +39,7 @@ const allowedRows: readonly { pkg: Scope; aliases: readonly string[] }[] = [
 ];
 const allowedByPackage = new Map<Scope, readonly string[]>(allowedRows.map((row) => [row.pkg, row.aliases]));
 
-/** `runtime` 内部四层的合法方向（§五 图：core 谁都不引，infra 只引 core）。 */
+/** `runtime` 内部四层的合法方向（图：core 谁都不引，infra 只引 core）。 */
 const runtimeLayers = ['core', 'domain', 'data', 'infra'] as const;
 type RuntimeLayer = (typeof runtimeLayers)[number];
 const runtimeAllowed: Record<RuntimeLayer, readonly RuntimeLayer[]> = {
@@ -131,7 +131,7 @@ function runtimeLayerOf(rel: string): RuntimeLayer | null {
  *  两者与 `design-system` 同一档：它们是「怎样建界面」的地基，不是「哪一面屏的业务」。 */
 const uiSharedDirs: readonly string[] = ['common', 'styles', 'design-system', 'runtime', 'spatial'];
 
-/** 功能域目录名（`ui/<功能域>/...`）——面板不得引兄弟面板（§十七 1）。
+/** 功能域目录名（`ui/<功能域>/...`）——面板不得引兄弟面板。
  *  `common`／`styles`／`design-system`／`runtime`／`spatial` 是共享地基（不属于任何一面屏），谁都可以引。 */
 function uiFeatureOf(rel: string): string | null {
     const rest = rel.slice('packages/ui/src/'.length);
@@ -171,7 +171,7 @@ function checkNodeImport(pkg: PackageName, rel: string, line: number, file: stri
             file,
             line,
             level: 'error',
-            message: `${rel}（runtime/${layer}）出现 \`node:\` import——这两层必须环境无关（§五 铁律）`,
+            message: `${rel}（runtime/${layer}）出现 \`node:\` import——这两层必须环境无关（铁律）`,
         });
         return;
     }
@@ -180,7 +180,7 @@ function checkNodeImport(pkg: PackageName, rel: string, line: number, file: stri
     }
 }
 
-/** 各包 `dependencies` 里声明过的第三方包（允许清单制·负责人 2026-11-24 改口径：声明过就能引，没声明才报错）。
+/** 各包 `dependencies` 里声明过的第三方包（允许清单制·：声明过就能引，没声明才报错）。
  *  以 `package.json` 为唯一真相——依赖面仍是显式的，闸门不再硬编码「只有 zod」。 */
 const declaredDependencyCache = new Map<Scope, readonly string[]>();
 
@@ -224,7 +224,7 @@ function checkPlainImport(
                 file,
                 line,
                 level: 'error',
-                message: `相对导入「${spec}」——同目录只用 \`./x\`，入口件才允许 \`./子目录/x\`，其余跨目录走包别名（§7.1）`,
+                message: `相对导入「${spec}」——同目录只用 \`./x\`，入口件才允许 \`./子目录/x\`，其余跨目录走包别名`,
             });
         }
         return;
@@ -253,7 +253,7 @@ function checkRuntimeLayerImport(rel: string, spec: string, line: number, file: 
             file,
             line,
             level: 'error',
-            message: `runtime/${layer} → runtime/${targetLayer} 方向违例（§五 图）`,
+            message: `runtime/${layer} → runtime/${targetLayer} 方向违例（图）`,
         });
     }
 }
@@ -266,7 +266,7 @@ function checkUiPanelImport(rel: string, spec: string, line: number, file: strin
             file,
             line,
             level: 'error',
-            message: `面板 ${mine} import 兄弟面板 ${wanted}——跨面板只走事件与切片（§十七 1）`,
+            message: `面板 ${mine} import 兄弟面板 ${wanted}——跨面板只走事件与切片`,
         });
     }
 }
@@ -291,7 +291,7 @@ function checkAliasImport(
                 file,
                 line,
                 level: 'error',
-                message: `${pkg} 不得 import ${target}（依赖方向白名单·§五）`,
+                message: `${pkg} 不得 import ${target}（依赖方向白名单）`,
             });
             return;
         }
@@ -300,7 +300,7 @@ function checkAliasImport(
                 file,
                 line,
                 level: 'error',
-                message: `跨包只 import 包入口：「${spec}」伸手进了 ${targetPkg} 的内部文件（§五 铁律）`,
+                message: `跨包只 import 包入口：「${spec}」伸手进了 ${targetPkg} 的内部文件（铁律）`,
             });
         }
         return;

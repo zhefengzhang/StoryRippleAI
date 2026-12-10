@@ -1,6 +1,6 @@
 /** 伏笔功能域＝本章伏笔件（`章节创作/{chapter}伏笔.json`）的切片与写回：`GET /api/foreshadow`、`POST /api/foreshadow`。
- *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行（§十七 1）。
- *  限制：载体是 json（负责人 2026-11-26 定·§5 第 10—12 条）——按登记取路径、由 `ctx.store` 读并过契约，
+ *  插槽＝`register(router, ctx)`：加一个功能域＝新目录写一个 register ＋ `server.ts` 的插槽表加一行。
+ *  限制：载体是 json（第 10—12 条）——按登记取路径、由 `ctx.store` 读并过契约，
  *        解析与排写只在 `@runtime` 的 `assembleForeshadowSlice`／`planForeshadowWrite` 一处；
  *        读侧与写侧同一份取样基准（判 2）：两边的行指纹都按**件里原物**算，所以读切片也走 `readKindRaw`（契约照校·不套默认值）；
  *        写回只页面同源＋行指纹（派发层按契约 `guard: 'rev'` 挡同源）·落盘只改那一条条目、写前先备份（备份目录与命名同其余写回口）

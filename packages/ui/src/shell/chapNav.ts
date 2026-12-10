@@ -24,7 +24,7 @@ function shortName(chapter: string): string {
     return chapter.replace(/第|章/g, '');
 }
 
-/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔。
+/** 状态词（十一歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔。
  *  旧判序「已排拍优先」作废：已入档的章也有剧情件，先判它会把入档章标回这一档。 */
 function stageOf(row: ChapterStatusRow): string {
     if (row.archived > 0) {

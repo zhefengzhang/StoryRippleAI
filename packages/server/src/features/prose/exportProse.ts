@@ -2,7 +2,7 @@
  *  使用时机：页面正文面「导出本章」与「导出本书」两枚钮（`POST /api/prose/export` 的 `pick` 与 `export` 两笔·`scope` 带在哪一圏）。
  *  限制：只页面同源（契约 `guard: 'pageOrigin'`）·AI 会话不得代负责人往外写文件；
  *        写文件前再次核对目标目录是绝对路径且在盘上真是目录（不信页面随手拼的路径）；
- *        正文只从登记件读（§8.5）·导出不改任何数据件、不发切片事件；
+ *        正文只从登记件读·导出不改任何数据件、不发切片事件；
  *        txt 一律 UTF-8 无 BOM、段间不空行（拼文本的那一段在 `runtime/domain/prose/exportProseTxt.ts`）。
  *        全书那一圏按章号升序拼（序章排首·没正文件的章跳过），章名不写进请求（这一圏不按章取数）。 */
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';

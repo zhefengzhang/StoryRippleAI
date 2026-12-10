@@ -1,10 +1,10 @@
 /** 写一条显式判定的规则（旧基线 `set_review` 同口径·纯函数·不读盘不写盘）。
- *  落点（负责人 2026-11-29 定）：判定**内联在它判的那一处实体上**——拍写进剧情件的 `beats[].review`、
+ *  落点：判定**内联在它判的那一处实体上**——拍写进剧情件的 `beats[].review`、
  *  段写进正文件的 `paras[].review`；不再排一张单独的验收件。
  *  使用时机：服务端取到「当前实体指纹」与目标件的件里原物后调这里，再由写回管道落盘。
  *  限制：显式判定只有 `ok`／`no`；`state` 空＝撤销＝抹掉那一格（交回继承链·`proc` 永不进件）；
  *        实体找不到（指纹为空）＝不写，回错误文本（与旧基线同一句说法·界面直接呈）；
- *        条目形状一次写全（`state`／`hash`／`updatedAt`·§十七 6）；
+ *        条目形状一次写全（`state`／`hash`／`updatedAt`）；
  *        改的是**件里原物**（`readKindRaw`）：只动那一格，其余字段原样带过（不套契约默认值）。 */
 import type { RawRecord } from '@runtime/domain/design/rawBeatLookup';
 import type { ReviewEntry, ReviewZone } from '@contracts';
@@ -26,7 +26,7 @@ export interface ReviewWriteInput {
     readonly at: string;
 }
 
-/** 把实体上的 `review` 那一格换掉／抹掉：重建实体（D-12·§十七 6——`delete` 会把对象从快模式转成字典模式）。 */
+/** 把实体上的 `review` 那一格换掉／抹掉：重建实体（D-12——`delete` 会把对象从快模式转成字典模式）。 */
 function withReview(entity: RawRecord, entry: ReviewEntry | null): RawRecord {
     const kept: RawRecord = {};
     for (const [key, value] of Object.entries(entity)) {

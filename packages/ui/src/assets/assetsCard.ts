@@ -1,6 +1,6 @@
 /** 资产卡抽屉＝旧平台 `#acard` 那张 `.sheet` 的骨架，收成一屏：卡头一行（卡名＋种类＋归属与检索轴＋准入状态＋✕）·
  *  正文一屏（事实档按条读与按条改）·底栏一行（删除／改动史／口径注）。
- *  口径（负责人 2026-11-27 定）：卡面默认就是「读」——阅读与账面两页不再占页签位；种类下拉即切（选完就走写回口，
+ *  口径：卡面默认就是「读」——阅读与账面两页不再占页签位；种类下拉即切（选完就走写回口，
  *  不再另点一枚「切类型」钮）；档的路径不上屏（旧的 `.dp` 那一格撤掉，路径只在悬停与改动史里用得到）。
  *  写回口径：单条改走 `POST /api/factdoc`（按条、写前备份）·切种类走 `POST /api/assetretype`（锁＝这张卡全文指纹）·
  *  整卡删除走 `POST /api/fileop`（归档＋引用未闭合拦住）·改动史走 `GET /api/history`。
@@ -242,7 +242,7 @@ export function createAssetSheet(ctx: UiContext, onChanged: () => void): AssetSh
     const rowDeps = { ctx, cardOf: () => card, reload: (cardPath: string) => reloadCard(cardPath) };
     const openRowEdit = createFactRowWrites(rowDeps);
 
-    /** 写完重取这张卡（指纹变了才能接着改下一条·§8 第 5 条）。 */
+    /** 写完重取这张卡（指纹变了才能接着改下一条）。 */
     async function reloadCard(cardPath: string): Promise<void> {
         try {
             card = await requestApi('GET /api/asset', { path: cardPath });

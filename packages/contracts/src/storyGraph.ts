@@ -1,6 +1,6 @@
 /** StoryGraph 两份数据件的形状（源头：序章试点 `实验/storygraph-试点/_契约.json`）。
  *  `GET /api/asset` 对 json 载体给过 schema 后的 doc；`ui/common/docView.ts` 按 docType 选渲染器。
- *  限制：形状里不得内嵌 transform／custom（`z.toJSONSchema()` 判为不可表示·§8.3）；本文件只定形状。 */
+ *  限制：形状里不得内嵌 transform／custom（`z.toJSONSchema` 判为不可表示）；本文件只定形状。 */
 import { z } from 'zod';
 import { assetAreas, assetLibs } from './assetFile';
 import { factLedgerSchema, factPathSchema, factRelationSchema, factTypes } from './factSections';
@@ -65,7 +65,7 @@ export const factEntrySchema = z.object({
 export type FactEntry = z.infer<typeof factEntrySchema>;
 
 /** 一份事实档（一个实体一件）。
- *  资产库五库的档都走这一形状（负责人 2026-11-26 定：一份模板兼容全部资产类型·库/区/种类三轴用字段表达）：
+ *  资产库五库的档都走这一形状（一份模板兼容全部资产类型·库/区/种类三轴用字段表达）：
  *  `type` 选种类（角色/种族/组织/场景/道具·加机制与世界观两层），`lib`／`area` 带库区归属——
  *  清单行按路径认这两轴（`资产库/<库>/<区>/`），件里的字段是创作侧的自述与筛选轴，两边必须一致（放错地方就是写错字段）；
  *  `category`／`tags` 是库内细分与标签（旧五库形状 `assetDocSchema` 的同名轴，v2 里留着给清单与检索用）。 */
@@ -179,7 +179,7 @@ export const chapterSynopsisSchema = z.object({
 export type ChapterSynopsis = z.infer<typeof chapterSynopsisSchema>;
 
 /** 一份章节件（事件层）。进图的只有 `synopsis`（剧情）与 `foreshadow`（伏笔边）；
- *  `scenes`／`cast`／`paras` 是章件结构，不进图（边界见 `docs/storygraph-scope.md`）。 */
+ *  `scenes`／`cast`／`paras` 是章件结构，不进图。 */
 export const chapterDocSchema = z.object({
     schemaVersion: storyGraphVersionSchema,
     docType: z.literal('chapter').default('chapter'),
@@ -238,7 +238,7 @@ export const graphRequestSchema = z.object({
 });
 export type GraphRequest = z.infer<typeof graphRequestSchema>;
 
-/** 世界观（`type: 'ruleset'`）的公理**不在图载荷里**（负责人 2026-11-25 定·边界见 `docs/storygraph-scope.md`）：
+/** 世界观（`type: 'ruleset'`）的公理**不在图载荷里**：
  *  它是文档不是结构，读侧走文库那一屏（`GET /api/library`），图只给 `worldview` 那个指针。 */
 
 /** 节点种类（实体五类＋机制＋章＋伏笔；规则层 `ruleset` 不建节点，所以不在图的受控词里）。

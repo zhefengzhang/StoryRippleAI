@@ -1,4 +1,4 @@
-/** 有界事件环（§12.2）：变更流只留最近 `eventRingCap` 条，写入 O(1)、断线按 `seq` 补、订阅者必须注销。
+/** 有界事件环：变更流只留最近 `eventRingCap` 条，写入 O(1)、断线按 `seq` 补、订阅者必须注销。
  *  使用时机：写回管道与 watcher 各调一次 `publish`；SSE 与 `GET /api/events` 读 `since`／`subscribe`。
  *  限制：环外的旧事件被覆盖后不可补（客户端要整片重取）；订阅闭包不注销＝泄漏，SSE 在 `close` 里强制注销。
  *        本文件环境无关（不碰 `node:`），页面侧要复用同一份语义时可直接引。 */
@@ -7,7 +7,7 @@ import { eventRingCap, type ChangeEvent } from '@contracts';
 export type EventListener = (event: ChangeEvent) => void;
 export type Unsubscribe = () => void;
 
-/** 固定容量的环形缓冲：槽位在构造时一次写全，运行期不增删属性（§十七 6）。 */
+/** 固定容量的环形缓冲：槽位在构造时一次写全，运行期不增删属性。 */
 export class ChangeRing {
     private readonly _slots: (ChangeEvent | null)[];
 

@@ -1,6 +1,6 @@
 /** `audit:data` 的资产行对账（从 `audit-data-contract.mts` 拆出来：那件顶在行数软上限上）。
  *  使用时机：主循环碰到 `kind === 'asset'` 的档时调这里；结论照样进同一份聚合表（`种类｜路径`）。
- *  对账三条（负责人 2026-11-27 定：一份档要在图、页面、AI、闸门四处同一把尺，路径与字段不能各说一套）：
+ *  对账三条（一份档要在图、页面、AI、闸门四处同一把尺，路径与字段不能各说一套）：
  *    ① 路径形状＝`资产库/<库>/<区>/<档>.json`（库与区都得在受控名单里）；
  *    ② 件里自述的 `lib`／`area` 要与所在路径一致（放错地方就是写错字段）；`id` 要与文件名去扩展一致（图按 id 认节点）；
  *    ③ 该类型的必填节要在（必填名单来自契约那份「类型→词条」真源表 `factSections.ts`）。
@@ -65,7 +65,7 @@ export function assetRowIssues(raw: unknown, rel: string, requiredSections?: (ty
 
 /** 书级行（契约 `dataFileEntrySchema.book`）落在每一本书目录下：项目根（`dir` 是 `.` 的旧布局）＋书目登记的每一本；
  *  书目读不到＝只扫项目根（不静默当成没书）。
- *  `project.books` 两种写法都收（负责人 2026-11-28 定：书目并入 `平台登记.json`）：字符串＝旧件相对路径（读那一份的 `books[].dir`）；
+ *  `project.books` 两种写法都收（书目并入 `平台登记.json`）：字符串＝旧件相对路径（读那一份的 `books[].dir`）；
  *  数组＝已经并进本件的书目行（直接取 `dir`）。 */
 export function bookRootsOf(projectRoot: string, project: { books?: string | readonly { dir?: string }[] }): string[] {
     const toAbs = (dir: string): string =>

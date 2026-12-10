@@ -1,10 +1,10 @@
 /** 契约表的「按章切片与写回」那一半（正文·剧情·骨架·流程·状态·批注·验收判定）。
  *  使用时机：`api.ts` 把这一半与 `apiSystemRows` 拼成唯一那张表；派生与推导只在那一头做。
  *  限制：一行一个端点·字段口径见 `apiViews.ts` 的 `EndpointContract`；写回口的 `guard` 语义＝
- *        `pageOrigin`＝只页面同源、`rev`＝同源之外处理器内再校实体指纹（不符 409）；只登记已实现的端点（§十七 2）；
- *        按章的 GET 查询一律用 `chapterRefSchema`（认 `18`／`'10'`／`第18章` 三种写法·§8.5：深链与手输链接都能落）；
+ *        `pageOrigin`＝只页面同源、`rev`＝同源之外处理器内再校实体指纹（不符 409）；只登记已实现的端点；
+ *        按章的 GET 查询一律用 `chapterRefSchema`（认 `18`／`'10'`／`第18章` 三种写法：深链与手输链接都能落）；
  *        写回 body 仍用规范形 `chapterNameSchema`（页面发的就是规范形·不给脚本留模糊写法）；
- *        建章（`POST /api/chapter`）也在这一半：它落的正是这一族按章件（负责人 2026-11-26 定：章轨直建·不走会话请求）。 */
+ *        建章（`POST /api/chapter`）也在这一半：它落的正是这一族按章件（章轨直建·不走会话请求）。 */
 import { z } from 'zod';
 import { chapterCreateRequestSchema, chapterCreateResultSchema } from './booksFile';
 import {
@@ -350,6 +350,6 @@ export const apiChapterRows = [
         slices: ['prose', 'beats', 'check'],
         handler: 'packages/server/src/features/review/register.ts',
         usecase: 'writeReviewEntry',
-        note: '显式判定写入（`state` 空＝撤销）·判定内联在它判的那一处实体上（拍进剧情件、段进正文件·负责人 2026-11-29 定）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
+        note: '显式判定写入（`state` 空＝撤销）·判定内联在它判的那一处实体上（拍进剧情件、段进正文件）·条目锁现算实体指纹·只页面同源（与旧基线 `set_review` 同一口径）',
     },
 ] as const satisfies readonly EndpointContract[];

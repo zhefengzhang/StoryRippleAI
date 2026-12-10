@@ -29,7 +29,7 @@ export function labelOf(visibility: FactVisibility): string {
 }
 
 /** 容器：`host` 已经是档面容器时不动它（调用方已经建好那一层），否则补上（同一套档面排版）。
- *  旧名 `.md` 已随 M5-4 彻底退出（负责人 2026-12-06 裁定：markdown 渲染不再保留·还在用的排版改成
+ *  旧名 `.md` 已随 M5-4 彻底退出（markdown 渲染不再保留·还在用的排版改成
  *  现在的渲染方式）·这里挂的是 `design-system/docSheet.css.ts` 的符号。 */
 export function ensureDocSheet(host: HTMLElement): void {
     if (!host.classList.contains(docSheet)) {

@@ -1,4 +1,4 @@
-/** 复核态（生效态）解析＝一处实现·派生态不落盘（§8.4）。
+/** 复核态（生效态）解析＝一处实现·派生态不落盘。
  *  优先级：显式判定 → 所属拍继承 → 设计件归档（legacyAccepted）→ 批注派生 → 待验收。
  *  使用时机：投影器按段／按拍调它；写回路径另外负责「顺手清失效键」（读路径与写路径各一次·不互相串）。
  *  限制：条目指纹与当前实体指纹不符＝该条作废，生效态回落下一级、`stale` 标出「已改动需复核」；
@@ -87,7 +87,7 @@ export function resolveParaReviewState(input: ParaReviewInput): ReviewResolution
 export interface BeatReviewInput {
     /** 当前拍的审查面指纹＝标题＋梗概＋台本（与旧基线同一把尺子）。 */
     currentHash: ContentHash;
-    /** 没有显式判定＝传 null（不用可选字段·入参对象形状固定·§十七 6）。 */
+    /** 没有显式判定＝传 null（不用可选字段·入参对象形状固定）。 */
     entry: ReviewEntry | null;
     archived: boolean;
     openNoteCount: number;
@@ -120,7 +120,7 @@ export function resolveBeatReviewState(input: BeatReviewInput): ReviewResolution
     };
 }
 
-/** 写回路径用：条目指纹与当前实体不符＝该删键（§8.4「写回时顺手清失效键」）。 */
+/** 写回路径用：条目指纹与当前实体不符＝该删键（「写回时顺手清失效键」）。 */
 export function isEntryStale(entry: ReviewEntry, currentHash: ContentHash): boolean {
     return entry.hash !== currentHash;
 }

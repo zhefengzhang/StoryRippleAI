@@ -1,4 +1,4 @@
-/** 会话请求切片的装配（纯函数·§十七 3：投影只算不落）。
+/** 会话请求切片的装配（纯函数：投影只算不落）。
  *  使用时机：`features/sessreq` 读件后调这里；「等的回件到没到」由调用侧给判定回调（domain 不碰文件系统）。
  *  限制：条目上限 12（旧 `viz_server.py:1414`）；判定回调回 `null`＝这一条判不了（种类不认或没给期望标识）。 */
 import type { SessReqFile, SessReqItem, SessReqSlice, SessReqCounts, SessReqRowView } from '@contracts';

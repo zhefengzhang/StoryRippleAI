@@ -1,5 +1,5 @@
 /** M5 从 `styles/overview.css` 机械搬进 TS（`scripts/migrate-legacy-css.mts` 出码·对账见搬迁判据），
- *  挂 `globals` 层的口径见 `docs/ui-rebuild-m5-plan.md` §2。
+ *  挂 `globals` 层的口径。
  *
  *  **本件的规则已全部删除**（M5-4 清理·2026-12-05）：`.panel-chapterstatus`／`table.table-chapterstatus`／
  *  `.cs-body`／`.cs-search`／`.cs-stat`／`.cs-totals`／`.cs-chapter`／`.cs-files`／`.cs-file`／`.cs-num`／
