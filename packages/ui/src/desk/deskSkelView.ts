@@ -9,7 +9,6 @@ import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
 import { cardActs, cardHead, cardId, cardSyn, cardTens, cardTitle, landedTag } from '@ui/desk/deskBeats.css';
-import { guide as guideCls } from '@ui/desk/deskGuide.css';
 
 export interface SkelState {
     slice: SkeletonSlice | null;
@@ -18,16 +17,13 @@ export interface SkelState {
     selId: string;
     ask: string;
     view: 'list' | 'cmp';
-    /** 这一面看评审还是已落成的逐拍（旧 `skFaceHtml()` 的 `v`＝pick|fill）。 */
-    faceView: 'pick' | 'fill';
-    faceViewSet: boolean;
     /** 设计件里已落成的拍（旧 `beats()`·用来对骨架拍落没落）。 */
     design: readonly BeatRowView[];
-    /** 还没落成的骨架拍数（旧 `fillPlan().length`·决定 `skbar` 第二枚钮文案与要不要出条）。 */
+    /** 还没落成的骨架拍数（决定页头读数与要不要出「整章交给会话补齐」）。 */
     unfilledCount: number;
     /** 单看视图里选中那一行骨架拍（骨架拍号）。 */
     selBeat: string;
-    /** 「逐拍剧情」那一栅里选中哪一行（骨架拍号）。 */
+    /** 逐拍那一块里选中哪一行（骨架拍号）。 */
     selFill: string;
     /** 取件失败的原文（看得见·不静默换空屏）。 */
     lastError: string;
@@ -157,12 +153,8 @@ export function fillFaceHtml(state: SkelState): string {
     const cid = state.slice?.choice?.id ?? '';
     const miss = rows.filter((row) => !row.done).length;
     if (rows.length === 0) {
-        // 这一栅只摆选定骨架的拍：没选定就没行可列，给一句引导递到骨架选择那栅（不留一片空白）。
-        return (
-            `<div class="dempty ${guideCls}"><b>这一章还没有选定骨架。</b>` +
-            '<span>先在骨架选择那一栅比候选、定一份，这里才按选定那份逐拍落剧情。</span>' +
-            '<button class="act pri" data-skview="pick" type="button">去骨架选择 · 比候选</button></div>'
-        );
+        // 这一块只摆选定骨架的拍：选定那一份只给了讲法（没给逐拍），说清它、不留一片空白。
+        return `<div class="${skd.noBeat}">选定这一份只给了讲法，没给逐拍·剧情总监按它填拍时会补上。</div>`;
     }
     let h =
         `<div class="${sk.fillHead}"><b>按选定骨架 ` +
@@ -222,6 +214,27 @@ export function emptyHtml(state: SkelState): string {
     );
 }
 
+/** 一份候选的详情头部（标题行＋立论＋胜负／断法／代价＋新术语＋张力曲线）＝单看页与选定详情页共用那一段。 */
+export function optionTopHtml(state: SkelState, option: SkeletonOptionView, picked: boolean): string {
+    const st = statOf(option);
+    return (
+        `<div class="${skd.detailHead}"><b class="${skd.idChip}">${esc(option.id)}</b><h4>${esc(option.title || '（未给标题）')}</h4>` +
+        `<span class="met">${st.n} 拍${st.peak > 0 ? ` · 峰值 ${st.peak}` : ''}${
+            st.terms > 0 ? ` · 新术语 ${st.terms}` : ''
+        }</span>` +
+        (picked ? `<em class="pk">${state.beatsCount > 0 ? '已落账' : '你选的'}</em>` : '') +
+        '</div>' +
+        (option.angle === '' ? '' : `<p class="${sk.angle}">${esc(option.angle)}</p>`) +
+        `<div class="${sk.facts}">${rowHtml('胜负来源', option.winBy)}${rowHtml('章末断法', option.hook)}${rowHtml('代价 / 风险', option.risk)}</div>` +
+        (st.terms > 0
+            ? `<div class="${sk.terms}">${option.newTerms.map((term) => `<span>${esc(term)}</span>`).join('')}</div>`
+            : '') +
+        (option.tension.length > 0
+            ? `<div class="${sk.tension}"><i>张力</i>${sparkHtml(option.tension, true)}<em>峰 ${st.peak} · 均 ${st.avg}</em></div>`
+            : '')
+    );
+}
+
 /** 单看视图（旧 `sbBodyHtml()`）。 */
 export function bodyHtml(state: SkelState): string {
     const slice = state.slice as SkeletonSlice;
@@ -274,14 +287,18 @@ export function bodyHtml(state: SkelState): string {
               .join('')}</ol>`
         : `<div class="${skd.noBeat}">这份候选只给了立论，没给逐拍。</div>`;
     const acts =
-        state.beatsCount > 0
+        /* 已落成逐拍不是不再选的理由（作者 2026-12-03 报：撤回选型后这一面没出现选择钮）——
+           「只作回看」只挂在选定那一份上，没选定的候选照旧给「选定这份」。 */
+        state.beatsCount > 0 && picked
             ? `<div class="${skd.acts}"><span class="${skd.doneNote}">已按选定骨架落成 ${state.beatsCount} 拍 · 这一面只作回看</span></div>`
             : asking
               ? `<div class="${skd.confirm}"><b>选定 ` +
                 esc(option.id) +
-                '？</b><span>会把你的裁定写进骨架件的 <code>choice</code>（留痕·带时刻与署名），再让剧情总监按这份填逐拍。其余 ' +
-                (slice.options.length - 1) +
-                ' 份由它收走。</span><div><button class="act" data-sbcancel="1" type="button">再想想</button>' +
+                '？</b><span>会把你的裁定写进骨架件的 <code>choice</code>（留痕·带时刻与署名）·**其余候选当场从件里删掉**（写前已备份·可从备份拿回），再让剧情总监按这份填逐拍。' +
+                (state.beatsCount > 0
+                    ? `这一章已落成 ${state.beatsCount} 拍（上一次选定那份排的）·换选后这些拍要对不上，需要按新骨架重排。`
+                    : '') +
+                '</span><div><button class="act" data-sbcancel="1" type="button">再想想</button>' +
                 `<button class="act pri" data-sbgo="${esc(option.id)}" type="button">确定选定 ${esc(option.id)}</button></div></div>`
               : `<div class="${skd.acts}">` +
                 (picked
@@ -290,7 +307,11 @@ export function bodyHtml(state: SkelState): string {
                               slice.choice?.at ? ' · ' + esc(slice.choice.at) : ''
                           } · 等填拍</span>`
                         : `<span class="${skd.doneNote}">已记下 · 等剧情总监落账</span><button class="act" data-sbunpick="1" type="button">撤回选定</button>`
-                    : `<button class="act pri" data-sbpick="${esc(option.id)}" type="button">选定这份</button>`) +
+                    : `<button class="act pri" data-sbpick="${esc(option.id)}" type="button"${
+                          state.beatsCount > 0
+                              ? ` title="这一章已落成 ${state.beatsCount} 拍（上一次选定那份排的）·换选后要按新骨架重排"`
+                              : ''
+                      }>选定这份</button>`) +
                 `<button class="act" data-sbfocus="${esc(option.id)}" type="button">对这份提意见</button></div>`;
     return (
         `<div class="${sk.body}"><div class="${sk.main}">` +
@@ -321,7 +342,8 @@ export function bodyHtml(state: SkelState): string {
     );
 }
 
-/** 骨架面顶部那一栏（骨架选择｜逐拍剧情两栅）：没候选又没选定就不出。 */
+/** 骨架评审页的页头那一栏：这一面只有一页（选型之前评审・选定之后出选定页），不再有切换钮。
+ *  作者 2026-12-03 定：拆掉「骨架选择／骨架详情」两枚钮——选定之后只剩下那一份，没得可比。 */
 export function skBarHtml(state: SkelState): string {
     const slice = state.slice;
     if (slice === null) {
@@ -331,15 +353,7 @@ export function skBarHtml(state: SkelState): string {
     if (slice.options.length === 0 || (cid === '' && state.unfilledCount === 0)) {
         return '';
     }
-    return (
-        `<div class="${sk.bar}"><span>` +
-        (state.faceView === 'fill' ? '' : '这里比候选、选一份；选完切到右边那栅逐拍生成剧情') +
-        `</span><div class="${sk.switchBox}" role="group" aria-label="骨架面视图">` +
-        `<button class="act${state.faceView === 'pick' ? ' on' : ''}" data-skview="pick" type="button" aria-pressed="${state.faceView === 'pick'}">骨架选择</button>` +
-        `<button class="act${state.faceView === 'fill' ? ' on' : ''}" data-skview="fill" type="button" aria-pressed="${state.faceView === 'fill'}">${
-            state.unfilledCount > 0 ? `待生成剧情 ${state.unfilledCount}` : `骨架详情 ${state.beatsCount}`
-        }</button></div></div>`
-    );
+    return `<div class="${sk.bar}"><span>这里比候选、选一份；选定之后就只留那一份，按它逐拍生成剧情</span></div>`;
 }
 
 /** 骨架选择那一栅＝评审头（徒章·时刻·单看／对比）＋体。 */

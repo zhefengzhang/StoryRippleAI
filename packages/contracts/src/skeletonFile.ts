@@ -95,7 +95,8 @@ export const skeletonSliceSchema = z.object({
 export type SkeletonSlice = z.infer<typeof skeletonSliceSchema>;
 
 /** 选型写入（只页面同源·AI 与脚本不得代写·旧基线 `_post_api_studio_skeleton` 同口径）。
- *  `op: 'choose'`＝定下哪份候选（带 `id`、可带一句 `note`）；`op: 'unpick'`＝撤回选型。 */
+ *  `op: 'choose'`＝定下哪份候选（带 `id`、可带一句 `note`）·**同时从件里把其余候选删掉**（负责人 2026-12-03 定·
+ *  删下来的那几份在写前的逐次备份里）；`op: 'unpick'`＝撤回选型（只清选型记录·候选不动）。 */
 export const skeletonChoiceWriteRequestSchema = z.object({
     chapter: chapterNameSchema,
     op: z.enum(['choose', 'unpick']),
@@ -106,12 +107,14 @@ export const skeletonChoiceWriteRequestSchema = z.object({
 });
 export type SkeletonChoiceWriteRequest = z.infer<typeof skeletonChoiceWriteRequestSchema>;
 
-/** 选型写回结果（回整份候选与选型·页面就地重画·不整片重取）。 */
+/** 选型写回结果（回整份候选与选型·页面就地重画·不整片重取）。
+ *  `options`＝删完剩下的那一份；`dropped`＝这一笔从件里删掉的其余候选份数。 */
 export const skeletonChoiceWriteResultSchema = z.object({
     ok: z.literal(true),
     chapter: chapterNameSchema,
     choice: skeletonChoiceSchema.nullable(),
     options: z.array(skeletonOptionViewSchema),
+    dropped: z.number().int().nonnegative().default(0),
     attempts: z.number().int().positive(),
     backupRel: z.string(),
     forced: z.boolean().default(false),

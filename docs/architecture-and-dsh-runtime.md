@@ -65,7 +65,7 @@ DSH 宿主（Node ≥ 22·profile＝~/.dsh/profiles/web）
 
 - **面板登记表是唯一登记处**：`packages/ui/src/register.ts`（加一屏只在这里加一行）。当前 12 个已登记、3 个 `hideFromNav`（`prose`／`beats`／`sessions`），顶栏可见 9 个。顶栏导航由这张表生成。
 - **面板之间不得互相 import**，跨面板只走切片与事件（`checkPanelRegistrations` 判红）；`unmount()` 必须注销自己的订阅与定时器。
-- **台面四面**＝工作台一屏内切（深链 `?w=desk&face=flow|skel|beat|prose`，骨架面再分 `?skview=pick|fill`）；`?c=<章名>` 定章。
+- **台面四面**＝工作台一屏内切（深链 `?w=desk&face=flow|skel|beat|prose`）；`?c=<章名>` 定章。骨架面只有一页（选定之前是评审页、选定之后是那份的详情页），不再有子视图深链。
 - **认章分工**：`PanelModule.chapterLocal` 为真的屏（工作台·剧情·正文·批注·阅读）自己订阅 `chapter.onChanged` 就地重取，壳不拆屏（拆屏会空一帧＝换章闪）。
 - **样式**：`packages/ui/src/styles/` 27 件按 `scripts/styleOrder.mts` 拼成一份 `dist/app/ui.css`（出码与闸门共用这一张顺序表）。其中 `legacy-*`／`shell-legacy-*` 五件是逐字节移植件，不改一个字节。
 - **字号作用域（E 案）**：顶栏字号档只设一个乘子 `--fsstep`；`data-fs-scope="content"` 决定谁跟——壳装配给每屏内容根 `#body` 挂、文档抽屉 `#det` 挂，外壳（顶栏／左栏／章条／右栏／屏头）不挂；标尺在每个作用域边界重算（不叠乘）。机制与闸门见 `docs/font-scale-plan.md`。

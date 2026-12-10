@@ -15,7 +15,7 @@
  *  `.act`／`.chip`（全平台共用的动作与徽标类）、状态短名 `on`；`#sbk-*` 这类 id 不换。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
-import { sparkBars } from '@ui/desk/deskSkelRows.css';
+import { detail, sparkBars } from '@ui/desk/deskSkelRows.css';
 
 /** 评审台本体（旧 `.sbk2`）。 */
 export const face = style({
@@ -464,4 +464,68 @@ export const jumpToBeat = style({
         },
     },
     selectors: { '&:hover': { color: 'var(--seal)', borderBottomColor: 'var(--seal)' } },
+});
+
+/* ==================== 选定骨架详情页（作者 2026-12-03 定：选型之后骨架面就这一页） ====================
+   选型之后只剩选定那一份（其余候选已在选定那一笔从件里删掉），于是这一面拆掉「骨架选择／骨架详情」两枚
+   切换钮、只剩这一页：详情头部（讲法·胜负／断法／代价）＋按它逐拍的剧情＋页底动作。
+   这一页只有一列——评审台那两条为「候选列表｜详情」并排准备的分隔线与左内边距在这里多余，摘掉。 */
+
+/** 选定页外框（旧 `.sbk2`·与评审页同一个面容器：页头形状不变）。 */
+export const chosen = style({
+    '@layer': { [componentsLayer]: { containerType: 'inline-size' } },
+});
+
+/** 选定页的页头读数行（旧 `.sbk2-h` 同一排法）。 */
+export const chosenHead = style({
+    '@layer': { [componentsLayer]: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
+});
+
+/** 「已选定 · 时刻 · 其余候选已删」那一行与它下面那排动作。 */
+export const chosenActs = style({
+    '@layer': {
+        [componentsLayer]: {
+            marginTop: '13px',
+            display: 'flex',
+            gap: '8px',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            borderTop: '1px solid var(--line)',
+            paddingTop: '11px',
+        },
+    },
+});
+
+/** 选定页页底的「提意见」那一行（与评审页同一形状）。 */
+export const chosenFb = style({
+    '@layer': {
+        [componentsLayer]: { marginTop: '10px', display: 'flex', gap: '8px', alignItems: 'flex-start' },
+    },
+});
+globalStyle(`${chosenFb} .inl`, {
+    '@layer': {
+        [componentsLayer]: { flex: '1', minWidth: '0', resize: 'vertical', minHeight: '40px', fontSize: '13px' },
+    },
+});
+
+/** 选定页的单列内容区（旧 `.sbk2-body.sbk2-one`）：选型之后骨架面就这一页，评审台那两条为
+ *  「候选列表｜详情」并排准备的分隔线与左内边距在这里多余，按自家符号摘掉。 */
+export const chosenOne = style({
+    '@layer': { [componentsLayer]: { marginTop: '13px', display: 'block' } },
+});
+globalStyle(`${chosenOne} > .${detail}`, {
+    '@layer': { [componentsLayer]: { borderLeft: '0', paddingLeft: '0' } },
+});
+
+/** 选了但候选记录没落件：把缺口与出路写在页上（不留一片空白）。 */
+export const chosenNone = style({
+    '@layer': {
+        [componentsLayer]: {
+            marginTop: '13px',
+            display: 'flex',
+            gap: '12px',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+        },
+    },
 });

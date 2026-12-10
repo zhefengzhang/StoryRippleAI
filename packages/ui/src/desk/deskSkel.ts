@@ -10,9 +10,9 @@ import type { UiContext } from '@ui/common/panelSlot';
 import { queueSessionRequest } from '@ui/common/sessReqQueue';
 import { esc } from '@ui/desk/deskHtml';
 import { requestApi } from '@ui/common/requestApi';
-import { urlParam } from '@ui/common/uiState';
 import { markRow, skelBeatRowSel, skelFillRowSel } from '@ui/desk/deskSelect';
-import { fillFaceHtml, optionOf, pickFaceHtml, planRows, skBarHtml, type SkelState } from '@ui/desk/deskSkelView';
+import { optionOf, pickFaceHtml, planRows, skBarHtml, type SkelState } from '@ui/desk/deskSkelView';
+import { chosenFaceHtml, hasChosenSkeleton } from '@ui/desk/deskSkelChosen';
 import * as sk from '@ui/desk/deskSkel.css';
 import * as skd from '@ui/desk/deskSkelRows.css';
 import { beatCard, fillCard } from '@ui/desk/deskBeats.css';
@@ -32,9 +32,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         selId: '',
         ask: '',
         view: 'list',
-        faceView: urlParam('skview') === 'pick' ? 'pick' : 'fill',
-        // 地址栏带 `?skview=` 就不让 `setBeats` 的默认判断抢走（深链与分享落回同一栅）
-        faceViewSet: urlParam('skview') === 'pick' || urlParam('skview') === 'fill',
         design: [],
         unfilledCount: 0,
         selBeat: '',
@@ -97,7 +94,8 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         }
     }
 
-    /** 选定／撤回：写骨架件（只页面同源·带件指纹），选定后顺手把「按它填拍」的请求进会话请求队列。 */
+    /** 选定／撤回：写骨架件（只页面同源·带件指纹），选定后顺手把「按它填拍」的请求进会话请求队列。
+     *  选定那一笔服务端会顺手把其余候选从件里删掉（回 `dropped` 份数）——屏上刷进来的就是删完剩下那一份。 */
     async function writeSkel(op: 'choose' | 'unpick', id: string, force?: boolean): Promise<void> {
         if (state.slice === null) {
             return;
@@ -128,7 +126,9 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         state.slice = { ...state.slice, choice: result.choice, options: result.options };
         ctx.notify(
             op === 'choose'
-                ? `已选定 ${result.choice?.id ?? ''}（写进骨架件 · 只负责人判 · 写前已备份）`
+                ? `已选定 ${result.choice?.id ?? ''}（写进骨架件 · 只负责人判 · 写前已备份）${
+                      result.dropped > 0 ? `· 其余 ${result.dropped} 份候选已从件里删掉` : ''
+                  }`
                 : '选型已撤回（件里的选型记录已清·可另选）'
         );
         if (op === 'choose') {
@@ -224,10 +224,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             state.design = rows;
             state.beatsCount = rows.length;
             state.unfilledCount = planRows(state).filter((row) => !row.done).length;
-            // 旧口径（`sbViewOf`）：选定已落账、骨架自带拍＝默认落到逐拍那一栅·手动切过就不再跟着改。
-            if (!state.faceViewSet) {
-                state.faceView = state.unfilledCount > 0 || rows.length > 0 ? 'fill' : 'pick';
-            }
         },
         html(): string {
             const want = chapterOf();
@@ -245,10 +241,8 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
                         : `取「${want}」的骨架件中…（候选与选型都在骨架件里·现读）`;
                 return `<div class="dempty${!stale && state.lastError !== '' ? ` ${guideCls}` : ''}">${esc(why)}</div>`;
             }
-            const bar = skBarHtml(state);
-            return state.faceView === 'fill'
-                ? `${bar}<div class="${sk.fillWrap}">${fillFaceHtml(state)}</div>`
-                : `${bar}${pickFaceHtml(state)}`;
+            // 骨架面只有一页（作者 2026-12-03 定）：件里有选型＝选定那一份的详情页；还没选型＝评审页。
+            return hasChosenSkeleton(state) ? chosenFaceHtml(state) : `${skBarHtml(state)}${pickFaceHtml(state)}`;
         },
         /** 返回 true＝这一击要重画（选中类动作就地贴 class·回 false）。 */
         click(target: Element): boolean {
@@ -256,12 +250,6 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             const mode = near('[data-sbmode]');
             if (mode !== null) {
                 state.view = mode.dataset['sbmode'] === 'cmp' ? 'cmp' : 'list';
-                return true;
-            }
-            const view = near('[data-skview]');
-            if (view !== null) {
-                state.faceView = view.dataset['skview'] === 'fill' ? 'fill' : 'pick';
-                state.faceViewSet = true;
                 return true;
             }
             const sel = near('[data-sbsel]');
@@ -344,23 +332,24 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             }
             return false;
         },
-        /** 键盘 ↑/↓ 要走的行（当前那一栅里可选中的行·顺序＝屏上的顺序）。 */
+        /** 键盘 ↑/↓ 要走的行（当前那一页里可选中的行·顺序＝屏上的顺序）。
+         *  作者 2026-12-03 定：骨架面一页化——有选型＝选定页（逐拍那几行）；还没选型＝评审页（游那一份候选的拍行）。 */
         rowKeys(): readonly string[] {
             const slice = state.slice;
             if (slice === null) {
                 return [];
             }
-            if (state.faceView === 'fill') {
+            if (hasChosenSkeleton(state)) {
                 return planRows(state).map((row) => row.id);
             }
             const option = optionOf(slice, state.selId);
             return option === null ? [] : option.beats.map((beat) => beat.id);
         },
         selKey(): string {
-            return state.faceView === 'fill' ? state.selFill : state.selBeat;
+            return hasChosenSkeleton(state) ? state.selFill : state.selBeat;
         },
         setSel(key: string): void {
-            if (state.faceView === 'fill') {
+            if (hasChosenSkeleton(state)) {
                 state.selFill = key;
             } else {
                 state.selBeat = key;
@@ -368,7 +357,7 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
         },
         /** 把选中态贴到屏上（键盘移动后调·不整块重画）。 */
         mark(host: HTMLElement): HTMLElement | null {
-            return state.faceView === 'fill'
+            return hasChosenSkeleton(state)
                 ? markRow(host, skelFillRowSel, state.selFill)
                 : markRow(host, skelBeatRowSel, state.selBeat);
         },
@@ -377,10 +366,10 @@ export function createSkelFace(ctx: UiContext, chapterOf: () => string, onData: 
             state.selBeat = '';
             state.selFill = '';
         },
-        /** 递到「骨架选择」那一栅（剧情面的引导钮走这一条）。 */
+        /** 递到「骨架选择」那一页（剧情面的引导钮走这一条）：刷新取件、把选中对回候选。
+         *  一页化之后没有「切到评审页」这件事了——有选型时这一面只出选定页。 */
         showPick(): void {
-            state.faceView = 'pick';
-            state.faceViewSet = true;
+            state.ask = '';
         },
     };
 }
