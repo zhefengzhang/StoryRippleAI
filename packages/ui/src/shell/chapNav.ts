@@ -2,7 +2,7 @@
  *  使用时机：壳装配时挂进 `#nav`；章的读数走 `chapterstatus` 切片（章序按章号升序·与旧章表一致）。
  *  限制：只呈读数与切章入口；「下一处未结」的落点由壳定（批注收进右栏前＝进「批注」屏筛）。
  *        旧平台上那块步序图例（`.grp`／`.legend`）本来就被样式收着（`legacy-1.css:81`），这里不再生成——
- *        步序的真源＝`templates/流程模板.json`，上屏只走台面「创作流程」面的十二列。 */
+ *        步序的真源＝`templates/流程模板.json`，上屏只走台面「创作流程」面的十一列。 */
 import type { ChapterStatusRow } from '@contracts';
 import { sortChapters } from '@ui/common/cells';
 import * as cn from '@ui/shell/chapNav.css';
@@ -24,7 +24,7 @@ function shortName(chapter: string): string {
     return chapter.replace(/第|章/g, '');
 }
 
-/** 状态词（负责人 2026-12 十三歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔。
+/** 状态词（负责人 2026-12 十一歩口径）：入档优先→已写→已排拍（有剧情件未写正文）→未落笔。
  *  旧判序「已排拍优先」作废：已入档的章也有剧情件，先判它会把入档章标回这一档。 */
 function stageOf(row: ChapterStatusRow): string {
     if (row.archived > 0) {

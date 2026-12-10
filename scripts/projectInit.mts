@@ -62,7 +62,7 @@ export const dataFileRows: readonly DataFileRow[] = [
         file: '{chapter}流程.json',
         carrier: 'json',
         role: '真源',
-        owner: '负责人（页面十三歩）',
+        owner: '负责人（页面十一歩）',
         writeApi: 'POST /api/flowstep',
     },
     {
@@ -250,7 +250,7 @@ export function renderProjectFile(rootAbs: string, homeMode: boolean, templatesD
         books: [],
         // 平台自己的账（事件留痕／会话分区／会话请求／备份）都落在登记件住处的 `tmp/` 下（不进版本库）。
         events: homeMode ? `${home}/tmp/事件` : '可视化/事件',
-        // 建书／新章的十三歩与落档清单模板：当前书没有流程件时退到这一份（件不在盘上＝只摆十三歩）。
+        // 建书／新章的十一歩与落档清单模板：当前书没有流程件时退到这一份（件不在盘上＝只摆十一歩）。
         // 平台仓那一份指向仓内版本化的 `templates/流程模板.json`（流程真源跟着平台仓走·不埋在创作目录里）。
         flowTemplate: homeMode
             ? `${(templatesDir ?? `${home}/templates`).split(path.sep).join('/').replace(/\/+$/, '')}/流程模板.json`

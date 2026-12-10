@@ -57,7 +57,7 @@ DSH 宿主（Node ≥ 22·profile＝~/.dsh/profiles/web）
 - **对照件 171 份**（`schemas/`·`npm run ci:schemas` 对平；跑法见仓根 `AGENTS.md`：要把临时目录指到仓内）。
 - **写回守卫**：每笔写回带 `rev`＝载入时拿到的实体指纹；不符回 409 并把现值回给页面，页面弹冲突条＋「仍要强写」（`force`）。改正文会顺带抹掉该段判定（`planProseWrite` 的 `reviewCleared`）。
 - **留痕**：写回口每一笔尝试落 `<数据家>/tmp/事件/写回.jsonl`；投递落 `可视化/事件/投递.jsonl`（页面侧）。界面报错必须显性，禁静默。
-- **流程件模型**：每章一份 `章节创作/第N章流程.json`（十三歩 × 事务 × 落档清单）；真源＝`templates/流程模板.json`（`schemaVersion` 5），建书建章按它种；步序改了跑 `scripts/migrate-flow-steps.mts`（按步名与事务标题对齐·可反复跑·旧件归档 `tmp/备份/流程重种/`）。
+- **流程件模型**：每章一份 `章节创作/第N章流程.json`（十一歩 × 事务 × 落档清单）；真源＝`templates/流程模板.json`（`schemaVersion` 7），建书建章按它种；步序改了跑 `scripts/migrate-flow-steps.mts`（按步名与事务标题对齐·可反复跑·旧件归档 `tmp/备份/流程重种/`）。
 
 ---
 

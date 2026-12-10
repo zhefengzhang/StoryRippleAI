@@ -21,7 +21,7 @@ export interface ChapStripHandlers {
     newChapter?: () => void;
 }
 
-/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（负责人 2026-12 十三歩）：入档优先→已写正文→已排拍（有剧情件未写正文）→未落笔。 */
+/** 旧 `paintChaps()`（`99b-layer.js:1338`）的四类状态·**判序已换新口径**（负责人 2026-12 十一歩）：入档优先→已写正文→已排拍（有剧情件未写正文）→未落笔。 */
 function stageClass(row: ChapterStatusRow): string {
     if (row.flowArchived) {
         return 'arch';

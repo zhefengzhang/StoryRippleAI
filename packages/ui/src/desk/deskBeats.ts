@@ -181,16 +181,17 @@ export function beatFaceHtml(args: BeatFaceArgs): string {
     return cards === '' ? `${beatFaceGuideHtml(args)}${addRow}` : `${cards}${addRow}`;
 }
 
-/** 没拍时的引导（负责人 2026-12 十三歩口径：剧情件在写正文之前排·第⑥步落件·入档那一步再按正文补锚）。 */
+/** 没拍时的引导（负责人 2026-12-03 十一歩口径：第⑥步「剧情设计」与第⑦步「验收剧情」已删——
+ *  剧情件不是写正文前的设计稿，它到正文验收过关入档那一步（第⑪步 11-4）才按成稿产出）。 */
 function beatFaceGuideHtml(args: BeatFaceArgs): string {
     if (!args.designState) {
         return (
-            `<div class="dempty ${guideCls}"><b>这一章还没有剧情件。</b><span>十三歩流程里，逐拍剧情在第⑥步落进剧情件——骨架选型过了就先排拍，再由负责人验收，正文按已验收的逐拍写。</span>` +
-            '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
+            `<div class="dempty ${guideCls}"><b>这一章还没有剧情件。</b><span>十一歩流程里，剧情件不是写正文之前的设计稿：骨架选型过了，作家读已验收骨架、在脑内把它修缮成可执笔的路线，再分批写正文；到正文验收过关入档那一步（第⑪步），才按成稿反推逐拍、产出章节剧情定稿。所以现在这里没件是正常的。</span>` +
+            '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看选定骨架</button></div>'
         );
     }
     return (
-        `<div class="dempty ${guideCls}"><b>当前剧情还未排拍。</b><span>这一章的拍还没落进剧情件——骨架选型过了就先排拍（第⑥步），正文按已验收的逐拍写；选型前先到骨架面比候选、定一份骨架。</span>` +
-        '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看骨架</button></div>'
+        `<div class="dempty ${guideCls}"><b>这一章的剧情件还没逐拍。</b><span>按十一歩口径，它应在正文验收过关后按成稿产出（第⑪步 11-4）；这一章要是已经验收过关却还没件，把「按成稿产出章节剧情」这一条交给会话。</span>` +
+        '<button class="act pri" data-goto-skel="pick" type="button">去骨架面 · 看选定骨架</button></div>'
     );
 }

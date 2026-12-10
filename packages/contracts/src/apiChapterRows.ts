@@ -55,7 +55,7 @@ export const apiChapterRows = [
         slices: ['chapters', 'chapterstatus'],
         handler: 'packages/server/src/features/chapter/register.ts',
         usecase: 'createChapter',
-        note: '建章＝按常见新章流程落章级五件（剧情件不种·第⑥步剧情设计落件；流程件从通用流程模板件种·`templates/流程模板.json`）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
+        note: '建章＝按常见新章流程落章级五件（剧情件不种·正文验收过关后第⑪步按成稿落件；流程件从通用流程模板件种·`templates/流程模板.json`）·章名自动排下一个号（不默认造序章）·建章不再走会话请求队列',
     },
     {
         key: 'GET /api/check',
@@ -224,7 +224,7 @@ export const apiChapterRows = [
         slices: ['flow'],
         handler: 'packages/server/src/features/flow/register.ts',
         usecase: 'flowSlice',
-        note: '十三歩流程切片＝流程件投影（每行事务带实体指纹 `h`·计数在此算一次）',
+        note: '十一歩流程切片＝流程件投影（每行事务带实体指纹 `h`·计数在此算一次）',
     },
     {
         key: 'POST /api/flowstep',

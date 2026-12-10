@@ -57,8 +57,8 @@ export const projectFileSchema = z.object({
     books: z.array(bookRowSchema).default([]),
     /** 事件与写回留痕目录（本地诊断件·不进版本库）。 */
     events: z.string().default('可视化/事件'),
-    /** 流程模板件＝建书／新章十三歩与事务的兵底来源（当前书没有流程件时按这一份种）。
-     *  路径从登记来（§8.5：不在代码里写死）·件不在盘上＝只摆十三歩不带事务。 */
+    /** 流程模板件＝建书／新章十一歩与事务的兵底来源（当前书没有流程件时按这一份种）。
+     *  路径从登记来（§8.5：不在代码里写死）·件不在盘上＝只摆十一歩不带事务。 */
     flowTemplate: z.string().default('可视化/流程模板.json'),
     /** 备份目录＝旧基线 `viz_server.BACKUP_DIR` 同一处（`可视化/` 进版本库·备份不进）。 */
     backup: z.string().default('tmp/备份'),

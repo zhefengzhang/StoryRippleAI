@@ -1,6 +1,6 @@
 /** 台面「创作流程」面＝旧平台「创作流程」那一窗并进工作台第四面（负责人 m12450 定：并入工作台·页签序
  *  「创作流程｜骨架｜剧情｜正文」）。DOM 照旧 `tools/web/40-flow-notes.js drawFlow()`／`flowTaskRow()`。
- *  口径：十三歩一次全摆（旧版没有步切换·`.flowcols` 里每步一个 `.fcol`·每列 `h4` 带 `em` 事务数）；
+ *  口径：十一歩一次全摆（旧版没有步切换·`.flowcols` 里每步一个 `.fcol`·每列 `h4` 带 `em` 事务数）；
  *        事务行＝`.trow[data-tid]` > `.tk`(标题＋`em` 证据原样·不折 JSON) ＋ `select.stbtn.<状态>`（下拉选状态）；
  *        底部 `.keys`＝落档清单／断点令牌／按状态分的欠账（旧 `:10` 与 `:17`）＋「当前第 N 步」
  *        （旧屏头那两枚胶囊的读数·并进工作台后屏头只剩选章条，读数移到这一行·不丢信息）；
@@ -119,7 +119,7 @@ function flowTaskRow(
     return row;
 }
 
-/** 流程列一次摆完（旧 `drawFlow()` 的 `.flowcols`·十三歩＝十三列）。 */
+/** 流程列一次摆完（旧 `drawFlow()` 的 `.flowcols`·十一歩＝十一列）。 */
 function renderFlowCols(
     host: HTMLElement,
     slice: FlowSlice,
@@ -300,7 +300,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                     void load(false).then(() => onData());
                 }
                 // 换章时手上还有上一章的流程内容：先照那份旧内容画·不摆占位（负责人 2026-12-06 真机指出
-                // 切章会闪一下：原因是这里先摆一行「取流程件中…」、取完再换成十三歩·中间那一帧就是闪）。
+                // 切章会闪一下：原因是这里先摆一行「取流程件中…」、取完再换成十一歩·中间那一帧就是闪）。
                 // 台面 `reload(…, swapping)` 已经先把列表 `inert` 住·那几十毫秒里点旧行上的钮不会把上一章的
                 // 事务号往新章上写·所以留旧内容不会误写。只有手上什么都没有才摆占位。
                 if (slice !== null) {
@@ -314,7 +314,7 @@ export function createDeskFlow(ctx: UiContext, chapterOf: () => string, onData: 
                 const why =
                     loadedChapter === want && lastError !== ''
                         ? `流程件读不到：${lastError}`
-                        : `取「${want}」的流程件中…（十三歩与事务都在流程件里·现读）`;
+                        : `取「${want}」的流程件中…（十一歩与事务都在流程件里·现读）`;
                 host.append(
                     failure.node,
                     el('div', {
