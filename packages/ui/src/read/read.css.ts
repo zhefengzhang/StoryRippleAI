@@ -84,6 +84,9 @@ const smallButtonHover = { borderColor: 'var(--ink2)', color: 'var(--ink)' };
 export const nav = style({
     '@layer': {
         [componentsLayer]: {
+            display: 'inline-flex',
+            alignItems: 'baseline',
+            gap: '6px',
             border: '1px solid var(--line2)',
             background: 'transparent',
             color: 'var(--ink2)',
@@ -98,6 +101,24 @@ export const nav = style({
     selectors: {
         '&:hover:not([disabled])': smallButtonHover,
         '&[disabled]': { opacity: '.4', cursor: 'default' },
+    },
+});
+
+/** 翻章钮里那段目标章的号与名（旧 `.rd-nav-t`）：淡一档、太长截断；钮不可用时整段隐去（只留「上一章」）。 */
+export const navT = style({
+    '@layer': {
+        [componentsLayer]: {
+            fontSize: 'var(--fs1)',
+            letterSpacing: '.02em',
+            color: 'var(--ink3)',
+            maxWidth: '200px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+        },
+    },
+    selectors: {
+        [`${nav}[disabled] &`]: { visibility: 'hidden' },
     },
 });
 
@@ -167,10 +188,18 @@ export const ch = style({
     },
 });
 
-/** 章下那行小注（旧平台读链没有章标题·这一行通常不出·配色态会改色）。 */
+/** 标题里那段章节名（旧 `.rd-ch .rd-cht`）：行内跟在中文章号后面·小一档、淡一色。
+ *  旧件的 `.rd-cht` 是独立一行的排法（块级＋下边距 2.2em）——作者要的是一行写完，所以这里只借字色字号、改成行内。 */
 export const cht = style({
     '@layer': {
-        [componentsLayer]: { margin: '0 0 2.2em', fontSize: '.78em', color: 'var(--ink3)', textAlign: 'center' },
+        [componentsLayer]: {
+            display: 'inline',
+            margin: '0 0 0 .42em',
+            fontSize: '.82em',
+            fontWeight: '400',
+            color: 'var(--ink2)',
+            letterSpacing: '.02em',
+        },
     },
 });
 

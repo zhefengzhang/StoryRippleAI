@@ -4,7 +4,10 @@
  *  首行缩进·配色 纸墨/护眼/夜间·档位落 localStorage）＋`.rd-scroll`>`article.rd-page`（`h1.rd-ch`·`.rd-cht`·
  *  `p.rd-p[data-pid]`·`.rd-end`）＋`.rd-foot`（进度条与「第 n / N 段 · %」）；划词就地出批注浮框
  *  （`common/selectionNotePop.ts`＝旧 `80-selection-notes.js` 的 `.notebox` 那一套·不再出「写批注」浮钮）。
- *  限制：换章按章号顺序走（读者一路往下读·不跟章轨的降序）；没有正文的章给「去读最近有正文的」跳钮（旧同口径）。 */
+ *  限制：换章按章号顺序走（读者一路往下读·不跟章轨的降序）；没有正文的章给「去读最近有正文的」跳钮（旧同口径）
+ *        页内标题一行写完＝中文章号＋章节名（`第八章 江岸清缴`·作者 2026-12-03 提）；章号只在「读」的这几面转中文
+ *        （目录与翻章钮同口径），编辑那几面（章轨／正文条／批注屏）仍认文件身份 `第N章`。 */
+import { chapterLabel } from '@ui/common/chapterLabel';
 import type { ChapterListSlice, ProseRowView, ProseSlice } from '@contracts';
 import { el } from '@ui/runtime/dom';
 import { bindSlice, type SliceBinding } from '@ui/runtime/bindSlice';
@@ -132,6 +135,11 @@ export function createReadPanel(): PanelModule {
     const crumb = el('div', { class: styles.crumb });
     const navPrev = makeButton(styles.nav, '‹ 上一章');
     const navNext = makeButton(styles.nav, '下一章 ›');
+    // 翻章钮里再带一段目标章的号与名（作者 2026-12-03 提：不点也知道要去哪一章）。
+    const prevName = el('span', { class: styles.navT });
+    const nextName = el('span', { class: styles.navT });
+    navPrev.append(prevName);
+    navNext.append(nextName);
     const aaBtn = makeButton(styles.ctl, 'Aa');
     aaBtn.id = 'rd-aabtn';
     aaBtn.title = '字号·行距·页宽·配色（A）';
@@ -266,7 +274,7 @@ export function createReadPanel(): PanelModule {
         for (const name of readable) {
             const btn = makeButton(name === chapter ? `${styles.tocItem} on` : styles.tocItem, '');
             btn.dataset.rch = name;
-            btn.append(el('span', { class: styles.tocN, text: name }));
+            btn.append(el('span', { class: styles.tocN, text: chapterLabel(name) }));
             const sub = titles.get(name) ?? '';
             if (sub !== '') {
                 btn.append(el('span', { class: styles.tocN, text: sub }));
@@ -336,13 +344,15 @@ export function createReadPanel(): PanelModule {
         crumb.replaceChildren();
         crumb.append(el('b', { text: chapter }));
         // 章表读链现在带 `title`（契约 `chapterRow.title`·服务端从正文件的 `title` 格读）：
-        // 页内由「章号」＋「章节名」两行组成，章号与名都在页里出，屏头不再重复显章号。
+        // 标题一行写完：中文章号＋章节名（作者 2026-12-03 提：「第八章 江岸清缴」这样·不要分成两行）。
         const rows: readonly ProseRowView[] = slice?.rows ?? [];
-        page.append(el('h1', { class: styles.ch, text: chapter }));
-        const chapterTitle = titles.get(chapter) ?? '';
-        if (chapterTitle !== '') {
-            page.append(el('div', { class: styles.cht, text: chapterTitle }));
+        const label = chapterLabel(chapter);
+        const chapterTitle = (titles.get(chapter) ?? '').trim();
+        const heading = el('h1', { class: styles.ch, text: label });
+        if (chapterTitle !== '' && chapterTitle !== label) {
+            heading.append(el('span', { class: styles.cht, text: chapterTitle }));
         }
+        page.append(heading);
         if (rows.length === 0) {
             const empty = el('div', { class: styles.empty });
             empty.append(el('div', { text: '这一章还没有正文（剧情已排拍·还没执笔）。' }));
@@ -366,6 +376,15 @@ export function createReadPanel(): PanelModule {
         const at = readable.indexOf(chapter);
         navPrev.disabled = at <= 0;
         navNext.disabled = at < 0 || at >= readable.length - 1;
+        const labelOf = (name: string | undefined): string => {
+            if (name === undefined) {
+                return '';
+            }
+            const t = (titles.get(name) ?? '').trim();
+            return t === '' ? chapterLabel(name) : `${chapterLabel(name)} ${t}`;
+        };
+        prevName.textContent = labelOf(readable[at - 1]);
+        nextName.textContent = labelOf(readable[at + 1]);
         applyRd();
         progress();
     }
