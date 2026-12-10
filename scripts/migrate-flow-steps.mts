@@ -8,7 +8,7 @@
  *  限制：只动「步数或事务号与模板对不上」的件，已经对上的跳过（可反复跑）；
  *        模板里没有的旧步与旧事务不带走，逐条报出来（旧件在归档里拿得回）；
  *        落盘照件里原有排版（缩进／末尾换行／换行种类），脚本侧不引 runtime（同 `migrate-review-inline.mts` 的做法）。 */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -318,7 +318,9 @@ function alignToTemplate(
     return { value: next, report };
 }
 
-/** 旧件归档：`<备份目录>/流程重种/<书目录名>/<文件名>`（同名不覆盖·撞了就加序号）。 */
+/** 旧件归档：`<备份目录>/流程重种/<书目录名>/<文件名>`（同名不覆盖·撞了就加序号）。
+ *  备份目录可能跟书不在同一个盘（书在 D:、数据家在 C:）——`rename` 跳盘会 `EXDEV`，
+ *  那一步改成「先复制再删原件」（复制成功才删真件·不留半截的归档）。 */
 function archiveOld(backupRoot: string, bookName: string, fileName: string, absPath: string): string {
     const dir = path.join(backupRoot, '流程重种', bookName);
     mkdirSync(dir, { recursive: true });
@@ -326,7 +328,16 @@ function archiveOld(backupRoot: string, bookName: string, fileName: string, absP
     for (let n = 1; existsSync(target); n += 1) {
         target = path.join(dir, `${fileName}.${n}`);
     }
-    renameSync(absPath, target);
+    try {
+        renameSync(absPath, target);
+    } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code !== 'EXDEV') {
+            throw error;
+        }
+        copyFileSync(absPath, target);
+        unlinkSync(absPath);
+    }
     return target;
 }
 
