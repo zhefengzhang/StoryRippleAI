@@ -6,9 +6,9 @@
  *  都用同一张「左源右渲染」的栅格·按已裁定归属·跨屏共用微件进 `design-system/`（照 `.pill`／`.kbd`）。
  *
  *  ## 只换 `.editgrid`·`.pv` 保持字面量
- *  后三条选的是 `.editgrid .pv`（及其中 `table`／`del`／`ins`）·而 `.pv` 由调用侧挂成字面量
- *  （`prefsSheet` 里是 `'pv md'`·改稿抽屉里是 `#pepv`）·本轮不换它·两半都是字面量就不会出现
- *  「半符号化」那条陷阱（见 `AGENTS.md`：搜旧类名要连已符号化的屏件一起搜）。 */
+ *  后两条选的是 `.editgrid .pv`（及其中 `table`）·而 `.pv` 由调用侧挂成字面量
+ *  （`prefsSheet` 里是 `docSheet`·改稿抽屉里是 `#pepv`·后者的容器已换符号）——
+ *  `del`／`ins` 那两条已随预览区符号搬到 `desk/deskEditSheet.css.ts`（两边挂的是不同类名，不能共用一个字面量前缀）。 */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { components as componentsLayer } from '@ui/design-system/layers.css';
 
@@ -63,8 +63,4 @@ globalStyle(`${grid} .pv`, {
 });
 globalStyle(`${grid} .pv table`, {
     '@layer': { [componentsLayer]: { width: '100%', tableLayout: 'auto' } },
-});
-globalStyle(`${grid} .pv del`, { '@layer': { [componentsLayer]: { color: '#e05a4e' } } });
-globalStyle(`${grid} .pv ins`, {
-    '@layer': { [componentsLayer]: { color: '#8fe3b4', textDecoration: 'none', background: '#274434' } },
 });
