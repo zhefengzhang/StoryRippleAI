@@ -1,19 +1,19 @@
 # 发布打包计划（外部设备·第三方插件）
 
-> 负责人 2026-12 四条裁定：数据家＝`~/.dsh/novel-platform/`；通道＝暂只做内部小范围自测（tgz·不发 npm、不上 dshmarket）；`dsh-session-comment` 另起任务（不在本计划内）；版本＝`0.1.0-alpha1`。
+> 负责人 2026-12 裁定：数据家＝`~/.dsh/novel-platform/`；通道＝tgz 直装（**开源插件**·不发 npm、不上 dshmarket·包体托管在 GitHub Releases）；包内**不放说明文档**（说明留在仓里 `docs/发布包使用说明.md`）；`dsh-session-comment` 另起任务（不在本计划内）；版本＝`0.2.0-rc1`。
 
 ## 1. 发布包布局
 
-`npm run release` 组装 `release/dsh-novel-creator/` 并 `npm pack` 出 `dsh-novel-creator-0.1.0-alpha1.tgz`（`release/` 不进版本库）。装进外部设备的 profile（`~/.dsh/profiles/web/node_modules/dsh-novel-creator/`）后长这样：
+`npm run release` 组装 `release/dsh-novel-creator/` 并 `npm pack` 出 `dsh-novel-creator-0.2.0-rc1.tgz`（`release/` 不进版本库）。装进外部设备的 profile（`~/.dsh/profiles/web/node_modules/dsh-novel-creator/`）后长这样：
 
 ```
 dsh-novel-creator/
-  package.json        发布 manifest（name＝装载名·version 0.1.0-alpha1·files/exports/dsh 字段）
+  package.json        发布 manifest（name＝装载名·version 0.2.0-rc1·files/exports/dsh 字段）
   cordis.patch.yml    补丁行照旧（insert id novel-creator）
   index.js            宿主半（出码产物）
   client.js           浏览器半（出码产物）
   platform/
-    package.json      {"name":"novel-platform","version":"0.1.0-alpha1"}（服务端版本与仓根回认的落点）
+    package.json      {"name":"novel-platform","version":"0.2.0-rc1"}（服务端版本与仓根回认的落点）
     dist/             出码物整拷：server.mjs·index.html·app/·vendor/·tools/
     init-home.mjs     首启初始化（第七条出码流水线·自包含·直连 contracts）
   templates/          流程模板·AGENTS·契约·图谱用法·skills（登记 flowTemplate 指这里）
@@ -41,7 +41,7 @@ dsh-novel-creator/
 2. 组装 `release/dsh-novel-creator/`：插件两份＋cordis.patch.yml＋发布 manifest（版本单一来源＝`apps/plugin/package.json`）＋`platform/`（dist 整拷＋最小 package.json＋init-home.mjs）＋`templates/`＋README。
 3. `npm pack` 出 tgz。发布 manifest 保持 `private:true`（内部通道·防误发 npm）。
 
-## 5. 安装／卸载（内部自测口径·写进包内 README）
+## 5. 安装／卸载（口径写进包内 README）
 
 - 装：tgz 拷到目标机 → 在 `~/.dsh/profiles/web` `pnpm add <tgz 路径>` → `dsh.profile.bundles` 加 `"dsh-novel-creator"` → 重启 dsh web。首启自动建数据家并拉起 8766；标签「小说创作平台」出现即成。
 - 环境变量：`DSH_PLOTFLOW_DIR`（换登记件住处）／`DSH_PLOTFLOW_PORT`（换端口）／`DSH_PLOTFLOW_PLATFORM`（换出码目录）／`DSH_PLOTFLOW_NO_AUTOSTART=1`（不自动起）／`DSH_PLOTFLOW_FRAME_ANCESTORS`（放宽嵌页源）。
@@ -58,5 +58,5 @@ dsh-novel-creator/
 ## 7. 范围外（各归各的任务）
 
 - `dsh-session-comment` 插件的发布：另起任务（负责人 2026-12 定）。
-- npm 发布与 dshmarket 收录：自测通过后再议。
+- npm 发布与 dshmarket 收录：目前走 GitHub Releases 托管 tgz，npm／dshmarket 暂不上。
 - 跨平台审计与远程访问形态：alpha 不挡·记录在 §5 局限。
