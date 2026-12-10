@@ -1,5 +1,7 @@
 * text eol=lf
 *.png binary
+*.tgz binary
+*.zip binary
 *.jpg binary
 *.gif binary
 *.ico binary

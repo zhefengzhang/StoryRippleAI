@@ -1,10 +1,10 @@
 # 发布打包计划（外部设备·第三方插件）
 
-> 负责人 2026-12 裁定：数据家＝`~/.dsh/novel-platform/`；通道＝tgz 直装（**开源插件**·不发 npm、不上 dshmarket·包体托管在 GitHub Releases）；包内**不放说明文档**（说明留在仓里 `docs/发布包使用说明.md`）；`dsh-session-comment` 另起任务（不在本计划内）；版本＝`0.2.0-rc1`。
+> 负责人 2026-12 裁定：数据家＝`~/.dsh/novel-platform/`；通道＝**发布包随仓托管**（tgz 放仓内 `release/`·`git clone` 或页面直接下；不发 npm、不上 dshmarket）；包内**不放说明文档**（说明留在仓里 `docs/发布包使用说明.md`）；`dsh-session-comment` 另起任务（不在本计划内）；版本＝`0.2.0-rc1`。
 
 ## 1. 发布包布局
 
-`npm run release` 组装 `release/dsh-novel-creator/` 并 `npm pack` 出 `dsh-novel-creator-0.2.0-rc1.tgz`（`release/` 不进版本库）。装进外部设备的 profile（`~/.dsh/profiles/web/node_modules/dsh-novel-creator/`）后长这样：
+`npm run release` 组装 `release/dsh-novel-creator/` 并 `npm pack` 出 `release/dsh-novel-creator-0.2.0-rc1.tgz`。**这个 tgz 入仓**（`.gitignore` 只放 `release/*.tgz` 进·组装目录仍忽略）——包随仓托管，`git clone` 就能拿到。装进外部设备的 profile（`~/.dsh/profiles/web/node_modules/dsh-novel-creator/`）后长这样：
 
 ```
 dsh-novel-creator/
@@ -39,7 +39,7 @@ dsh-novel-creator/
 
 1. 先查 `apps/plugin/{index,client}.js` 与 `dist/` 在位（不在＝提示先 `npm run build`）。
 2. 组装 `release/dsh-novel-creator/`：插件两份＋cordis.patch.yml＋发布 manifest（版本单一来源＝`apps/plugin/package.json`）＋`platform/`（dist 整拷＋最小 package.json＋init-home.mjs）＋`templates/`＋README。
-3. `npm pack` 出 tgz。发布 manifest 保持 `private:true`（内部通道·防误发 npm）。
+3. `npm pack` 出 tgz。发布 manifest 保持 `private:true`（防误发 npm）。tgz 留在 `release/` 并由 `.gitignore` 放行入仓。
 
 ## 5. 安装／卸载（口径写进包内 README）
 

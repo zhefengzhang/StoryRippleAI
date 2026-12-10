@@ -15,7 +15,7 @@
 
 前提：设备上已装 DSH web（宿主 Node ≥ 22），跑过一次（有 `~/.dsh/profiles/web`）。
 
-1. 把 `dsh-novel-creator-0.2.0-rc1.tgz` 拷到目标机任意位置。
+1. 取包：发布包就放在仓里 `release/dsh-novel-creator-0.2.0-rc1.tgz`（直接下或 `git clone` 后取），拷到目标机任意位置。
 2. 装进 profile（两条路任选）：
     - 官方 CLI：`dsh plugin --profile web add <tgz 路径>`
     - 手动：`cd ~/.dsh/profiles/web` → `pnpm add <tgz 路径>` → 打开该目录 `package.json`，
