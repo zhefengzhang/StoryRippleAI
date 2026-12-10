@@ -27,7 +27,7 @@ dsh-novel-creator-*.tgz  插件包
 
 ```bash
 # 装（tgz 可从 Releases 下，或 clone 后取 release/ 里那份）
-dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc1.tgz
+dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc2.tgz
 # 重启 dsh web
 ```
 

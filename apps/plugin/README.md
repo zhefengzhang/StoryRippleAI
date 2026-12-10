@@ -1,6 +1,6 @@
 # dsh-novel-creator — 小说创作平台（DSH 第三方插件·发布包）
 
-版本 `0.2.0-rc1`·开源插件（tgz 直装·不发 npm、不上 dshmarket）。
+版本 `0.2.0-rc2`·开源插件（tgz 直装·不发 npm、不上 dshmarket）。
 
 这一份只讲装、升级、卸与环境变量；建书之后那一套创作流程在页面上走（顶栏「工作台」→「＋ 新章」）。
 
@@ -15,7 +15,7 @@
 
 前提：设备上已装 DSH web（宿主 Node ≥ 22），跑过一次（有 `~/.dsh/profiles/web`）。
 
-1. 取包：到 [Releases](https://github.com/zhefengzhang/StoryRippleAI/releases) 下 `dsh-novel-creator-0.2.0-rc1.tgz`（仓里 `release/` 目录也有同一份）。
+1. 取包：到 [Releases](https://github.com/zhefengzhang/StoryRippleAI/releases) 下 `dsh-novel-creator-0.2.0-rc2.tgz`（仓里 `release/` 目录也有同一份）。
 2. 装进 profile（两条路任选）：
     - 官方 CLI（推荐）：`dsh plugin --profile web add <tgz 路径>`
       —— 它会自动把这个插件登记进该 profile 的 `bundles`，不用手改 `package.json`。
@@ -43,7 +43,7 @@
 - 卸载：`dsh plugin --profile web remove dsh-novel-creator`（或手动：bundles 摘行＋`pnpm remove dsh-novel-creator`）＋重启。
   创作数据要留就先备份数据家与书目录；要清干净就删 `~/.dsh/novel-platform/`。
 
-## 0.2.0-rc1 已知局限
+## 0.2.0-rc2 已知局限
 
 - 服务只绑 `127.0.0.1`：从别的机器远程开 DSH 网页版时，嵌页连的是**浏览器那台机**的 `127.0.0.1:8766`——连不上。
   可在标签右上角「重连」改成服务所在机的地址（需自行放宽 `--host` 与 `frame-ancestors`·alpha 未做默认支持）。

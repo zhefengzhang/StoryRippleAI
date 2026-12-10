@@ -24,7 +24,7 @@
 
 不想双击脚本？手动装也一样（终端里两条命令）：
   cd ~/.dsh/profiles/web
-  dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc1.tgz
+  dsh plugin --profile web add /path/to/dsh-novel-creator-0.2.0-rc2.tgz
   然后重启 DSH Web。（`dsh plugin add` 会自动把这个插件登记进这个 profile 的 bundles，
   不需要再手改 package.json。）
 
