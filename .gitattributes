@@ -4,6 +4,8 @@
 *.cmd text eol=crlf
 *.command text eol=lf
 *.png binary
+*.webp binary
+*.avif binary
 *.tgz binary
 *.zip binary
 *.jpg binary
